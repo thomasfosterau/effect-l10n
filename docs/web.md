@@ -25,12 +25,31 @@ The compiler writes it to `<outDir>/web/` (`generated/l10n/web/` by default):
 | File                                     | Contents                                                                       |
 | ---------------------------------------- | ------------------------------------------------------------------------------ |
 | `messages/<id>.js`, `messages/<id>.d.ts` | One message, every locale inlined, exported under its identifier               |
+| `messages/<locale>/<id>.js`              | With `layout: "split"`, one locale of a message, loaded by `loadLocale`        |
 | `messages.js`, `messages.d.ts`           | Re-exports every message, for `import * as m from ".../messages.js"`           |
 | `runtime.js`, `runtime.d.ts`             | The locales, the current locale, the configured strategies and the URL helpers |
 | `server.js`, `server.d.ts`               | SSR middleware on the standard `Request` and `Response`                        |
 | `internal.js`, `internal.d.ts`           | The MessageFormat functions and the helpers the message modules call           |
 
 With `output: "ts"`, the message modules and `messages.ts` are TypeScript instead, typed inline; the runtime stays `.js` with its `.d.ts`.
+
+### Layouts
+
+`layout` sets where a message's locales go:
+
+- `inline` (the default): every locale in the message's module. Messages format as soon as they are imported, and an app ships every locale of the messages it uses.
+- `split`: each locale in a module of its own, `messages/<locale>/<id>.js`, which the message imports on demand. `runtime.js` then exports `loadLocale(locale)`, which loads the imported messages in that locale; formatting in a locale that isn't loaded yet throws.
+
+```ts
+import { getLocale, loadLocale } from "./generated/l10n/web/runtime.js";
+
+await loadLocale(getLocale()); // before the first render
+await loadLocale("de"); // before setLocale("de", { reload: false })
+```
+
+A lazily loaded chunk that imports more messages calls `loadLocale` again before it renders; locales already loaded resolve at once. On the server, the SSR middleware loads the request's locale before it runs `resolve`; code that calls `withLocale` awaits `loadLocale` itself.
+
+Which layout ships less depends on how much text each locale adds; see [Benchmarks](#benchmarks).
 
 A message's export name is its ID's segments in `camelCase`, joined by `_` (`checkout_totalPrice` for `checkout.totalPrice`), with `_` appended to a reserved word.
 
@@ -99,6 +118,7 @@ The default is `["cookie", "globalVariable", "preferredLanguage", "baseLocale"]`
 - `onLocaleChange(listener)`, which returns a function that removes the listener.
 - `overwriteGetLocale(fn)` and `overwriteSetLocale(fn)`, for a framework that keeps the locale in its own state.
 - `extractLocaleFromRequest(request)`.
+- With `layout: "split"`, `loadLocale(locale)`.
 
 ## URLs
 
@@ -166,6 +186,41 @@ Without an implementation, formatting with a function the target doesn't know is
 
 `examples/ssr` is a complete server.
 
+## Benchmarks
+
+`packages/web/bench` builds one app four ways and measures it: effect-l10n in each layout, [Paraglide JS](https://inlang.com/m/gerre34r/library-inlang-paraglideJs) 3.2 with its default message modules, and [formatjs](https://formatjs.github.io) (`@formatjs/intl` 6.2) set up as its docs recommend, with messages precompiled to ASTs, a JSON catalog per locale loaded on demand and the parser aliased away. Run it with `vp test bench --run --reporter=verbose` in `packages/web`.
+
+The app imports twenty messages (five each of a greeting with a parameter, a plural, a date and a currency amount) and formats them in `de`, which isn't the base locale. Each locale's text is drawn from a vocabulary of its own, so locales compress against each other no better than real translations do: `short` text is three words a message, like interface labels, and `long` is sixty, like paragraphs of copy. Every library formats the same strings, bidi isolates aside, and the benchmark checks that it does.
+
+### What a visitor downloads
+
+The gzipped size of every chunk a visitor in one locale loads, bundled and minified by Vite+ (Rolldown). Inline effect-l10n and Paraglide JS load one chunk, formatjs two (the app and the locale's catalog), and the split layout 22 (the app, and each message's module in the locale).
+
+| Text  | Locales | effect-l10n inline | effect-l10n split | Paraglide JS | formatjs |
+| ----- | ------: | -----------------: | ----------------: | -----------: | -------: |
+| short |       2 |             4.6 kB |            9.2 kB |       2.7 kB |   7.4 kB |
+| short |      10 |             6.9 kB |           10.7 kB |       5.1 kB |   7.6 kB |
+| short |      40 |            15.0 kB |           17.8 kB |      13.3 kB |   8.0 kB |
+| long  |       2 |             9.8 kB |           12.7 kB |       7.9 kB |  10.0 kB |
+| long  |      10 |            32.6 kB |           14.3 kB |      30.5 kB |  10.1 kB |
+| long  |      40 |           119.4 kB |           21.3 kB |     117.7 kB |  10.6 kB |
+
+Inline effect-l10n and Paraglide JS both inline every locale and grow at the same rate; effect-l10n's fixed cost is about 2 kB more, for its MessageFormat 2 fallbacks, `.parts()` and bidi isolation. The split layout pays twice for each message: a loader per locale, whose hashed chunk name barely compresses, stays in the entry, and each locale's module is a request of its own. That loses to inlining whenever a locale adds little text, and wins by a widening margin once it adds a lot. formatjs ships one locale's whole catalog, which a bundler can't tree-shake, over a runtime of about 7 kB, so it stays flat.
+
+### Format throughput
+
+Formatting all twenty messages once, on Node 22, in iterations a second (higher is faster). The number of locales made no measurable difference, so these are from the 10-locale app:
+
+| effect-l10n inline | effect-l10n split | Paraglide JS | formatjs |
+| -----------------: | ----------------: | -----------: | -------: |
+|             19,800 |            18,900 |        2,700 |   17,800 |
+
+Both layouts run the same code once a locale is loaded. Paraglide JS spends most of its time in the dates: without a `timeZone` option it builds a new `Intl.DateTimeFormat` for every call, where the others cache one per locale and options.
+
+### The default
+
+`inline` stays the default: most apps have a handful of locales and interface-sized text, where it ships the least, and it needs no loading step. Choose `split` when each locale adds a lot of text to the messages an app uses: from about ten locales with paragraph-length copy, or forty with short labels where the margin is small either way. [ADR 0011](adr/0011-web-split-layout.md) records the decision.
+
 ## Not yet
 
-- Splitting each message's locales into their own modules, and benchmarks against other libraries ([#121](https://github.com/thomasfosterau/effect-l10n/issues/121)); framework adapters ([#43](https://github.com/thomasfosterau/effect-l10n/issues/43)).
+- Framework adapters ([#43](https://github.com/thomasfosterau/effect-l10n/issues/43)).

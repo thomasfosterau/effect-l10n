@@ -144,6 +144,12 @@ export default defineConfig({
           "effect/avoid-native-object-helpers": "off",
         },
       },
+      // A benchmark file is an entry point: it builds its fixtures before
+      // registering the benchmarks that time them.
+      {
+        files: ["packages/*/bench/**/*.bench.ts"],
+        rules: { "effect/effect-run-in-body": "off" },
+      },
       // Assertion helpers wrap `expect` and are called from inside test blocks.
       {
         files: ["packages/testing/src/**/*.ts"],

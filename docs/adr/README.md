@@ -14,6 +14,7 @@ Each record states one decision: the context that forced it, the decision, and i
 | [0008](0008-selection-plans.md)           | Lower selection through plans, not variant flattening             | Accepted                                                  |
 | [0009](0009-web-output.md)                | Web output: a module per message over generated helpers           | Accepted                                                  |
 | [0010](0010-apple-output.md)              | Apple output: plural resources, selection and formatting in Swift | Accepted                                                  |
+| [0011](0011-web-split-layout.md)          | Web output: locales inlined by default, split by choice           | Accepted                                                  |
 
 ## Writing a new one
 
