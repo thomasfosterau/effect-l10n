@@ -20,16 +20,14 @@ enum LegacyL10nSupport {
     let localized = bundle.path(forResource: localization, ofType: "lproj").flatMap(Bundle.init(path:)) ?? bundle
     let format = localized.localizedString(forKey: key, value: nil, table: table)
     // Plural rules need the locale, but with one Foundation also isolates each
-    // `%@` argument, which the resource already does as the reference does:
-    // the arguments go through as markers, put back after formatting.
+    // `%@` argument with strong-direction text, which the resource already
+    // does as the reference does: the arguments go through as markers with
+    // no direction of their own, put back after formatting.
     let marker = { (i: Int) in "\u{E000}\(i)\u{E001}" }
     let markers = arguments.indices.map { i -> any CVarArg in arguments[i] is String ? marker(i) : arguments[i] }
     var text = String(format: format, locale: Locale(identifier: localization), arguments: markers)
     for (i, argument) in arguments.enumerated() {
       guard let value = argument as? String else { continue }
-      for isolate in ["\u{2066}", "\u{2067}", "\u{2068}"] {
-        text = text.replacingOccurrences(of: isolate + marker(i) + "\u{2069}", with: marker(i))
-      }
       text = text.replacingOccurrences(of: marker(i), with: value)
     }
     return text
