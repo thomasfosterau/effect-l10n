@@ -1,0 +1,46 @@
+name: Apple
+
+# The Apple target's output on Apple's own tools: the String Catalog and
+# legacy tables compile and lint, and the example package's accessors build
+# without warnings in Swift 6 mode and match the reference formatter.
+on:
+  pull_request:
+    branches: [trunk]
+    paths:
+      - "packages/apple/**"
+      - "examples/ios/**"
+      - ".github/workflows/apple.yml"
+  push:
+    branches: [trunk]
+    paths:
+      - "packages/apple/**"
+      - "examples/ios/**"
+      - ".github/workflows/apple.yml"
+
+concurrency:
+  group: apple-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/trunk' }}
+
+permissions: {}
+
+jobs:
+  apple:
+    name: apple (macOS)
+    runs-on: macos-15
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: examples/ios
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: xcodebuild -version && swift --version
+      - name: Compile the String Catalog
+        run: xcrun xcstringstool compile Sources/Messages/Localizable.xcstrings --output-directory "$RUNNER_TEMP/xcstrings"
+      - name: Lint the legacy tables
+        run: find Sources/LegacyMessages -name '*.strings' -o -name '*.stringsdict' | xargs plutil -lint
+      - name: Test the accessors in every localization
+        run: swift test -Xswiftc -warnings-as-errors

@@ -30,7 +30,9 @@ import {
   type Severity,
   TargetFailed,
   UnknownTarget,
+  UnsupportedFeature,
 } from "../Diagnostic";
+import { optionalKey } from "../internal/optional";
 import { ModuleLoader, ModuleLoadError } from "../ModuleLoader";
 import { load, Project, TranslationFileError } from "../Project";
 import * as Report from "../Report";
@@ -247,7 +249,21 @@ const make = Effect.fnUntraced(function* (options: {
       const emitted = yield* plugin
         .emit(project, decoded)
         .pipe(Effect.mapError((error) => error.details));
-      return result({ files: emitted, diagnostics: Arr.flatMap(lowered, ([, d]) => d) });
+      const checked = Arr.flatMap(lowered, ([message]) =>
+        Arr.flatMap(plugin.check?.(message, decoded) ?? [], ({ locale, feature }) =>
+          Option.toArray(
+            report(overrides, "error", new UnsupportedFeature({ target: plugin.name, feature }), {
+              messageId: message.id,
+              locale,
+              ...optionalKey("file", Option.fromUndefinedOr(message.file)),
+            }),
+          ),
+        ),
+      );
+      return result({
+        files: emitted,
+        diagnostics: [...Arr.flatMap(lowered, ([, d]) => d), ...checked],
+      });
     }).pipe(
       Effect.match({
         onFailure: (details) => failed(new TargetFailed({ target: entry.target, details })),

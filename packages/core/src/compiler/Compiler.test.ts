@@ -58,6 +58,20 @@ const failing = make({
   emit: () => Effect.fail(new TargetError({ target: "failing", details: "nothing to emit" })),
 });
 
+/** Reports every Arabic message it lowers, as a target with its own limits would. */
+const picky = make({
+  name: "picky",
+  options: Schema.Struct({}),
+  capabilities,
+  emit: () => Effect.succeed({}),
+  check: (message) =>
+    Arr.filterMap(R.keys(message.locales), (locale) =>
+      locale === "ar"
+        ? Result.succeed({ locale, feature: `Arabic ${message.id}` })
+        : Result.failVoid,
+    ),
+});
+
 const platform = Layer.mergeAll(NodeFileSystem.layer, NodePath.layer);
 
 /** A compiler for `root` with `config`, built in the test's scope. */
@@ -205,6 +219,31 @@ describe("Compiler", () => {
           ],
         );
         assert.isFalse(result.ok);
+      }),
+    );
+
+    scoped.effect("reports what a target's check finds, located, and keeps its files", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const out = yield* fs.makeTempDirectoryScoped();
+        const result = yield* buildWith(fixture, {
+          ...baseConfig(out),
+          targets: [picky({})],
+          severities: { "unsupported-feature": "warning" },
+        });
+        const target = yield* targetNamed(result, "picky");
+        assert.isTrue(target.emitted);
+        assert.deepStrictEqual(
+          Arr.map(
+            Arr.filter(target.diagnostics, (d) => d.code === "unsupported-feature"),
+            (d) => [d.severity, d.messageId, d.locale, d.file],
+          ),
+          [
+            ["warning", "greeting", "ar", "src/app.messages.ts"],
+            ["warning", "invite", "ar", "src/app.messages.ts"],
+            ["warning", "items", "ar", "src/app.messages.ts"],
+          ],
+        );
       }),
     );
 

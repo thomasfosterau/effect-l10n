@@ -12,11 +12,12 @@ A catalog is a module whose exports are messages. Exported plain objects are nam
 
 An ID is dot-separated identifiers, each matching `[A-Za-z][A-Za-z0-9_]*`. Targets mangle it the same way every time:
 
-| Platform      | Rule                                              | `checkout.totalPrice`  |
-| ------------- | ------------------------------------------------- | ---------------------- |
-| Android       | each segment in `snake_case`, joined by `_`       | `checkout_total_price` |
-| Swift, Kotlin | each segment in `camelCase`, as nested namespaces | `checkout.totalPrice`  |
-| Web           | each segment in `camelCase`, joined by `_`        | `checkout_totalPrice`  |
+| Platform | Rule                                                                        | `checkout.totalPrice`  |
+| -------- | --------------------------------------------------------------------------- | ---------------------- |
+| Android  | each segment in `snake_case`, joined by `_`                                 | `checkout_total_price` |
+| Swift    | namespaces in `PascalCase` as nested enums, the last segment in `camelCase` | `Checkout.totalPrice`  |
+| Kotlin   | each segment in `camelCase`, as nested namespaces                           | `checkout.totalPrice`  |
+| Web      | each segment in `camelCase`, joined by `_`                                  | `checkout_totalPrice`  |
 
 Two IDs that mangle to the same identifier, such as `fooBar` and `foo_bar`, are a `message-id-collision` error.
 

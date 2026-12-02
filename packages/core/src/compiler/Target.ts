@@ -47,6 +47,8 @@ export class TargetError extends Schema.TaggedError<
  * - `capabilities`: what its resources express, which lowering reads.
  * - `emit`: its files for a lowered project. It must be deterministic: the
  *   same project gives byte-identical files.
+ * - `check`: what it can't express in each lowered message beyond what its
+ *   capabilities say, which the compiler reports as `unsupported-feature`.
  *
  * @category models
  * @since 0.1.0
@@ -59,6 +61,19 @@ export interface Target<S extends OptionsSchema = OptionsSchema> {
     project: Lowering.Project,
     options: S["Type"],
   ) => Effect.Effect<FileTree, TargetError>;
+  readonly check?: (message: Lowering.Message, options: S["Type"]) => ReadonlyArray<Unsupported>;
+}
+
+/**
+ * Something a target can't express in one locale of a message, such as
+ * `ordinal selection on $place`.
+ *
+ * @category models
+ * @since 0.1.0
+ */
+export interface Unsupported {
+  readonly locale: string;
+  readonly feature: string;
 }
 
 /**

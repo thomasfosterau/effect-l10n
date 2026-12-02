@@ -138,13 +138,6 @@ const withCases = (
     ...Option.match(otherwise, { onNone: () => ({}), onSome: (o) => ({ otherwise: o }) }),
   });
 
-const chainOf = (plans: ReadonlyArray<Plan.Plan>): Option.Option<Plan.Plan> =>
-  Arr.match(plans, {
-    onEmpty: () => Option.none(),
-    onNonEmpty: (all) =>
-      Option.some(all.length === 1 ? Arr.headNonEmpty(all) : new Plan.Chain({ plans: all })),
-  });
-
 /**
  * A plural `Switch` as a resource can hold it: one case per plural category
  * of `locale` (each falling through to `*`), after an `exact`-kind switch
@@ -160,7 +153,7 @@ export const expandCategories = (node: Plan.Switch, locale: string): Plan.Plan =
   const categories = Arr.getSomes(
     Arr.map(categoriesOf(locale, node.kind), (category) =>
       Option.map(
-        chainOf([
+        Plan.chainOf([
           ...Option.toArray(
             Option.map(
               Arr.findFirst(node.cases, (c) => c.key === category),

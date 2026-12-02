@@ -1,0 +1,59 @@
+{
+  "sourceLocale": "en",
+  "messages": [
+    {
+      "id": "greeting",
+      "description": "The home screen's heading",
+      "locales": {
+        "en": "Hello, {$name}!",
+        "de": "Hallo, {$name}!",
+        "ar": "مرحبًا، {$name}!",
+        "pl": "Cześć, {$name}!",
+        "ja": "こんにちは、{$name}さん!"
+      }
+    },
+    {
+      "id": "basket.items",
+      "description": "How many items are in the basket",
+      "locales": {
+        "en": ".input {$count :integer} .match $count 0 {{Your basket is empty}} one {{{$count} item in your basket}} * {{{$count} items in your basket}}",
+        "de": ".input {$count :integer} .match $count 0 {{Dein Warenkorb ist leer}} * {{{$count} Artikel in deinem Warenkorb}}",
+        "ar": ".input {$count :integer} .match $count 0 {{سلتك فارغة}} one {{عنصر واحد في سلتك}} two {{عنصران في سلتك}} few {{{$count} عناصر في سلتك}} many {{{$count} عنصرًا في سلتك}} * {{{$count} عنصر في سلتك}}",
+        "pl": ".input {$count :integer} .match $count 0 {{Twój koszyk jest pusty}} one {{{$count} produkt w koszyku}} few {{{$count} produkty w koszyku}} many {{{$count} produktów w koszyku}} * {{{$count} produktu w koszyku}}",
+        "ja": ".input {$count :integer} .match $count 0 {{カートは空です}} * {{カートに{$count}個の商品があります}}"
+      }
+    },
+    {
+      "id": "basket.total",
+      "description": "The basket's total and the day it was last changed",
+      "locales": {
+        "en": "{#b}Total:{/b} {$amount :currency currency=EUR} on {$when :date length=long}",
+        "de": "{#b}Summe:{/b} {$amount :currency currency=EUR} am {$when :date length=long}",
+        "ar": "{#b}الإجمالي:{/b} {$amount :currency currency=EUR} في {$when :date length=long}",
+        "pl": "{#b}Razem:{/b} {$amount :currency currency=EUR}, {$when :date length=long}",
+        "ja": "{#b}合計:{/b} {$when :date length=long}に{$amount :currency currency=EUR}"
+      }
+    },
+    {
+      "id": "party.invite",
+      "description": "Who invited how many guests",
+      "locales": {
+        "en": ".input {$gender :string} .input {$guests :integer} .match $gender $guests female one {{{$host} invited one guest to her party}} female * {{{$host} invited {$guests} guests to her party}} male one {{{$host} invited one guest to his party}} male * {{{$host} invited {$guests} guests to his party}} * one {{{$host} invited one guest to their party}} * * {{{$host} invited {$guests} guests to their party}}",
+        "de": ".input {$gender :string} .input {$guests :integer} .match $gender $guests female one {{{$host} hat einen Gast zu ihrer Party eingeladen}} female * {{{$host} hat {$guests} Gäste zu ihrer Party eingeladen}} male one {{{$host} hat einen Gast zu seiner Party eingeladen}} male * {{{$host} hat {$guests} Gäste zu seiner Party eingeladen}} * one {{{$host} hat einen Gast eingeladen}} * * {{{$host} hat {$guests} Gäste eingeladen}}",
+        "ar": ".input {$guests :integer} .match $guests one {{دعا {$host} ضيفًا واحدًا}} two {{دعا {$host} ضيفين}} few {{دعا {$host} {$guests} ضيوف}} many {{دعا {$host} {$guests} ضيفًا}} * {{دعا {$host} {$guests} ضيف}}",
+        "pl": ".input {$gender :string} .input {$guests :integer} .match $gender $guests female one {{{$host} zaprosiła jednego gościa}} female * {{{$host} zaprosiła gości: {$guests}}} male one {{{$host} zaprosił jednego gościa}} male * {{{$host} zaprosił gości: {$guests}}} * one {{{$host} zaprasza jednego gościa}} * * {{{$host} zaprasza gości: {$guests}}}",
+        "ja": ".input {$guests :integer} {{{$host}さんが{$guests}人のゲストを招待しました}}"
+      }
+    },
+    {
+      "id": "download.progress",
+      "locales": {
+        "en": "{$done :percent} complete",
+        "de": "{$done :percent} erledigt",
+        "ar": "اكتمل {$done :percent}",
+        "pl": "Ukończono {$done :percent}",
+        "ja": "{$done :percent}完了"
+      }
+    }
+  ]
+}

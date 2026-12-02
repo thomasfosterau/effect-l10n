@@ -26,6 +26,7 @@ export default defineConfig({
           "@thomasfosterau/effect-l10n-testing#check",
           "@thomasfosterau/effect-l10n-node#check",
           "@thomasfosterau/effect-l10n-web#check",
+          "@thomasfosterau/effect-l10n-apple#check",
         ],
         cache: { input: cacheInputs, output: [] },
       },

@@ -53,6 +53,10 @@
       {
         "name": "web",
         "patterns": ["packages/web/**"]
+      },
+      {
+        "name": "apple",
+        "patterns": ["packages/apple/**"]
       }
     ],
     "rules": [
@@ -78,6 +82,10 @@
       },
       {
         "from": "web",
+        "allow": ["messageformat", "core", "compiler", "testing"]
+      },
+      {
+        "from": "apple",
         "allow": ["messageformat", "core", "compiler", "testing"]
       }
     ],

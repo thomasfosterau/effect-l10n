@@ -2,17 +2,18 @@
 
 Each record states one decision: the context that forced it, the decision, and its consequences. They record the decisions agreed while planning the roadmap; a newer ADR that supersedes one says so, and the old record is marked **Superseded** rather than deleted.
 
-| ADR                                       | Decision                                                        | Status                                                    |
-| ----------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------- |
-| [0001](0001-ts-first-authoring.md)        | TS-first authoring, with interchange round-trip for translators | Accepted                                                  |
-| [0002](0002-messageformat-2.md)           | Unicode MessageFormat 2 is the message syntax                   | Accepted                                                  |
-| [0003](0003-effect-at-build-time-only.md) | Effect only at build time; web output is plain JS               | Accepted                                                  |
-| [0004](0004-typed-native-accessors.md)    | Typed native accessors (Swift / Kotlin) beside resource files   | Accepted                                                  |
-| [0005](0005-web-locale-strategies.md)     | Paraglide-style locale strategies for the web runtime           | Accepted                                                  |
-| [0006](0006-package-layout.md)            | The package layout                                              | Superseded in part by [0007](0007-single-core-package.md) |
-| [0007](0007-single-core-package.md)       | One core package under the owner's scope                        | Accepted                                                  |
-| [0008](0008-selection-plans.md)           | Lower selection through plans, not variant flattening           | Accepted                                                  |
-| [0009](0009-web-output.md)                | Web output: a module per message over generated helpers         | Accepted                                                  |
+| ADR                                       | Decision                                                          | Status                                                    |
+| ----------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------- |
+| [0001](0001-ts-first-authoring.md)        | TS-first authoring, with interchange round-trip for translators   | Accepted                                                  |
+| [0002](0002-messageformat-2.md)           | Unicode MessageFormat 2 is the message syntax                     | Accepted                                                  |
+| [0003](0003-effect-at-build-time-only.md) | Effect only at build time; web output is plain JS                 | Accepted                                                  |
+| [0004](0004-typed-native-accessors.md)    | Typed native accessors (Swift / Kotlin) beside resource files     | Accepted                                                  |
+| [0005](0005-web-locale-strategies.md)     | Paraglide-style locale strategies for the web runtime             | Accepted                                                  |
+| [0006](0006-package-layout.md)            | The package layout                                                | Superseded in part by [0007](0007-single-core-package.md) |
+| [0007](0007-single-core-package.md)       | One core package under the owner's scope                          | Accepted                                                  |
+| [0008](0008-selection-plans.md)           | Lower selection through plans, not variant flattening             | Accepted                                                  |
+| [0009](0009-web-output.md)                | Web output: a module per message over generated helpers           | Accepted                                                  |
+| [0010](0010-apple-output.md)              | Apple output: plural resources, selection and formatting in Swift | Accepted                                                  |
 
 ## Writing a new one
 

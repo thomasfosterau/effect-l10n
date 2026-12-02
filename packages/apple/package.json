@@ -1,0 +1,67 @@
+{
+  "name": "@thomasfosterau/effect-l10n-apple",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The effect-l10n Apple target: String Catalogs, legacy .strings and .stringsdict, and typed Swift accessors",
+  "keywords": [
+    "apple",
+    "compiler",
+    "effect",
+    "i18n",
+    "ios",
+    "l10n",
+    "macos",
+    "messageformat",
+    "swift",
+    "xcstrings"
+  ],
+  "homepage": "https://github.com/thomasfosterau/effect-l10n/tree/trunk/packages/apple#readme",
+  "bugs": {
+    "url": "https://github.com/thomasfosterau/effect-l10n/issues"
+  },
+  "license": "MIT",
+  "author": "Thomas Foster <me@thomasfoster.au>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thomasfosterau/effect-l10n.git",
+    "directory": "packages/apple"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE.md"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./AppleTarget": {
+      "types": "./dist/AppleTarget.d.ts",
+      "default": "./dist/AppleTarget.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@thomasfosterau/effect-l10n": "workspace:*"
+  },
+  "devDependencies": {
+    "@effect/language-service": "catalog:",
+    "@effect/platform-node-shared": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@thomasfosterau/effect-l10n-testing": "workspace:*",
+    "effect": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "peerDependencies": {
+    "effect": "catalog:peers"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -1,0 +1,24 @@
+# iOS and macOS with the Apple target
+
+A Swift package whose messages come from [`messages.json`](messages.json), in English, German, Arabic, Polish and Japanese:
+
+- `Sources/Messages`: the String Catalog (`Localizable.xcstrings`) and its typed accessors, `L10n`.
+- `Sources/LegacyMessages`: the same messages as `.strings` and `.stringsdict` tables, with `LegacyL10n`.
+- `Sources/BasketUI`: a SwiftUI view that reads them.
+- `Tests/MessagesTests`: XCTest checks of every accessor, in every localization, against what the reference MessageFormat formatter gives for the same values.
+
+Everything under `Sources/Messages`, `Sources/LegacyMessages` and `Tests/MessagesTests/Generated` is generated. It is regenerated, along with the expectations, by the Apple target's own tests, which also fail when it is out of date:
+
+```sh
+cd packages/apple
+vp test run -u src/Example.test.ts
+```
+
+On a Mac, with Xcode 16 or later:
+
+```sh
+cd examples/ios
+swift test
+```
+
+An app compiles its messages with a config instead; see [the Apple target guide](../../docs/apple.md).

@@ -1,0 +1,144 @@
+# The Apple target
+
+> [!WARNING]
+> Experimental: the emitted API and the options will change before 1.0.
+
+`@thomasfosterau/effect-l10n-apple` compiles a project for iOS, macOS and the other Apple platforms. It emits a String Catalog (or legacy `.strings` and `.stringsdict` tables) that Xcode and translation tools understand, and typed Swift accessors that read it ([ADR 0004](adr/0004-typed-native-accessors.md), [ADR 0010](adr/0010-apple-output.md)).
+
+```swift
+Text(L10n.Basket.items(count: 3)) // "3 items in your basket"
+```
+
+## Step by step
+
+### 1. Install
+
+In the repository that holds your messages (often a `l10n/` folder beside the Xcode project):
+
+```sh
+vp add -D @thomasfosterau/effect-l10n @thomasfosterau/effect-l10n-node @thomasfosterau/effect-l10n-apple effect
+```
+
+### 2. Configure
+
+```ts
+// effect-l10n.config.ts
+import { defineConfig } from "@thomasfosterau/effect-l10n/Config";
+import { apple } from "@thomasfosterau/effect-l10n-apple/AppleTarget";
+
+export default defineConfig({
+  sourceLocale: "en",
+  locales: ["en", "de", "ar", "pl", "ja"],
+  catalogs: ["src/**/*.messages.ts"],
+  // The folder your app target (or Swift package target) builds from.
+  outDir: "../MyApp/Generated",
+  targets: [apple({})],
+});
+```
+
+The target writes to `<outDir>/apple/`. Its options:
+
+| Option          | Default                                              | What it does                                                                                                                                            |
+| --------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `formats`       | `["xcstrings"]`                                      | `xcstrings` for a String Catalog, `strings` for `<locale>.lproj/<table>.strings` and `.stringsdict`, or both                                            |
+| `table`         | `"Localizable"`                                      | The table's name                                                                                                                                        |
+| `swift`         | `{ name: "L10n", bundle: "main", access: "public" }` | The accessors' enum, the bundle the table is in (`main` for an app, `module` for a Swift package target) and their access level; `false` emits no Swift |
+| `markup`        | `"strip"`                                            | `strip` drops markup; `markdown` writes `{#b}`, `{#i}`, `{#s}`, `{#code}` and `{#link href=…}` as Markdown for `AttributedString(markdown:)`            |
+| `bidiIsolation` | `"default"`                                          | `default` wraps placeholders in Unicode isolates as the reference formatter does; `none` doesn't                                                        |
+
+### 3. Write messages
+
+```ts
+// src/basket.messages.ts
+import * as Message from "@thomasfosterau/effect-l10n/Message";
+
+export const basket = {
+  items: Message.make(
+    ".input {$count :integer} .match $count 0 {{Your basket is empty}} one {{{$count} item in your basket}} * {{{$count} items in your basket}}",
+    { description: "How many items are in the basket" },
+  ),
+};
+```
+
+Translations are JSON files in `translations/`, as for every target ([authoring](authoring.md)).
+
+### 4. Compile
+
+```ts
+// build.ts
+import { compile } from "@thomasfosterau/effect-l10n-node/NodeCompiler";
+
+const { ok, report } = await compile({ cwd: import.meta.dirname });
+process.stdout.write(report);
+if (!ok) process.exitCode = 1;
+```
+
+```sh
+vp exec node build.ts
+```
+
+### 5. Add the output to Xcode
+
+Drag `Generated/apple/` into the app target once (as a folder reference or group); Xcode picks up `Localizable.xcstrings`, `L10n.swift` and `L10nSupport.swift`. Add each of the project's locales under **Project › Info › Localizations**.
+
+To compile on every build, add a **Run Script** build phase before **Compile Sources**:
+
+```sh
+cd "$SRCROOT/l10n" && vp exec node build.ts
+```
+
+and list `$(SRCROOT)/l10n/src` and `$(SRCROOT)/l10n/translations` as its input files, so Xcode runs it only when messages change. Turn off **User Script Sandboxing** for the target (or list the outputs as output files), since the script writes into the source tree.
+
+In a Swift package, set `bundle: "module"`, point `outDir` into the target's folder, declare `defaultLocalization`, and process the catalog:
+
+```swift
+.target(name: "Messages", resources: [.process("Localizable.xcstrings")])
+```
+
+[`examples/ios`](../examples/ios) is such a package, with legacy tables beside the catalog, a SwiftUI view, and tests in five locales.
+
+### 6. Call the accessors
+
+```swift
+import Messages
+
+L10n.greeting(name: "Ana")                  // the user's preferred localization
+L10n.withLocalization("de") {               // a chosen one, for this task
+  L10n.Basket.total(amount: 12.5, when: .now)
+}
+```
+
+A message ID becomes nested enums and a function: `basket.items` is `L10n.Basket.items(count:)`. Parameters are typed from the functions the source reads them through: `Date` for `:date`, `:time` and `:datetime`; `Int` when only `:integer` or `:offset` reads it; `Double` for other numbers; `String` otherwise. A message's description and context become its doc comment and the catalog's comment for translators.
+
+The accessors are `Sendable`-safe and build without warnings in Swift 6 language mode. The localization is the task-local override, else the first of `Bundle.preferredLocalizations(from:)` among the project's locales.
+
+## Output
+
+| File                                                                   | Contents                                                                         |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `<table>.xcstrings`                                                    | Every resource in every locale, sorted, as Xcode writes catalogs                 |
+| `<locale>.lproj/<table>.strings`, `<locale>.lproj/<table>.stringsdict` | The same resources as legacy tables, with `formats: ["strings"]`                 |
+| `<name>.swift`                                                         | The typed accessors                                                              |
+| `<name>Support.swift`                                                  | Lookup, the task-local localization, and Foundation formatting as `Intl` formats |
+
+Resources are keyed by message ID. A translation's state is `translated` when the locale has its own text and `needs_review` when it falls back to another locale's.
+
+## How messages map
+
+- **Plural selection on the first cardinal selector** (`:number`, `:integer`) is the resource's plural variation, so translators see one entry with `one`, `few`, `other` and so on. Exact keys (`0`) are separate resources, `<id>#count=0`.
+- **Every other selector** (`:string`, a second plural, `select=exact`) is decided in Swift, which picks between resources named after the keys (`<id>#gender=female`). Where a decision needs a number's plural category, it reads it from Apple's own plural rules through the helper resource `effect-l10n.pluralCategory`.
+- **Placeholders** are formatted in Swift with Foundation's format styles and `DateFormatter`, set up as the reference formatter sets up `Intl`, and passed to the resource as `%1$@`. Literal text and fallbacks are written into the resource. Locales whose code differs get a `switch` on the localization.
+
+Linux CI checks the resources against the reference formatter, over the MessageFormat 2 conformance suite and plural-heavy messages in six locales; macOS CI compiles the catalog with `xcstringstool`, lints the tables with `plutil`, and runs `examples/ios`'s tests, which compare each accessor's Foundation output with the reference's in English, German, Arabic, Polish and Japanese.
+
+## Limitations
+
+Foundation can't do everything `Intl` does. The compiler reports each case as an `unsupported-feature` error for the message and locale, rather than emitting text that would differ from the reference:
+
+- ordinal selection (`select=ordinal`);
+- plural selection that depends on visible fraction digits (`minimumFractionDigits` or significant digits on a selector): Apple's plural rules read an integer count, so `1.5` selects as `1`;
+- `roundingPriority`, `trailingZeroDisplay`, the `halfCeil`, `halfFloor` and `halfTrunc` rounding modes, and `useGrouping` of `always` or `min2`;
+- units and calendars Foundation has no equivalent for;
+- options other than `currency` and `timeZone` set by a variable.
+
+There is no `LocalizedStringResource` variant yet, so strings resolve when the accessor runs rather than when they are displayed.
