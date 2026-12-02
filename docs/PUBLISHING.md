@@ -8,7 +8,7 @@ Every package is `"private": true` until it ships a public API, and Changesets s
 
 1. A PR with a changeset merges into `trunk`.
 2. The Release workflow ([release.yml](../.github/workflows/release.yml)) opens or updates the `chore: version packages` PR, which bumps versions and writes each `CHANGELOG.md`.
-3. Every release job waits for `verify-lockfile` (`gh actions-lock --verify`). Merging that PR runs the `publish` job, after approval on the `release` environment: it runs `vp run release`: the build and `check:package`, then `vp pm publish -r --access public --no-git-checks -- --ignore-scripts` (pnpm, which skips versions npm already has and private packages, rewrites `catalog:` / `workspace:` specifiers and does the OIDC exchange), then `changeset git-tag`, whose tags the Changesets action pushes and turns into GitHub releases. A failed publish stops before tagging. There is no publish script, and the release path calls neither `npm` nor `pnpm` directly.
+3. Merging that PR runs the `publish` job, after approval on the `release` environment: it runs `vp run release`: the build and `check:package`, then `vp pm publish -r --access public --no-git-checks -- --ignore-scripts` (pnpm, which skips versions npm already has and private packages, rewrites `catalog:` / `workspace:` specifiers and does the OIDC exchange), then `changeset git-tag`, whose tags the Changesets action pushes and turns into GitHub releases. A failed publish stops before tagging. There is no publish script, and the release path calls neither `npm` nor `pnpm` directly.
 
 `vp run release:dry-run` builds, checks and shows what would be published, without publishing or tagging.
 
