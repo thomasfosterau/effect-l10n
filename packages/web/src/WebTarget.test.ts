@@ -16,6 +16,11 @@ import { emit, importFrom, load, writeTree } from "./__fixtures__/harness";
 import { compare, reference } from "./__fixtures__/reference";
 import { identifierOf, Options } from "./WebTarget";
 
+class LoadFailed extends Schema.TaggedError<LoadFailed, { readonly brand: unique symbol }>()(
+  "LoadFailed",
+  { locale: Schema.String, cause: Schema.Unknown },
+) {}
+
 const platform = Layer.mergeAll(NodeFileSystem.layer, NodePath.layer);
 
 const locales = ["en", "fr", "pl", "ar", "cy", "ja"];
@@ -143,6 +148,46 @@ describe("WebTarget", () => {
           url: { pathnames: { "/about": { de: "/ueber-uns" } } },
         });
         yield* expectGoldenTree(typescript, path.join(import.meta.dirname, "__golden__", "ts"));
+        const split = yield* emit(app, { layout: "split" });
+        yield* expectGoldenTree(split, path.join(import.meta.dirname, "__golden__", "split"));
+      }),
+    );
+
+    scoped.effect("loads a split message's locales with loadLocale", () =>
+      Effect.gen(function* () {
+        const path = yield* Path.Path;
+        const { messages } = yield* load(app);
+        const dir = yield* writeTree(yield* emit(app, { layout: "split", output: "ts" }));
+        const split = yield* importFrom<typeof messages>(path.join(dir, "messages.ts"));
+        const runtime = yield* importFrom<{ readonly loadLocale: (l: string) => Promise<void> }>(
+          path.join(dir, "runtime.js"),
+        );
+        const calls = [
+          ["greeting", { name: "Ana" }],
+          ["items", { count: 1 }],
+          ["items", { count: 5 }],
+          ["checkout_total", { amount: 12.5, when: "2026-11-25" }],
+        ] as const;
+        assert.throws(() => split["greeting"]?.({ name: "Ana" }, { locale: "de" }));
+        const loadLocale = (locale: string) =>
+          Effect.tryPromise({
+            try: () => runtime.loadLocale(locale),
+            catch: (cause) => new LoadFailed({ locale, cause }),
+          });
+        yield* Effect.all([loadLocale("de"), loadLocale("de"), loadLocale("xx")], {
+          concurrency: "unbounded",
+        });
+        Arr.forEach(calls, ([id, params]) => {
+          assert.strictEqual(
+            split[id]?.(params, { locale: "de" }),
+            messages[id]?.(params, { locale: "de" }),
+          );
+          assert.deepStrictEqual(
+            split[id]?.parts(params, { locale: "de" }),
+            messages[id]?.parts(params, { locale: "de" }),
+          );
+        });
+        assert.throws(() => split["greeting"]?.({ name: "Ana" }, { locale: "ar" }));
       }),
     );
 
@@ -206,6 +251,8 @@ export { exact, other };
         });
         assert.deepStrictEqual(yield* check({}), []);
         assert.deepStrictEqual(yield* check({ output: "ts" }), []);
+        assert.deepStrictEqual(yield* check({ layout: "split" }), []);
+        assert.deepStrictEqual(yield* check({ layout: "split", output: "ts" }), []);
       }),
     );
   });
