@@ -44,6 +44,8 @@ public enum LegacyL10n {
       let __localization = LegacyL10nSupport.localization()
       let __locale = Locale(identifier: __localization)
       switch __localization {
+      case "ar":
+        return LegacyL10nSupport.string("basket.total", [LegacyL10nSupport.currency(amount, code: "EUR", presentation: .standard, hidden: false, accounting: false, .init(integer: 1, fraction: 2...2, rounding: .toNearestOrAwayFromZero), __locale), LegacyL10nSupport.date(when, template: "MMMMd", timeZone: nil, calendar: nil, locale: __locale)], __localization)
       case "ja":
         return LegacyL10nSupport.string("basket.total", [LegacyL10nSupport.date(when, template: "yMMMMd", timeZone: nil, calendar: nil, locale: __locale), LegacyL10nSupport.currency(amount, code: "EUR", presentation: .standard, hidden: false, accounting: false, .init(integer: 1, fraction: 2...2, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
       default:

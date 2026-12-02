@@ -29,7 +29,7 @@
       "locales": {
         "en": "{#b}Total:{/b} {$amount :currency currency=EUR} on {$when :date length=long}",
         "de": "{#b}Summe:{/b} {$amount :currency currency=EUR} am {$when :date length=long}",
-        "ar": "{#b}الإجمالي:{/b} {$amount :currency currency=EUR} في {$when :date length=long}",
+        "ar": "{#b}الإجمالي:{/b} {$amount :currency currency=EUR} في {$when :date fields=month-day length=long}",
         "pl": "{#b}Razem:{/b} {$amount :currency currency=EUR}, {$when :date length=long}",
         "ja": "{#b}合計:{/b} {$when :date length=long}に{$amount :currency currency=EUR}"
       }

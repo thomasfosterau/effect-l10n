@@ -18,7 +18,9 @@ On a Mac, with Xcode 16 or later:
 
 ```sh
 cd examples/ios
-swift test
+xcodebuild test -scheme Example-Package -destination platform=macOS
 ```
+
+Use Xcode or `xcodebuild` rather than `swift test`: SwiftPM on the command line copies a String Catalog into the bundle without compiling it, so its strings aren't found.
 
 An app compiles its messages with a config instead; see [the Apple target guide](../../docs/apple.md).

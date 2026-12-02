@@ -42,5 +42,9 @@ jobs:
         run: xcrun xcstringstool compile Sources/Messages/Localizable.xcstrings --output-directory "$RUNNER_TEMP/xcstrings"
       - name: Lint the legacy tables
         run: find Sources/LegacyMessages -name '*.strings' -o -name '*.stringsdict' | xargs plutil -lint
+      # xcodebuild, not `swift test`: SwiftPM on the command line copies a
+      # String Catalog into the bundle without compiling it.
       - name: Test the accessors in every localization
-        run: swift test -Xswiftc -warnings-as-errors
+        run: >-
+          xcodebuild test -scheme Example-Package -destination platform=macOS
+          SWIFT_TREAT_WARNINGS_AS_ERRORS=YES

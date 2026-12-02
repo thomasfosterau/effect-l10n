@@ -95,6 +95,8 @@ In a Swift package, set `bundle: "module"`, point `outDir` into the target's fol
 .target(name: "Messages", resources: [.process("Localizable.xcstrings")])
 ```
 
+Build such a package with Xcode or `xcodebuild`: `swift build` copies a String Catalog into the bundle without compiling it. With `formats: ["strings"]`, the legacy tables work with `swift build` too.
+
 [`examples/ios`](../examples/ios) is such a package, with legacy tables beside the catalog, a SwiftUI view, and tests in five locales.
 
 ### 6. Call the accessors

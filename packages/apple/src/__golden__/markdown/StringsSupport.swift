@@ -19,7 +19,8 @@ enum StringsSupport {
   static func string(_ key: String, _ arguments: [any CVarArg], _ localization: String) -> String {
     let localized = bundle.path(forResource: localization, ofType: "lproj").flatMap(Bundle.init(path:)) ?? bundle
     let format = localized.localizedString(forKey: key, value: nil, table: table)
-    return String(format: format, locale: Locale(identifier: localization), arguments: arguments)
+    // Arguments arrive formatted: with a locale, Foundation would isolate them a second time.
+    return String(format: format, arguments: arguments)
   }
 
   /** A number as the integer a plural rule reads. */
