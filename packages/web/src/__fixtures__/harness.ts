@@ -13,7 +13,7 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
-import { Options, target } from "../WebTarget";
+import { Options, targetFor } from "../WebTarget";
 
 /** A formatted part, as the emitted `.parts()` returns it. */
 export type Part = R.ReadonlyRecord<string, unknown>;
@@ -68,11 +68,14 @@ const irMessage = Effect.fn("irMessage")(function* (source: Source) {
   });
 });
 
-/** A lowered project of messages, its locales in first-seen order. */
-const project = Effect.fn("project")(function* (sources: ReadonlyArray<Source>) {
+/** A project of messages lowered for a target, its locales in first-seen order. */
+const project = Effect.fn("project")(function* (
+  sources: ReadonlyArray<Source>,
+  plugin: Target.Target<typeof Options>,
+) {
   const messages = yield* Effect.forEach(
     sources,
-    (s) => Effect.map(irMessage(s), (ir) => Lowering.lowerMessage(ir, target)[0]),
+    (s) => Effect.map(irMessage(s), (ir) => Lowering.lowerMessage(ir, plugin)[0]),
     { concurrency: 1 },
   );
   const locales = Arr.dedupe(Arr.flatMap(sources, (s) => R.keys(s.locales)));
@@ -90,7 +93,8 @@ export const emit = Effect.fn("emit")(function* (
   options: typeof Options.Encoded = {},
 ) {
   const decoded = yield* Schema.decodeEffect(Options)(options);
-  return yield* target.emit(yield* project(sources), decoded);
+  const plugin = targetFor(options);
+  return yield* plugin.emit(yield* project(sources, plugin), decoded);
 });
 
 /** Writes a file tree to a fresh temporary directory, returning its path. */
