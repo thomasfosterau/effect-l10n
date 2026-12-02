@@ -45,6 +45,9 @@ export const packageConfig = (
       platform: "neutral",
       dts: true,
       clean: true,
+      // `dist/` mirrors `src/`, so a type a consumer's declarations infer is
+      // named from its module's own subpath rather than a hashed chunk.
+      unbundle: true,
     },
     test: {
       include: ["src/**/*.test.ts"],
