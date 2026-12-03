@@ -8,9 +8,11 @@ import {
   type Part,
 } from "@thomasfosterau/effect-l10n/messageformat/Formatter";
 import {
+  add,
   DraftFunctions,
   FunctionRegistry,
 } from "@thomasfosterau/effect-l10n/messageformat/FunctionRegistry";
+import type { MessageFunction } from "@thomasfosterau/effect-l10n/messageformat/MessageFunction";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -19,11 +21,16 @@ import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
 import type { Compiled } from "./harness";
 
+/** The reference formatter, with the draft functions the web target implements and any others. */
+export const referenceWith = (...functions: ReadonlyArray<MessageFunction>) =>
+  Formatter.layer.pipe(
+    Layer.provide(add(...functions)),
+    Layer.provide(FunctionRegistry.layer),
+    Layer.provide(Layer.succeed(DraftFunctions, true)),
+  );
+
 /** The reference formatter, with the draft functions the web target implements. */
-export const reference = Formatter.layer.pipe(
-  Layer.provide(FunctionRegistry.layer),
-  Layer.provide(Layer.succeed(DraftFunctions, true)),
-);
+export const reference = referenceWith();
 
 /** A reference part as the emitted code writes it: `Option` fields set or left out. */
 const plain = (part: Part): R.ReadonlyRecord<string, unknown> => {

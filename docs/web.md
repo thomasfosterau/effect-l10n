@@ -106,9 +106,59 @@ With the `url` strategy, `url` sets how a URL carries the locale:
 
 - `mode: "prefix"` (the default): a path prefix, `/de/about`. The base locale has none unless `prefixBaseLocale` is `true`.
 - `mode: "domain"`: a host per locale, from `domains` (`{ en: "example.com", de: "example.de" }`).
-- `pathnames`: localised paths by canonical path, `{ "/about": { de: "/ueber-uns" } }`.
+- `pathnames`: localised paths by canonical path, `{ "/about": { de: "/ueber-uns" } }`, in `prefix` and `domain` mode.
+- `mode: "pattern"`: routes from `patterns`, each a canonical [`URLPattern`](https://developer.mozilla.org/docs/Web/API/URLPattern) pathname and its pathname in each locale. The groups carry over, so `/blog/:slug` ↔ `/de/artikel/:slug`:
+
+  ```ts
+  web({
+    strategy: ["url", "cookie", "baseLocale"],
+    url: {
+      mode: "pattern",
+      patterns: [
+        { pattern: "/blog/:slug", localized: { de: "/de/artikel/:slug", en: "/blog/:slug" } },
+        { pattern: "/:path(.*)?", localized: { de: "/de/:path(.*)?", en: "/:path(.*)?" } },
+      ],
+    },
+  });
+  ```
+
+  A URL's locale is the first localised pathname it matches, route by route and within a route in the order written, so list a catch-all such as `/:path(.*)?` last. A locale a route doesn't list keeps the canonical pathname, and a URL no route matches stays as it is. Named groups, regexp groups, wildcards and `{...}?` blocks carry over; the host, search and hash are kept. The runtime needs the `URLPattern` global (Node 24 and current browsers), or a polyfill.
 
 The runtime then exports `localizeUrl(url, { locale })` and `deLocalizeUrl(url)`, which return `URL`s; `localizeHref(href, { locale })` and `deLocalizeHref(href)`, which keep a relative href relative while it stays on the same origin; `extractLocaleFromUrl(url)`; and `alternates(url)`, every locale's URL and `x-default`, for `<link rel="alternate" hreflang>`.
+
+## Custom functions
+
+The web target implements the default functions, drafts included. For a project's own function, give its JavaScript in `functions`, by MessageFormat name: the source of a definition object, which `internal.js` embeds beside the defaults, so it can't import or close over anything. One named after a default function replaces it.
+
+```ts
+web({
+  functions: {
+    "x:gender": `{
+      operand: (v) => {
+        if (v === "masculine" || v === "feminine" || v === "neuter") return v;
+        throw new TypeError("not a gender");
+      },
+      resolve: ({ operand }) => ({
+        type: "x:gender",
+        value: operand,
+        format: () => ({ type: "string", value: operand }),
+        select: (keys) => keys.filter((key) => key === operand),
+      }),
+    }`,
+  },
+});
+```
+
+A definition mirrors `MessageFunction.make`, which the reference formatter runs:
+
+- `operand(value)`: decodes the operand's value (`undefined` with no operand); throwing rejects it, and the expression falls back. It defaults to the value as it is.
+- `options`: a decoder per option name; one that throws leaves its option out and lists it in `rejected`.
+- `literal`: options only a literal may set; `inherit`: options read from the operand's resolved options, every option by default.
+- `resolve({ locale, dir, operand, options, rejected, argument })`: the resolved value, or `undefined` (or a throw) to fall back. `argument` is the operand's resolved `{ type, value, options }`, if it has one.
+
+The resolved value has a `type`, the `value` a later function reads, the `options` it passes on, a `dir` (`auto` by default), `format()`, which returns `{ type, value, parts? }`, and `select(keys)`, which returns the matching keys, best first. Without `format` a placeholder falls back, and without `select` a `.match` takes `*`; either throwing does the same. A parameter read through a custom function is typed `unknown`.
+
+Without an implementation, formatting with a function the target doesn't know is an `unsupported-feature` error, and selecting on one falls back to `*`, as the reference formatter does for an unknown function.
 
 ## Server-side rendering
 
@@ -118,5 +168,4 @@ The runtime then exports `localizeUrl(url, { locale })` and `deLocalizeUrl(url)`
 
 ## Not yet
 
-- Custom functions: the web target implements the default functions, drafts included. Formatting with another function is an `unsupported-feature` error, and selecting on one falls back to `*`, as the reference formatter does for an unknown function.
-- Splitting each message's locales into their own modules, and benchmarks against other libraries ([#121](https://github.com/thomasfosterau/effect-l10n/issues/121)); `URLPattern` routes and JavaScript implementations of custom functions ([#122](https://github.com/thomasfosterau/effect-l10n/issues/122)); framework adapters ([#43](https://github.com/thomasfosterau/effect-l10n/issues/43)).
+- Splitting each message's locales into their own modules, and benchmarks against other libraries ([#121](https://github.com/thomasfosterau/effect-l10n/issues/121)); framework adapters ([#43](https://github.com/thomasfosterau/effect-l10n/issues/43)).

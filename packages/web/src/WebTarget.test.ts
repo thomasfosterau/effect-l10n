@@ -88,10 +88,11 @@ describe("WebTarget", () => {
     assert.strictEqual(identifierOf("delete"), "delete_");
   });
 
-  it.effect("rejects the url strategy's domain mode without domains", () =>
+  it.effect("rejects the url strategy's domain and pattern modes without their settings", () =>
     Effect.gen(function* () {
       const decode = Schema.decodeUnknownExit(Options);
       assert.isTrue(Exit.isFailure(decode({ strategy: ["url"], url: { mode: "domain" } })));
+      assert.isTrue(Exit.isFailure(decode({ strategy: ["url"], url: { mode: "pattern" } })));
       const decoded = yield* Schema.decodeEffect(Options)({});
       assert.deepStrictEqual(decoded.strategy, [
         "cookie",

@@ -272,5 +272,68 @@ describe("runtime", () => {
         assert.strictEqual(rt.getLocale(), "en");
       }),
     );
+
+    scoped.effect("localises and de-localises URLs by URLPattern routes", () =>
+      Effect.gen(function* () {
+        const rt = yield* runtime({
+          strategy: ["url", "baseLocale"],
+          url: {
+            mode: "pattern",
+            patterns: [
+              {
+                pattern: "/blog/:slug",
+                localized: { de: "/de/artikel/:slug", ar: "/ar/blog/:slug", en: "/blog/:slug" },
+              },
+              {
+                pattern: "/items/:id(\\d+){/:tab}?",
+                localized: { de: "/de/dinge/:id(\\d+){/:tab}?", ar: "/ar/items/:id(\\d+){/:tab}?" },
+              },
+              { pattern: "/files/*", localized: { de: "/de/dateien/*" } },
+              {
+                pattern: "/:path(.*)?",
+                localized: { de: "/de/:path(.*)?", ar: "/ar/:path(.*)?", en: "/:path(.*)?" },
+              },
+            ],
+          },
+        });
+        const cases: ReadonlyArray<readonly [string, string, string]> = [
+          ["/blog/hello?q=1#top", "de", "/de/artikel/hello?q=1#top"],
+          ["/de/artikel/hello", "ar", "/ar/blog/hello"],
+          ["/de/artikel/hello", "en", "/blog/hello"],
+          ["/items/42", "de", "/de/dinge/42"],
+          ["/items/42/reviews", "de", "/de/dinge/42/reviews"],
+          ["/de/dinge/42/reviews", "ar", "/ar/items/42/reviews"],
+          // `en` lists no pattern for the route, so it keeps the canonical one.
+          ["/de/dinge/7", "en", "/items/7"],
+          ["/files/a/b.txt", "de", "/de/dateien/a/b.txt"],
+          ["/about/team", "de", "/de/about/team"],
+          ["/", "de", "/de"],
+          ["/de", "en", "/"],
+          ["/ar/about", "de", "/de/about"],
+        ];
+        Arr.forEach(cases, ([href, locale, expected]) =>
+          assert.strictEqual(rt.localizeHref(href, { locale }), expected, `${href} in ${locale}`),
+        );
+        assert.strictEqual(rt.deLocalizeHref("/de/artikel/hello"), "/blog/hello");
+        assert.strictEqual(rt.deLocalizeHref("/ar/items/3"), "/items/3");
+        assert.strictEqual(rt.extractLocaleFromUrl("https://example.com/de/artikel/x"), "de");
+        assert.strictEqual(rt.extractLocaleFromUrl("https://example.com/ar"), "ar");
+        assert.strictEqual(rt.extractLocaleFromUrl("https://example.com/blog/x"), "en");
+        assert.deepStrictEqual(rt.alternates("https://example.com/de/artikel/x"), [
+          { hreflang: "en", href: "https://example.com/blog/x" },
+          { hreflang: "de", href: "https://example.com/de/artikel/x" },
+          { hreflang: "ar", href: "https://example.com/ar/blog/x" },
+          { hreflang: "x-default", href: "https://example.com/blog/x" },
+        ]);
+        browser({ href: "https://example.com/de/artikel/x" });
+        assert.strictEqual(rt.getLocale(), "de");
+        const unmatched = yield* runtime({
+          strategy: ["url", "baseLocale"],
+          url: { mode: "pattern", patterns: [{ pattern: "/a", localized: { de: "/de/a" } }] },
+        });
+        assert.strictEqual(unmatched.localizeHref("/b", { locale: "de" }), "/b");
+        assert.isUndefined(unmatched.extractLocaleFromUrl("https://example.com/b"));
+      }),
+    );
   });
 });

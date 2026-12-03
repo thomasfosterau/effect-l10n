@@ -39,10 +39,14 @@ export interface RuntimeOptions {
   readonly cookie: { readonly name: string; readonly maxAge: number; readonly domain?: string };
   readonly localStorageKey: string;
   readonly url: {
-    readonly mode: "prefix" | "domain";
+    readonly mode: "prefix" | "domain" | "pattern";
     readonly prefixBaseLocale: boolean;
     readonly domains?: R.ReadonlyRecord<string, string>;
     readonly pathnames: R.ReadonlyRecord<string, R.ReadonlyRecord<string, string>>;
+    readonly patterns: ReadonlyArray<{
+      readonly pattern: string;
+      readonly localized: R.ReadonlyRecord<string, string>;
+    }>;
   };
 }
 
@@ -106,6 +110,101 @@ const acceptLanguage = `const acceptLanguage = (header) =>
     .sort((a, b) => b.q - a.q || a.i - b.i)
     .map((item) => item.tag);`;
 
+// Fills a URLPattern pathname with a match's groups: named groups by name,
+// regexp groups and wildcards by their index. A group with an optional
+// modifier and no value drops, with the `/` before it, as URLPattern's
+// implicit prefix does; so does a `{...}?` block that misses a group.
+const patternHelpers = (
+  patterns: RuntimeOptions["url"]["patterns"],
+) => String.raw`const patterns = ${json(patterns)};
+const fill = (pattern, groups) => {
+  let i = 0;
+  let index = 0;
+  const modifier = () => ("?*+".includes(pattern[i] || " ") ? pattern[i++] : "");
+  const regexp = () => {
+    let depth = 0;
+    do {
+      if (pattern[i] === "\\") i++;
+      else if (pattern[i] === "(") depth++;
+      else if (pattern[i] === ")") depth--;
+      i++;
+    } while (depth > 0 && i < pattern.length);
+  };
+  const sequence = (close) => {
+    let out = "";
+    let complete = true;
+    let slash = false;
+    while (i < pattern.length && pattern[i] !== close) {
+      const ch = pattern[i];
+      let key;
+      if (ch === "\\") {
+        out += pattern[i + 1];
+        i += 2;
+        slash = false;
+        continue;
+      }
+      if (ch === "{") {
+        i++;
+        const inner = sequence("}");
+        i++;
+        const optional = modifier() !== "";
+        if (inner.complete || !optional) {
+          out += inner.out;
+          complete = complete && inner.complete;
+        }
+        slash = false;
+        continue;
+      }
+      if (ch === ":") {
+        const name = /^:([\p{ID_Start}$_][\p{ID_Continue}$‌‍]*)/u.exec(pattern.slice(i));
+        key = name[1];
+        i += name[0].length;
+        if (pattern[i] === "(") regexp();
+      } else if (ch === "(") {
+        regexp();
+        key = String(index++);
+      } else if (ch === "*") {
+        i++;
+        key = String(index++);
+      } else {
+        out += ch;
+        i++;
+        slash = ch === "/";
+        continue;
+      }
+      const optional = modifier();
+      const value = groups[key];
+      if (value === undefined || (value === "" && optional !== "")) {
+        if (optional === "?" || optional === "*") {
+          if (slash) out = out.slice(0, -1);
+        } else complete = false;
+      } else out += value;
+      slash = false;
+    }
+    return { out, complete };
+  };
+  return sequence(undefined).out;
+};
+let compiled;
+const routes = () => {
+  if (compiled === undefined)
+    compiled = patterns.map((route) => ({
+      pattern: route.pattern,
+      canonical: new URLPattern({ pathname: route.pattern }),
+      localized: Object.keys(route.localized).map((locale) => [locale, route.localized[locale], new URLPattern({ pathname: route.localized[locale] })]),
+    }));
+  return compiled;
+};
+const localizedMatch = (pathname) => {
+  for (const route of routes())
+    for (const [locale, , matcher] of route.localized) {
+      if (!isLocale(locale)) continue;
+      const found = matcher.exec({ pathname });
+      if (found !== null) return { route, locale, groups: found.pathname.groups };
+    }
+  return undefined;
+};`;
+
 const urlHelpers = (options: RuntimeOptions): string => {
   const { url } = options;
   const shared = `const pathnames = ${json(url.pathnames)};
@@ -119,9 +218,40 @@ const base = () => (typeof location === "undefined" ? "http://localhost/" : loca
 const isAbsolute = (href) => /^[a-z][a-z\\d+.-]*:/i.test(href);
 const relative = (url, from) =>
   url.origin === new URL(from).origin ? url.pathname + url.search + url.hash : url.href;`;
+  const pattern = `${patternHelpers(url.patterns)}
+
+/** The locale a URL's path names, by the first localised pattern it matches. */
+export const extractLocaleFromUrl = (url) => {
+  const found = localizedMatch(new URL(url, base()).pathname);
+  return found === undefined ? undefined : found.locale;
+};
+
+/** A URL with its canonical path: the pattern of the route its localised path matches. */
+export const deLocalizeUrl = (url) => {
+  const next = new URL(url, base());
+  const found = localizedMatch(next.pathname);
+  if (found !== undefined) next.pathname = fill(found.route.pattern, found.groups);
+  return next;
+};
+
+/** A URL in a locale, the current one by default: its route's pattern in that locale. */
+export const localizeUrl = (url, options) => {
+  const locale = options !== undefined && options.locale !== undefined ? options.locale : getLocale();
+  const next = deLocalizeUrl(url);
+  for (const route of routes()) {
+    const found = route.canonical.exec({ pathname: next.pathname });
+    if (found === null) continue;
+    const localized = route.localized.find(([l]) => l === locale);
+    next.pathname = fill(localized === undefined ? route.pattern : localized[1], found.pathname.groups);
+    break;
+  }
+  return next;
+};`;
   const mode =
-    url.mode === "prefix"
-      ? `const prefixBaseLocale = ${json(url.prefixBaseLocale)};
+    url.mode === "pattern"
+      ? pattern
+      : url.mode === "prefix"
+        ? `const prefixBaseLocale = ${json(url.prefixBaseLocale)};
 const split = (pathname) => {
   const segment = pathname.split("/")[1];
   const locale = segment === undefined ? undefined : locales.find((l) => l.toLowerCase() === segment.toLowerCase());
@@ -150,7 +280,7 @@ export const localizeUrl = (url, options) => {
   next.pathname = locale === baseLocale && !prefixBaseLocale ? path : "/" + locale + (path === "/" ? "/" : path);
   return next;
 };`
-      : `const domains = ${json(url.domains ?? {})};
+        : `const domains = ${json(url.domains ?? {})};
 const localeOfHost = (host) => locales.find((l) => domains[l] === host);
 
 /** The locale a URL's host names, if any. */

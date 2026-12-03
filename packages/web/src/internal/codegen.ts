@@ -13,7 +13,7 @@ import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
-import { functions } from "./format";
+import { customIdentifier, functions } from "./format";
 
 const JsonString = Schema.fromJsonString(Schema.String);
 
@@ -53,11 +53,18 @@ const annotations = (scope: Scope, options: DataModel.Options): string => {
   });
 };
 
-const definition = (name: string): string =>
-  Arr.contains(functions, name) ? `$${name}` : "undefined";
+/** The functions a project implements itself, by MessageFormat name; they replace defaults of the same name. */
+type Custom = ReadonlyArray<string>;
+
+const definition = (custom: Custom, name: string): string =>
+  Arr.contains(custom, name)
+    ? customIdentifier(name)
+    : Arr.contains(functions, name)
+      ? `$${name}`
+      : "undefined";
 
 /** An expression's value. */
-const expressionCode = (scope: Scope, expression: DataModel.Expression): string => {
+const expressionCode = (custom: Custom, scope: Scope, expression: DataModel.Expression): string => {
   const operand: Option.Option<string> =
     "arg" in expression
       ? Option.some(
@@ -68,7 +75,7 @@ const expressionCode = (scope: Scope, expression: DataModel.Expression): string 
       : Option.none();
   const fn = expression.function;
   if (fn === undefined) return Option.getOrElse(operand, () => "undefined");
-  return `$call(c, ${definition(fn.name)}, ${Option.getOrElse(operand, () => "undefined")}, ${optionsCode(
+  return `$call(c, ${definition(custom, fn.name)}, ${Option.getOrElse(operand, () => "undefined")}, ${optionsCode(
     scope,
     fn.options,
   )}, ${quote(fallbackOf(expression))}${annotations(scope, fn.options)})`;
@@ -82,7 +89,12 @@ const original = (inlined: Inlined, part: DataModel.Expression): DataModel.Expre
     ? Option.getOrElse(R.get(inlined, part.arg.name), () => part)
     : part;
 
-const partCode = (scope: Scope, inlined: Inlined, part: DataModel.Pattern[number]): string => {
+const partCode = (
+  custom: Custom,
+  scope: Scope,
+  inlined: Inlined,
+  part: DataModel.Pattern[number],
+): string => {
   if (P.isString(part)) return quote(part);
   if (part.type === "markup") {
     return `$mk(${quote(part.kind)}, ${quote(part.name)}, ${optionsCode(scope, part.options)}${Option.match(
@@ -91,22 +103,22 @@ const partCode = (scope: Scope, inlined: Inlined, part: DataModel.Pattern[number
     )})`;
   }
   const expression = original(inlined, part);
-  return `$ph(c, ${expressionCode(scope, expression)}, ${quote(fallbackOf(expression))})`;
+  return `$ph(c, ${expressionCode(custom, scope, expression)}, ${quote(fallbackOf(expression))})`;
 };
 
 const thunk = (code: string) => `() => ${code}`;
 
 /** A plan's parts, or `undefined` when nothing matches. */
-const planCode = (scope: Scope, plan: Plan.Plan, inlined: Inlined = {}): string =>
+const planCode = (custom: Custom, scope: Scope, plan: Plan.Plan, inlined: Inlined): string =>
   Match.valueTags(plan, {
     Leaf: (leaf) =>
       `$out([${Arr.join(
-        Arr.map(leaf.pattern, (part) => partCode(scope, inlined, part)),
+        Arr.map(leaf.pattern, (part) => partCode(custom, scope, inlined, part)),
         ", ",
       )}])`,
     Chain: (chain) =>
       `$ch([${Arr.join(
-        Arr.map(chain.plans, (p) => thunk(planCode(scope, p, inlined))),
+        Arr.map(chain.plans, (p) => thunk(planCode(custom, scope, p, inlined))),
         ", ",
       )}])`,
     Switch: (node) => {
@@ -119,9 +131,9 @@ const planCode = (scope: Scope, plan: Plan.Plan, inlined: Inlined = {}): string 
         Arr.map(cases, (c) => quote(c.key)),
         ", ",
       )}], [${Arr.join(
-        Arr.map(cases, (c) => thunk(planCode(scope, c.plan, inlined))),
+        Arr.map(cases, (c) => thunk(planCode(custom, scope, c.plan, inlined))),
         ", ",
-      )}]${node.otherwise === undefined ? "" : `, ${thunk(planCode(scope, node.otherwise, inlined))}`})`;
+      )}]${node.otherwise === undefined ? "" : `, ${thunk(planCode(custom, scope, node.otherwise, inlined))}`})`;
     },
   });
 
@@ -133,7 +145,7 @@ interface Bound {
 /** Binds each declaration to a constant, in order. */
 const empty: Bound = { scope: {}, lines: [] };
 
-const declare = (lowered: Lowering.Lowered): Bound =>
+const declare = (custom: Custom, lowered: Lowering.Lowered): Bound =>
   Arr.reduce(lowered.declarations, empty, (bound, declaration, i) => {
     const { name, value } = declaration;
     // An `.input`'s own operand reads the parameter.
@@ -143,25 +155,29 @@ const declare = (lowered: Lowering.Lowered): Bound =>
       scope: R.set(bound.scope, nfc(name), constant),
       lines: [
         ...bound.lines,
-        `  const ${constant} = $bind(${expressionCode(scope, value)}, ${quote(`$${nfc(name)}`)});`,
+        `  const ${constant} = $bind(${expressionCode(custom, scope, value)}, ${quote(`$${nfc(name)}`)});`,
       ],
     };
   });
 
 /** One locale's implementation, as an arrow function. */
-export const implementation = (lowered: Lowering.Lowered): string => {
-  const { scope, lines } = declare(lowered);
-  const inlined = R.fromEntries(Arr.map(lowered.preformat, (p) => [p.name, p.expression] as const));
-  const code = planCode(scope, lowered.plan, inlined);
-  const body = lowered.plan instanceof Plan.Leaf ? code : `${code} || []`;
-  return Arr.isReadonlyArrayEmpty(lines)
-    ? `(c, p) => ${body}`
-    : `(c, p) => {\n${Arr.join(lines, "\n")}\n  return ${body};\n}`;
-};
+export const implementation =
+  (custom: Custom) =>
+  (lowered: Lowering.Lowered): string => {
+    const { scope, lines } = declare(custom, lowered);
+    const inlined = R.fromEntries(
+      Arr.map(lowered.preformat, (p) => [p.name, p.expression] as const),
+    );
+    const code = planCode(custom, scope, lowered.plan, inlined);
+    const body = lowered.plan instanceof Plan.Leaf ? code : `${code} || []`;
+    return Arr.isReadonlyArrayEmpty(lines)
+      ? `(c, p) => ${body}`
+      : `(c, p) => {\n${Arr.join(lines, "\n")}\n  return ${body};\n}`;
+  };
 
 /** The helpers a module's code calls: every `$name` outside its string literals. */
 export const helpersUsed = (code: string): ReadonlyArray<string> =>
   Arr.sort(
-    Arr.dedupe(code.replaceAll(/"(?:[^"\\]|\\.)*"/g, '""').match(/\$[A-Za-z]+/g) ?? []),
+    Arr.dedupe(code.replaceAll(/"(?:[^"\\]|\\.)*"/g, '""').match(/\$\w+/g) ?? []),
     Str.Order,
   );

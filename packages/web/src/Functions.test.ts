@@ -1,0 +1,161 @@
+import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
+import * as NodePath from "@effect/platform-node-shared/NodePath";
+import { assert, describe, it } from "@effect/vitest";
+import { parse } from "@thomasfosterau/effect-l10n/messageformat/Parser";
+import * as Arr from "effect/Array";
+import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as Layer from "effect/Layer";
+import * as Path from "effect/Path";
+import * as R from "effect/Record";
+import * as Schema from "effect/Schema";
+import ts from "typescript";
+import { referenceFunctions, webFunctions } from "./__fixtures__/functions";
+import { emit, importFrom, load, writeTree } from "./__fixtures__/harness";
+import { compare, referenceWith } from "./__fixtures__/reference";
+import { Options, targetFor } from "./WebTarget";
+
+interface Case {
+  readonly src: string;
+  readonly locale?: string;
+  readonly params: ReadonlyArray<R.ReadonlyRecord<string, unknown>>;
+}
+
+const cases: ReadonlyArray<Case> = [
+  {
+    src: "They are {$g :x:gender}.",
+    params: [{ g: "feminine" }, { g: "other" }, { g: 3 }, {}],
+  },
+  {
+    src: ".input {$g :x:gender} .match $g masculine {{he}} feminine {{she}} * {{they}}",
+    params: [{ g: "masculine" }, { g: "feminine" }, { g: "neuter" }, { g: "x" }, {}],
+  },
+  {
+    src: "{$w :x:shout} / {$w :x:shout times=3} / {$w :x:shout times=$n}",
+    params: [{ w: "hi", n: 2 }, { w: "hi", n: "2" }, { w: "hi", n: 12 }, { w: 4.5 }, { w: {} }],
+  },
+  {
+    src: ".local $s = {$w :x:shout times=2} {{{$s} then {$s :x:shout}}}",
+    params: [{ w: "hey" }, {}],
+  },
+  {
+    src: "{$w :x:shout fails=format} {$w :x:shout fails=$f} {:x:shout}",
+    params: [{ w: "ok", f: "format" }],
+  },
+  {
+    src: ".input {$w :x:shout} .match $w HI {{matched}} * {{otherwise}}",
+    params: [{ w: "hi" }],
+  },
+  { src: "{$w :x:shout}", locale: "tr", params: [{ w: "istanbul" }] },
+  { src: "{$w :x:shout} {$n :number}", locale: "ar", params: [{ w: "hi", n: 12 }] },
+];
+
+const options = { functions: webFunctions };
+
+/** Whether the web target for some options formats `:x:shout` natively. */
+const formats = (o: typeof Options.Encoded) => {
+  const functions = targetFor(o).capabilities.functions;
+  return functions === "all" || Arr.contains(functions, "x:shout");
+};
+
+describe("custom functions", () => {
+  it("lets lowering format the project's own functions natively", () => {
+    assert.isTrue(formats(options));
+    assert.isFalse(formats({}));
+  });
+
+  it.layer(
+    Layer.mergeAll(NodeFileSystem.layer, NodePath.layer, referenceWith(...referenceFunctions)),
+  )((scoped) => {
+    scoped.effect("format and select as the reference implementations do", () =>
+      Effect.gen(function* () {
+        const { messages } = yield* load(
+          Arr.map(cases, (c, i) => ({ id: `m${i}`, locales: { [c.locale ?? "en"]: c.src } })),
+          options,
+        );
+        const mismatches = yield* Effect.forEach(
+          cases,
+          (c, i) =>
+            Effect.gen(function* () {
+              const message = yield* parse(c.src);
+              const compiled = yield* Effect.fromOption(R.get(messages, `m${i}`));
+              const found = yield* Effect.forEach(
+                Arr.cartesian(c.params, ["default", "none"] as const),
+                ([params, bidi]) => compare(message, compiled, c.locale ?? "en", params, bidi),
+                { concurrency: 1 },
+              );
+              return Arr.map(Arr.getSomes(found), (m) => ({ src: c.src, ...m }));
+            }),
+          { concurrency: 1 },
+        );
+        assert.deepStrictEqual(Arr.flatten(mismatches), []);
+        const none = { bidiIsolation: "none" } as const;
+        const at = (i: number) => R.get(messages, `m${i}`).pipe(Effect.fromOption);
+        assert.strictEqual((yield* at(1))({ g: "feminine" }, none), "she");
+        assert.strictEqual((yield* at(2))({ w: "hi", n: 2 }, none), "HI / HI HI HI / HI HI");
+        assert.strictEqual((yield* at(3))({ w: "hey" }, none), "HEY HEY then HEY HEY HEY HEY");
+        assert.strictEqual(
+          (yield* at(6))({ w: "istanbul" }, { ...none, locale: "tr" }),
+          "İSTANBUL",
+        );
+      }),
+    );
+
+    scoped.effect("fall back without an implementation", () =>
+      Effect.gen(function* () {
+        const { messages } = yield* load([{ id: "m", locales: { en: "{$w :x:shout}!" } }]);
+        const compiled = yield* Effect.fromOption(R.get(messages, "m"));
+        assert.strictEqual(compiled({ w: "hi" }, { bidiIsolation: "none" }), "{$w}!");
+      }),
+    );
+
+    scoped.effect("replace a default function of the same name", () =>
+      Effect.gen(function* () {
+        const { messages } = yield* load([{ id: "m", locales: { en: "{$w :string}" } }], {
+          functions: {
+            string:
+              "{ resolve: () => ({ type: 'string', value: 'x', format: () => ({ type: 'string', value: 'replaced' }) }) }",
+          },
+        });
+        const compiled = yield* Effect.fromOption(R.get(messages, "m"));
+        assert.strictEqual(compiled({ w: "hi" }, { bidiIsolation: "none" }), "replaced");
+      }),
+    );
+
+    scoped.effect("type-check in TypeScript output", () =>
+      Effect.gen(function* () {
+        const path = yield* Path.Path;
+        const dir = yield* writeTree(
+          yield* emit([{ id: "m", locales: { en: "{$w :x:shout}" } }], {
+            ...options,
+            output: "ts",
+          }),
+        );
+        const program = ts.createProgram([path.join(dir, "messages.ts")], {
+          strict: true,
+          noEmit: true,
+          module: ts.ModuleKind.NodeNext,
+          moduleResolution: ts.ModuleResolutionKind.NodeNext,
+          target: ts.ScriptTarget.ES2022,
+          skipLibCheck: true,
+        });
+        assert.deepStrictEqual(
+          Arr.map(ts.getPreEmitDiagnostics(program), (d) =>
+            ts.flattenDiagnosticMessageText(d.messageText, "\n"),
+          ),
+          [],
+        );
+        const internal = yield* importFrom<R.ReadonlyRecord<string, unknown>>(
+          path.join(dir, "internal.js"),
+        );
+        assert.isDefined(internal["$fn_x_3a_shout"]);
+      }),
+    );
+  });
+
+  it("decode only a string of source per function", () => {
+    assert.isTrue(
+      Exit.isFailure(Schema.decodeUnknownExit(Options)({ functions: { "x:f": () => 1 } })),
+    );
+  });
+});
