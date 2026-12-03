@@ -1,0 +1,185 @@
+// Generates `examples/ios`: its String Catalog and legacy tables with their
+// accessors, and the XCTest expectations the macOS job checks them against,
+// formatted by the reference formatter. `vp test run -u` rewrites them.
+import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
+import * as NodePath from "@effect/platform-node-shared/NodePath";
+import { assert, describe, it } from "@effect/vitest";
+import { formatToString } from "@thomasfosterau/effect-l10n/messageformat/Formatter";
+import { parse } from "@thomasfosterau/effect-l10n/messageformat/Parser";
+import { expectGoldenTree } from "@thomasfosterau/effect-l10n-testing";
+import * as Arr from "effect/Array";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Path from "effect/Path";
+import * as P from "effect/Predicate";
+import * as R from "effect/Record";
+import * as Schema from "effect/Schema";
+import { Options, target } from "./AppleTarget";
+import { project, type Source } from "./__fixtures__/harness";
+import { reference } from "./__fixtures__/reference";
+import { Catalog, coerceAll, type Input, type Inputs, simulate } from "./__fixtures__/simulator";
+import { swiftIdentifier, swiftString } from "./internal/swift";
+import { swiftType } from "./internal/values";
+
+const example = new URL("../../../examples/ios/", import.meta.url).pathname;
+
+const Messages = Schema.fromJsonString(
+  Schema.Struct({
+    sourceLocale: Schema.String,
+    messages: Schema.Array(
+      Schema.Struct({
+        id: Schema.String,
+        description: Schema.optionalKey(Schema.String),
+        locales: Schema.Record(Schema.String, Schema.String),
+      }),
+    ),
+  }),
+);
+
+const when = DateTime.toDateUtc(DateTime.makeUnsafe("2026-03-14T12:00:00Z"));
+
+/** The parameters each message is checked with. */
+const cases: R.ReadonlyRecord<string, ReadonlyArray<Inputs>> = {
+  greeting: [{ name: "Ana" }, { name: "سارة" }],
+  "basket.items": Arr.map([0, 1, 2, 3, 5, 11, 22, 100, 1234], (count) => ({ count })),
+  "basket.total": [{ amount: 1234.5, when }],
+  "party.invite": Arr.flatMap(["female", "male", "other"], (gender) =>
+    Arr.map([1, 2, 5, 22], (guests) => ({ host: "Sam", gender, guests })),
+  ),
+  "download.progress": [{ done: 0.25 }],
+};
+
+const locales = ["en", "de", "ar", "pl", "ja"];
+
+const swiftLiteral = (value: Input): string =>
+  value instanceof Date
+    ? `Date(timeIntervalSince1970: ${value.getTime() / 1000})`
+    : P.isNumber(value)
+      ? String(value)
+      : swiftString(String(value));
+
+const platform = Layer.mergeAll(NodeFileSystem.layer, NodePath.layer);
+
+describe("the iOS example", () => {
+  it.layer(Layer.mergeAll(platform, reference))((scoped) => {
+    scoped.effect("is generated, and its expectations are what its resources give", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const { messages } = yield* Schema.decodeEffect(Messages)(
+          yield* fs.readFileString(path.join(example, "messages.json")),
+        );
+        const sources = Arr.map(messages, (m): Source => m);
+        const lowered = yield* project(sources);
+        const emit = (options: typeof Options.Encoded) =>
+          Effect.flatMap(Schema.decodeEffect(Options)(options), (decoded) =>
+            target.emit(lowered, decoded),
+          );
+        const catalog = yield* emit({ swift: { bundle: "module" } });
+        const legacy = yield* emit({
+          formats: ["strings"],
+          swift: { name: "LegacyL10n", bundle: "module" },
+        });
+        const decoded = yield* Schema.decodeEffect(Catalog)(catalog["Localizable.xcstrings"] ?? "");
+
+        const expectations = yield* Effect.forEach(
+          Arr.zip(sources, lowered.messages),
+          ([source, message]) =>
+            Effect.forEach(
+              Arr.cartesian(locales, cases[source.id] ?? []),
+              ([locale, params]) =>
+                Effect.gen(function* () {
+                  const coerced = coerceAll(message, params);
+                  const parsed = yield* parse(source.locales[locale] ?? "");
+                  const expected = (yield* formatToString(parsed, { locale, params: coerced }))
+                    .value;
+                  const simulated = yield* simulate(decoded, message, locale, coerced, {
+                    bidiIsolation: "default",
+                    markup: "strip",
+                  });
+                  assert.strictEqual(simulated, expected, `${source.id} in ${locale}`);
+                  const segments = source.id.split(".");
+                  const call = `${Arr.join(
+                    [
+                      ...Arr.map(Arr.dropRight(segments, 1), (s) => swiftIdentifier(s, true)),
+                      swiftIdentifier(segments.at(-1) ?? source.id),
+                    ],
+                    ".",
+                  )}(${Arr.join(
+                    Arr.map(
+                      message.params,
+                      (p) =>
+                        `${swiftIdentifier(p.name)}: ${Option.match(R.get(coerced, p.name), { onNone: () => "", onSome: swiftLiteral })}`,
+                    ),
+                    ", ",
+                  )})`;
+                  return { locale, id: source.id, call, expected };
+                }),
+              { concurrency: 1 },
+            ),
+          { concurrency: 1 },
+        );
+        const all = Arr.flatten(expectations);
+        const list = (l10n: string) =>
+          Arr.join(
+            Arr.map(
+              all,
+              (e) =>
+                `    Expectation(locale: ${swiftString(e.locale)}, message: ${swiftString(e.id)}, expected: ${swiftString(e.expected)}) { ${l10n}.withLocalization(${swiftString(e.locale)}) { ${l10n}.${e.call} } },`,
+            ),
+            "\n",
+          );
+        const swift = `// Generated by the Apple target's tests from the reference formatter. Do not edit.
+import Foundation
+import LegacyMessages
+import Messages
+
+struct Expectation: Sendable {
+  let locale: String
+  let message: String
+  let expected: String
+  let actual: @Sendable () -> String
+}
+
+enum Expectations {
+  static let catalog: [Expectation] = [
+${list("L10n")}
+  ]
+
+  static let legacy: [Expectation] = [
+${list("LegacyL10n")}
+  ]
+}
+`;
+        // Every parameter is typed as its accessor takes it.
+        assert.deepStrictEqual(
+          Arr.map(lowered.messages, (m) => Arr.map(m.params, (p) => [p.name, swiftType(p)])),
+          [
+            [["name", "String"]],
+            [["count", "Int"]],
+            [
+              ["amount", "Double"],
+              ["when", "Date"],
+            ],
+            [
+              ["gender", "String"],
+              ["guests", "Int"],
+              ["host", "String"],
+            ],
+            [["done", "Double"]],
+          ],
+        );
+        assert.isTrue(Option.isSome(Arr.head(all)));
+        yield* expectGoldenTree(catalog, path.join(example, "Sources", "Messages"));
+        yield* expectGoldenTree(legacy, path.join(example, "Sources", "LegacyMessages"));
+        yield* expectGoldenTree(
+          { "Expectations.swift": swift },
+          path.join(example, "Tests", "MessagesTests", "Generated"),
+        );
+      }),
+    );
+  });
+});

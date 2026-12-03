@@ -1,0 +1,216 @@
+// Writes resources as a String Catalog (`.xcstrings`) or as legacy
+// `.strings` and `.stringsdict` per locale, both deterministic: keys and
+// locales sorted, so the files diff cleanly.
+import * as Arr from "effect/Array";
+import * as P from "effect/Predicate";
+import * as Option from "effect/Option";
+import * as Order from "effect/Order";
+import * as R from "effect/Record";
+import * as Schema from "effect/Schema";
+import type { Resource } from "./resources";
+import { categoriesOf } from "./tree";
+
+/** A message's resources in each locale, with what translators should know. */
+export interface Entry {
+  readonly comment: Option.Option<string>;
+  /** Resources by locale; `translated` when the locale's own text is used. */
+  readonly locales: R.ReadonlyRecord<
+    string,
+    { readonly translated: boolean; readonly resources: ReadonlyArray<Resource> }
+  >;
+}
+
+/** The key of the resource that asks Apple for a number's plural category. */
+export const categoryKey = "effect-l10n.pluralCategory";
+
+/** The resource that formats a number as its plural category's name. */
+const categoryResource = (locale: string): Resource => ({
+  key: categoryKey,
+  args: [],
+  body: {
+    _tag: "Plural",
+    selector: { name: "n", fn: "integer", how: "cardinal" },
+    variable: "n",
+    countArg: 1,
+    categories: Arr.map(categoriesOf(locale, "cardinal"), (category) => ({
+      category,
+      format: category,
+    })),
+  },
+});
+
+type Json = string | number | boolean | { readonly [key: string]: Json } | ReadonlyArray<Json>;
+
+const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown, { space: 2 }));
+
+const sorted = (record: R.ReadonlyRecord<string, Json>): { readonly [key: string]: Json } =>
+  R.fromEntries(
+    Arr.sort(
+      R.toEntries(record),
+      Order.mapInput(Order.String, ([k]: readonly [string, Json]) => k),
+    ),
+  );
+
+/** JSON as Xcode writes a catalog: two-space indents and ` : ` after keys. */
+const xcodeJson = (value: Json): string =>
+  `${encodeJson(value).replaceAll(/^(\s*"(?:[^"\\]|\\.)*"): /gm, "$1 : ")}\n`;
+
+const unit = (state: string, value: string) => ({
+  stringUnit: { state, value },
+});
+
+const localization = (resource: Resource, state: string): Json =>
+  P.isTagged(resource.body, "Text")
+    ? unit(state, resource.body.format)
+    : {
+        ...unit(state, `%#@${resource.body.variable}@`),
+        substitutions: {
+          [resource.body.variable]: {
+            argNum: resource.body.countArg,
+            formatSpecifier: "lld",
+            variations: {
+              plural: sorted(
+                R.fromEntries(
+                  Arr.map(
+                    resource.body.categories,
+                    (c) => [c.category, unit(state, c.format)] as const,
+                  ),
+                ),
+              ),
+            },
+          },
+        },
+      };
+
+/** Every resource key, with each locale's resource and state. */
+const byKey = (entries: ReadonlyArray<Entry>) =>
+  Arr.flatMap(entries, (entry) =>
+    Arr.flatMap(R.toEntries(entry.locales), ([locale, { translated, resources }]) =>
+      Arr.map(resources, (resource) => ({ comment: entry.comment, locale, translated, resource })),
+    ),
+  );
+
+/** A String Catalog of the entries, in `sourceLanguage`. */
+export const xcstrings = (
+  sourceLanguage: string,
+  entries: ReadonlyArray<Entry>,
+  categoryLocales: ReadonlyArray<string>,
+): string => {
+  const all = [
+    ...byKey(entries),
+    ...Arr.map(categoryLocales, (locale) => ({
+      comment: Option.some("Plural categories the generated accessors read; not shown to users."),
+      locale,
+      translated: true,
+      resource: categoryResource(locale),
+    })),
+  ];
+  const keys = Arr.dedupe(Arr.map(all, (r) => r.resource.key));
+  const strings = R.fromEntries(
+    Arr.map(keys, (key) => {
+      const found = Arr.filter(all, (r) => r.resource.key === key);
+      const comment = Arr.findFirst(found, (r) => r.comment);
+      const fields: R.ReadonlyRecord<string, Json> = {
+        ...R.getSomes({ comment }),
+        extractionState: "manual",
+        localizations: sorted(
+          R.fromEntries(
+            Arr.map(
+              found,
+              (r) =>
+                [
+                  r.locale,
+                  localization(r.resource, r.translated ? "translated" : "needs_review"),
+                ] as const,
+            ),
+          ),
+        ),
+      };
+      return [key, sorted(fields)] as const;
+    }),
+  );
+  return xcodeJson({ sourceLanguage, strings: sorted(strings), version: "1.0" });
+};
+
+const escapeStrings = (text: string): string =>
+  text
+    .replaceAll("\\", "\\\\")
+    .replaceAll('"', '\\"')
+    .replaceAll("\n", "\\n")
+    .replaceAll("\r", "\\r")
+    .replaceAll("\t", "\\t");
+
+const escapeXml = (text: string): string =>
+  text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+
+const commentText = (text: string): string => text.replaceAll("*/", "* /");
+
+const header = "Generated by effect-l10n. Do not edit.";
+
+/** One locale's legacy tables. */
+export interface Legacy {
+  readonly strings: string;
+  readonly stringsdict: string;
+}
+
+/** One locale's `.strings` and `.stringsdict`. */
+export const legacy = (
+  locale: string,
+  entries: ReadonlyArray<Entry>,
+  withCategories: boolean,
+): Legacy => {
+  const mine = Arr.filter(byKey(entries), (r) => r.locale === locale);
+  const resources = Arr.sort(
+    [
+      ...mine,
+      ...(withCategories
+        ? [{ comment: Option.none(), locale, translated: true, resource: categoryResource(locale) }]
+        : []),
+    ],
+    Order.mapInput(Order.String, (r: { resource: Resource }) => r.resource.key),
+  );
+  const strings = Arr.join(
+    Arr.flatMap(resources, (r) =>
+      P.isTagged(r.resource.body, "Text")
+        ? [
+            `${Option.match(r.comment, { onNone: () => "", onSome: (c) => `/* ${commentText(c)} */\n` })}"${escapeStrings(r.resource.key)}" = "${escapeStrings(r.resource.body.format)}";\n`,
+          ]
+        : [],
+    ),
+    "\n",
+  );
+  const plurals = Arr.flatMap(resources, (r) => {
+    const body = r.resource.body;
+    if (!P.isTagged(body, "Plural")) return [];
+    const categories = Arr.map(
+      body.categories,
+      (c) => `\t\t\t<key>${c.category}</key>\n\t\t\t<string>${escapeXml(c.format)}</string>\n`,
+    );
+    return [
+      `\t<key>${escapeXml(r.resource.key)}</key>
+\t<dict>
+\t\t<key>NSStringLocalizedFormatKey</key>
+\t\t<string>%${body.countArg}$#@${body.variable}@</string>
+\t\t<key>${body.variable}</key>
+\t\t<dict>
+\t\t\t<key>NSStringFormatSpecTypeKey</key>
+\t\t\t<string>NSStringPluralRuleType</string>
+\t\t\t<key>NSStringFormatValueTypeKey</key>
+\t\t\t<string>lld</string>
+${Arr.join(categories, "")}\t\t</dict>
+\t</dict>
+`,
+    ];
+  });
+  return {
+    strings: `/* ${header} */\n\n${strings}`,
+    stringsdict: `<?xml version="1.0" encoding="UTF-8"?>
+<!-- ${header} -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+${Arr.join(plurals, "")}</dict>
+</plist>
+`,
+  };
+};

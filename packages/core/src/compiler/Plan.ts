@@ -245,6 +245,20 @@ export const evaluate = (plan: Plan, matches: Matcher): Option.Option<DataModel.
   });
 
 /**
+ * Plans tried in order, as one plan: none for no plans, the plan itself
+ * for one, else a `Chain`.
+ *
+ * @category constructors
+ * @since 0.1.0
+ */
+export const chainOf = (plans: ReadonlyArray<Plan>): Option.Option<Plan> =>
+  Arr.match(plans, {
+    onEmpty: () => Option.none(),
+    onNonEmpty: (all) =>
+      Option.some(all.length === 1 ? Arr.headNonEmpty(all) : new Chain({ plans: all })),
+  });
+
+/**
  * Every pattern a plan can produce, in order.
  *
  * @category traversal

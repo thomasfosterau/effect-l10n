@@ -34,11 +34,11 @@ In watch mode, edited catalogs are re-imported, but modules they import are not,
 2. **IR.** `Ir.fromProject` gives each message, by ID, its parameters, its metadata and, for each locale, the data model it formats with there: its translation, or the next one along the locale's fallback chain.
 3. **Plan.** `Plan.fromMessage` turns a message's selection into a decision tree ([ADR 0008](adr/0008-selection-plans.md)): a `Switch` per selector, a `Chain` that falls through, a `Leaf` pattern.
 4. **Lower.** `Lowering` rewrites each locale's plan for a target's `Capabilities`, and reports what the target can't express.
-5. **Emit.** Each target's `emit` turns the lowered project into a file tree. Targets run concurrently; one that fails is reported as `target-failed` and doesn't stop the others.
+5. **Emit.** Each target's `emit` turns the lowered project into a file tree. Targets run concurrently; one that fails is reported as `target-failed` and doesn't stop the others. A target with a `check` then reports, per message and locale, what its platform can't format as the reference does, as `unsupported-feature` errors.
 
 ## Writing a target
 
-A target is a `Target`: a name, an options schema, its capabilities and `emit`. `Target.make` turns it into the function a config calls.
+A target is a `Target`: a name, an options schema, its capabilities, `emit` and, optionally, `check`. `Target.make` turns it into the function a config calls.
 
 ```ts
 import * as Target from "@thomasfosterau/effect-l10n/compiler/Target";
@@ -75,4 +75,4 @@ export const strings = Target.make({
 
 In the lowered project, each locale's message has a `plan` whose `Switch`es are each `at` the `resource` or the `accessor`, its `declarations`, and `preformat`: expressions the accessor formats ahead into fresh string parameters (`_0`, `_1`, …) that the patterns read in their place. `Plan.evaluate` is the reference semantics the emitted resources and accessors must agree with.
 
-Targets ship as their own packages, starting with [the web target](web.md). The `debug` target (`compiler/Debug`) writes the lowered project as JSON (`ir.json`), which shows exactly what `emit` receives.
+Targets ship as their own packages: [the web target](web.md) and [the Apple target](apple.md). The `debug` target (`compiler/Debug`) writes the lowered project as JSON (`ir.json`), which shows exactly what `emit` receives.
