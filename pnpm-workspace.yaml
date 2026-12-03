@@ -28,6 +28,10 @@ catalog:
   # `catalogs.peers`.
   effect: 4.1.5
   fallow: 3.48.0
+  # The web target's benchmarks compare against these (packages/web/bench).
+  "@formatjs/icu-messageformat-parser": ^3.5.23
+  "@formatjs/intl": ^6.2.1
+  "@inlang/paraglide-js": ^3.2.2
   publint: ^0.3.25
   # TS6 (JS API, for the editor and `vp pack`'s declaration bundler) beside TS7
   # (the native `tsc` the `check` tasks run). Exact: @typescript/native must

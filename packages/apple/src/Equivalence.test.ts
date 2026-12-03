@@ -130,20 +130,24 @@ const parsed = (sources: ReadonlyArray<Source>, index: number, locale: string) =
 
 describe("the Apple target against the reference formatter", () => {
   it.layer(Layer.mergeAll(platform, reference))((scoped) => {
-    scoped.effect("selects and fills resources as the reference formats, in every locale", () =>
-      Effect.gen(function* () {
-        const sources = Arr.map(samples, ([source], i): Source => ({
-          id: `m${i}`,
-          locales: R.fromEntries(Arr.map(locales, (l) => [l, source] as const)),
-        }));
-        const cases = Arr.flatMap(samples, ([, params], index) =>
-          Arr.flatMap(locales, (locale) =>
-            Arr.map(numbers, (n) => ({ index, locale, params: params(n) })),
-          ),
-        );
-        assert.deepStrictEqual(yield* mismatches(sources, cases, "default"), []);
-        assert.deepStrictEqual(yield* mismatches(sources, cases, "none"), []);
-      }),
+    scoped.effect(
+      "selects and fills resources as the reference formats, in every locale",
+      () =>
+        Effect.gen(function* () {
+          const sources = Arr.map(samples, ([source], i): Source => ({
+            id: `m${i}`,
+            locales: R.fromEntries(Arr.map(locales, (l) => [l, source] as const)),
+          }));
+          const cases = Arr.flatMap(samples, ([, params], index) =>
+            Arr.flatMap(locales, (locale) =>
+              Arr.map(numbers, (n) => ({ index, locale, params: params(n) })),
+            ),
+          );
+          assert.deepStrictEqual(yield* mismatches(sources, cases, "default"), []);
+          assert.deepStrictEqual(yield* mismatches(sources, cases, "none"), []);
+        }),
+      // About 2,000 cases: around 4 seconds on a CI runner, near the default timeout.
+      30_000,
     );
 
     scoped.effect("matches the reference on the conformance suite's messages", () =>

@@ -180,18 +180,21 @@ const toText = (parts) => {
   return s;
 };
 
-/** A message: called for its string, or through '.parts' for its parts. */
-export const $message = (impls) => {
+/** A message over its locales: called for its string, or through '.parts' for its parts. */
+const messageOf = (locales, impl) => {
   const parts = (params, options) => {
     const requested = options === undefined || options.locale === undefined ? getLocale() : options.locale;
-    const l = own(impls, requested) ? requested : baseLocale;
+    const l = own(locales, requested) ? requested : baseLocale;
     const c = { l, d: own(dirs, l) ? dirs[l] : "auto", b: options === undefined || options.bidiIsolation !== "none" };
-    return impls[l](c, params === undefined ? {} : params);
+    return impl(l)(c, params === undefined ? {} : params);
   };
   const format = (params, options) => toText(parts(params, options));
   format.parts = parts;
   return format;
 };
+
+/** A message with every locale's implementation inlined. */
+export const $message = (impls) => messageOf(impls, (l) => impls[l]);
 
 const numberLiteral = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][-+]?\d+)?$/;
 const numeric = (v) => {

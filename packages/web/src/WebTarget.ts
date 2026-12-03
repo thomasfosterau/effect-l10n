@@ -117,6 +117,8 @@ export type UrlOptions = typeof UrlOptions.Type;
  *   functions, by MessageFormat name: each the source of a definition
  *   object, which `internal.js` embeds (see `docs/web.md`). One named after
  *   a default function replaces it.
+ * - `layout`: `inline` puts every locale of a message in its module; `split`
+ *   puts each locale in a module of its own, which `loadLocale` imports.
  *
  * @category options
  * @since 0.1.0
@@ -133,6 +135,7 @@ export const Options = Schema.Struct({
   url: withDefault(UrlOptions, {}),
   output: withDefault(Schema.Literals(["js", "ts"]), "js"),
   functions: withDefault(Schema.Record(Schema.String, Schema.String), {}),
+  layout: withDefault(Schema.Literals(["inline", "split"]), "inline"),
 }).check(
   Schema.makeFilter(
     (options) =>
@@ -217,6 +220,34 @@ ${docComment(message)}export const ${name}${
   return `${header}${imports}${types}\n${body}`;
 };
 
+/** A split message's module: a loader per locale, over its locale modules. */
+const splitModule = (message: Lowering.Message, options: Options): string => {
+  const { output } = options;
+  const name = identifierOf(message.id);
+  const types = output === "ts" ? `import type { Message } from "../runtime.js";\n` : "";
+  return `${header}import { $split } from "../internal.js";\n${types}
+${docComment(message)}export const ${name}${
+    output === "ts" ? `: ${messageType(message, message.params)}` : ""
+  } = /* @__PURE__ */ $split({ ${Arr.join(
+    Arr.map(
+      R.keys(message.locales),
+      (locale) => `${quote(locale)}: () => import(${quote(`./${locale}/${message.id}.js`)})`,
+    ),
+    ", ",
+  )} });
+`;
+};
+
+/** One locale of a split message: its implementation, as the module's default export. */
+const localeModule = (lowered: Lowering.Lowered, options: Options): string => {
+  const { output } = options;
+  const code = implementation(R.keys(options.functions))(lowered);
+  const imports = `import { ${Arr.join(helpersUsed(code), ", ")} } from "../../internal.js";\n`;
+  return output === "ts"
+    ? `${header}${imports}import type { Impl } from "../../internal.js";\n\nconst impl: Impl = ${code};\n\nexport default impl;\n`
+    : `${header}${imports}\nexport default ${code};\n`;
+};
+
 const messageDeclarations = (message: Lowering.Message): string =>
   `${header}import type { Message } from "../runtime.js";
 
@@ -236,9 +267,22 @@ const files = (project: Lowering.Project, options: Options): FileTree => {
     ", ",
   )} }`;
   const perMessage = Arr.flatMap(project.messages, (message): Array<readonly [string, string]> => [
-    [`messages/${message.id}.${extension}`, messageModule(message, options)],
+    [
+      `messages/${message.id}.${extension}`,
+      options.layout === "split" ? splitModule(message, options) : messageModule(message, options),
+    ],
     ...(options.output === "js"
       ? [[`messages/${message.id}.d.ts`, messageDeclarations(message)] as const]
+      : []),
+    ...(options.layout === "split"
+      ? Arr.map(
+          R.toEntries(message.locales),
+          ([locale, lowered]) =>
+            [
+              `messages/${locale}/${message.id}.${extension}`,
+              localeModule(lowered, options),
+            ] as const,
+        )
       : []),
   ]);
   const barrel = `${header}${Arr.join(
@@ -251,8 +295,8 @@ const files = (project: Lowering.Project, options: Options): FileTree => {
   return R.fromEntries([
     ["runtime.js", runtimeModule(locales, base, options)],
     ["runtime.d.ts", runtimeDeclarations(locales, base, options)],
-    ["internal.js", formatModule(directions, options.functions)],
-    ["internal.d.ts", formatDeclarations(options.functions)],
+    ["internal.js", formatModule(directions, options.functions, options.layout)],
+    ["internal.d.ts", formatDeclarations(options.functions, options.layout)],
     ["server.js", serverModule(options)],
     ["server.d.ts", serverDeclarations],
     [`messages.${extension}`, barrel],

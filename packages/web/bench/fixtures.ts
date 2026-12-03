@@ -1,0 +1,515 @@
+// The benchmark's app, written for effect-l10n's two layouts, Paraglide JS
+// and formatjs: the same twenty messages in each library's own syntax,
+// bundled the way each recommends, and imported for format throughput.
+import { parse } from "@formatjs/icu-messageformat-parser";
+import { compileCatalog } from "@inlang/paraglide-js";
+import * as Arr from "effect/Array";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Option from "effect/Option";
+import * as Path from "effect/Path";
+import * as P from "effect/Predicate";
+import * as R from "effect/Record";
+import * as Result from "effect/Result";
+import * as Schema from "effect/Schema";
+import * as Str from "effect/String";
+import { build } from "vite-plus";
+import { emit, importFrom, type Source } from "../src/__fixtures__/harness";
+import { quote } from "../src/internal/codegen";
+
+const json = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
+
+class BenchFailed extends Schema.TaggedError<BenchFailed, { readonly brand: unique symbol }>()(
+  "BenchFailed",
+  { step: Schema.String, cause: Schema.Unknown },
+) {}
+
+const attempt = <A>(step: string, f: () => Promise<A>) =>
+  Effect.tryPromise({ try: f, catch: (cause) => new BenchFailed({ step, cause }) });
+
+/** Forty locales across the plural rule families; a benchmark takes the first 2, 10 or 40. */
+export const allLocales: ReadonlyArray<string> = [
+  "en",
+  "de",
+  "fr",
+  "es",
+  "it",
+  "pt",
+  "nl",
+  "sv",
+  "pl",
+  "ru",
+  "da",
+  "nb",
+  "fi",
+  "cs",
+  "sk",
+  "uk",
+  "ar",
+  "he",
+  "tr",
+  "el",
+  "hu",
+  "ro",
+  "bg",
+  "hr",
+  "sr",
+  "sl",
+  "lt",
+  "lv",
+  "et",
+  "ja",
+  "ko",
+  "zh",
+  "th",
+  "vi",
+  "id",
+  "ms",
+  "hi",
+  "bn",
+  "cy",
+  "ga",
+];
+
+/** The locale every app runs in: not the base locale, so a split layout has to load it. */
+const locale = "de";
+
+/** Each kind of message the app uses, five times over. */
+const copies = Arr.range(0, 4);
+
+/** Every message's ID and the parameters the app calls it with. */
+const calls: ReadonlyArray<readonly [string, R.ReadonlyRecord<string, unknown>]> = Arr.flatMap(
+  copies,
+  (i) => [
+    [`greeting${i}`, { name: "Ana" }],
+    [`items${i}`, { count: 3 }],
+    // 2026-12-02, as milliseconds since the epoch.
+    [`when${i}`, { when: 1_796_169_600_000 }],
+    [`price${i}`, { amount: 12.5 }],
+  ],
+);
+
+const forLocales = (locales: ReadonlyArray<string>, f: (locale: string) => string) =>
+  R.fromEntries(Arr.map(locales, (l) => [l, f(l)] as const));
+
+/**
+ * How long each message's text is: `short` for interface labels, `long`
+ * for paragraphs of copy.
+ */
+export type Length = "short" | "long";
+
+const wordsPerText: R.ReadonlyRecord<Length, number> = { short: 3, long: 60 };
+
+/** A seeded generator of numbers in [0, 1), so every run writes the same catalog. */
+const random = (seed: string) => {
+  let state = Arr.reduce(Str.split(seed, ""), 2166136261, (h, c) =>
+    Math.imul(h ^ c.charCodeAt(0), 16777619),
+  );
+  return () => {
+    state = Math.imul(state ^ (state >>> 15), 2246822507) + 0x9e3779b9;
+    return ((state >>> 0) % 1_000_000) / 1_000_000;
+  };
+};
+
+const syllables = Str.split("ka la mi no re su ta ve zo ri pe du an el or is un et ha gu", " ");
+
+/**
+ * Translated text: words from a vocabulary of the locale's own, so locales
+ * compress against each other no better than real translations do.
+ */
+const say = (length: Length, l: string, key: string): string => {
+  const vocabulary = random(l);
+  const words = Arr.makeBy(400, () =>
+    Arr.join(
+      Arr.makeBy(
+        1 + Math.floor(vocabulary() * 3),
+        () => syllables[Math.floor(vocabulary() * syllables.length)] ?? "",
+      ),
+      "",
+    ),
+  );
+  const pick = random(`${l}:${key}`);
+  return Arr.join(
+    Arr.makeBy(wordsPerText[length], () => words[Math.floor(pick() * words.length)] ?? ""),
+    " ",
+  );
+};
+
+/** The messages in MessageFormat 2, for effect-l10n. */
+const mf2 = (length: Length, locales: ReadonlyArray<string>): ReadonlyArray<Source> =>
+  Arr.flatMap(copies, (i) => [
+    {
+      id: `greeting${i}`,
+      locales: forLocales(locales, (l) => `${say(length, l, `greeting${i}`)} {$name}!`),
+    },
+    {
+      id: `items${i}`,
+      locales: forLocales(
+        locales,
+        (l) =>
+          `.input {$count :integer} .match $count one {{${say(length, l, `items${i}.one`)}}} * {{{$count} ${say(length, l, `items${i}`)}}}`,
+      ),
+    },
+    {
+      id: `when${i}`,
+      locales: forLocales(
+        locales,
+        (l) => `${say(length, l, `when${i}`)} {$when :date length=long}`,
+      ),
+    },
+    {
+      id: `price${i}`,
+      locales: forLocales(
+        locales,
+        (l) => `${say(length, l, `price${i}`)} {$amount :currency currency=EUR}`,
+      ),
+    },
+  ]);
+
+/** The messages in ICU MessageFormat, for formatjs. */
+const icu = (length: Length, l: string): R.ReadonlyRecord<string, string> =>
+  R.fromEntries(
+    Arr.flatMap(copies, (i) => [
+      [`greeting${i}`, `${say(length, l, `greeting${i}`)} {name}!`] as const,
+      [
+        `items${i}`,
+        `{count, plural, one {${say(length, l, `items${i}.one`)}} other {# ${say(length, l, `items${i}`)}}}`,
+      ] as const,
+      [`when${i}`, `${say(length, l, `when${i}`)} {when, date, long}`] as const,
+      [`price${i}`, `${say(length, l, `price${i}`)} {amount, number, ::currency/EUR}`] as const,
+    ]),
+  );
+
+type Catalog = Parameters<typeof compileCatalog>[0]["catalog"];
+type Bundle = Catalog["bundles"][number];
+type Variant = Bundle["messages"][number]["variants"][number];
+
+type Element = Variant["pattern"][number];
+type Expression = Extract<Element, { type: "expression" }>;
+
+const text = (value: string): Element => ({ type: "text", value });
+const variable = (name: string): Expression => ({
+  type: "expression",
+  arg: { type: "variable-reference", name },
+});
+const call = (
+  name: string,
+  fn: string,
+  options: R.ReadonlyRecord<string, string> = {},
+): Expression => ({
+  type: "expression",
+  arg: { type: "variable-reference", name },
+  annotation: {
+    type: "function-reference",
+    name: fn,
+    options: Arr.map(R.toEntries(options), ([n, value]) => ({
+      name: n,
+      value: { type: "literal", value },
+    })),
+  },
+});
+const input = (name: string): Bundle["declarations"][number] => ({ type: "input-variable", name });
+
+/** The messages as inlang bundles, for Paraglide JS. */
+const bundles = (length: Length, locales: ReadonlyArray<string>): ReadonlyArray<Bundle> => {
+  const bundle = (
+    id: string,
+    declarations: Bundle["declarations"],
+    selectors: ReadonlyArray<string>,
+    variants: (l: string) => ReadonlyArray<Pick<Variant, "matches" | "pattern">>,
+  ): Bundle => ({
+    id,
+    declarations,
+    messages: Arr.map(locales, (l) => ({
+      id: `${id}-${l}`,
+      bundle_id: id,
+      locale: l,
+      selectors: Arr.map(selectors, (name) => ({ type: "variable-reference", name })),
+      variants: Arr.map(variants(l), (v, n) => ({
+        id: `${id}-${l}-${n}`,
+        message_id: `${id}-${l}`,
+        ...v,
+      })),
+    })),
+  });
+  return Arr.flatMap(copies, (i) => [
+    bundle(`greeting${i}`, [input("name")], [], (l) => [
+      {
+        matches: [],
+        pattern: [text(`${say(length, l, `greeting${i}`)} `), variable("name"), text("!")],
+      },
+    ]),
+    bundle(
+      `items${i}`,
+      [
+        input("count"),
+        { type: "local-variable", name: "countPlural", value: call("count", "plural") },
+      ],
+      ["countPlural"],
+      (l) => [
+        {
+          matches: [{ type: "literal-match", key: "countPlural", value: "one" }],
+          pattern: [text(say(length, l, `items${i}.one`))],
+        },
+        {
+          matches: [{ type: "catchall-match", key: "countPlural" }],
+          pattern: [call("count", "number"), text(` ${say(length, l, `items${i}`)}`)],
+        },
+      ],
+    ),
+    bundle(`when${i}`, [input("when")], [], (l) => [
+      {
+        matches: [],
+        pattern: [
+          text(`${say(length, l, `when${i}`)} `),
+          call("when", "datetime", { dateStyle: "long" }),
+        ],
+      },
+    ]),
+    bundle(`price${i}`, [input("amount")], [], (l) => [
+      {
+        matches: [],
+        pattern: [
+          text(`${say(length, l, `price${i}`)} `),
+          call("amount", "number", { style: "currency", currency: "EUR" }),
+        ],
+      },
+    ]),
+  ]);
+};
+
+/** A library's output for some locales, and the app that uses it. */
+export interface App {
+  readonly files: R.ReadonlyRecord<string, string>;
+  /**
+   * `entry.js`: exports `setup`, which makes {@link locale} current and
+   * resolves to a function that formats every message.
+   */
+  readonly entry: string;
+  /** The locale whose lazily loaded messages a module holds, if any. */
+  readonly localeOf: (moduleId: string) => Option.Option<string>;
+  /** Module aliases, for a library whose recommended setup has them. */
+  readonly alias?: ReadonlyArray<{ readonly find: RegExp; readonly replacement: string }>;
+}
+
+const args = (params: R.ReadonlyRecord<string, unknown>) =>
+  `{ ${Arr.join(
+    Arr.map(R.toEntries(params), ([k, v]) => `${k}: ${json(v)}`),
+    ", ",
+  )} }`;
+
+const callList = (f: (id: string, params: string) => string) =>
+  `[\n${Arr.join(
+    Arr.map(calls, ([id, params]) => `    ${f(id, args(params))},`),
+    "\n",
+  )}\n  ]`;
+
+/** effect-l10n's web target in a layout. */
+const effectL10n = Effect.fn("effectL10n")(function* (
+  layout: "inline" | "split",
+  length: Length,
+  locales: ReadonlyArray<string>,
+) {
+  const files = yield* emit(mf2(length, locales), {
+    strategy: ["globalVariable", "baseLocale"],
+    layout,
+  });
+  const load = layout === "split" ? `\n  await loadLocale(${quote(locale)});` : "";
+  return {
+    files,
+    entry: `import * as m from "./messages.js";
+import { ${layout === "split" ? "loadLocale, " : ""}setLocale } from "./runtime.js";
+
+export const setup = async () => {${load}
+  setLocale(${quote(locale)}, { reload: false });
+  return () => ${callList((id, params) => `m.${id}(${params})`)};
+};
+`,
+    localeOf: (id: string) =>
+      Option.fromNullishOr(/[\\/]messages[\\/]([^\\/]+)[\\/][^\\/]+$/.exec(id)?.[1]),
+  } satisfies App;
+});
+
+/** Paraglide JS, compiled for production with its default message modules. */
+const paraglide = Effect.fn("paraglide")(function* (
+  length: Length,
+  locales: ReadonlyArray<string>,
+) {
+  const files = yield* attempt("paraglide", () =>
+    compileCatalog({
+      catalog: {
+        settings: { baseLocale: "en", locales: [...locales], modules: [] },
+        bundles: [...bundles(length, locales)],
+      },
+      compilerOptions: {
+        strategy: ["globalVariable", "baseLocale"],
+        isServer: "false",
+        isDevelopment: "false",
+        emitGitIgnore: false,
+        emitReadme: false,
+        emitPrettierIgnore: false,
+      },
+    }),
+  );
+  return {
+    files,
+    entry: `import { m } from "./messages.js";
+import { setLocale } from "./runtime.js";
+
+export const setup = async () => {
+  setLocale(${quote(locale)}, { reload: false });
+  return () => ${callList((id, params) => `m.${id}(${params})`)};
+};
+`,
+    localeOf: () => Option.none(),
+  } satisfies App;
+});
+
+/**
+ * formatjs as its docs recommend: messages precompiled to ASTs, one JSON
+ * catalog per locale loaded on demand, and the parser aliased away.
+ */
+const formatjs = (length: Length, locales: ReadonlyArray<string>): App => ({
+  files: R.fromEntries(
+    Arr.map(locales, (l) => [`${l}.json`, json(R.map(icu(length, l), (m) => parse(m)))] as const),
+  ),
+  entry: `import { createIntl, createIntlCache } from "@formatjs/intl";
+
+const catalogs = { ${Arr.join(
+    Arr.map(locales, (l) => `${quote(l)}: () => import("./${l}.json", { with: { type: "json" } })`),
+    ", ",
+  )} };
+const cache = createIntlCache();
+
+export const setup = async () => {
+  const messages = (await catalogs[${quote(locale)}]()).default;
+  const intl = createIntl({ locale: ${quote(locale)}, messages }, cache);
+  return () => ${callList((id, params) => `intl.formatMessage({ id: ${quote(id)} }, ${params})`)};
+};
+`,
+  localeOf: (id: string) => Option.fromNullishOr(/[\\/]([^\\/]+)\.json$/.exec(id)?.[1]),
+  alias: [
+    {
+      find: /^@formatjs\/icu-messageformat-parser$/,
+      replacement: "@formatjs/icu-messageformat-parser/no-parser.js",
+    },
+  ],
+});
+
+/** Each library the benchmark compares, by the name its results carry. */
+export const libraries = {
+  "effect-l10n (inline)": (length: Length, locales: ReadonlyArray<string>) =>
+    effectL10n("inline", length, locales),
+  "effect-l10n (split)": (length: Length, locales: ReadonlyArray<string>) =>
+    effectL10n("split", length, locales),
+  "Paraglide JS": paraglide,
+  formatjs: (length: Length, locales: ReadonlyArray<string>) =>
+    Effect.succeed(formatjs(length, locales)),
+};
+
+/** Writes an app under `node_modules/.bench`, where bundlers and Node resolve its imports. */
+const write = Effect.fn("write")(function* (app: App) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const parent = path.join(import.meta.dirname, "..", "node_modules", ".bench");
+  yield* fs.makeDirectory(parent, { recursive: true });
+  const dir = yield* fs.makeTempDirectoryScoped({ directory: parent });
+  yield* Effect.forEach(
+    R.toEntries({ ...app.files, "entry.js": app.entry, "package.json": `{ "type": "module" }` }),
+    ([file, contents]) =>
+      fs
+        .makeDirectory(path.dirname(path.join(dir, file)), { recursive: true })
+        .pipe(Effect.andThen(fs.writeFileString(path.join(dir, file), contents))),
+    { concurrency: 1, discard: true },
+  );
+  return dir;
+});
+
+interface Chunk {
+  readonly fileName: string;
+  readonly code: string;
+  readonly isEntry: boolean;
+  readonly imports: ReadonlyArray<string>;
+  readonly moduleIds: ReadonlyArray<string>;
+}
+
+const Chunk = Schema.Struct({
+  type: Schema.Literal("chunk"),
+  fileName: Schema.String,
+  code: Schema.String,
+  isEntry: Schema.Boolean,
+  imports: Schema.Array(Schema.String),
+  moduleIds: Schema.Array(Schema.String),
+});
+
+const isChunk = Schema.is(Chunk);
+
+const gzipped = (code: string) =>
+  attempt("gzip", () =>
+    new Response(new Blob([code]).stream().pipeThrough(new CompressionStream("gzip")))
+      .arrayBuffer()
+      .then((bytes) => bytes.byteLength),
+  );
+
+/** What a visitor in {@link locale} downloads: gzipped bytes and requests. */
+interface Size {
+  readonly bytes: number;
+  readonly requests: number;
+}
+
+/** Bundles and minifies the app; the chunks a visitor in {@link locale} loads. */
+export const size = Effect.fn("size")(function* (app: App) {
+  const path = yield* Path.Path;
+  const dir = yield* write(app);
+  const output = yield* attempt("bundle", () =>
+    build({
+      root: dir,
+      configFile: false,
+      logLevel: "silent",
+      resolve: { alias: [...(app.alias ?? [])] },
+      build: {
+        write: false,
+        minify: true,
+        lib: { entry: path.join(dir, "entry.js"), formats: ["es"], fileName: "app" },
+      },
+    }),
+  );
+  const chunks: ReadonlyArray<Chunk> = Arr.flatMap(Arr.isArray(output) ? output : [output], (r) =>
+    P.hasProperty(r, "output") && Arr.isArray(r.output)
+      ? Arr.filterMap(r.output, (c) => (isChunk(c) ? Result.succeed(c) : Result.failVoid))
+      : [],
+  );
+  const byName = R.fromEntries(Arr.map(chunks, (c) => [c.fileName, c] as const));
+  const closure = (
+    names: ReadonlyArray<string>,
+    seen: ReadonlyArray<string> = [],
+  ): ReadonlyArray<string> =>
+    Arr.reduce(names, seen, (acc, name) =>
+      Arr.contains(acc, name) ? acc : closure(byName[name]?.imports ?? [], [...acc, name]),
+    );
+  const loaded = closure(
+    Arr.map(
+      Arr.filter(
+        chunks,
+        (c) =>
+          c.isEntry ||
+          Arr.some(c.moduleIds, (id) => Option.exists(app.localeOf(id), (l) => l === locale)),
+      ),
+      (c) => c.fileName,
+    ),
+  );
+  const sizes = yield* Effect.forEach(loaded, (name) => gzipped(byName[name]?.code ?? ""), {
+    concurrency: "unbounded",
+  });
+  return { bytes: Arr.reduce(sizes, 0, (a, b) => a + b), requests: loaded.length } satisfies Size;
+});
+
+/** Writes the app and imports its entry, ready to format in Node. */
+export const load = Effect.fn("load")(function* (app: App) {
+  const path = yield* Path.Path;
+  const dir = yield* write(app);
+  const entry = yield* importFrom<{
+    readonly setup: () => Promise<() => ReadonlyArray<string>>;
+  }>(path.join(dir, "entry.js"));
+  return yield* attempt("setup", entry.setup);
+});
