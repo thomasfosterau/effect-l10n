@@ -7,14 +7,12 @@ An [Effect](https://effect.website) library and CLI for internationalisation and
 
 ## Packages
 
-| Package                                               | Contents                                                                                                         |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| [`@thomasfosterau/effect-l10n`](packages/core)        | The core: the MessageFormat 2 engine (`/messageformat`), the authoring API (root) and the compiler (`/compiler`) |
-| [`@thomasfosterau/effect-l10n-node`](packages/node)   | The compiler on Node: its layers and a Promise `compile({ cwd })` for build scripts                              |
-| [`@thomasfosterau/effect-l10n-web`](packages/web)     | The web target: an ES module per message, a locale runtime with strategies, URL helpers and SSR middleware       |
-| [`@thomasfosterau/effect-l10n-apple`](packages/apple) | The Apple target: String Catalogs or `.strings` / `.stringsdict`, and typed Swift accessors                      |
-| [`@thomasfosterau/effect-l10n-cli`](packages/cli)     | The `effect-l10n` command line: `init`, `compile`, `watch` and `validate`                                        |
-| `@thomasfosterau/effect-l10n-<name>`                  | Platform targets and bundler plugins, each its own package as its milestone starts                               |
+| Package                                               | Contents                                                                                                                                                                    |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`@thomasfosterau/effect-l10n`](packages/core)        | The core: the MessageFormat 2 engine (`/messageformat`), the authoring API (root), the compiler (`/compiler`), its Node layers (`/node`) and the `effect-l10n` CLI (`/cli`) |
+| [`@thomasfosterau/effect-l10n-web`](packages/web)     | The web target: an ES module per message, a locale runtime with strategies, URL helpers and SSR middleware                                                                  |
+| [`@thomasfosterau/effect-l10n-apple`](packages/apple) | The Apple target: String Catalogs or `.strings` / `.stringsdict`, and typed Swift accessors                                                                                 |
+| `@thomasfosterau/effect-l10n-<name>`                  | Platform targets and bundler plugins, each its own package as its milestone starts                                                                                          |
 
 Once released: `vp add @thomasfosterau/effect-l10n effect` (`effect` is a peer).
 

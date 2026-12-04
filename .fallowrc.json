@@ -43,12 +43,16 @@
         "patterns": ["packages/core/src/compiler/**"]
       },
       {
-        "name": "testing",
-        "patterns": ["packages/testing/**"]
+        "name": "node",
+        "patterns": ["packages/core/src/node/**"]
       },
       {
-        "name": "node",
-        "patterns": ["packages/node/**"]
+        "name": "cli",
+        "patterns": ["packages/core/src/cli/**"]
+      },
+      {
+        "name": "testing",
+        "patterns": ["packages/testing/**"]
       },
       {
         "name": "web",
@@ -57,10 +61,6 @@
       {
         "name": "apple",
         "patterns": ["packages/apple/**"]
-      },
-      {
-        "name": "cli",
-        "patterns": ["packages/cli/**"]
       }
     ],
     "rules": [
@@ -94,7 +94,7 @@
       },
       {
         "from": "cli",
-        "allow": ["messageformat", "core", "compiler", "testing", "node", "web", "apple"]
+        "allow": ["messageformat", "core", "compiler", "node", "testing"]
       }
     ],
     "coverage": {

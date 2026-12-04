@@ -17,8 +17,8 @@ catalog:
   # versions table) and fails `vp install` on any other: bump it with them.
   # From vite-plus 1.7, type-aware lint runs on tsrs, not oxlint-tsgolint.
   "@effect/tsgo": 0.73.4
-  # Node layers for the testing package, without @effect/platform-node's
-  # `redis` peer.
+  # Node layers for the core's `./node` and `./cli` and the testing package,
+  # without @effect/platform-node's `redis` peer.
   "@effect/platform-node-shared": 4.1.5
   "@effect/vitest": 4.1.5
   "@enfect/oxlint": ^0.10.0
@@ -49,7 +49,7 @@ catalog:
 catalogs:
   peers:
     effect: ^4.0.0
-  # The private testing package: @effect/platform-node-shared 4.1.2 requires
+  # The core and testing packages: @effect/platform-node-shared 4.1.2 requires
   # `effect: ^4.1.2`.
   platform-node-peers:
     effect: ^4.1.2

@@ -1,4 +1,4 @@
-import * as Message from "@thomasfosterau/effect-l10n/Message";
+import * as Message from "../../../../Message";
 
 export const greeting = Message.make("Hello, {$name}!");
 

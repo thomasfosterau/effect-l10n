@@ -1,5 +1,5 @@
-import { Diagnostic, TargetFailed } from "@thomasfosterau/effect-l10n/Diagnostic";
-import { Located, Position } from "@thomasfosterau/effect-l10n/Report";
+import { Diagnostic, TargetFailed } from "../Diagnostic";
+import { Located, Position } from "../Report";
 import { assert, describe, it } from "@effect/vitest";
 import * as Arr from "effect/Array";
 import * as Cause from "effect/Cause";

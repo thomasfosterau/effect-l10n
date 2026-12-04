@@ -1,5 +1,5 @@
-// Type-checked with `declaration: true` against core's `dist/`: every type
-// these exports infer must be nameable through core's public subpaths.
+// Type-checked with `declaration: true` against this package's own `dist/`:
+// every type these exports infer must be nameable through its public subpaths.
 import * as Catalog from "@thomasfosterau/effect-l10n/Catalog";
 import * as Message from "@thomasfosterau/effect-l10n/Message";
 import * as Schema from "effect/Schema";

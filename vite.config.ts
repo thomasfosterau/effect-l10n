@@ -24,10 +24,8 @@ export default defineConfig({
         dependsOn: [
           "@thomasfosterau/effect-l10n#check",
           "@thomasfosterau/effect-l10n-testing#check",
-          "@thomasfosterau/effect-l10n-node#check",
           "@thomasfosterau/effect-l10n-web#check",
           "@thomasfosterau/effect-l10n-apple#check",
-          "@thomasfosterau/effect-l10n-cli#check",
         ],
         cache: { input: cacheInputs, output: [] },
       },
@@ -164,7 +162,7 @@ export default defineConfig({
       "coverage/**",
       "**/__golden__/**",
       "examples/**",
-      "packages/cli/.e2e/**",
+      "packages/core/.e2e/**",
     ],
     options: {
       typeAware: true,

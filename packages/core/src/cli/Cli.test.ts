@@ -1,13 +1,9 @@
 import { memoryLayer } from "@thomasfosterau/effect-l10n-testing";
-import { defineConfig } from "@thomasfosterau/effect-l10n/Config";
-import { debug } from "@thomasfosterau/effect-l10n/compiler/Debug";
-import * as Message from "@thomasfosterau/effect-l10n/Message";
-import { JsonDiagnostic } from "@thomasfosterau/effect-l10n/Report";
-import {
-  type Exports,
-  ModuleLoader,
-  ModuleLoadError,
-} from "@thomasfosterau/effect-l10n/ModuleLoader";
+import { defineConfig } from "../Config";
+import { debug } from "../compiler/Debug";
+import * as Message from "../Message";
+import { JsonDiagnostic } from "../Report";
+import { type Exports, ModuleLoader, ModuleLoadError } from "../ModuleLoader";
 import { assert, describe, it } from "@effect/vitest";
 import * as Arr from "effect/Array";
 import * as TerminalCapabilities from "effect/cli/TerminalCapabilities";
@@ -31,7 +27,7 @@ import { run } from "./Cli";
 import { ConfigExists } from "./Init";
 import * as Output from "./Output";
 
-const catalog = `import * as Message from "@thomasfosterau/effect-l10n/Message";
+const catalog = `import * as Message from "../Message";
 
 export const greeting = Message.make("Hello, {$name}!");
 

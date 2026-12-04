@@ -16,7 +16,7 @@ Text(L10n.Basket.items(count: 3)) // "3 items in your basket"
 In the repository that holds your messages (often a `l10n/` folder beside the Xcode project):
 
 ```sh
-vp add -D @thomasfosterau/effect-l10n @thomasfosterau/effect-l10n-node @thomasfosterau/effect-l10n-apple effect
+vp add -D @thomasfosterau/effect-l10n @thomasfosterau/effect-l10n-apple effect
 ```
 
 ### 2. Configure
@@ -66,7 +66,7 @@ Translations are JSON files in `translations/`, as for every target ([authoring]
 
 ```ts
 // build.ts
-import { compile } from "@thomasfosterau/effect-l10n-node/NodeCompiler";
+import { compile } from "@thomasfosterau/effect-l10n/node/NodeCompiler";
 
 const { ok, report } = await compile({ cwd: import.meta.dirname });
 process.stdout.write(report);
