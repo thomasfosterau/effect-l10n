@@ -1,4 +1,8 @@
 {
   "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // `ExampleSite` fetches from the examples' servers.
+    "lib": ["ES2023", "DOM"]
+  },
   "include": ["src", "vite.config.ts"]
 }

@@ -1,0 +1,44 @@
+// @vitest-environment happy-dom
+import { flushSync, mount, unmount } from "svelte";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import App from "./__fixtures__/App.svelte";
+import { reset } from "./__fixtures__/l10n";
+
+const text = () => document.querySelector("p")?.textContent ?? "";
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+describe("SvelteL10n", () => {
+  it("re-renders on setLocale, from the store or the runtime", () => {
+    const { runtime, calls } = reset();
+    const app = mount(App, { target: document.body, props: {} });
+    flushSync();
+    expect(text()).toBe("en Hello Ana Bye");
+    document.querySelector("button")?.click();
+    flushSync();
+    expect(text()).toBe("de Hallo Ana Tschüss");
+    expect(document.querySelector("strong")?.textContent).toBe("Ana");
+    expect(calls).toEqual([{ locale: "de", reload: false }]);
+    expect(runtime.getLocale()).toBe("de");
+    runtime.setLocale("en", { reload: false });
+    flushSync();
+    expect(text()).toBe("en Hello Ana Bye");
+    void unmount(app);
+  });
+
+  it("navigates with the url strategy, and follows the router's URL", () => {
+    reset({ url: true });
+    const navigate = vi.fn<(href: string) => void>();
+    const app = mount(App, { target: document.body, props: { navigate, url: () => "/de/about" } });
+    flushSync();
+    expect(text()).toMatch(/^de /);
+    void unmount(app);
+    const again = mount(App, { target: document.body, props: { navigate, url: () => "/about" } });
+    flushSync();
+    document.querySelector("button")?.click();
+    expect(navigate).toHaveBeenCalledWith("/de/");
+    void unmount(again);
+  });
+});

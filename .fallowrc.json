@@ -8,7 +8,7 @@
     "packages/*/vite.config.ts"
   ],
   "ignorePatterns": ["packages/*/src/**/__golden__/**", "examples/**"],
-  "ignoreDependencies": ["@arethetypeswrong/cli", "effect"],
+  "ignoreDependencies": ["@arethetypeswrong/cli", "@sveltejs/package", "effect"],
   "rules": {
     "unused-files": "error",
     "unused-exports": "error",
@@ -43,6 +43,10 @@
         "patterns": ["packages/core/src/compiler/**"]
       },
       {
+        "name": "adapter",
+        "patterns": ["packages/core/src/adapter/**"]
+      },
+      {
         "name": "node",
         "patterns": ["packages/core/src/node/**"]
       },
@@ -61,6 +65,10 @@
       {
         "name": "apple",
         "patterns": ["packages/apple/**"]
+      },
+      {
+        "name": "svelte",
+        "patterns": ["packages/svelte/**"]
       }
     ],
     "rules": [
@@ -81,6 +89,10 @@
         "allow": ["messageformat", "core", "testing"]
       },
       {
+        "from": "adapter",
+        "allow": ["testing"]
+      },
+      {
         "from": "node",
         "allow": ["messageformat", "core", "compiler", "testing"]
       },
@@ -95,6 +107,10 @@
       {
         "from": "cli",
         "allow": ["messageformat", "core", "compiler", "node", "testing"]
+      },
+      {
+        "from": "svelte",
+        "allow": ["adapter", "testing"]
       }
     ],
     "coverage": {

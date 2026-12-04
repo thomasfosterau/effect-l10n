@@ -1,0 +1,82 @@
+{
+  "name": "@thomasfosterau/effect-l10n-svelte",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The effect-l10n Svelte adapter: a reactive locale store, a rich-text <Message> component, router integration and SvelteKit SSR wiring over the generated web runtime",
+  "keywords": [
+    "i18n",
+    "l10n",
+    "messageformat",
+    "svelte",
+    "sveltekit",
+    "web"
+  ],
+  "homepage": "https://github.com/thomasfosterau/effect-l10n/tree/trunk/packages/svelte#readme",
+  "bugs": {
+    "url": "https://github.com/thomasfosterau/effect-l10n/issues"
+  },
+  "license": "MIT",
+  "author": "Thomas Foster <me@thomasfoster.au>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thomasfosterau/effect-l10n.git",
+    "directory": "packages/svelte"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*",
+    "!dist/__fixtures__",
+    "README.md",
+    "LICENSE.md"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "svelte": "./dist/index.js",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "svelte": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./Message.svelte": {
+      "types": "./dist/Message.svelte.d.ts",
+      "svelte": "./dist/Message.svelte",
+      "default": "./dist/Message.svelte"
+    },
+    "./SvelteKit": {
+      "types": "./dist/SvelteKit.d.ts",
+      "default": "./dist/SvelteKit.js"
+    },
+    "./SvelteL10n": {
+      "types": "./dist/SvelteL10n.svelte.d.ts",
+      "svelte": "./dist/SvelteL10n.svelte.js",
+      "default": "./dist/SvelteL10n.svelte.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@thomasfosterau/effect-l10n": "workspace:*"
+  },
+  "devDependencies": {
+    "@sveltejs/kit": "catalog:",
+    "@sveltejs/package": "catalog:",
+    "@sveltejs/vite-plugin-svelte": "catalog:",
+    "@thomasfosterau/effect-l10n-testing": "workspace:*",
+    "happy-dom": "catalog:",
+    "svelte": "catalog:",
+    "svelte-check": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "peerDependencies": {
+    "@sveltejs/kit": "catalog:peers",
+    "svelte": "catalog:peers"
+  },
+  "peerDependenciesMeta": {
+    "@sveltejs/kit": {
+      "optional": true
+    }
+  }
+}

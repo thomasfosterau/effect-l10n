@@ -26,6 +26,7 @@ export default defineConfig({
           "@thomasfosterau/effect-l10n-testing#check",
           "@thomasfosterau/effect-l10n-web#check",
           "@thomasfosterau/effect-l10n-apple#check",
+          "@thomasfosterau/effect-l10n-svelte#check",
         ],
         cache: { input: cacheInputs, output: [] },
       },
@@ -132,6 +133,29 @@ export default defineConfig({
           "effect/prefer-option-over-null": "off",
           "effect/avoid-native-object-helpers": "off",
           "effect/no-known-value-widening": "off",
+        },
+      },
+      // The framework adapters run in the browser beside the generated
+      // runtime and must not import `effect` (ADR 0003, ADR 0012): plain
+      // JavaScript over the runtime's API, which returns `undefined` for "none".
+      {
+        files: [
+          "packages/core/src/adapter/**",
+          "packages/svelte/src/**",
+          "packages/testing/src/AdapterRuntime.ts",
+        ],
+        rules: {
+          "effect/avoid-direct-tag-checks": "off",
+          "effect/avoid-untagged-errors": "off",
+          "effect/avoid-native-object-helpers": "off",
+          "effect/imperative-loops": "off",
+          "effect/no-length-comparison": "off",
+          "effect/no-runtime-typeof": "off",
+          "effect/no-unsafe-dictionary-type": "off",
+          "effect/prefer-effect-is": "off",
+          "effect/prefer-arr-match": "off",
+          "effect/prefer-match-over-switch": "off",
+          "effect/prefer-option-over-null": "off",
         },
       },
       // The web target's tests drive the plain-JavaScript runtime it emits,

@@ -221,6 +221,6 @@ Both layouts run the same code once a locale is loaded. Paraglide JS spends most
 
 `inline` stays the default: most apps have a handful of locales and interface-sized text, where it ships the least, and it needs no loading step. Choose `split` when each locale adds a lot of text to the messages an app uses: from about ten locales with paragraph-length copy, or forty with short labels where the margin is small either way. [ADR 0011](adr/0011-web-split-layout.md) records the decision.
 
-## Not yet
+## Framework adapters
 
-- Framework adapters ([#43](https://github.com/thomasfosterau/effect-l10n/issues/43)).
+Svelte has an adapter over the runtime, with SvelteKit wiring: see [the framework adapters](adapters.md). The pieces any adapter builds on (the runtime's types, a reactive locale store and the rich-text tree) are in the core library's `@thomasfosterau/effect-l10n/adapter`.

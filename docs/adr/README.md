@@ -15,6 +15,7 @@ Each record states one decision: the context that forced it, the decision, and i
 | [0009](0009-web-output.md)                | Web output: a module per message over generated helpers           | Accepted                                                  |
 | [0010](0010-apple-output.md)              | Apple output: plural resources, selection and formatting in Swift | Accepted                                                  |
 | [0011](0011-web-split-layout.md)          | Web output: locales inlined by default, split by choice           | Accepted                                                  |
+| [0012](0012-framework-adapters.md)        | Framework adapters: thin packages over a core `adapter` subpath   | Accepted                                                  |
 | [0013](0013-node-code-in-core.md)         | Node code joins the core package                                  | Accepted                                                  |
 
 ## Writing a new one

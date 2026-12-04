@@ -1,0 +1,64 @@
+# Framework adapters
+
+An adapter sits over the [web target](web.md)'s generated runtime and gives a framework the current locale as reactive state, a `<Message>` that renders `.parts()` with typed markup, router integration for the `url` strategy, and SSR wiring for its meta-framework over the generated `server.js`. None imports `effect` at runtime; [ADR 0012](adr/0012-framework-adapters.md) records the shape.
+
+| Package                                                    | Framework | Meta-framework           | Example                                       |
+| ---------------------------------------------------------- | --------- | ------------------------ | --------------------------------------------- |
+| [`@thomasfosterau/effect-l10n-svelte`](../packages/svelte) | Svelte 5  | SvelteKit (`/SvelteKit`) | [`examples/sveltekit`](../examples/sveltekit) |
+
+## The core: `@thomasfosterau/effect-l10n/adapter`
+
+What any adapter builds on is in the core library, with no imports, so it runs in the browser:
+
+- `Runtime`: the generated runtime's and `server.js`'s types, as far as an adapter calls them.
+- `LocaleStore.make(runtime, { initial, navigate, href })`: the locale, following the Svelte store contract (`get`, `subscribe`, `set`). `set(l)` navigates to the current page's URL in `l` when the runtime has the `url` strategy and the store has `navigate`, and otherwise calls the runtime's `setLocale` without a reload; `syncUrl(href)` takes the locale from a URL the router reached; `install()` makes the runtime's `getLocale` read the store in a browser, so a message called anywhere renders in the locale on screen.
+- `Rich.tree(parts)`: a message's flat parts nested into text and markup elements, which a framework renders as its own nodes; `Rich.render(nodes, { text, markup })` folds that tree.
+
+With `layout: "split"`, await the runtime's `loadLocale(l)` before changing the locale.
+
+## Svelte and SvelteKit
+
+Bind the adapter to your project's generated runtime once; what it returns is typed by your locales:
+
+```ts
+// src/l10n.ts
+import { SvelteL10n } from "@thomasfosterau/effect-l10n-svelte";
+import * as runtime from "../generated/l10n/web/runtime.js";
+
+export const { provide, useLocale } = SvelteL10n.make(runtime);
+```
+
+`provide(options)`, called in a root component, puts the locale store in context, starting from the locale the server rendered so hydration matches; `useLocale()` reads it. Read it as `$locale` and change it with `locale.set(l)`. `<Message>` from `@thomasfosterau/effect-l10n-svelte/Message.svelte` takes a snippet per markup name the message uses (`{#b}…{/b}`), and the type checker requires exactly those:
+
+```svelte
+<Message message={m.visits} params={{ count: 3 }}>
+  {#snippet b(children)}<strong>{@render children()}</strong>{/snippet}
+</Message>
+```
+
+In SvelteKit, the `handle` hook resolves each request's locale from the URL, the cookie or `Accept-Language`, redirects to the URL in that locale, renders the page with that locale current (so `getLocale()` and every message on the server read it) and sets `<html lang="%effect-l10n.lang%">` in `app.html`. The universal `reroute` hook renders a localised path such as `/de/ueber-uns` from its canonical route, `/about`:
+
+```ts
+// src/hooks.server.ts
+export const handle: Handle = SvelteKit.handle(server);
+// src/hooks.ts
+export const reroute: Reroute = SvelteKit.reroute(runtime);
+```
+
+A root `+layout.server.ts` returns `{ locale: getLocale() }`, and `+layout.svelte` passes it on with SvelteKit's router:
+
+```svelte
+<script lang="ts">
+  import { goto } from "$app/navigation";
+  import { page } from "$app/state";
+
+  let { data, children } = $props();
+  const locale = provide({ initial: data.locale, navigate: (href) => goto(href), url: () => page.url.href });
+</script>
+```
+
+Set `trailingSlash: "ignore"` in the root layout: the runtime's URL for a locale's root is `/de/`, which SvelteKit would otherwise redirect.
+
+## The example
+
+[`examples/sveltekit`](../examples/sveltekit) compiles its messages with the `url` strategy and a localised `/about`, builds with SvelteKit's Node adapter, and runs an end-to-end suite against its production server in `test:unit`: each locale renders on the server, rich text renders, links are localised, and a request in the wrong locale's URL redirects.
