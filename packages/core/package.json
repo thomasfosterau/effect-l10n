@@ -126,6 +126,22 @@
       "types": "./dist/messageformat/Validation.d.ts",
       "default": "./dist/messageformat/Validation.js"
     },
+    "./adapter": {
+      "types": "./dist/adapter/index.d.ts",
+      "default": "./dist/adapter/index.js"
+    },
+    "./adapter/LocaleStore": {
+      "types": "./dist/adapter/LocaleStore.d.ts",
+      "default": "./dist/adapter/LocaleStore.js"
+    },
+    "./adapter/Rich": {
+      "types": "./dist/adapter/Rich.d.ts",
+      "default": "./dist/adapter/Rich.js"
+    },
+    "./adapter/Runtime": {
+      "types": "./dist/adapter/Runtime.d.ts",
+      "default": "./dist/adapter/Runtime.js"
+    },
     "./compiler": {
       "types": "./dist/compiler/index.d.ts",
       "default": "./dist/compiler/index.js"

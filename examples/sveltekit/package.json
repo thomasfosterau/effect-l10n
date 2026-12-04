@@ -1,0 +1,27 @@
+{
+  "name": "@thomasfosterau/effect-l10n-example-sveltekit",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.ts && vp build",
+    "start": "node build",
+    "test:unit": "vp test run"
+  },
+  "dependencies": {
+    "@thomasfosterau/effect-l10n-svelte": "workspace:*",
+    "svelte": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@sveltejs/adapter-node": "catalog:",
+    "@sveltejs/kit": "catalog:",
+    "@sveltejs/vite-plugin-svelte": "catalog:",
+    "@thomasfosterau/effect-l10n": "workspace:*",
+    "@thomasfosterau/effect-l10n-testing": "workspace:*",
+    "@thomasfosterau/effect-l10n-web": "workspace:*",
+    "effect": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

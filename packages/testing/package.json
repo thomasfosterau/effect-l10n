@@ -14,6 +14,14 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./AdapterRuntime": {
+      "types": "./dist/AdapterRuntime.d.ts",
+      "default": "./dist/AdapterRuntime.js"
+    },
+    "./ExampleSite": {
+      "types": "./dist/ExampleSite.d.ts",
+      "default": "./dist/ExampleSite.js"
     }
   },
   "dependencies": {
@@ -26,6 +34,7 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
+    "@effect/vitest": "catalog:",
     "effect": "catalog:platform-node-peers",
     "vite-plus": "catalog:"
   }

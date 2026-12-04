@@ -3,6 +3,7 @@
 # and commit pnpm-lock.yaml.
 packages:
   - packages/*
+  - examples/*
 
 catalogMode: strict
 
@@ -36,6 +37,16 @@ catalog:
   "@formatjs/intl": ^6.2.1
   "@inlang/paraglide-js": ^3.2.2
   publint: ^0.3.25
+  # The Svelte adapter (packages/svelte) builds and tests against these, and
+  # its example (examples/sveltekit) runs on them; the ranges it publishes
+  # are in `catalogs.peers`.
+  happy-dom: ^21.0.4
+  "@sveltejs/adapter-node": ^6.0.6
+  "@sveltejs/kit": ^3.4.1
+  "@sveltejs/package": ^3.0.3
+  "@sveltejs/vite-plugin-svelte": ^7.3.2
+  svelte: ^5.60.0
+  svelte-check: ^4.7.9
   # TS6 (JS API, for the editor and `vp pack`'s declaration bundler) beside TS7
   # (the native `tsc` the `check` tasks run). Exact: @typescript/native must
   # match @effect/tsgo's patch.
@@ -52,6 +63,8 @@ catalog:
 catalogs:
   peers:
     effect: ^4.0.0
+    "@sveltejs/kit": ^3.0.0
+    svelte: ^5.0.0
   # The core and testing packages: @effect/platform-node-shared 4.1.2 requires
   # `effect: ^4.1.2`.
   platform-node-peers:

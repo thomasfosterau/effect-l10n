@@ -9,25 +9,40 @@ const cacheInputs = [{ auto: true }, "!node_modules/**", "!dist/**", "../../pnpm
 // workspace dependencies first.
 const siblingBuild = { task: "build", from: "dependencies" } as const;
 
+interface Options {
+  readonly build: string;
+  readonly check: string;
+  readonly testsUseBuild: boolean;
+}
+
+const defaults: Options = {
+  build: "vp pack",
+  check: "tsc --noEmit -p tsconfig.json",
+  testsUseBuild: false,
+};
+
 /**
  * `entry`: `vp pack` entries by output path under `dist/`, one per `exports`
- * subpath. `testsUseBuild`: the tests run the package's own `dist/` (such
- * as a CLI's end-to-end tests), so `test:unit` builds it first.
+ * subpath. `options.build` or `options.check` replaces that command, for a
+ * package whose framework has its own packager or checker.
+ * `options.testsUseBuild`: the tests run the package's own `dist/` (such as
+ * a CLI's end-to-end tests), so `test:unit` builds it first.
  */
 export const packageConfig = (
   entry: Readonly<Record<string, string>> = { index: "src/index.ts" },
-  options: { readonly testsUseBuild?: boolean } = {},
-) =>
-  defineConfig({
+  options: Partial<Options> = {},
+) => {
+  const { build, check, testsUseBuild } = { ...defaults, ...options };
+  return defineConfig({
     run: {
       tasks: {
         check: {
-          command: "tsc --noEmit -p tsconfig.json",
+          command: check,
           dependsOn: [siblingBuild],
           cache: { input: cacheInputs, output: [] },
         },
         build: {
-          command: "vp pack",
+          command: build,
           dependsOn: [siblingBuild],
           cache: { input: cacheInputs, output: ["dist/**"] },
         },
@@ -39,7 +54,7 @@ export const packageConfig = (
         },
         "test:unit": {
           command: "vp test run",
-          dependsOn: options.testsUseBuild === true ? ["build"] : [siblingBuild],
+          dependsOn: testsUseBuild ? ["build"] : [siblingBuild],
           cache: { input: cacheInputs, output: [] },
         },
       },
@@ -59,3 +74,4 @@ export const packageConfig = (
       passWithNoTests: true,
     },
   });
+};
