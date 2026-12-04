@@ -1,6 +1,6 @@
 // A message's selection in one locale as an accessor decision tree whose
 // leaves are resource strings. Apple resources select only by cardinal
-// plural category on one number, so the first cardinal selector stays in
+// plural category on one number, so the first cardinal selector whose options set no fraction digits stays in
 // the resource and the accessor decides every other selector, by
 // partially evaluating the plan for each value the selector can take.
 import type * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
@@ -20,6 +20,20 @@ export interface Selector {
   readonly name: string;
   readonly fn: string;
   readonly how: How;
+  /**
+   * Whether its plural category depends on the fraction digits it shows,
+   * which Apple's plural rules don't read, so the accessor decides it.
+   */
+  readonly digits: boolean;
+  /** The number options its plural rules read, as the reference passes them. */
+  readonly options: Intl.NumberFormatOptions;
+}
+
+/** What the accessor knows of a selector from its value. */
+export interface SelectorInfo {
+  readonly selects: boolean;
+  readonly digits: boolean;
+  readonly options: Intl.NumberFormatOptions;
 }
 
 /** A class of values a selector can take. */
@@ -72,21 +86,20 @@ const switches = (plan: Plan.Plan): ReadonlyArray<Plan.Switch> =>
   });
 
 /** A plan's selectors, in the order they first appear. */
-export const selectorsOf = (plan: Plan.Plan): ReadonlyArray<Selector> =>
+const selectorsOf = (plan: Plan.Plan): ReadonlyArray<Selector> =>
   Arr.dedupeWith(
     Arr.map(switches(plan), (node): Selector => ({
       name: node.selector,
       fn: node.function,
       how: howOf(node),
+      digits: false,
+      options: {},
     })),
     (a, b) => a.name === b.name,
   );
 
 /** The locale's plural categories of a type, in CLDR order. */
-export const categoriesOf = (
-  locale: string,
-  type: "cardinal" | "ordinal",
-): ReadonlyArray<string> => {
+const categoriesOf = (locale: string, type: "cardinal" | "ordinal"): ReadonlyArray<string> => {
   const found = new Intl.PluralRules(locale, { type }).resolvedOptions().pluralCategories;
   return Arr.filter(cldr, (c) => Arr.contains(found, c));
 };
@@ -112,10 +125,12 @@ const worldsOf = (plan: Plan.Plan, selector: Selector, locale: string): Readonly
         category,
       })),
     ]),
-    // Apple resources have no ordinal rules: only exact numbers and `other`.
     Match.when("ordinal", (): ReadonlyArray<World> => [
       ...equals(numbers),
-      { _tag: "Category", category: "other" },
+      ...Arr.map(categoriesOf(locale, "ordinal"), (category): World => ({
+        _tag: "Category",
+        category,
+      })),
     ]),
     Match.when("exact", (): ReadonlyArray<World> => [...equals(numbers), { _tag: "Rest" }]),
     Match.when("string", (): ReadonlyArray<World> => [...equals(keys), { _tag: "Rest" }]),
@@ -137,7 +152,9 @@ const matching = (
     Category: ({ category }) => has(category),
     Equals: ({ key }) => {
       if (selector.how !== "cardinal" && selector.how !== "ordinal") return has(key);
+      // A value matches a key when it shows the same digits, so it has the key's category.
       const category = new Intl.PluralRules(locale, {
+        ...selector.options,
         type: selector.how === "ordinal" ? "ordinal" : "cardinal",
       }).select(Number(key));
       return [...has(key), ...has(category)];
@@ -294,11 +311,17 @@ const build = (
 };
 
 /** A lowered message's tree in one locale. */
-export const treeOf = (lowered: Lowering.Lowered, selects: (name: string) => boolean): Tree => {
-  const selectors = Arr.map(selectorsOf(lowered.plan), (s): Selector =>
-    selects(s.name) ? s : { ...s, how: "unknown" },
-  );
-  const resource = Arr.findFirst(selectors, (s) => s.how === "cardinal");
+export const treeOf = (lowered: Lowering.Lowered, infoOf: (name: string) => SelectorInfo): Tree => {
+  const selectors = Arr.map(selectorsOf(lowered.plan), (s): Selector => {
+    const info = infoOf(s.name);
+    return {
+      ...s,
+      how: info.selects ? s.how : "unknown",
+      digits: info.digits,
+      options: info.options,
+    };
+  });
+  const resource = Arr.findFirst(selectors, (s) => s.how === "cardinal" && !s.digits);
   const accessor = Arr.filter(selectors, (s) =>
     Option.match(resource, {
       onNone: () => true,

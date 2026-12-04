@@ -50,6 +50,8 @@ const cases: R.ReadonlyRecord<string, ReadonlyArray<Inputs>> = {
     Arr.map([1, 2, 5, 22], (guests) => ({ host: "Sam", gender, guests })),
   ),
   "download.progress": [{ done: 0.25 }],
+  "race.place": Arr.map([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101, 111], (place) => ({ place })),
+  "trip.distance": Arr.map([0, 0.5, 1, 1.04, 1.5, 2, 5.25, 21], (km) => ({ km })),
 };
 
 const locales = ["en", "de", "ar", "pl", "ja"];
@@ -170,6 +172,8 @@ ${list("LegacyL10n")}
               ["host", "String"],
             ],
             [["done", "Double"]],
+            [["place", "Int"]],
+            [["km", "Double"]],
           ],
         );
         assert.isTrue(Option.isSome(Arr.head(all)));

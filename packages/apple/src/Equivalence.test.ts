@@ -20,7 +20,7 @@ import { project, type Source } from "./__fixtures__/harness";
 import { reference } from "./__fixtures__/reference";
 import { Catalog, coerceAll, type Inputs, simulate } from "./__fixtures__/simulator";
 
-const locales = ["en", "fr", "pl", "ar", "cy", "ja"];
+const locales = ["en", "fr", "ru", "pl", "ar", "cy", "ja"];
 
 const numbers = [
   0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 20, 21, 22, 23, 25, 100, 101, 102, 1000000,
@@ -61,6 +61,27 @@ export const samples: ReadonlyArray<readonly [string, (n: number) => Inputs]> = 
   [
     ".input {$x :number select=exact} .match $x 1 {{one exactly}} 2 {{two exactly}} * {{{$x} {|literal|} {$missing}}}",
     (x) => ({ x }),
+  ],
+  [
+    ".input {$n :number select=ordinal} .match $n 1 {{first}} zero {{{$n}: zero}} one {{{$n}: one}} two {{{$n}: two}} few {{{$n}: few}} many {{{$n}: many}} * {{{$n}: other}}",
+    (n) => ({ n }),
+  ],
+  // Halves: 1 shows as 1.0, 1.5 as 1.5.
+  [
+    ".input {$n :number minimumFractionDigits=1} .match $n 1.0 {{exactly 1.0}} zero {{zero {$n}}} one {{one {$n}}} two {{two}} few {{few {$n}}} many {{many {$n}}} * {{other {$n}}}",
+    (n) => ({ n: n / 2 }),
+  ],
+  [
+    ".input {$n :number maximumSignificantDigits=2} .match $n one {{one {$n}}} few {{few {$n}}} many {{many}} * {{other {$n}}}",
+    (n) => ({ n: n * 1.25 }),
+  ],
+  [
+    ".input {$c :integer} .input {$x :number minimumFractionDigits=1} .match $c $x one one {{{$c}/{$x}: one one}} one * {{one *}} * one {{* one {$x}}} * few {{* few}} * * {{{$c}/{$x}}}",
+    (n) => ({ c: n, x: n % 3 === 0 ? n + 0.5 : n }),
+  ],
+  [
+    ".input {$g :string} .input {$n :integer select=ordinal} .match $g $n f one {{she: one}} f * {{she: {$n}}} * two {{two}} * * {{{$n}}}",
+    (n) => ({ g: n % 2 === 0 ? "f" : "x", n }),
   ],
 ];
 

@@ -2,7 +2,8 @@
 // localization's table, and formatting with Foundation's format styles,
 // set up as the reference formatter sets up `Intl`.
 import * as Arr from "effect/Array";
-import { swiftString } from "./swift";
+import { categorySource } from "./plurals";
+import { indent, swiftString } from "./swift";
 
 /** What the support code is generated for. */
 export interface SupportOptions {
@@ -59,10 +60,50 @@ export const supportSource = (options: SupportOptions): string => `enum ${option
     return Int64(min(max(value.rounded(.towardZero), -9.0e18), 9.0e18))
   }
 
-  /** A number's plural category in \`localization\`, from its own plural rules. */
-  static func category(_ value: Double, _ localization: String) -> String {
-    string("effect-l10n.pluralCategory", [count(value)], localization)
+  /** A number's digits as its plural rules and exact keys read them: \`-1.50\`. */
+  static func digits(_ value: Double, _ style: NumberStyle) -> String {
+    value.formatted(number(style, Locale(identifier: "en_US_POSIX")))
   }
+
+  /** The plural operands of a number's digits, as UTS #35 defines them. */
+  struct Operands {
+    let n: Double
+    let i: Int64
+    let v: Int64
+    let w: Int64
+    let f: Int64
+    let t: Int64
+    let c: Int64
+    let e: Int64
+  }
+
+  static func operands(_ digits: String) -> Operands? {
+    let unsigned = digits.hasPrefix("-") ? digits.dropFirst() : Substring(digits)
+    let parts = unsigned.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
+    let integer = parts.first ?? ""
+    let fraction = parts.count > 1 ? parts[1] : ""
+    let isDigit = { (c: Character) in c.isASCII && c.isNumber }
+    guard !integer.isEmpty, integer.allSatisfy(isDigit), fraction.allSatisfy(isDigit),
+      let n = Double(unsigned)
+    else { return nil }
+    var trimmed = fraction
+    while trimmed.last == "0" { trimmed = trimmed.dropLast() }
+    return Operands(
+      n: n, i: Int64(integer) ?? .max, v: Int64(fraction.count), w: Int64(trimmed.count),
+      f: Int64(fraction.prefix(18)) ?? 0, t: Int64(trimmed.prefix(18)) ?? 0, c: 0, e: 0)
+  }
+
+  /** Whether a plural rule's integer operand is one of its values or in one of its ranges. */
+  static func matches(_ x: Int64, _ values: [Int64], _ ranges: [ClosedRange<Int64>]) -> Bool {
+    values.contains(x) || ranges.contains { $0.contains(x) }
+  }
+
+  /** Whether \`n\` is one of a rule's values, or an integer in one of its ranges. */
+  static func matches(_ x: Double, _ values: [Double], _ ranges: [ClosedRange<Double>]) -> Bool {
+    values.contains(x) || (x == x.rounded() && ranges.contains { $0.contains(x) })
+  }
+
+${indent(categorySource(options.locales), "  ")}
 
   /** A number as text, without formatting, as \`:string\` reads it. */
   static func plain(_ value: Double) -> String {

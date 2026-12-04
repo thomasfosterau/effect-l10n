@@ -10,3 +10,24 @@
 
 /* The home screen's heading */
 "greeting" = "مرحبًا، ⁨%1$@⁩!";
+
+/* Where the runner finished */
+"race.place" = "حللت في المركز ⁧%1$@⁩";
+
+/* How far the trip was, to one decimal place */
+"trip.distance#km:few" = "⁧%1$@⁩ كيلومترات";
+
+/* How far the trip was, to one decimal place */
+"trip.distance#km:many" = "⁧%1$@⁩ كيلومترًا";
+
+/* How far the trip was, to one decimal place */
+"trip.distance#km:one" = "كيلومتر واحد";
+
+/* How far the trip was, to one decimal place */
+"trip.distance#km:other" = "⁧%1$@⁩ كيلومتر";
+
+/* How far the trip was, to one decimal place */
+"trip.distance#km:two" = "كيلومتران";
+
+/* How far the trip was, to one decimal place */
+"trip.distance#km:zero" = "⁧%1$@⁩ كيلومتر";

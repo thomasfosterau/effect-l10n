@@ -8,7 +8,6 @@ import * as Order from "effect/Order";
 import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
 import type { Resource } from "./resources";
-import { categoriesOf } from "./tree";
 
 /** A message's resources in each locale, with what translators should know. */
 export interface Entry {
@@ -19,25 +18,6 @@ export interface Entry {
     { readonly translated: boolean; readonly resources: ReadonlyArray<Resource> }
   >;
 }
-
-/** The key of the resource that asks Apple for a number's plural category. */
-export const categoryKey = "effect-l10n.pluralCategory";
-
-/** The resource that formats a number as its plural category's name. */
-const categoryResource = (locale: string): Resource => ({
-  key: categoryKey,
-  args: [],
-  body: {
-    _tag: "Plural",
-    selector: { name: "n", fn: "integer", how: "cardinal" },
-    variable: "n",
-    countArg: 1,
-    categories: Arr.map(categoriesOf(locale, "cardinal"), (category) => ({
-      category,
-      format: category,
-    })),
-  },
-});
 
 type Json = string | number | boolean | { readonly [key: string]: Json } | ReadonlyArray<Json>;
 
@@ -91,20 +71,8 @@ const byKey = (entries: ReadonlyArray<Entry>) =>
   );
 
 /** A String Catalog of the entries, in `sourceLanguage`. */
-export const xcstrings = (
-  sourceLanguage: string,
-  entries: ReadonlyArray<Entry>,
-  categoryLocales: ReadonlyArray<string>,
-): string => {
-  const all = [
-    ...byKey(entries),
-    ...Arr.map(categoryLocales, (locale) => ({
-      comment: Option.some("Plural categories the generated accessors read; not shown to users."),
-      locale,
-      translated: true,
-      resource: categoryResource(locale),
-    })),
-  ];
+export const xcstrings = (sourceLanguage: string, entries: ReadonlyArray<Entry>): string => {
+  const all = byKey(entries);
   const keys = Arr.dedupe(Arr.map(all, (r) => r.resource.key));
   const strings = R.fromEntries(
     Arr.map(keys, (key) => {
@@ -154,19 +122,9 @@ export interface Legacy {
 }
 
 /** One locale's `.strings` and `.stringsdict`. */
-export const legacy = (
-  locale: string,
-  entries: ReadonlyArray<Entry>,
-  withCategories: boolean,
-): Legacy => {
-  const mine = Arr.filter(byKey(entries), (r) => r.locale === locale);
+export const legacy = (locale: string, entries: ReadonlyArray<Entry>): Legacy => {
   const resources = Arr.sort(
-    [
-      ...mine,
-      ...(withCategories
-        ? [{ comment: Option.none(), locale, translated: true, resource: categoryResource(locale) }]
-        : []),
-    ],
+    Arr.filter(byKey(entries), (r) => r.locale === locale),
     Order.mapInput(Order.String, (r: { resource: Resource }) => r.resource.key),
   );
   const strings = Arr.join(

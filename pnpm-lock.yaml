@@ -209,6 +209,9 @@ catalogs:
     '@vitest/coverage-istanbul':
       specifier: 5.1.1
       version: 5.1.1
+    cldr-core:
+      specifier: 48.0.0
+      version: 48.0.0
     fallow:
       specifier: 3.48.0
       version: 3.48.0
@@ -295,6 +298,9 @@ importers:
       '@thomasfosterau/effect-l10n-testing':
         specifier: workspace:*
         version: link:../testing
+      cldr-core:
+        specifier: 'catalog:'
+        version: 48.0.0
       effect:
         specifier: 4.1.5
         version: 4.1.5
@@ -1796,6 +1802,9 @@ packages:
 
   cjs-module-lexer@1.4.3:
     resolution: {integrity: sha512-9z8TZaGM1pfswYeXrUpzPrkx8UnWYdhJclsiYMm6x/w5+nN+8Tf/LnAgfLGQCm59qAOxU8WwHEq2vNwF6i4j+Q==}
+
+  cldr-core@48.0.0:
+    resolution: {integrity: sha512-iQnK68eOjEsHEOwCvi2CI7xbjcVlCdaSNTQrkwCgEMnyZUbHCgF0GPw2CXi0D2IGz+9Pj80cmcWzRFcF6zdrYQ==}
 
   cli-highlight@2.1.11:
     resolution: {integrity: sha512-9KDcoEVwyUXrjcJNvHD0NFc/hiwe/WPVYIleQh2O1N2Zro5gWJZ/K+3DGn8w8P/F6FxOgzyC5bxDyHIgCSPhGg==}
@@ -3464,6 +3473,8 @@ snapshots:
   char-regex@1.0.2: {}
 
   cjs-module-lexer@1.4.3: {}
+
+  cldr-core@48.0.0: {}
 
   cli-highlight@2.1.11:
     dependencies:

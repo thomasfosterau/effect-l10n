@@ -27,13 +27,14 @@ import { type Dispatch, dispatchFor, resourcesOf, type Types } from "./internal/
 import { supportSource } from "./internal/support";
 import {
   dispatchCode,
+  pluralProblems,
   problemsOf,
   type Scope,
   swiftIdentifier,
   swiftString,
 } from "./internal/swift";
-import { selectorsOf } from "./internal/tree";
-import { resolveSelector, selectsOnFractionDigits, swiftType } from "./internal/values";
+import type { Selector } from "./internal/tree";
+import { resolveSelector, swiftType } from "./internal/values";
 
 const withDefault = <S extends Schema.Top>(schema: S, value: S["Encoded"]) =>
   schema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(value)));
@@ -303,24 +304,15 @@ const files = Effect.fn("AppleTarget.emit")(function* (
   const found = Arr.map(project.messages, (m) => [m, dispatches(m, options)] as const);
   const entries = Arr.map(found, ([m, d]) => entryOf(m, d));
   const locales = Arr.map(project.locales, String);
-  const categoryLocales = Arr.filter(locales, (locale) =>
-    Arr.some(found, ([, d]) =>
-      Option.exists(R.get(d, locale), (dispatch) => usesCategoriesIn(dispatch)),
-    ),
-  );
   const catalog: ReadonlyArray<readonly [string, string]> = Arr.contains(
     options.formats,
     "xcstrings",
   )
-    ? [[`${options.table}.xcstrings`, xcstrings(project.sourceLocale, entries, categoryLocales)]]
+    ? [[`${options.table}.xcstrings`, xcstrings(project.sourceLocale, entries)]]
     : [];
   const strings: ReadonlyArray<readonly [string, string]> = Arr.contains(options.formats, "strings")
     ? Arr.flatMap(locales, (locale) => {
-        const { strings: text, stringsdict } = legacy(
-          locale,
-          entries,
-          Arr.contains(categoryLocales, locale),
-        );
+        const { strings: text, stringsdict } = legacy(locale, entries);
         return [
           [`${locale}.lproj/${options.table}.strings`, text],
           [`${locale}.lproj/${options.table}.stringsdict`, stringsdict],
@@ -346,25 +338,36 @@ const files = Effect.fn("AppleTarget.emit")(function* (
   return R.fromEntries([...catalog, ...strings, ...swift]);
 });
 
-const usesCategoriesIn = (dispatch: Dispatch): boolean =>
-  P.isTagged(dispatch, "Branch") &&
-  ((dispatch.selector.how === "cardinal" &&
-    Arr.filter(dispatch.branches, (b) => P.isTagged(b.world, "Category")).length > 1) ||
-    Arr.some(dispatch.branches, (b) => usesCategoriesIn(b.tree)));
+/** The selectors whose plural categories or digits the accessor decides. */
+const decidedIn = (dispatch: Dispatch): ReadonlyArray<Selector> =>
+  P.isTagged(dispatch, "Branch")
+    ? [
+        ...((dispatch.selector.how === "cardinal" || dispatch.selector.how === "ordinal") &&
+        (dispatch.selector.digits ||
+          Arr.some(dispatch.branches, (b) => P.isTagged(b.world, "Category")))
+          ? [dispatch.selector]
+          : []),
+        ...Arr.flatMap(dispatch.branches, (b) => decidedIn(b.tree)),
+      ]
+    : [];
 
-/** Selection Apple's plural rules can't do: ordinals, and fraction digits. */
+/** Plural selection the accessor's CLDR rules can't do as the reference does. */
 const selectionProblems = (
   message: Lowering.Message,
   lowered: Lowering.Lowered,
-): ReadonlyArray<string> =>
-  Arr.flatMap(selectorsOf(lowered.plan), (selector) => {
-    const variable = `$${selector.name}`;
-    if (selector.how === "ordinal") return [`ordinal selection on ${variable}`];
-    const value = resolveSelector(lowered.declarations, R.keys(typesOf(message)), selector.name);
-    return selector.how === "cardinal" && selectsOnFractionDigits(value)
-      ? [`plural selection on the fraction digits of ${variable}`]
-      : [];
-  });
+  dispatch: Dispatch,
+): ReadonlyArray<string> => {
+  const selectors: ReadonlyArray<Selector> = Arr.dedupeWith(
+    decidedIn(dispatch),
+    (a, b) => a.name === b.name,
+  );
+  return Arr.flatMap(selectors, (selector: Selector) =>
+    pluralProblems(
+      selector,
+      resolveSelector(lowered.declarations, R.keys(typesOf(message)), selector.name),
+    ),
+  );
+};
 
 /** What Apple's resources and formatters can't do in a message, by locale. */
 const check = (message: Lowering.Message, options: Options): ReadonlyArray<Unsupported> =>
@@ -373,7 +376,7 @@ const check = (message: Lowering.Message, options: Options): ReadonlyArray<Unsup
       Arr.dedupe([
         ...Option.match(R.get(message.locales, locale), {
           onNone: () => [],
-          onSome: (lowered) => selectionProblems(message, lowered),
+          onSome: (lowered) => selectionProblems(message, lowered, dispatch),
         }),
         ...Arr.flatMap(resourcesOf(dispatch), (r) =>
           Arr.flatMap(r.args, (a) => problemsOf(a.value)),
