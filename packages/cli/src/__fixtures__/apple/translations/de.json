@@ -1,7 +1,0 @@
-{
-  "locale": "de",
-  "messages": {
-    "greeting": "Hallo, {$name}!",
-    "items": ".input {$count :integer} .match $count one {{{$count} Artikel}} * {{{$count} Artikel}}"
-  }
-}

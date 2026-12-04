@@ -22,7 +22,7 @@ import type * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as SchemaIssue from "effect/SchemaIssue";
 import * as Stream from "effect/Stream";
-import { ConfigError, ProjectConfig, type Target as ConfigTarget } from "../Config";
+import { type Config, ConfigError, ProjectConfig, type Target as ConfigTarget } from "../Config";
 import {
   Diagnostic,
   report,
@@ -164,7 +164,82 @@ export class Compiler extends Context.Service<
     never,
     ProjectConfig | ModuleLoader | FileSystem.FileSystem | Path.Path
   > => Layer.effect(Compiler, make(options));
+
+  /**
+   * The compiler for the project at `options.cwd`, with its config loaded
+   * from `options.config` and `options`' overrides applied. It fails with a
+   * `ConfigError` when the config can't be loaded or names no such target.
+   */
+  static readonly layerFromConfig = (
+    options: ProjectOptions = {},
+  ): Layer.Layer<Compiler, ConfigError, ModuleLoader | FileSystem.FileSystem | Path.Path> =>
+    Compiler.layer(
+      options.debounce === undefined
+        ? { root: options.cwd ?? "." }
+        : { root: options.cwd ?? ".", debounce: options.debounce },
+    ).pipe(Layer.provide(configLayer(options)));
 }
+
+/**
+ * Where a project is and how to compile it.
+ *
+ * - `cwd`: the project root, the current directory by default.
+ * - `config`: the config file, `effect-l10n.config.ts` in `cwd` by default.
+ * - `outDir`: overrides the config's `outDir`.
+ * - `targets`: builds only the config's targets with these names.
+ * - `debounce`: how long watch mode waits after a change.
+ *
+ * @category models
+ * @since 0.1.0
+ */
+export interface ProjectOptions {
+  readonly cwd?: string;
+  readonly config?: string;
+  readonly outDir?: string;
+  readonly targets?: ReadonlyArray<string>;
+  readonly debounce?: Duration.Input;
+}
+
+/** The config with `options`' overrides applied. */
+const override = (
+  config: Config,
+  file: string,
+  options: ProjectOptions,
+): Effect.Effect<Config, ConfigError> => {
+  const { outDir, targets } = options;
+  const withOutDir = outDir === undefined ? config : { ...config, outDir };
+  if (targets === undefined) return Effect.succeed(withOutDir);
+  const names = Arr.map(config.targets, (t) => t.target);
+  return Option.match(
+    Arr.findFirst(targets, (name) => !Arr.contains(names, name)),
+    {
+      onSome: (name) =>
+        Effect.fail(
+          new ConfigError({
+            file,
+            details: `there is no target named ${name}; the config has ${Arr.isArrayEmpty(names) ? "none" : Arr.join(names, ", ")}`,
+          }),
+        ),
+      onNone: () =>
+        Effect.succeed({
+          ...withOutDir,
+          targets: Arr.filter(config.targets, (t) => Arr.contains(targets, t.target)),
+        }),
+    },
+  );
+};
+
+const configLayer = (options: ProjectOptions) =>
+  Layer.unwrap(
+    Effect.map(Effect.service(Path.Path), (path) => {
+      const cwd = path.resolve(options.cwd ?? ".");
+      const file = path.resolve(cwd, options.config ?? "effect-l10n.config.ts");
+      return Layer.effect(
+        ProjectConfig,
+        Effect.flatMap(Effect.service(ProjectConfig), (config) => override(config, file, options)),
+      ).pipe(Layer.provide(ProjectConfig.layer(file)));
+    }),
+  );
 
 /** Where a manifest of a target's files lives, inside its directory. */
 const manifestFile = ".effect-l10n-manifest.json";

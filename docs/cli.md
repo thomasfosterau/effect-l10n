@@ -3,7 +3,7 @@
 > [!WARNING]
 > Experimental: commands and flags will change before 1.0.
 
-`@thomasfosterau/effect-l10n-cli` installs an `effect-l10n` binary. It runs the [compiler](compiler.md) on Node, so it needs Node 22.18 or later, which loads the config and catalogs as TypeScript.
+`@thomasfosterau/effect-l10n` installs an `effect-l10n` binary (`vp add -D @thomasfosterau/effect-l10n effect`, then `vp exec effect-l10n`). It runs the [compiler](compiler.md) on Node, so it needs Node 22.18 or later, which loads the config and catalogs as TypeScript.
 
 ```sh
 effect-l10n init

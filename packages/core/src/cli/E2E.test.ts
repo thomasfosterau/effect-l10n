@@ -1,7 +1,7 @@
-// Runs the built `effect-l10n` binary (`dist/bin.js`, which the package's
+// Runs the built `effect-l10n` binary (`dist/cli/bin.js`, which the package's
 // `test:unit` task builds first) against copies of the fixture projects.
-// The copies sit under `.e2e/` so their imports resolve through this
-// package's `node_modules`.
+// The copies sit under `.e2e/`, inside this package, so their imports of
+// `@thomasfosterau/effect-l10n` resolve to its own `dist/`.
 import * as NodeChildProcessSpawner from "@effect/platform-node-shared/NodeChildProcessSpawner";
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
@@ -21,8 +21,8 @@ import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
 
 const here = new URL(".", import.meta.url).pathname;
-const bin = new URL("../dist/bin.js", import.meta.url).pathname;
-const scratch = new URL("../.e2e/", import.meta.url).pathname;
+const bin = new URL("../../dist/cli/bin.js", import.meta.url).pathname;
+const scratch = new URL("../../.e2e/", import.meta.url).pathname;
 
 const platform = NodeChildProcessSpawner.layer.pipe(
   Layer.provideMerge(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer)),
@@ -66,37 +66,26 @@ const copy = Effect.fn("copy")(function* (name?: string) {
 
 describe("the effect-l10n binary", () => {
   it.layer(platform)((scoped) => {
-    scoped.effect("compiles the web fixture", () =>
+    scoped.effect("compiles the fixture, and validates it as JSON", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
-        const root = yield* copy("web");
+        const root = yield* copy("app");
         const { code, stdout, stderr } = yield* exec(["compile"], root);
-        assert.strictEqual(code, 0);
+        assert.strictEqual(code, 0, stderr);
         assert.include(stdout, "warning[missing-translation]: No translation (items, de)");
-        assert.include(stderr, "Compiled 2 messages in 2 locales for web: 1 warning.");
-        const greeting = yield* fs.readFileString(
-          `${root}/generated/l10n/web/messages/greeting.js`,
-        );
-        assert.include(greeting, "Hallo");
-      }),
-    );
-
-    scoped.effect("compiles the Apple fixture, and validates it as JSON", () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const root = yield* copy("apple");
-        const compiled = yield* exec(["compile", "--target", "apple"], root);
-        assert.strictEqual(compiled.code, 0, compiled.stderr);
-        assert.isTrue(yield* fs.exists(`${root}/generated/l10n/apple/Localizable.xcstrings`));
+        assert.include(stderr, "Compiled 2 messages in 2 locales for debug: 1 warning.");
+        const ir = yield* fs.readFileString(`${root}/generated/l10n/debug/ir.json`);
+        assert.include(ir, "Hallo");
         const validated = yield* exec(["validate", "--format", "json"], root);
-        assert.deepStrictEqual([validated.code, validated.stdout], [0, "[]\n"]);
+        assert.strictEqual(validated.code, 0);
+        assert.include(validated.stdout, '"code": "missing-translation"');
       }),
     );
 
     scoped.effect("exits with 1 on an error, with GitHub annotations", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
-        const root = yield* copy("web");
+        const root = yield* copy("app");
         yield* fs.writeFileString(
           `${root}/src/broken.messages.ts`,
           'import * as Message from "@thomasfosterau/effect-l10n/Message";\n\nexport const oops = Message.make("{$name");\n',
@@ -118,7 +107,7 @@ describe("the effect-l10n binary", () => {
       }),
     );
 
-    scoped.effect("scaffolds a Swift package that then compiles", () =>
+    scoped.effect("scaffolds a Swift package", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const root = yield* copy();
@@ -126,11 +115,14 @@ describe("the effect-l10n binary", () => {
         const init = yield* exec(["init", "--locales", "en,de"], root);
         assert.strictEqual(init.code, 0, init.stderr);
         assert.include(init.stderr, "Wrote effect-l10n.config.ts");
-        const compiled = yield* exec(["compile", "--log-level", "warn"], root);
-        assert.deepStrictEqual([compiled.code, compiled.stderr], [0, ""]);
-        assert.isTrue(yield* fs.exists(`${root}/generated/l10n/apple/L10n.swift`));
+        assert.include(
+          yield* fs.readFileString(`${root}/effect-l10n.config.ts`),
+          "targets: [apple({})],",
+        );
+        assert.isTrue(yield* fs.exists(`${root}/translations/de.json`));
       }),
     );
+
     scoped.effect(
       "rebuilds on a change while watching, and stops on SIGINT",
       // On the live clock: the test waits, and killing the process does too.
@@ -138,7 +130,7 @@ describe("the effect-l10n binary", () => {
         Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem;
           const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-          const root = yield* copy("web");
+          const root = yield* copy("app");
           const handle = yield* spawner.spawn(command(["watch"], root));
           const started = yield* Deferred.make<void>();
           const seen: Array<string> = [];
@@ -164,10 +156,13 @@ describe("the effect-l10n binary", () => {
           const code = yield* handle.exitCode;
           assert.include(
             Arr.join(seen, "\n"),
-            "Compiled 3 messages in 2 locales for web: 2 warnings.",
+            "Compiled 3 messages in 2 locales for debug: 2 warnings.",
           );
           assert.strictEqual(Number(code), 130);
-          assert.isTrue(yield* fs.exists(`${root}/generated/l10n/web/messages/bye.js`));
+          assert.include(
+            yield* fs.readFileString(`${root}/generated/l10n/debug/ir.json`),
+            '"id": "bye"',
+          );
         }).pipe(TestClock.withLive),
       60_000,
     );

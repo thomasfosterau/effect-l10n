@@ -1,6 +1,6 @@
 # 0007. One core package under the owner's scope
 
-- **Status:** Accepted
+- **Status:** Accepted; its separate-package rule superseded by [0013](0013-node-code-in-core.md)
 - **Date:** 2026-11-06
 - **Issue:** [#14](https://github.com/thomasfosterau/effect-l10n/issues/14), [#15](https://github.com/thomasfosterau/effect-l10n/issues/15)
 - **Supersedes in part:** [0006](0006-package-layout.md) (the package names, the one-package-per-role split and the scope)

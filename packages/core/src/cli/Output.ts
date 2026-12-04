@@ -5,8 +5,6 @@
  *
  * @since 0.1.0
  */
-import type { BuildResult } from "@thomasfosterau/effect-l10n/compiler/Compiler";
-import * as Report from "@thomasfosterau/effect-l10n/Report";
 import * as Arr from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as CliError from "effect/cli/CliError";
@@ -20,6 +18,8 @@ import * as Option from "effect/Option";
 import * as P from "effect/Predicate";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
+import type { BuildResult } from "../compiler/Compiler";
+import * as Report from "../Report";
 
 /**
  * How diagnostics are printed: `pretty` code frames, a `json` array, or

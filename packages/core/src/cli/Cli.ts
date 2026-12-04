@@ -1,13 +1,10 @@
 /**
  * The `effect-l10n` command line, built on `effect/cli`: `init`, `compile`,
- * `watch` and `validate`, over the compiler and the Node layers of
- * `@thomasfosterau/effect-l10n-node`. `run` needs the platform's services
- * and a `ModuleLoader`; `bin.ts` provides Node's.
+ * `watch` and `validate`, over the compiler. `run` needs the platform's
+ * services and a `ModuleLoader`; `bin.ts` provides Node's.
  *
  * @since 0.1.0
  */
-import { Compiler } from "@thomasfosterau/effect-l10n/compiler/Compiler";
-import * as NodeCompiler from "@thomasfosterau/effect-l10n-node/NodeCompiler";
 import * as Arr from "effect/Array";
 import * as Command from "effect/cli/Command";
 import * as Context from "effect/Context";
@@ -22,6 +19,7 @@ import * as Result from "effect/Result";
 import * as Stream from "effect/Stream";
 import type * as Types from "effect/Types";
 import * as Str from "effect/String";
+import { Compiler, type ProjectOptions } from "../compiler/Compiler";
 import * as Init from "./Init";
 import * as Output from "./Output";
 
@@ -82,14 +80,14 @@ const withCompiler = <A, E, R>(
   },
   f: (compiler: (typeof Compiler)["Service"]) => Effect.Effect<A, E, R>,
 ) => {
-  const compilerOptions: Types.Mutable<NodeCompiler.Options> = { cwd: options.cwd };
+  const compilerOptions: Types.Mutable<ProjectOptions> = { cwd: options.cwd };
   if (Option.isSome(options.config)) compilerOptions.config = options.config.value;
   if (Arr.isReadonlyArrayNonEmpty(options.targets)) compilerOptions.targets = options.targets;
   if (options.outDir !== undefined && Option.isSome(options.outDir)) {
     compilerOptions.outDir = options.outDir.value;
   }
   return Effect.scoped(
-    Effect.flatMap(Layer.build(NodeCompiler.layerWithoutPlatform(compilerOptions)), (context) =>
+    Effect.flatMap(Layer.build(Compiler.layerFromConfig(compilerOptions)), (context) =>
       f(Context.get(context, Compiler)),
     ),
   );

@@ -11,10 +11,10 @@ import * as NodePath from "@effect/platform-node-shared/NodePath";
 import * as NodeRuntime from "@effect/platform-node-shared/NodeRuntime";
 import * as NodeStdio from "@effect/platform-node-shared/NodeStdio";
 import * as NodeTerminal from "@effect/platform-node-shared/NodeTerminal";
-import { ModuleLoader } from "@thomasfosterau/effect-l10n/ModuleLoader";
 import * as TerminalCapabilities from "effect/cli/TerminalCapabilities";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import { ModuleLoader } from "../ModuleLoader";
 import { run } from "./Cli";
 import * as Output from "./Output";
 

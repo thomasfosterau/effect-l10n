@@ -2,9 +2,10 @@
   "name": "@thomasfosterau/effect-l10n",
   "version": "0.0.0",
   "private": true,
-  "description": "Effect internationalisation and localisation: Unicode MessageFormat 2, the authoring API and the compiler",
+  "description": "Effect internationalisation and localisation: Unicode MessageFormat 2, the authoring API, the compiler and the effect-l10n CLI",
   "keywords": [
     "catalog",
+    "cli",
     "codegen",
     "compiler",
     "effect",
@@ -28,13 +29,18 @@
     "url": "git+https://github.com/thomasfosterau/effect-l10n.git",
     "directory": "packages/core"
   },
+  "bin": {
+    "effect-l10n": "./dist/cli/bin.js"
+  },
   "files": [
     "dist",
     "README.md",
     "LICENSE.md"
   ],
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/cli/bin.js"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -147,23 +153,49 @@
     "./compiler/Target": {
       "types": "./dist/compiler/Target.d.ts",
       "default": "./dist/compiler/Target.js"
+    },
+    "./cli": {
+      "types": "./dist/cli/index.d.ts",
+      "default": "./dist/cli/index.js"
+    },
+    "./cli/Cli": {
+      "types": "./dist/cli/Cli.d.ts",
+      "default": "./dist/cli/Cli.js"
+    },
+    "./cli/Init": {
+      "types": "./dist/cli/Init.d.ts",
+      "default": "./dist/cli/Init.js"
+    },
+    "./cli/Output": {
+      "types": "./dist/cli/Output.d.ts",
+      "default": "./dist/cli/Output.js"
+    },
+    "./node": {
+      "types": "./dist/node/index.d.ts",
+      "default": "./dist/node/index.js"
+    },
+    "./node/NodeCompiler": {
+      "types": "./dist/node/NodeCompiler.d.ts",
+      "default": "./dist/node/NodeCompiler.js"
     }
   },
   "publishConfig": {
     "access": "public"
   },
+  "dependencies": {
+    "@effect/platform-node-shared": "catalog:"
+  },
   "devDependencies": {
     "@effect/language-service": "catalog:",
-    "@effect/platform-node-shared": "catalog:",
     "@effect/vitest": "catalog:",
     "@thomasfosterau/effect-l10n-testing": "workspace:*",
     "effect": "catalog:",
     "vite-plus": "catalog:"
   },
   "peerDependencies": {
-    "effect": "catalog:peers"
+    "effect": "catalog:platform-node-peers"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18"
   }
 }

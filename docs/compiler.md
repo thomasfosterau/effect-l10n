@@ -3,21 +3,21 @@
 > [!WARNING]
 > Experimental: the `Target` interface and the IR will change as the platform targets land.
 
-The compiler turns a project (its config, catalogs and translations) into each target's files. It lives in `@thomasfosterau/effect-l10n/compiler`; `@thomasfosterau/effect-l10n-node` runs it on Node.
+The compiler turns a project (its config, catalogs and translations) into each target's files. It lives in `@thomasfosterau/effect-l10n/compiler`; `@thomasfosterau/effect-l10n/node` runs it on Node.
 
 ## Running it
 
 From the command line, `effect-l10n compile` ([the CLI](cli.md)). From a script, without Effect:
 
 ```ts
-import { compile } from "@thomasfosterau/effect-l10n-node/NodeCompiler";
+import { compile } from "@thomasfosterau/effect-l10n/node/NodeCompiler";
 
 const { ok, report } = await compile({ cwd: process.cwd() });
 process.stdout.write(report);
 if (!ok) process.exitCode = 1;
 ```
 
-With Effect, provide `NodeCompiler.layer({ cwd })` (or `Compiler.layer({ root })` with your own `ProjectConfig`, `ModuleLoader`, `FileSystem` and `Path`) and use the `Compiler` service:
+With Effect, provide `NodeCompiler.layer({ cwd })` (or `Compiler.layerFromConfig({ cwd })` with your own `ModuleLoader`, `FileSystem` and `Path`, or `Compiler.layer({ root })` with your own `ProjectConfig` too) and use the `Compiler` service:
 
 - `build` loads the project, compiles it and writes each target's files to `<outDir>/<target>/` (`outDir` is `generated/l10n` unless the config says otherwise).
 - `watch` builds, then builds again after each burst of changes under the root (debounced, 100 ms by default), ignoring the output directory. A failed build is a failed `Result` in the stream, and the next change builds again.
