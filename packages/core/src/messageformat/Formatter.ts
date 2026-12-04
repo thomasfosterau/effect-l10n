@@ -300,10 +300,7 @@ export const formatToParts = (
   message: DataModel.Message,
   options: FormatOptions,
 ): Effect.Effect<Formatted<ReadonlyArray<Part>>, never, Formatter> =>
-  Effect.gen(function* () {
-    const formatter = yield* Formatter;
-    return formatter.formatToParts(message, options);
-  });
+  Formatter.useSync((formatter) => formatter.formatToParts(message, options));
 
 /**
  * Formats a message to a string; fallbacks read `{source}`.
@@ -315,7 +312,4 @@ export const formatToString = (
   message: DataModel.Message,
   options: FormatOptions,
 ): Effect.Effect<Formatted<string>, never, Formatter> =>
-  Effect.gen(function* () {
-    const formatter = yield* Formatter;
-    return formatter.formatToString(message, options);
-  });
+  Formatter.useSync((formatter) => formatter.formatToString(message, options));
