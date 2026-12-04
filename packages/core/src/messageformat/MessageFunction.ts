@@ -12,7 +12,7 @@ import * as Option from "effect/Option";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import { BadOperand, BadOption, type FunctionError } from "./MessageFormatError";
+import { BadOperand, BadOption, FunctionError } from "./MessageFormatError";
 import type { MessageValue } from "./MessageValue";
 
 /**
@@ -287,7 +287,7 @@ export const make = <Operand, const Fields extends OptionFields>(
             onFailure: (error) => ({
               value: Option.none(),
               errors:
-                error instanceof BadOption && Arr.contains(rejected, error.option)
+                FunctionError.guards.BadOption(error) && Arr.contains(rejected, error.option)
                   ? reported
                   : [...reported, error],
             }),

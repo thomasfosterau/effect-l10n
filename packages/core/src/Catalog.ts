@@ -107,7 +107,13 @@ export const entries = (
  * @category identifiers
  * @since 0.1.0
  */
-export type Platform = "android" | "swift" | "kotlin";
+export const Platform = Schema.Literals(["android", "swift", "kotlin"]);
+
+/**
+ * @category identifiers
+ * @since 0.1.0
+ */
+export type Platform = typeof Platform.Type;
 
 /**
  * A message ID's identifier on a platform: an Android resource name in
@@ -124,8 +130,6 @@ export const identifierOf = (id: string, platform: Platform): string => {
     ? Arr.join(Arr.map(segments, Str.snakeCase), "_")
     : Arr.join(Arr.map(segments, Str.camelCase), ".");
 };
-
-const platforms: ReadonlyArray<Platform> = ["android", "swift", "kotlin"];
 
 const isMessageId = Schema.is(MessageId);
 
@@ -166,7 +170,7 @@ export const check = (
       : Result.failVoid,
   );
   const valid = Arr.filter(R.keys(byId), isMessageId);
-  const collisions = Arr.flatMap(platforms, (platform) =>
+  const collisions = Arr.flatMap(Platform.literals, (platform) =>
     Arr.filterMap(
       R.toEntries(Arr.groupBy(valid, (id) => identifierOf(id, platform))),
       ([identifier, ids]) =>

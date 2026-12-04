@@ -249,7 +249,8 @@ export class TargetFailed extends Schema.TaggedError<
 
 /**
  * Why a project was flagged: a reason above, or one from the MessageFormat
- * 2 engine about a message or translation.
+ * 2 engine about a message or translation. `Reason.match`, `Reason.guards`
+ * and `Reason.isAnyOf` tell them apart by `_tag`.
  *
  * @category reasons
  * @since 0.1.0
@@ -269,7 +270,7 @@ export const Reason = Schema.Union([
   UnknownTarget,
   TargetFailed,
   MessageFormatError.Reason,
-]);
+]).pipe(Schema.toTaggedUnion("_tag"));
 
 /**
  * @category reasons

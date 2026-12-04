@@ -2,6 +2,7 @@ import * as Arr from "effect/Array";
 import * as HashSet from "effect/HashSet";
 import * as Option from "effect/Option";
 import * as R from "effect/Record";
+import * as Schema from "effect/Schema";
 import * as DataModel from "../DataModel";
 
 /** The function a variable resolves to, following `.local $a = {$b}` chains. */
@@ -24,7 +25,9 @@ export const functionOf = (
   );
 
 /** How a selector's function compares keys. */
-export type SelectionKind = "plural" | "ordinal" | "exact" | "other";
+export const SelectionKind = Schema.Literals(["plural", "ordinal", "exact", "other"]);
+
+export type SelectionKind = typeof SelectionKind.Type;
 
 const pluralFunctions: ReadonlyArray<string> = ["number", "integer", "offset"];
 
