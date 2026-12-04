@@ -61,8 +61,21 @@ const numbers = [
   101.75,
 ];
 
-const digitsOf = (n: number, fraction: number) =>
-  new Intl.NumberFormat("en", { minimumFractionDigits: fraction, useGrouping: false }).format(n);
+/** Each number with its digits at 0 to 2 minimum fraction digits, the same in every locale. */
+const shown = Arr.map([0, 1, 2], (fraction) => {
+  const format = new Intl.NumberFormat("en", {
+    minimumFractionDigits: fraction,
+    useGrouping: false,
+  });
+  return {
+    fraction,
+    numbers: Arr.map(numbers, (n) => ({
+      n,
+      digits: format.format(n),
+      operands: operandsOf(format.format(n)),
+    })),
+  };
+});
 
 describe("CLDR plural rules", () => {
   it.layer(NodeFileSystem.layer)((scoped) => {
@@ -88,11 +101,10 @@ describe("CLDR plural rules", () => {
       const locales = Intl.PluralRules.supportedLocalesOf(R.keys(tables[type]));
       return Arr.flatMap(locales, (locale) => {
         const rules = rulesOf(locale, type);
-        return Arr.flatMap([0, 1, 2], (fraction) => {
+        return Arr.flatMap(shown, ({ fraction, numbers: cases }) => {
           const intl = new Intl.PluralRules(locale, { type, minimumFractionDigits: fraction });
-          return Arr.flatMap(numbers, (n) => {
-            const digits = digitsOf(n, fraction);
-            const actual = Option.map(operandsOf(digits), (o) => select(rules, o));
+          return Arr.flatMap(cases, ({ n, digits, operands }) => {
+            const actual = Option.map(operands, (o) => select(rules, o));
             const expected = intl.select(n);
             return Option.contains(actual, expected)
               ? []
