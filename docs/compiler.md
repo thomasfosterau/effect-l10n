@@ -7,7 +7,7 @@ The compiler turns a project (its config, catalogs and translations) into each t
 
 ## Running it
 
-From a script, without Effect:
+From the command line, `effect-l10n compile` ([the CLI](cli.md)). From a script, without Effect:
 
 ```ts
 import { compile } from "@thomasfosterau/effect-l10n-node/NodeCompiler";
@@ -21,6 +21,7 @@ With Effect, provide `NodeCompiler.layer({ cwd })` (or `Compiler.layer({ root })
 
 - `build` loads the project, compiles it and writes each target's files to `<outDir>/<target>/` (`outDir` is `generated/l10n` unless the config says otherwise).
 - `watch` builds, then builds again after each burst of changes under the root (debounced, 100 ms by default), ignoring the output directory. A failed build is a failed `Result` in the stream, and the next change builds again.
+- `check` loads the project and compiles it without writing anything.
 - `compile` compiles a loaded project without writing anything.
 - `locate` places a build's findings in their files, for the renderers in `Report` ([diagnostics](diagnostics.md#rendering)).
 

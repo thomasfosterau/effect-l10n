@@ -7,14 +7,17 @@
  */
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
-import { type ConfigError, ProjectConfig } from "@thomasfosterau/effect-l10n/Config";
+import { type Config, ConfigError, ProjectConfig } from "@thomasfosterau/effect-l10n/Config";
 import { ModuleLoader } from "@thomasfosterau/effect-l10n/ModuleLoader";
 import * as Report from "@thomasfosterau/effect-l10n/Report";
 import { type BuildResult, Compiler } from "@thomasfosterau/effect-l10n/compiler/Compiler";
+import * as Arr from "effect/Array";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import type * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as ManagedRuntime from "effect/ManagedRuntime";
+import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 
 /**
@@ -23,6 +26,7 @@ import * as Path from "effect/Path";
  * - `cwd`: the project root, the current directory by default.
  * - `config`: the config file, `effect-l10n.config.ts` in `cwd` by default.
  * - `outDir`: overrides the config's `outDir`.
+ * - `targets`: builds only the config's targets with these names.
  * - `debounce`: how long watch mode waits after a change.
  *
  * @category models
@@ -32,26 +36,69 @@ export interface Options {
   readonly cwd?: string;
   readonly config?: string;
   readonly outDir?: string;
+  readonly targets?: ReadonlyArray<string>;
   readonly debounce?: Duration.Input;
 }
 
 const platform = Layer.mergeAll(NodeFileSystem.layer, NodePath.layer);
+
+/** The config with `options`' overrides applied. */
+const override = (
+  config: Config,
+  file: string,
+  options: Options,
+): Effect.Effect<Config, ConfigError> => {
+  const { outDir, targets } = options;
+  const withOutDir = outDir === undefined ? config : { ...config, outDir };
+  if (targets === undefined) return Effect.succeed(withOutDir);
+  const names = Arr.map(config.targets, (t) => t.target);
+  return Option.match(
+    Arr.findFirst(targets, (name) => !Arr.contains(names, name)),
+    {
+      onSome: (name) =>
+        Effect.fail(
+          new ConfigError({
+            file,
+            details: `there is no target named ${name}; the config has ${Arr.isArrayEmpty(names) ? "none" : Arr.join(names, ", ")}`,
+          }),
+        ),
+      onNone: () =>
+        Effect.succeed({
+          ...withOutDir,
+          targets: Arr.filter(config.targets, (t) => Arr.contains(targets, t.target)),
+        }),
+    },
+  );
+};
 
 const configLayer = (options: Options) =>
   Layer.unwrap(
     Effect.map(Effect.service(Path.Path), (path) => {
       const cwd = path.resolve(options.cwd ?? ".");
       const file = path.resolve(cwd, options.config ?? "effect-l10n.config.ts");
-      const loaded = ProjectConfig.layer(file);
-      const { outDir } = options;
-      return outDir === undefined
-        ? loaded
-        : Layer.effect(
-            ProjectConfig,
-            Effect.map(Effect.service(ProjectConfig), (config) => ({ ...config, outDir })),
-          ).pipe(Layer.provide(loaded));
+      return Layer.effect(
+        ProjectConfig,
+        Effect.flatMap(Effect.service(ProjectConfig), (config) => override(config, file, options)),
+      ).pipe(Layer.provide(ProjectConfig.layer(file)));
     }),
   );
+
+/**
+ * The compiler for the project at `options.cwd`, with the file system, path
+ * and module loader it is given: for a host that provides its own, such as
+ * the CLI or a test.
+ *
+ * @category layers
+ * @since 0.1.0
+ */
+export const layerWithoutPlatform = (
+  options: Options = {},
+): Layer.Layer<Compiler, ConfigError, FileSystem.FileSystem | Path.Path | ModuleLoader> =>
+  Compiler.layer(
+    options.debounce === undefined
+      ? { root: options.cwd ?? "." }
+      : { root: options.cwd ?? ".", debounce: options.debounce },
+  ).pipe(Layer.provide(configLayer(options)));
 
 /**
  * The compiler for the project at `options.cwd`, with its config and files
@@ -61,15 +108,7 @@ const configLayer = (options: Options) =>
  * @since 0.1.0
  */
 export const layer = (options: Options = {}): Layer.Layer<Compiler, ConfigError> =>
-  Compiler.layer(
-    options.debounce === undefined
-      ? { root: options.cwd ?? "." }
-      : { root: options.cwd ?? ".", debounce: options.debounce },
-  ).pipe(
-    Layer.provide(configLayer(options)),
-    Layer.provide(ModuleLoader.layer),
-    Layer.provide(platform),
-  );
+  layerWithoutPlatform(options).pipe(Layer.provide(ModuleLoader.layer), Layer.provide(platform));
 
 /**
  * What `compile` resolves to: the build, whether it has no errors, and its
