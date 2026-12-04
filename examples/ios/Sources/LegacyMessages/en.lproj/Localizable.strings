@@ -10,3 +10,21 @@
 
 /* The home screen's heading */
 "greeting" = "Hello, ⁨%1$@⁩!";
+
+/* Where the runner finished */
+"race.place#place:few" = "You finished %1$@rd";
+
+/* Where the runner finished */
+"race.place#place:one" = "You finished %1$@st";
+
+/* Where the runner finished */
+"race.place#place:other" = "You finished %1$@th";
+
+/* Where the runner finished */
+"race.place#place:two" = "You finished %1$@nd";
+
+/* How far the trip was, to one decimal place */
+"trip.distance#km:one" = "%1$@ kilometre";
+
+/* How far the trip was, to one decimal place */
+"trip.distance#km:other" = "%1$@ kilometres";

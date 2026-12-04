@@ -46,9 +46,73 @@ enum L10nSupport {
     return Int64(min(max(value.rounded(.towardZero), -9.0e18), 9.0e18))
   }
 
-  /** A number's plural category in `localization`, from its own plural rules. */
-  static func category(_ value: Double, _ localization: String) -> String {
-    string("effect-l10n.pluralCategory", [count(value)], localization)
+  /** A number's digits as its plural rules and exact keys read them: `-1.50`. */
+  static func digits(_ value: Double, _ style: NumberStyle) -> String {
+    value.formatted(number(style, Locale(identifier: "en_US_POSIX")))
+  }
+
+  /** The plural operands of a number's digits, as UTS #35 defines them. */
+  struct Operands {
+    let n: Double
+    let i: Int64
+    let v: Int64
+    let w: Int64
+    let f: Int64
+    let t: Int64
+    let c: Int64
+    let e: Int64
+  }
+
+  static func operands(_ digits: String) -> Operands? {
+    let unsigned = digits.hasPrefix("-") ? digits.dropFirst() : Substring(digits)
+    let parts = unsigned.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
+    let integer = parts.first ?? ""
+    let fraction = parts.count > 1 ? parts[1] : ""
+    let isDigit = { (c: Character) in c.isASCII && c.isNumber }
+    guard !integer.isEmpty, integer.allSatisfy(isDigit), fraction.allSatisfy(isDigit),
+      let n = Double(unsigned)
+    else { return nil }
+    var trimmed = fraction
+    while trimmed.last == "0" { trimmed = trimmed.dropLast() }
+    return Operands(
+      n: n, i: Int64(integer) ?? .max, v: Int64(fraction.count), w: Int64(trimmed.count),
+      f: Int64(fraction.prefix(18)) ?? 0, t: Int64(trimmed.prefix(18)) ?? 0, c: 0, e: 0)
+  }
+
+  /** Whether a plural rule's integer operand is one of its values or in one of its ranges. */
+  static func matches(_ x: Int64, _ values: [Int64], _ ranges: [ClosedRange<Int64>]) -> Bool {
+    values.contains(x) || ranges.contains { $0.contains(x) }
+  }
+
+  /** Whether `n` is one of a rule's values, or an integer in one of its ranges. */
+  static func matches(_ x: Double, _ values: [Double], _ ranges: [ClosedRange<Double>]) -> Bool {
+    values.contains(x) || (x == x.rounded() && ranges.contains { $0.contains(x) })
+  }
+
+  /** The plural category of a number's digits in `localization`, by its CLDR rules. */
+  static func category(_ digits: String, ordinal: Bool, _ localization: String) -> String {
+    guard let o = operands(digits) else { return "other" }
+    switch (ordinal, localization) {
+    case (false, "en"), (false, "de"):
+      if matches(o.i, [1], []) && matches(o.v, [0], []) { return "one" }
+    case (false, "ar"):
+      if matches(o.n, [0], []) { return "zero" }
+      if matches(o.n, [1], []) { return "one" }
+      if matches(o.n, [2], []) { return "two" }
+      if matches(o.n.truncatingRemainder(dividingBy: 100), [], [3...10]) { return "few" }
+      if matches(o.n.truncatingRemainder(dividingBy: 100), [], [11...99]) { return "many" }
+    case (false, "pl"):
+      if matches(o.i, [1], []) && matches(o.v, [0], []) { return "one" }
+      if matches(o.v, [0], []) && matches(o.i % 10, [], [2...4]) && !matches(o.i % 100, [], [12...14]) { return "few" }
+      if (matches(o.v, [0], []) && !matches(o.i, [1], []) && matches(o.i % 10, [], [0...1])) || (matches(o.v, [0], []) && matches(o.i % 10, [], [5...9])) || (matches(o.v, [0], []) && matches(o.i % 100, [], [12...14])) { return "many" }
+    case (true, "en"):
+      if matches(o.n.truncatingRemainder(dividingBy: 10), [1], []) && !matches(o.n.truncatingRemainder(dividingBy: 100), [11], []) { return "one" }
+      if matches(o.n.truncatingRemainder(dividingBy: 10), [2], []) && !matches(o.n.truncatingRemainder(dividingBy: 100), [12], []) { return "two" }
+      if matches(o.n.truncatingRemainder(dividingBy: 10), [3], []) && !matches(o.n.truncatingRemainder(dividingBy: 100), [13], []) { return "few" }
+    default:
+      break
+    }
+    return "other"
   }
 
   /** A number as text, without formatting, as `:string` reads it. */

@@ -13,3 +13,9 @@
 
 /* The home screen's heading */
 "greeting" = "Hallo, ⁨%1$@⁩!";
+
+/* Where the runner finished */
+"race.place" = "Du bist %1$@. geworden";
+
+/* How far the trip was, to one decimal place */
+"trip.distance" = "%1$@ Kilometer";

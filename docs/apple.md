@@ -127,20 +127,22 @@ Resources are keyed by message ID. A translation's state is `translated` when th
 
 ## How messages map
 
-- **Plural selection on the first cardinal selector** (`:number`, `:integer`) is the resource's plural variation, so translators see one entry with `one`, `few`, `other` and so on. Exact keys (`0`) are separate resources, `<id>#count=0`.
-- **Every other selector** (`:string`, a second plural, `select=exact`) is decided in Swift, which picks between resources named after the keys (`<id>#gender=female`). Where a decision needs a number's plural category, it reads it from Apple's own plural rules through the helper resource `effect-l10n.pluralCategory`.
+- **Plural selection on the first cardinal selector** (`:number`, `:integer`), unless its options set fraction or significant digits, is the resource's plural variation, so translators see one entry with `one`, `few`, `other` and so on. Exact keys (`0`) are separate resources, `<id>#count=0`.
+- **Every other selector** (`:string`, a second plural, `select=ordinal`, `select=exact`) is decided in Swift, which picks between resources named after the keys (`<id>#gender=female`, `<id>#place:few`). So is a plural selector whose category depends on the fraction digits it shows (`minimumFractionDigits`, or significant digits), which Apple's plural rules can't read.
+- **Plural categories the accessor decides** come from CLDR's rules, generated into `<name>Support.swift` for the project's locales (`category(_:ordinal:_:)`). They read the number's digits as its options show them, as `Intl.PluralRules` does: with `minimumFractionDigits=1`, `1` shows as `1.0` and is `other` in English, and an exact key `1.0` matches it. The rules are CLDR's as Node's ICU ships them, so they agree with the reference formatter.
 - **Placeholders** are formatted in Swift with Foundation's format styles and `DateFormatter`, set up as the reference formatter sets up `Intl`, and passed to the resource as `%1$@`. Literal text and fallbacks are written into the resource. Locales whose code differs get a `switch` on the localization.
 
-Linux CI checks the resources against the reference formatter, over the MessageFormat 2 conformance suite and plural-heavy messages in six locales; macOS CI compiles the catalog with `xcstringstool`, lints the tables with `plutil`, and runs `examples/ios`'s tests, which compare each accessor's Foundation output with the reference's in English, German, Arabic, Polish and Japanese.
+Linux CI checks the resources against the reference formatter, over the MessageFormat 2 conformance suite and plural-heavy messages (cardinal, ordinal and fractional) in seven locales; macOS CI compiles the catalog with `xcstringstool`, lints the tables with `plutil`, and runs `examples/ios`'s tests, which compare each accessor's Foundation output with the reference's in English, German, Arabic, Polish and Japanese.
 
 ## Limitations
 
 Foundation can't do everything `Intl` does. The compiler reports each case as an `unsupported-feature` error for the message and locale, rather than emitting text that would differ from the reference:
 
-- ordinal selection (`select=ordinal`);
-- plural selection that depends on visible fraction digits (`minimumFractionDigits` or significant digits on a selector): Apple's plural rules read an integer count, so `1.5` selects as `1`;
+- on a plural selector the accessor decides, `roundingPriority`, `trailingZeroDisplay` and options set by a variable;
 - `roundingPriority`, `trailingZeroDisplay`, the `halfCeil`, `halfFloor` and `halfTrunc` rounding modes, and `useGrouping` of `always` or `min2`;
 - units and calendars Foundation has no equivalent for;
 - options other than `currency` and `timeZone` set by a variable.
+
+The first cardinal selector stays in the resource, where Apple's plural rules read an integer count: a fractional value of a plain `:number` selector, such as `1.5`, selects as `1`. Give the selector `minimumFractionDigits` to have the accessor decide it by its digits instead.
 
 There is no `LocalizedStringResource` variant yet, so strings resolve when the accessor runs rather than when they are displayed.

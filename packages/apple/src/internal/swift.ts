@@ -8,6 +8,7 @@ import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
+import * as Struct from "effect/Struct";
 import type { Dispatch, Resource } from "./resources";
 import type { Selector } from "./tree";
 import {
@@ -330,6 +331,63 @@ const resolvedOf = Option.liftThrowable((options: Intl.NumberFormatOptions) =>
 const resolvedFor = (value: Extract<Value, { _tag: "Call" }>) =>
   Option.flatMap(intlOptions(value), resolvedOf);
 
+/**
+ * The `Intl` number options a selector's plural rules read, as the
+ * reference passes them.
+ */
+export const numberOptionsOf = (value: Value): Intl.NumberFormatOptions =>
+  P.isTagged(value, "Call") && isNumeric(value.fn)
+    ? Option.getOrElse(intlOptions(value), () => ({}))
+    : {};
+
+/**
+ * The options a selector's digits are shown with for its plural rules and
+ * exact keys: `Intl.PluralRules` ignores the style, so its digits default
+ * as a decimal's do.
+ */
+export const digitsOptionsOf = (selector: Selector): Intl.NumberFormatOptions => ({
+  ...Struct.omit(selector.options, [
+    "style",
+    "currency",
+    "currencyDisplay",
+    "currencySign",
+    "unit",
+    "unitDisplay",
+  ]),
+  useGrouping: false,
+  signDisplay: "auto",
+});
+
+const pluralResolved = (selector: Selector) => resolvedOf(digitsOptionsOf(selector));
+
+/** What a selector's plural rules can't read as the reference does. */
+export const pluralProblems = (selector: Selector, value: Value): ReadonlyArray<string> => {
+  const variables =
+    P.isTagged(value, "Call") &&
+    Arr.some(R.values(value.options), (option) => P.isTagged(option, "Variable"));
+  return Option.match(pluralResolved(selector), {
+    onNone: () => [`plural selection on $${selector.name} with these options`],
+    onSome: (resolved) => [
+      ...(variables
+        ? [`plural selection on $${selector.name} with an option set by a variable`]
+        : []),
+      ...(resolved.roundingPriority === "auto" && resolved.trailingZeroDisplay === "auto"
+        ? []
+        : [`plural selection on $${selector.name} with roundingPriority or trailingZeroDisplay`]),
+      ...(R.has(roundingRules, resolved.roundingMode ?? "halfExpand")
+        ? []
+        : [`plural selection on $${selector.name} with roundingMode ${resolved.roundingMode}`]),
+    ],
+  });
+};
+
+/** The Swift `NumberStyle` a selector's digits are shown with, for its plural rules. */
+const pluralStyleCode = (selector: Selector): string =>
+  Option.match(pluralResolved(selector), {
+    onNone: () => ".init()",
+    onSome: (resolved) => styleCode(resolved, true),
+  });
+
 /** The Swift `NumberStyle` for resolved `Intl` options. */
 const styleCode = (resolved: Intl.ResolvedNumberFormatOptions, withFraction: boolean): string => {
   const significant = resolved.minimumSignificantDigits;
@@ -533,7 +591,8 @@ const lookupCode = (scope: Scope, resource: Resource, counter: Option.Option<str
   return `return ${scope.support}.string(${swiftString(resource.key)}, [${Arr.join(all, ", ")}], __localization)`;
 };
 
-const indent = (code: string, by = "  "): string =>
+/** Code indented by `by`, its blank lines left blank. */
+export const indent = (code: string, by = "  "): string =>
   Arr.join(
     Arr.map(code.split("\n"), (line) => (line === "" ? line : `${by}${line}`)),
     "\n",
@@ -580,12 +639,22 @@ export const dispatchCode = (
     P.isTagged(world, "Equals") ? [{ key: world.key, tree }] : [],
   );
   const others = Arr.filter(branches, (b) => !P.isTagged(b.world, "Equals"));
+  const plural = selector.how === "cardinal" || selector.how === "ordinal";
+  // Keys of a selector with digit options match the digits it shows, as text.
+  const textual = plural && selector.digits && Arr.isReadonlyArrayNonEmpty(equals);
+  const digitsName = textual ? `__d${counters.next++}` : "";
+  const digits = textual
+    ? digitsName
+    : `${scope.support}.digits(${ref}, ${pluralStyleCode(selector)})`;
+  const digitsBinding = textual
+    ? `let ${digitsName} = ${scope.support}.digits(${ref}, ${pluralStyleCode(selector)})\n`
+    : "";
   const categories = Arr.flatMap(others, ({ world, tree }) =>
     P.isTagged(world, "Category") ? [{ category: world.category, tree }] : [],
   );
   const rest =
-    selector.how === "cardinal" && categories.length > 1
-      ? `switch ${scope.support}.category(${ref}, __localization) {\n${Arr.join(
+    plural && categories.length > 1
+      ? `switch ${scope.support}.category(${digits}, ordinal: ${selector.how === "ordinal"}, __localization) {\n${Arr.join(
           Arr.map(categories, ({ category, tree }) =>
             category === "other"
               ? `default:\n${indent(sub(tree, extra))}`
@@ -601,9 +670,9 @@ export const dispatchCode = (
     equals,
     rest,
     (acc, { key, tree }) =>
-      `if ${ref} == ${numberLiteral(key)} {\n${indent(
+      `if ${textual ? `${digitsName} == ${swiftString(key)}` : `${ref} == ${numberLiteral(key)}`} {\n${indent(
         sub(tree, extra),
       )}\n} else {\n${indent(acc)}\n}`,
   );
-  return `${binding}${chain}`;
+  return `${binding}${digitsBinding}${chain}`;
 };

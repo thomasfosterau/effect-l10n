@@ -16,3 +16,9 @@
 
 /* Who invited how many guests */
 "party.invite" = "⁨%1$@⁩さんが%2$@人のゲストを招待しました";
+
+/* Where the runner finished */
+"race.place" = "%1$@位でした";
+
+/* How far the trip was, to one decimal place */
+"trip.distance" = "%1$@ km";

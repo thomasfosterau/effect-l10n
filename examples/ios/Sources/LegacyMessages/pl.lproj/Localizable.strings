@@ -10,3 +10,18 @@
 
 /* The home screen's heading */
 "greeting" = "Cześć, ⁨%1$@⁩!";
+
+/* Where the runner finished */
+"race.place" = "Zajmujesz %1$@. miejsce";
+
+/* How far the trip was, to one decimal place */
+"trip.distance#km:few" = "%1$@ kilometry";
+
+/* How far the trip was, to one decimal place */
+"trip.distance#km:many" = "%1$@ kilometrów";
+
+/* How far the trip was, to one decimal place */
+"trip.distance#km:one" = "%1$@ kilometr";
+
+/* How far the trip was, to one decimal place */
+"trip.distance#km:other" = "%1$@ kilometra";

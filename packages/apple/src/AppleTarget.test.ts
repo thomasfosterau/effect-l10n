@@ -107,13 +107,25 @@ describe("AppleTarget", () => {
     Effect.gen(function* () {
       assert.deepStrictEqual(
         yield* findings(".input {$n :number select=ordinal} .match $n one {{st}} * {{th}}"),
-        ["ordinal selection on $n"],
+        [],
       );
       assert.deepStrictEqual(
         yield* findings(
           ".input {$n :number minimumFractionDigits=1} .match $n one {{one}} * {{other}}",
         ),
-        ["plural selection on the fraction digits of $n"],
+        [],
+      );
+      assert.deepStrictEqual(
+        yield* findings(
+          ".input {$n :number minimumFractionDigits=$d} .match $n one {{one}} * {{other}}",
+        ),
+        ["plural selection on $n with an option set by a variable"],
+      );
+      assert.deepStrictEqual(
+        yield* findings(
+          ".input {$n :number select=ordinal roundingPriority=morePrecision maximumSignificantDigits=2} .match $n one {{st}} * {{th}}",
+        ),
+        ["plural selection on $n with roundingPriority or trailingZeroDisplay"],
       );
       assert.deepStrictEqual(yield* findings("{$n :number minimumFractionDigits=$digits}"), [
         ":number option minimumFractionDigits set by a variable",

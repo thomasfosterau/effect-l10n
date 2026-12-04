@@ -1,7 +1,7 @@
 // Runs a message as an Apple app would, from the emitted String Catalog: it
-// follows the accessor's decisions, looks the resource up, picks its plural
-// variation with the locale's plural rules (as Foundation does), and fills
-// in values formatted by the reference formatter. The Swift formatting of
+// follows the accessor's decisions (plural ones by the vendored CLDR rules),
+// looks the resource up, picks its plural variation with the locale's plural
+// rules (as Foundation does), and fills in values formatted by the reference formatter. The Swift formatting of
 // those values is checked on macOS instead.
 import type * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
 import * as DataModel from "@thomasfosterau/effect-l10n/messageformat/DataModel";
@@ -16,8 +16,9 @@ import * as R from "effect/Record";
 import * as Str from "effect/String";
 import * as Schema from "effect/Schema";
 import type { Options } from "../AppleTarget";
-import { categoryKey } from "../internal/catalog";
+import { operandsOf, rulesOf, select } from "../internal/plurals";
 import { type Dispatch, dispatchFor, type Resource } from "../internal/resources";
+import { digitsOptionsOf } from "../internal/swift";
 import type { Selector, World } from "../internal/tree";
 import { resolveSelector, type SwiftType, swiftType, type Value } from "../internal/values";
 
@@ -220,7 +221,6 @@ const argsOf = (
   );
 
 const decide = (
-  catalog: Catalog,
   selector: Selector,
   branches: ReadonlyArray<{ readonly world: World; readonly tree: Dispatch }>,
   value: Value,
@@ -239,14 +239,23 @@ const decide = (
       );
     }
     const n = selectionOf(value, params);
+    const plural = selector.how === "cardinal" || selector.how === "ordinal";
+    // Foundation shows the digits as `Intl` does, in en_US_POSIX.
+    const digits = new Intl.NumberFormat("en", digitsOptionsOf(selector)).format(n);
     const exact = Arr.findFirst(
       branches,
-      (b) => P.isTagged(b.world, "Equals") && Number(b.world.key) === n,
+      (b) =>
+        P.isTagged(b.world, "Equals") &&
+        (plural && selector.digits ? b.world.key === digits : Number(b.world.key) === n),
     );
     if (Option.isSome(exact)) return exact.value.tree;
     const categories = Arr.filter(branches, (b) => P.isTagged(b.world, "Category"));
-    if (selector.how === "cardinal" && categories.length > 1) {
-      const category = yield* lookup(catalog, categoryKey, locale, [], Option.some(n));
+    if (plural && categories.length > 1) {
+      const category = Option.match(operandsOf(digits), {
+        onNone: () => "other",
+        onSome: (o) =>
+          select(rulesOf(locale, selector.how === "ordinal" ? "ordinal" : "cardinal"), o),
+      });
       const found = Arr.findFirst(
         categories,
         (b) => P.isTagged(b.world, "Category") && b.world.category === category,
@@ -292,9 +301,8 @@ export const simulate = (
         Unit: ({ resource }) => Effect.succeed([resource, counts] as const),
         Branch: ({ selector, branches }) => {
           const value = resolveSelector(lowered.declarations, names, selector.name);
-          return Effect.flatMap(
-            decide(catalog, selector, branches, value, locale, nfcParams),
-            (next) => walk(next, R.set(counts, selector.name, selectionOf(value, nfcParams))),
+          return Effect.flatMap(decide(selector, branches, value, locale, nfcParams), (next) =>
+            walk(next, R.set(counts, selector.name, selectionOf(value, nfcParams))),
           );
         },
       });

@@ -84,4 +84,76 @@ public enum L10n {
       return L10nSupport.string("download.progress", [L10nSupport.percent(done, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
     }
   }
+
+  public enum Race {
+    /// Where the runner finished
+    public static func place(place: Int) -> String {
+      let __localization = L10nSupport.localization()
+      let __locale = Locale(identifier: __localization)
+      switch __localization {
+      case "de", "ar", "pl", "ja":
+        return L10nSupport.string("race.place", [L10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+      default:
+        let __s0 = Double(place).rounded(.towardZero)
+        switch L10nSupport.category(L10nSupport.digits(__s0, .init(integer: 1, fraction: 0...0, grouping: false, rounding: .toNearestOrAwayFromZero)), ordinal: true, __localization) {
+        case "one":
+          return L10nSupport.string("race.place#place:one", [L10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+        case "two":
+          return L10nSupport.string("race.place#place:two", [L10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+        case "few":
+          return L10nSupport.string("race.place#place:few", [L10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+        default:
+          return L10nSupport.string("race.place#place:other", [L10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+        }
+      }
+    }
+  }
+
+  public enum Trip {
+    /// How far the trip was, to one decimal place
+    public static func distance(km: Double) -> String {
+      let __localization = L10nSupport.localization()
+      let __locale = Locale(identifier: __localization)
+      switch __localization {
+      case "de", "ja":
+        return L10nSupport.string("trip.distance", [L10nSupport.decimal(km, .init(integer: 1, fraction: 1...1, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+      case "ar":
+        let __s0 = km
+        switch L10nSupport.category(L10nSupport.digits(__s0, .init(integer: 1, fraction: 1...1, grouping: false, rounding: .toNearestOrAwayFromZero)), ordinal: false, __localization) {
+        case "zero":
+          return L10nSupport.string("trip.distance#km:zero", [L10nSupport.decimal(km, .init(integer: 1, fraction: 1...1, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+        case "one":
+          return L10nSupport.string("trip.distance#km:one", [], __localization)
+        case "two":
+          return L10nSupport.string("trip.distance#km:two", [], __localization)
+        case "few":
+          return L10nSupport.string("trip.distance#km:few", [L10nSupport.decimal(km, .init(integer: 1, fraction: 1...1, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+        case "many":
+          return L10nSupport.string("trip.distance#km:many", [L10nSupport.decimal(km, .init(integer: 1, fraction: 1...1, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+        default:
+          return L10nSupport.string("trip.distance#km:other", [L10nSupport.decimal(km, .init(integer: 1, fraction: 1...1, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+        }
+      case "pl":
+        let __s0 = km
+        switch L10nSupport.category(L10nSupport.digits(__s0, .init(integer: 1, fraction: 1...1, grouping: false, rounding: .toNearestOrAwayFromZero)), ordinal: false, __localization) {
+        case "one":
+          return L10nSupport.string("trip.distance#km:one", [L10nSupport.decimal(km, .init(integer: 1, fraction: 1...1, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+        case "few":
+          return L10nSupport.string("trip.distance#km:few", [L10nSupport.decimal(km, .init(integer: 1, fraction: 1...1, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+        case "many":
+          return L10nSupport.string("trip.distance#km:many", [L10nSupport.decimal(km, .init(integer: 1, fraction: 1...1, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+        default:
+          return L10nSupport.string("trip.distance#km:other", [L10nSupport.decimal(km, .init(integer: 1, fraction: 1...1, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+        }
+      default:
+        let __s0 = km
+        switch L10nSupport.category(L10nSupport.digits(__s0, .init(integer: 1, fraction: 1...1, grouping: false, rounding: .toNearestOrAwayFromZero)), ordinal: false, __localization) {
+        case "one":
+          return L10nSupport.string("trip.distance#km:one", [L10nSupport.decimal(km, .init(integer: 1, fraction: 1...1, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+        default:
+          return L10nSupport.string("trip.distance#km:other", [L10nSupport.decimal(km, .init(integer: 1, fraction: 1...1, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+        }
+      }
+    }
+  }
 }

@@ -54,6 +54,28 @@
         "pl": "Ukończono {$done :percent}",
         "ja": "{$done :percent}完了"
       }
+    },
+    {
+      "id": "race.place",
+      "description": "Where the runner finished",
+      "locales": {
+        "en": ".input {$place :integer select=ordinal} .match $place one {{You finished {$place}st}} two {{You finished {$place}nd}} few {{You finished {$place}rd}} * {{You finished {$place}th}}",
+        "de": "Du bist {$place :integer}. geworden",
+        "ar": "حللت في المركز {$place :integer}",
+        "pl": "Zajmujesz {$place :integer}. miejsce",
+        "ja": "{$place :integer}位でした"
+      }
+    },
+    {
+      "id": "trip.distance",
+      "description": "How far the trip was, to one decimal place",
+      "locales": {
+        "en": ".input {$km :number minimumFractionDigits=1 maximumFractionDigits=1} .match $km one {{{$km} kilometre}} * {{{$km} kilometres}}",
+        "de": ".input {$km :number minimumFractionDigits=1 maximumFractionDigits=1} {{{$km} Kilometer}}",
+        "ar": ".input {$km :number minimumFractionDigits=1 maximumFractionDigits=1} .match $km zero {{{$km} كيلومتر}} one {{كيلومتر واحد}} two {{كيلومتران}} few {{{$km} كيلومترات}} many {{{$km} كيلومترًا}} * {{{$km} كيلومتر}}",
+        "pl": ".input {$km :number minimumFractionDigits=1 maximumFractionDigits=1} .match $km one {{{$km} kilometr}} few {{{$km} kilometry}} many {{{$km} kilometrów}} * {{{$km} kilometra}}",
+        "ja": "{$km :number minimumFractionDigits=1 maximumFractionDigits=1} km"
+      }
     }
   ]
 }

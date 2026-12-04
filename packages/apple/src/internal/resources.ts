@@ -10,12 +10,14 @@ import * as Option from "effect/Option";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
+import { numberOptionsOf } from "./swift";
 import { type Selector, segmentOf, type Tree, treeOf, type World } from "./tree";
 import {
   paramPlacement,
   placement,
   resolve,
   resolveSelector,
+  selectsOnFractionDigits,
   type SwiftType,
   type Value,
 } from "./values";
@@ -227,7 +229,11 @@ export const dispatchFor = (
     message.id,
     treeOf(lowered, (name) => {
       const value = resolveSelector(lowered.declarations, R.keys(types), name);
-      return P.isTagged(value, "Call") && value.selects;
+      return {
+        selects: P.isTagged(value, "Call") && value.selects,
+        digits: selectsOnFractionDigits(value),
+        options: numberOptionsOf(value),
+      };
     }),
     [],
   );

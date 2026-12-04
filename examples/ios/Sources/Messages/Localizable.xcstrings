@@ -651,6 +651,210 @@
           }
         }
       }
+    },
+    "race.place" : {
+      "comment" : "Where the runner finished",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حللت في المركز ⁧%1$@⁩"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du bist %1$@. geworden"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@位でした"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zajmujesz %1$@. miejsce"
+          }
+        }
+      }
+    },
+    "race.place#place:few" : {
+      "comment" : "Where the runner finished",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You finished %1$@rd"
+          }
+        }
+      }
+    },
+    "race.place#place:one" : {
+      "comment" : "Where the runner finished",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You finished %1$@st"
+          }
+        }
+      }
+    },
+    "race.place#place:other" : {
+      "comment" : "Where the runner finished",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You finished %1$@th"
+          }
+        }
+      }
+    },
+    "race.place#place:two" : {
+      "comment" : "Where the runner finished",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You finished %1$@nd"
+          }
+        }
+      }
+    },
+    "trip.distance" : {
+      "comment" : "How far the trip was, to one decimal place",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ Kilometer"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ km"
+          }
+        }
+      }
+    },
+    "trip.distance#km:few" : {
+      "comment" : "How far the trip was, to one decimal place",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⁧%1$@⁩ كيلومترات"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ kilometry"
+          }
+        }
+      }
+    },
+    "trip.distance#km:many" : {
+      "comment" : "How far the trip was, to one decimal place",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⁧%1$@⁩ كيلومترًا"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ kilometrów"
+          }
+        }
+      }
+    },
+    "trip.distance#km:one" : {
+      "comment" : "How far the trip was, to one decimal place",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كيلومتر واحد"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ kilometre"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ kilometr"
+          }
+        }
+      }
+    },
+    "trip.distance#km:other" : {
+      "comment" : "How far the trip was, to one decimal place",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⁧%1$@⁩ كيلومتر"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ kilometres"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ kilometra"
+          }
+        }
+      }
+    },
+    "trip.distance#km:two" : {
+      "comment" : "How far the trip was, to one decimal place",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كيلومتران"
+          }
+        }
+      }
+    },
+    "trip.distance#km:zero" : {
+      "comment" : "How far the trip was, to one decimal place",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⁧%1$@⁩ كيلومتر"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
