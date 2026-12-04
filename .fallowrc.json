@@ -57,6 +57,10 @@
       {
         "name": "apple",
         "patterns": ["packages/apple/**"]
+      },
+      {
+        "name": "cli",
+        "patterns": ["packages/cli/**"]
       }
     ],
     "rules": [
@@ -87,6 +91,10 @@
       {
         "from": "apple",
         "allow": ["messageformat", "core", "compiler", "testing"]
+      },
+      {
+        "from": "cli",
+        "allow": ["messageformat", "core", "compiler", "testing", "node", "web", "apple"]
       }
     ],
     "coverage": {

@@ -1,0 +1,363 @@
+import { memoryLayer } from "@thomasfosterau/effect-l10n-testing";
+import { defineConfig } from "@thomasfosterau/effect-l10n/Config";
+import { debug } from "@thomasfosterau/effect-l10n/compiler/Debug";
+import * as Message from "@thomasfosterau/effect-l10n/Message";
+import { JsonDiagnostic } from "@thomasfosterau/effect-l10n/Report";
+import {
+  type Exports,
+  ModuleLoader,
+  ModuleLoadError,
+} from "@thomasfosterau/effect-l10n/ModuleLoader";
+import { assert, describe, it } from "@effect/vitest";
+import * as Arr from "effect/Array";
+import * as TerminalCapabilities from "effect/cli/TerminalCapabilities";
+import * as Effect from "effect/Effect";
+import * as Cause from "effect/Cause";
+import * as Exit from "effect/Exit";
+import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Path from "effect/Path";
+import * as P from "effect/Predicate";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as R from "effect/Record";
+import * as Schema from "effect/Schema";
+import * as Sink from "effect/Sink";
+import * as Stdio from "effect/Stdio";
+import * as Stream from "effect/Stream";
+import * as Terminal from "effect/Terminal";
+import * as TestConsole from "effect/testing/TestConsole";
+import { run } from "./Cli";
+import { ConfigExists } from "./Init";
+import * as Output from "./Output";
+
+const catalog = `import * as Message from "@thomasfosterau/effect-l10n/Message";
+
+export const greeting = Message.make("Hello, {$name}!");
+
+export const broken = Message.make("Hello, {$name");
+`;
+
+/** A project in `/app`, its modules served by a stub loader. */
+const project = (
+  config: Parameters<typeof defineConfig>[0] = {
+    sourceLocale: "en",
+    locales: ["en", "de"],
+    catalogs: ["src/**/*.messages.ts"],
+    targets: [debug({})],
+  },
+  messages: Exports = {
+    greeting: Message.make("Hello, {$name}!"),
+    broken: Message.make("Hello, {$name"),
+  },
+) => {
+  const modules: R.ReadonlyRecord<string, Exports> = {
+    "/app/effect-l10n.config.ts": { default: defineConfig(config) },
+    "/app/src/app.messages.ts": messages,
+  };
+  return {
+    files: {
+      "/app/effect-l10n.config.ts": "",
+      "/app/src/app.messages.ts": catalog,
+      "/app/translations/de.json":
+        '{ "locale": "de", "messages": { "greeting": "Hallo, {$name}!" } }\n',
+    },
+    modules,
+  };
+};
+
+const valid = project(undefined, { greeting: Message.make("Hello, {$name}!") });
+
+const loader = (modules: R.ReadonlyRecord<string, Exports>) =>
+  ModuleLoader.of({
+    load: (file) =>
+      Effect.fromOption(R.get(modules, file)).pipe(
+        Effect.mapError(() => new ModuleLoadError({ file, details: "Cannot find module" })),
+      ),
+  });
+
+const terminal = Layer.succeed(
+  Terminal.Terminal,
+  Terminal.make({
+    columns: Effect.succeed(100),
+    rows: Effect.succeed(40),
+    size: Effect.die("unused"),
+    readInput: Effect.die("unused"),
+    readLine: Effect.die("unused"),
+    display: () => Effect.void,
+  }),
+);
+
+/** Everything the CLI needs but its arguments and modules, fresh for each test. */
+const services = Layer.mergeAll(
+  memoryLayer(),
+  Path.layer,
+  terminal,
+  Layer.succeed(
+    ChildProcessSpawner.ChildProcessSpawner,
+    ChildProcessSpawner.make(() => Effect.die("unused")),
+  ),
+  Layer.succeed(TerminalCapabilities.TerminalCapabilities, {
+    canColor: false,
+    canAnimate: false,
+    canPrompt: false,
+  }),
+  Output.layer,
+  TestConsole.layer,
+);
+
+/** The tag of the error an exit failed with, if any. */
+const failure = (exit: Exit.Exit<unknown, unknown>) =>
+  Exit.isFailure(exit)
+    ? Option.flatMap(Cause.findErrorOption(exit.cause), (error) =>
+        P.hasProperty(error, "_tag") && P.isString(error._tag)
+          ? Option.some(error._tag)
+          : Option.none(),
+      )
+    : Option.none();
+
+const Findings = Schema.fromJsonString(Schema.Array(JsonDiagnostic));
+
+/**
+ * Writes `files`, then runs the CLI with `args` from `/app`, and gives its
+ * exit, everything printed to stdout and stderr in the test so far, and the
+ * file system.
+ */
+const cli = Effect.fn("cli")(function* (
+  args: ReadonlyArray<string>,
+  setup: {
+    readonly files?: R.ReadonlyRecord<string, string>;
+    readonly modules?: R.ReadonlyRecord<string, Exports>;
+  } = {},
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  yield* Effect.forEach(
+    R.toEntries(setup.files ?? {}),
+    ([file, text]) =>
+      fs
+        .makeDirectory(path.dirname(file), { recursive: true })
+        .pipe(Effect.andThen(fs.writeFileString(file, text))),
+    { concurrency: 1, discard: true },
+  );
+  const exit = yield* Effect.exit(
+    run.pipe(
+      Effect.provideService(
+        Stdio.Stdio,
+        Stdio.make({
+          args: Effect.succeed(["--cwd", "/app", ...args]),
+          stdout: () => Sink.drain,
+          stderr: () => Sink.drain,
+          stdin: Stream.empty,
+        }),
+      ),
+      Effect.provideService(ModuleLoader, loader(setup.modules ?? {})),
+    ),
+  );
+  const stdout = Arr.join(Arr.map(yield* TestConsole.logLines, String), "\n");
+  const stderr = Arr.join(Arr.map(yield* TestConsole.errorLines, String), "\n");
+  return { exit, stdout, stderr, fs };
+});
+
+describe("effect-l10n", () => {
+  it.layer(services, { buildPerTest: true })((scoped) => {
+    scoped.effect("documents every command in --help", (context) =>
+      Effect.forEach(
+        [[], ["init"], ["compile"], ["watch"], ["validate"]],
+        (command) =>
+          Effect.gen(function* () {
+            const before = (yield* TestConsole.logLines).length;
+            const { exit } = yield* cli([...command, "--help"]);
+            assert.isTrue(Exit.isSuccess(exit));
+            const help = Arr.join(
+              Arr.map(Arr.drop(yield* TestConsole.logLines, before), String),
+              "\n",
+            );
+            context.expect(help).toMatchSnapshot(Arr.join(["effect-l10n", ...command], " "));
+          }),
+        { concurrency: 1, discard: true },
+      ),
+    );
+
+    describe("compile", () => {
+      scoped.effect("writes each target's files and summarises the build", () =>
+        Effect.gen(function* () {
+          const { exit, stderr, fs } = yield* cli(["compile"], valid);
+          assert.isTrue(Exit.isSuccess(exit));
+          assert.include(
+            yield* fs.readFileString("/app/generated/l10n/debug/ir.json"),
+            '"greeting"',
+          );
+          assert.deepStrictEqual(stderr.split("\n"), [
+            "debug → generated/l10n/debug: 1 file written, 0 removed",
+            "Compiled 1 message in 2 locales for debug: no problems.",
+          ]);
+        }),
+      );
+
+      scoped.effect("prints code frames and fails when a finding is an error", () =>
+        Effect.gen(function* () {
+          const { exit, stdout, stderr } = yield* cli(["compile"], project());
+          assert.deepStrictEqual(failure(exit), Option.some("ProblemsFound"));
+          assert.include(stdout, "error[syntax-error]");
+          assert.include(stdout, "--> src/app.messages.ts:5:");
+          assert.include(stderr, "error: Compiled 2 messages in 2 locales for debug: 1 error.");
+        }),
+      );
+
+      scoped.effect("writes to --out-dir", () =>
+        Effect.gen(function* () {
+          const { fs } = yield* cli(["compile", "--out-dir", "out"], valid);
+          assert.isTrue(yield* fs.exists("/app/out/debug/ir.json"));
+        }),
+      );
+
+      scoped.effect("reports a --target the config doesn't have", () =>
+        Effect.gen(function* () {
+          const { exit, stderr } = yield* cli(["compile", "--target", "web"], valid);
+          assert.deepStrictEqual(failure(exit), Option.some("ConfigError"));
+          assert.include(
+            stderr,
+            "error: /app/effect-l10n.config.ts: there is no target named web; the config has debug",
+          );
+        }),
+      );
+
+      scoped.effect("reports a config that doesn't load", () =>
+        Effect.gen(function* () {
+          const { exit, stderr } = yield* cli(["compile", "--config", "other.config.ts"], valid);
+          assert.deepStrictEqual(failure(exit), Option.some("ConfigError"));
+          assert.include(stderr, "error: /app/other.config.ts");
+        }),
+      );
+    });
+
+    describe("validate", () => {
+      scoped.effect("writes nothing", () =>
+        Effect.gen(function* () {
+          const { exit, stderr, fs } = yield* cli(["validate"], valid);
+          assert.isTrue(Exit.isSuccess(exit));
+          assert.isFalse(yield* fs.exists("/app/generated"));
+          assert.strictEqual(stderr, "Checked 1 message in 2 locales for debug: no problems.");
+        }),
+      );
+
+      scoped.effect("prints findings as JSON, with nothing else on stdout", () =>
+        Effect.gen(function* () {
+          const { exit, stdout } = yield* cli(["validate", "--format", "json"], project());
+          assert.deepStrictEqual(failure(exit), Option.some("ProblemsFound"));
+          const findings = yield* Schema.decodeEffect(Findings)(stdout);
+          assert.deepStrictEqual(
+            Arr.map(findings, (f) => [f.code, f.line]),
+            [["syntax-error", 5]],
+          );
+        }),
+      );
+
+      scoped.effect("prints GitHub Actions annotations", () =>
+        Effect.gen(function* () {
+          const { stdout } = yield* cli(["validate", "--format", "github"], project());
+          assert.match(stdout, /^::error file=src\/app\.messages\.ts,line=5,/);
+        }),
+      );
+
+      scoped.effect("prints an empty JSON array for a clean project", () =>
+        Effect.gen(function* () {
+          const { stdout } = yield* cli(["validate", "--format=json"], valid);
+          assert.strictEqual(stdout, "[]");
+        }),
+      );
+    });
+
+    describe("init", () => {
+      scoped.effect("configures the Apple target for a Swift package", () =>
+        Effect.gen(function* () {
+          const { exit, stderr, fs } = yield* cli(["init", "--locales", "en, de,fr"], {
+            files: { "/app/Package.swift": "" },
+          });
+          assert.isTrue(Exit.isSuccess(exit));
+          const config = yield* fs.readFileString("/app/effect-l10n.config.ts");
+          assert.include(
+            config,
+            'import { apple } from "@thomasfosterau/effect-l10n-apple/AppleTarget";',
+          );
+          assert.include(config, 'locales: ["en", "de", "fr"],');
+          assert.include(config, 'catalogs: ["l10n/**/*.messages.ts"],');
+          assert.include(config, "targets: [apple({})],");
+          assert.isTrue(yield* fs.exists("/app/l10n/app.messages.ts"));
+          assert.deepStrictEqual(yield* fs.readDirectory("/app/translations"), [
+            "de.json",
+            "fr.json",
+          ]);
+          assert.include(stderr, "Found apple.");
+        }),
+      );
+
+      scoped.effect("configures the web target for a Vite app, and warns about Android", () =>
+        Effect.gen(function* () {
+          const { stderr, fs } = yield* cli(["init"], {
+            files: {
+              "/app/package.json": '{ "devDependencies": { "vite": "^8.0.0" } }',
+              "/app/android/src/main/AndroidManifest.xml": "",
+            },
+          });
+          const config = yield* fs.readFileString("/app/effect-l10n.config.ts");
+          assert.include(config, "targets: [web({})],");
+          assert.include(config, 'locales: ["en"],');
+          assert.isTrue(yield* fs.exists("/app/src/app.messages.ts"));
+          assert.isFalse(yield* fs.exists("/app/translations"));
+          assert.include(stderr, "Found vite, android.");
+          assert.include(stderr, "warning: The Android target isn't available yet");
+        }),
+      );
+
+      scoped.effect("takes the targets it is given over what it detects", () =>
+        Effect.gen(function* () {
+          const { fs } = yield* cli(["init", "-t", "web", "-t", "apple"], {
+            files: { "/app/Package.swift": "" },
+          });
+          const config = yield* fs.readFileString("/app/effect-l10n.config.ts");
+          assert.include(config, "targets: [web({}), apple({})],");
+        }),
+      );
+
+      scoped.effect("keeps an existing config unless --force", () =>
+        Effect.gen(function* () {
+          const files = {
+            "/app/effect-l10n.config.ts": "mine",
+            "/app/src/app.messages.ts": "mine too",
+          };
+          const kept = yield* cli(["init"], { files });
+          assert.isTrue(
+            Exit.isFailure(kept.exit) &&
+              Option.exists(Cause.findErrorOption(kept.exit.cause), Schema.is(ConfigExists)),
+          );
+          assert.include(
+            kept.stderr,
+            "error: effect-l10n.config.ts already exists; pass --force to overwrite it",
+          );
+          assert.strictEqual(yield* kept.fs.readFileString("/app/effect-l10n.config.ts"), "mine");
+
+          const forced = yield* cli(["init", "--force"], { files });
+          assert.isTrue(Exit.isSuccess(forced.exit));
+          assert.include(
+            yield* forced.fs.readFileString("/app/effect-l10n.config.ts"),
+            "defineConfig",
+          );
+          assert.strictEqual(
+            yield* forced.fs.readFileString("/app/src/app.messages.ts"),
+            "mine too",
+          );
+        }),
+      );
+    });
+
+    scoped.effect("prints a usage error with the command's help", () =>
+      Effect.gen(function* () {
+        const { exit, stdout, stderr } = yield* cli(["compile", "--format", "xml"]);
+        assert.deepStrictEqual(failure(exit), Option.some("ShowHelp"));
+        assert.include(`${stdout}\n${stderr}`, "xml");
+      }),
+    );
+  });
+});

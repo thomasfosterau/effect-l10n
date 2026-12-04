@@ -130,6 +130,7 @@ export class BuildResult extends Schema.Class<BuildResult, { readonly brand: uni
  * built, so none of its operations need services.
  *
  * - `compile`: a loaded project's output, without writing it.
+ * - `check`: loads the project and compiles it, without writing anything.
  * - `build`: loads the project, compiles it, and writes the output.
  * - `watch`: builds, then builds again each time a file under the root
  *   changes (debounced), ignoring the output directory. It runs until
@@ -145,6 +146,7 @@ export class Compiler extends Context.Service<
   Compiler,
   {
     readonly compile: (project: Project) => Effect.Effect<BuildResult>;
+    readonly check: Effect.Effect<BuildResult, CompileError>;
     readonly build: Effect.Effect<BuildResult, CompileError>;
     readonly watch: Stream.Stream<Result.Result<BuildResult, CompileError>>;
     readonly locate: (result: BuildResult) => Effect.Effect<ReadonlyArray<Report.Located>>;
@@ -353,15 +355,18 @@ const make = Effect.fnUntraced(function* (options: {
     });
   });
 
+  const loadProject = load(root).pipe(
+    Effect.provideService(ProjectConfig, config),
+    Effect.provideService(ModuleLoader, loader),
+    Effect.provideService(FileSystem.FileSystem, fs),
+    Effect.provideService(Path.Path, path),
+    Effect.mapError((reason) => new CompileError({ reason })),
+  );
+
+  const check = Effect.flatMap(loadProject, compile).pipe(Effect.withSpan("Compiler.check"));
+
   const build = Effect.gen(function* () {
-    const project = yield* load(root).pipe(
-      Effect.provideService(ProjectConfig, config),
-      Effect.provideService(ModuleLoader, loader),
-      Effect.provideService(FileSystem.FileSystem, fs),
-      Effect.provideService(Path.Path, path),
-      Effect.mapError((reason) => new CompileError({ reason })),
-    );
-    const result = yield* compile(project);
+    const result = yield* Effect.flatMap(loadProject, compile);
     const targets = yield* Effect.forEach(
       result.targets,
       (target) => (target.emitted ? write(target) : Effect.succeed(target)),
@@ -395,5 +400,5 @@ const make = Effect.fnUntraced(function* (options: {
       Effect.provideService(Path.Path, path),
     );
 
-  return { compile, build, watch, locate };
+  return { compile, check, build, watch, locate };
 });

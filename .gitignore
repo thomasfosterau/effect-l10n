@@ -153,3 +153,6 @@ dist
 
 # Agent worktrees
 .claude/worktrees/
+
+# The CLI end-to-end tests' scratch projects
+packages/cli/.e2e/

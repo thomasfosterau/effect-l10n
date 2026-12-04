@@ -38,6 +38,20 @@ describe("compile", () => {
       }),
     );
 
+    scoped.effect("builds only the targets named", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const outDir = yield* fs.makeTempDirectoryScoped();
+        const { result } = yield* run({ cwd, outDir, targets: ["debug"] });
+        assert.deepStrictEqual(
+          result.targets.map((t) => t.target),
+          ["debug"],
+        );
+        const error = yield* Effect.flip(run({ cwd, outDir, targets: ["web"] }));
+        assert.propertyVal(error.cause, "_tag", "ConfigError");
+      }),
+    );
+
     scoped.effect("rejects when the config can't be loaded", () =>
       Effect.gen(function* () {
         const error = yield* Effect.flip(run({ cwd, config: "missing.config.ts" }));

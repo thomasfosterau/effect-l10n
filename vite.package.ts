@@ -9,9 +9,14 @@ const cacheInputs = [{ auto: true }, "!node_modules/**", "!dist/**", "../../pnpm
 // workspace dependencies first.
 const siblingBuild = { task: "build", from: "dependencies" } as const;
 
-/** `entry`: `vp pack` entries by output path under `dist/`, one per `exports` subpath. */
+/**
+ * `entry`: `vp pack` entries by output path under `dist/`, one per `exports`
+ * subpath. `testsUseBuild`: the tests run the package's own `dist/` (such
+ * as a CLI's end-to-end tests), so `test:unit` builds it first.
+ */
 export const packageConfig = (
   entry: Readonly<Record<string, string>> = { index: "src/index.ts" },
+  options: { readonly testsUseBuild?: boolean } = {},
 ) =>
   defineConfig({
     run: {
@@ -34,7 +39,7 @@ export const packageConfig = (
         },
         "test:unit": {
           command: "vp test run",
-          dependsOn: [siblingBuild],
+          dependsOn: options.testsUseBuild === true ? ["build"] : [siblingBuild],
           cache: { input: cacheInputs, output: [] },
         },
       },

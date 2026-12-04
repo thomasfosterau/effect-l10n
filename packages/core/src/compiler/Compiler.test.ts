@@ -152,6 +152,20 @@ describe("Compiler", () => {
       }),
     );
 
+    scoped.effect("checks the project without writing its output", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* copyFixture();
+        const compiler = yield* compilerFor(root, baseConfig("generated"));
+        const result = yield* compiler.check;
+        const target = yield* targetNamed(result, "per-message");
+        assert.lengthOf(R.keys(target.files), 9);
+        assert.deepStrictEqual(target.written, []);
+        assert.isFalse(yield* fs.exists(path.join(root, "generated")));
+      }),
+    );
+
     scoped.effect("writes only what changed, byte for byte, and removes stale files", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
