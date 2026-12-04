@@ -252,101 +252,99 @@ const renderNamespace = (
 };
 
 /** The accessors' Swift source. */
-const accessorsSource = (
+const accessorsSource = Effect.fnUntraced(function* (
   project: Lowering.Project,
   found: ReadonlyArray<readonly [Lowering.Message, R.ReadonlyRecord<string, Dispatch>]>,
   swift: SwiftOptions,
-): Effect.Effect<string, TargetError> =>
-  Effect.gen(function* () {
-    const accessors = Arr.map(found, ([message, dispatch]): Accessor => {
-      const segments = message.id.split(".");
-      const path = Arr.map(Arr.dropRight(segments, 1), (s) => swiftIdentifier(s, true));
-      const fn = swiftIdentifier(Option.getOrElse(Arr.last(segments), () => message.id));
-      return {
-        path,
-        key: Arr.join([...path, fn], "."),
-        id: message.id,
-        code: functionOf(message, dispatch, project.sourceLocale, swift),
-      };
+): Effect.fn.Return<string, TargetError> {
+  const accessors = Arr.map(found, ([message, dispatch]): Accessor => {
+    const segments = message.id.split(".");
+    const path = Arr.map(Arr.dropRight(segments, 1), (s) => swiftIdentifier(s, true));
+    const fn = swiftIdentifier(Option.getOrElse(Arr.last(segments), () => message.id));
+    return {
+      path,
+      key: Arr.join([...path, fn], "."),
+      id: message.id,
+      code: functionOf(message, dispatch, project.sourceLocale, swift),
+    };
+  });
+  const clash = Arr.findFirst(accessors, (a, i) =>
+    Arr.some(Arr.take(accessors, i), (b) => b.key === a.key),
+  );
+  if (Option.isSome(clash)) {
+    const first = Arr.findFirst(accessors, (a) => a.key === clash.value.key);
+    return yield* new TargetError({
+      target: "apple",
+      details: `messages ${Option.match(first, { onNone: () => "", onSome: (a) => a.id })} and ${clash.value.id} both become ${swift.name}.${clash.value.key}`,
     });
-    const clash = Arr.findFirst(accessors, (a, i) =>
-      Arr.some(Arr.take(accessors, i), (b) => b.key === a.key),
-    );
-    if (Option.isSome(clash)) {
-      const first = Arr.findFirst(accessors, (a) => a.key === clash.value.key);
-      return yield* new TargetError({
-        target: "apple",
-        details: `messages ${Option.match(first, { onNone: () => "", onSome: (a) => a.id })} and ${clash.value.id} both become ${swift.name}.${clash.value.key}`,
-      });
-    }
-    const support = `${swift.name}Support`;
-    const helpers = `/// Runs \`operation\` with messages in \`localization\` rather than the user's preferred one.
+  }
+  const support = `${swift.name}Support`;
+  const helpers = `/// Runs \`operation\` with messages in \`localization\` rather than the user's preferred one.
 ${swift.access} static func withLocalization<T>(_ localization: String, operation: () throws -> T) rethrows -> T {
   try ${support}.override.withValue(localization, operation: operation)
 }
 
 /// The localization messages are in.
 ${swift.access} static var localization: String { ${support}.localization() }`;
-    const body = renderNamespace(accessors, [], swift.access);
-    return `${header}import Foundation
+  const body = renderNamespace(accessors, [], swift.access);
+  return `${header}import Foundation
 
 ${swift.access} enum ${swift.name} {
 ${indent(helpers, 1)}${body === "" ? "" : `\n\n${indent(body, 1)}`}
 }
 `;
-  });
+});
 
 /** Every emitted file of a lowered project. */
-const files = (project: Lowering.Project, options: Options): Effect.Effect<FileTree, TargetError> =>
-  Effect.gen(function* () {
-    const found = Arr.map(project.messages, (m) => [m, dispatches(m, options)] as const);
-    const entries = Arr.map(found, ([m, d]) => entryOf(m, d));
-    const locales = Arr.map(project.locales, String);
-    const categoryLocales = Arr.filter(locales, (locale) =>
-      Arr.some(found, ([, d]) =>
-        Option.exists(R.get(d, locale), (dispatch) => usesCategoriesIn(dispatch)),
-      ),
-    );
-    const catalog: ReadonlyArray<readonly [string, string]> = Arr.contains(
-      options.formats,
-      "xcstrings",
-    )
-      ? [[`${options.table}.xcstrings`, xcstrings(project.sourceLocale, entries, categoryLocales)]]
-      : [];
-    const strings: ReadonlyArray<readonly [string, string]> = Arr.contains(
-      options.formats,
-      "strings",
-    )
-      ? Arr.flatMap(locales, (locale) => {
-          const { strings: text, stringsdict } = legacy(
-            locale,
-            entries,
-            Arr.contains(categoryLocales, locale),
-          );
-          return [
-            [`${locale}.lproj/${options.table}.strings`, text],
-            [`${locale}.lproj/${options.table}.stringsdict`, stringsdict],
-          ] as const;
-        })
-      : [];
-    const swift: ReadonlyArray<readonly [string, string]> =
-      options.swift === false
-        ? []
-        : [
-            [`${options.swift.name}.swift`, yield* accessorsSource(project, found, options.swift)],
-            [
-              `${options.swift.name}Support.swift`,
-              `${header}import Foundation\n\n${supportSource({
-                name: options.swift.name,
-                bundle: options.swift.bundle,
-                table: options.table,
-                locales,
-                sourceLocale: project.sourceLocale,
-              })}`,
-            ],
-          ];
-    return R.fromEntries([...catalog, ...strings, ...swift]);
-  });
+const files = Effect.fn("AppleTarget.emit")(function* (
+  project: Lowering.Project,
+  options: Options,
+): Effect.fn.Return<FileTree, TargetError> {
+  const found = Arr.map(project.messages, (m) => [m, dispatches(m, options)] as const);
+  const entries = Arr.map(found, ([m, d]) => entryOf(m, d));
+  const locales = Arr.map(project.locales, String);
+  const categoryLocales = Arr.filter(locales, (locale) =>
+    Arr.some(found, ([, d]) =>
+      Option.exists(R.get(d, locale), (dispatch) => usesCategoriesIn(dispatch)),
+    ),
+  );
+  const catalog: ReadonlyArray<readonly [string, string]> = Arr.contains(
+    options.formats,
+    "xcstrings",
+  )
+    ? [[`${options.table}.xcstrings`, xcstrings(project.sourceLocale, entries, categoryLocales)]]
+    : [];
+  const strings: ReadonlyArray<readonly [string, string]> = Arr.contains(options.formats, "strings")
+    ? Arr.flatMap(locales, (locale) => {
+        const { strings: text, stringsdict } = legacy(
+          locale,
+          entries,
+          Arr.contains(categoryLocales, locale),
+        );
+        return [
+          [`${locale}.lproj/${options.table}.strings`, text],
+          [`${locale}.lproj/${options.table}.stringsdict`, stringsdict],
+        ] as const;
+      })
+    : [];
+  const swift: ReadonlyArray<readonly [string, string]> =
+    options.swift === false
+      ? []
+      : [
+          [`${options.swift.name}.swift`, yield* accessorsSource(project, found, options.swift)],
+          [
+            `${options.swift.name}Support.swift`,
+            `${header}import Foundation\n\n${supportSource({
+              name: options.swift.name,
+              bundle: options.swift.bundle,
+              table: options.table,
+              locales,
+              sourceLocale: project.sourceLocale,
+            })}`,
+          ],
+        ];
+  return R.fromEntries([...catalog, ...strings, ...swift]);
+});
 
 const usesCategoriesIn = (dispatch: Dispatch): boolean =>
   P.isTagged(dispatch, "Branch") &&

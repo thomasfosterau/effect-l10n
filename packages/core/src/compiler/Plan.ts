@@ -13,7 +13,7 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { optionalKey } from "../internal/optional";
 import * as DataModel from "../messageformat/DataModel";
-import { functionOf, selectionKind } from "../messageformat/internal/declarations";
+import { functionOf, SelectionKind, selectionKind } from "../messageformat/internal/declarations";
 
 /**
  * How a `Switch`'s function compares its keys: `plural` and `ordinal`
@@ -23,7 +23,7 @@ import { functionOf, selectionKind } from "../messageformat/internal/declaration
  * @category models
  * @since 0.1.0
  */
-export const Kind = Schema.Literals(["plural", "ordinal", "exact", "other"]);
+export const Kind = SelectionKind;
 
 /**
  * @category models

@@ -209,13 +209,15 @@ describe("WebTarget", () => {
       }),
     );
 
-    scoped.effect("types calls exactly, in .d.ts and .ts output", () =>
-      Effect.gen(function* () {
-        const path = yield* Path.Path;
-        const check = Effect.fn("check")(function* (options: typeof Options.Encoded) {
-          const dir = yield* writeTree({
-            ...(yield* emit(app, options)),
-            "use.ts": `import { checkout_total, greeting, items } from "./messages.js";
+    scoped.effect(
+      "types calls exactly, in .d.ts and .ts output",
+      () =>
+        Effect.gen(function* () {
+          const path = yield* Path.Path;
+          const check = Effect.fn("check")(function* (options: typeof Options.Encoded) {
+            const dir = yield* writeTree({
+              ...(yield* emit(app, options)),
+              "use.ts": `import { checkout_total, greeting, items } from "./messages.js";
 import { setLocale } from "./runtime.js";
 greeting({ name: "Ana" });
 items({ count: 2 }, { locale: "de" });
@@ -234,26 +236,28 @@ const exact: Array<"b"> = names;
 const other: Array<"i"> = names;
 export { exact, other };
 `,
+            });
+            const program = ts.createProgram([path.join(dir, "use.ts")], {
+              strict: true,
+              noEmit: true,
+              target: ts.ScriptTarget.ES2022,
+              module: ts.ModuleKind.ESNext,
+              moduleResolution: ts.ModuleResolutionKind.Bundler,
+              allowImportingTsExtensions: true,
+              lib: ["lib.es2022.d.ts", "lib.dom.d.ts"],
+              types: [],
+            });
+            return Arr.map(ts.getPreEmitDiagnostics(program), (d) =>
+              ts.flattenDiagnosticMessageText(d.messageText, "\n"),
+            );
           });
-          const program = ts.createProgram([path.join(dir, "use.ts")], {
-            strict: true,
-            noEmit: true,
-            target: ts.ScriptTarget.ES2022,
-            module: ts.ModuleKind.ESNext,
-            moduleResolution: ts.ModuleResolutionKind.Bundler,
-            allowImportingTsExtensions: true,
-            lib: ["lib.es2022.d.ts", "lib.dom.d.ts"],
-            types: [],
-          });
-          return Arr.map(ts.getPreEmitDiagnostics(program), (d) =>
-            ts.flattenDiagnosticMessageText(d.messageText, "\n"),
-          );
-        });
-        assert.deepStrictEqual(yield* check({}), []);
-        assert.deepStrictEqual(yield* check({ output: "ts" }), []);
-        assert.deepStrictEqual(yield* check({ layout: "split" }), []);
-        assert.deepStrictEqual(yield* check({ layout: "split", output: "ts" }), []);
-      }),
+          assert.deepStrictEqual(yield* check({}), []);
+          assert.deepStrictEqual(yield* check({ output: "ts" }), []);
+          assert.deepStrictEqual(yield* check({ layout: "split" }), []);
+          assert.deepStrictEqual(yield* check({ layout: "split", output: "ts" }), []);
+        }),
+      // Four TypeScript programs: about 4 seconds on a CI runner, near the default timeout.
+      30_000,
     );
   });
 });

@@ -218,25 +218,28 @@ const make = Effect.fnUntraced(function* (options: {
       ] as const;
     });
 
-  const runTarget = (ir: Ir.Project, entry: ConfigTarget): Effect.Effect<TargetResult> => {
-    const directory = path.join(config.outDir, entry.target);
-    const result = (fields: { files?: FileTree; diagnostics: ReadonlyArray<Diagnostic> }) =>
-      new TargetResult({
-        target: entry.target,
-        directory,
-        files: fields.files ?? {},
-        diagnostics: fields.diagnostics,
-        emitted: fields.files !== undefined,
-        written: [],
-        removed: [],
-      });
-    const failed = (reason: TargetFailed | UnknownTarget) =>
-      result({ diagnostics: Option.toArray(report(overrides, "error", reason)) });
-    const plugin = entry.plugin;
-    if (!isTarget(plugin)) {
-      return Effect.succeed(failed(new UnknownTarget({ target: entry.target })));
-    }
-    return Effect.gen(function* () {
+  const targetResult = (
+    entry: ConfigTarget,
+    fields: { files?: FileTree; diagnostics: ReadonlyArray<Diagnostic> },
+  ) =>
+    new TargetResult({
+      target: entry.target,
+      directory: path.join(config.outDir, entry.target),
+      files: fields.files ?? {},
+      diagnostics: fields.diagnostics,
+      emitted: fields.files !== undefined,
+      written: [],
+      removed: [],
+    });
+  const failed = (entry: ConfigTarget, reason: TargetFailed | UnknownTarget) =>
+    targetResult(entry, { diagnostics: Option.toArray(report(overrides, "error", reason)) });
+
+  // A target that fails to emit fails only its own result.
+  const runTarget = Effect.fn("Compiler.runTarget")(
+    function* (ir: Ir.Project, entry: ConfigTarget) {
+      yield* Effect.annotateCurrentSpan("target", entry.target);
+      const plugin = entry.plugin;
+      if (!isTarget(plugin)) return failed(entry, new UnknownTarget({ target: entry.target }));
       const decoded = yield* Schema.decodeUnknownEffect(plugin.options)(entry.options).pipe(
         Effect.mapError((error) => formatter(error.issue)),
       );
@@ -260,17 +263,20 @@ const make = Effect.fnUntraced(function* (options: {
           ),
         ),
       );
-      return result({
+      return targetResult(entry, {
         files: emitted,
         diagnostics: [...Arr.flatMap(lowered, ([, d]) => d), ...checked],
       });
-    }).pipe(
-      Effect.match({
-        onFailure: (details) => failed(new TargetFailed({ target: entry.target, details })),
-        onSuccess: (done) => done,
-      }),
-    );
-  };
+    },
+    (effect, _ir, entry) =>
+      effect.pipe(
+        Effect.match({
+          onFailure: (details) =>
+            failed(entry, new TargetFailed({ target: entry.target, details })),
+          onSuccess: (done) => done,
+        }),
+      ),
+  );
 
   const compile = Effect.fn("Compiler.compile")(function* (project: Project) {
     const ir = Ir.fromProject(project);

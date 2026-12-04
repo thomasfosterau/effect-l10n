@@ -311,7 +311,7 @@ export const FunctionError = Schema.Union([
   BadOption,
   BadVariantKey,
   UnsupportedOperation,
-]);
+]).pipe(Schema.toTaggedUnion("_tag"));
 
 /**
  * @category function errors
@@ -320,7 +320,8 @@ export const FunctionError = Schema.Union([
 export type FunctionError = typeof FunctionError.Type;
 
 /**
- * Why a message was rejected or flagged.
+ * Why a message was rejected or flagged. `Reason.match`, `Reason.guards`
+ * and `Reason.isAnyOf` tell them apart by `_tag`.
  *
  * @category reasons
  * @since 0.1.0
@@ -342,7 +343,7 @@ export const Reason = Schema.Union([
   UnresolvedVariable,
   UnknownFunction,
   BadSelector,
-]);
+]).pipe(Schema.toTaggedUnion("_tag"));
 
 /**
  * @category reasons

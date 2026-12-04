@@ -82,10 +82,9 @@ export const add = (
 ): Layer.Layer<FunctionRegistry, never, FunctionRegistry> =>
   Layer.effect(
     FunctionRegistry,
-    Effect.gen(function* () {
-      const registry = yield* FunctionRegistry;
-      return { functions: { ...registry.functions, ...byName(functions) } };
-    }),
+    FunctionRegistry.useSync((registry) => ({
+      functions: { ...registry.functions, ...byName(functions) },
+    })),
   );
 
 /**
@@ -112,8 +111,6 @@ export const lookup = (
 export const get = (
   name: string,
 ): Effect.Effect<Option.Option<MessageFunction>, never, FunctionRegistry> =>
-  Effect.gen(function* () {
-    const registry = yield* FunctionRegistry;
-    const drafts = yield* DraftFunctions;
-    return lookup(registry, name, drafts);
-  });
+  FunctionRegistry.use((registry) =>
+    DraftFunctions.useSync((drafts) => lookup(registry, name, drafts)),
+  );
