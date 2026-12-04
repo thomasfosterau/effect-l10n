@@ -1,0 +1,300 @@
+/**
+ * The `effect-l10n` command line, built on `effect/cli`: `init`, `compile`,
+ * `watch` and `validate`, over the compiler and the Node layers of
+ * `@thomasfosterau/effect-l10n-node`. `run` needs the platform's services
+ * and a `ModuleLoader`; `bin.ts` provides Node's.
+ *
+ * @since 0.1.0
+ */
+import { Compiler } from "@thomasfosterau/effect-l10n/compiler/Compiler";
+import * as NodeCompiler from "@thomasfosterau/effect-l10n-node/NodeCompiler";
+import * as Arr from "effect/Array";
+import * as Command from "effect/cli/Command";
+import * as Context from "effect/Context";
+import * as Flag from "effect/cli/Flag";
+import * as Prompt from "effect/cli/Prompt";
+import * as TerminalCapabilities from "effect/cli/TerminalCapabilities";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Path from "effect/Path";
+import * as Result from "effect/Result";
+import * as Stream from "effect/Stream";
+import type * as Types from "effect/Types";
+import * as Str from "effect/String";
+import * as Init from "./Init";
+import * as Output from "./Output";
+
+/**
+ * The CLI's version, as `--version` prints it.
+ *
+ * @category constants
+ * @since 0.1.0
+ */
+export const version = "0.0.0";
+
+const shared = {
+  cwd: Flag.String("cwd").pipe(
+    Flag.withDescription("The project root (default: the current directory)"),
+    Flag.withDefault("."),
+  ),
+  config: Flag.String("config").pipe(
+    Flag.withAlias("c"),
+    Flag.withDescription("The config file, relative to --cwd (default: effect-l10n.config.ts)"),
+    Flag.optional,
+  ),
+  format: Flag.Literals("format", ["pretty", "json", "github"]).pipe(
+    Flag.withDescription(
+      "How to print diagnostics: pretty code frames, a JSON array, or GitHub Actions annotations",
+    ),
+    Flag.withDefault("pretty"),
+  ),
+};
+
+const root = Command.make("effect-l10n").pipe(
+  Command.withSharedFlags(shared),
+  Command.withDescription(
+    "Compile MessageFormat 2 messages, authored in TypeScript, to each platform's native format",
+  ),
+);
+
+const targetFlag = Flag.String("target").pipe(
+  Flag.withAlias("t"),
+  Flag.withDescription("Only this target, by name; repeat for more (default: every target)"),
+  Flag.atLeast(0),
+);
+
+const outDirFlag = Flag.String("out-dir").pipe(
+  Flag.withDescription("Write output here instead of the config's outDir"),
+  Flag.optional,
+);
+
+/**
+ * Runs `f` with the compiler for the shared flags and a command's own,
+ * built for the command and released after it.
+ */
+const withCompiler = <A, E, R>(
+  options: {
+    readonly cwd: string;
+    readonly config: Option.Option<string>;
+    readonly targets: ReadonlyArray<string>;
+    readonly outDir?: Option.Option<string>;
+  },
+  f: (compiler: (typeof Compiler)["Service"]) => Effect.Effect<A, E, R>,
+) => {
+  const compilerOptions: Types.Mutable<NodeCompiler.Options> = { cwd: options.cwd };
+  if (Option.isSome(options.config)) compilerOptions.config = options.config.value;
+  if (Arr.isReadonlyArrayNonEmpty(options.targets)) compilerOptions.targets = options.targets;
+  if (options.outDir !== undefined && Option.isSome(options.outDir)) {
+    compilerOptions.outDir = options.outDir.value;
+  }
+  return Effect.scoped(
+    Effect.flatMap(Layer.build(NodeCompiler.layerWithoutPlatform(compilerOptions)), (context) =>
+      f(Context.get(context, Compiler)),
+    ),
+  );
+};
+
+const compile = Command.make(
+  "compile",
+  { targets: targetFlag, outDir: outDirFlag },
+  Effect.fn("Cli.compile")(function* ({ targets, outDir }) {
+    const flags = yield* root;
+    return yield* withCompiler({ ...flags, targets, outDir }, (service) =>
+      Effect.gen(function* () {
+        const result = yield* service.build;
+        yield* Output.present(flags.format, result, yield* service.locate(result), true);
+      }),
+    );
+  }),
+).pipe(
+  Command.withDescription("Build the project once and write each target's files"),
+  Command.withExamples([
+    { command: "effect-l10n compile", description: "Build every target in the config" },
+    { command: "effect-l10n compile --target web", description: "Build only the web target" },
+  ]),
+);
+
+const validate = Command.make(
+  "validate",
+  { targets: targetFlag },
+  Effect.fn("Cli.validate")(function* ({ targets }) {
+    const flags = yield* root;
+    return yield* withCompiler({ ...flags, targets }, (service) =>
+      Effect.gen(function* () {
+        const result = yield* service.check;
+        yield* Output.present(flags.format, result, yield* service.locate(result), false);
+      }),
+    );
+  }),
+).pipe(
+  Command.withDescription(
+    "Check the project without writing anything; exits with 1 if any finding is an error",
+  ),
+  Command.withExamples([
+    {
+      command: "effect-l10n validate --format github",
+      description: "Annotate a pull request's files from GitHub Actions",
+    },
+  ]),
+);
+
+const watch = Command.make(
+  "watch",
+  { targets: targetFlag, outDir: outDirFlag },
+  Effect.fn("Cli.watch")(function* ({ targets, outDir }) {
+    const flags = yield* root;
+    return yield* withCompiler({ ...flags, targets, outDir }, (service) =>
+      service.watch.pipe(
+        Stream.runForEach((build) =>
+          Result.match(build, {
+            onFailure: (error) => Effect.logError(error.message),
+            onSuccess: (result) =>
+              Effect.flatMap(service.locate(result), (located) =>
+                Output.present(flags.format, result, located, true),
+              ).pipe(Effect.ignore),
+          }).pipe(Effect.andThen(Effect.logInfo("Watching for changes; press Ctrl+C to stop."))),
+        ),
+        Effect.onInterrupt(() => Effect.logInfo("Stopped watching.")),
+      ),
+    );
+  }),
+).pipe(
+  Command.withDescription(
+    "Build, then build again whenever a catalog or translation changes, until interrupted",
+  ),
+);
+
+const localesFlag = Flag.String("locales").pipe(
+  Flag.withAlias("l"),
+  Flag.withDescription("Every locale, comma-separated (default: the source locale)"),
+  Flag.optional,
+);
+
+const init = Command.make(
+  "init",
+  {
+    sourceLocale: Flag.String("source-locale").pipe(
+      Flag.withDescription("The locale messages are written in"),
+      Flag.withDefault("en"),
+    ),
+    locales: localesFlag,
+    targets: Flag.Literals("target", ["web", "apple"]).pipe(
+      Flag.withAlias("t"),
+      Flag.withDescription("A target to configure; repeat for more (default: detected)"),
+      Flag.atLeast(0),
+    ),
+    force: Flag.Boolean("force").pipe(
+      Flag.withAlias("f"),
+      Flag.withDescription("Overwrite an existing config"),
+      Flag.withDefault(false),
+    ),
+    yes: Flag.Boolean("yes").pipe(
+      Flag.withAlias("y"),
+      Flag.withDescription("Don't ask; take the flags and what was detected"),
+      Flag.withDefault(false),
+    ),
+  },
+  Effect.fn("Cli.init")(function* (input) {
+    const flags = yield* root;
+    const path = yield* Path.Path;
+    const cwd = path.resolve(flags.cwd);
+    const platforms = yield* Init.detect(cwd);
+    yield* Arr.isArrayEmpty(platforms)
+      ? Effect.logInfo("Found no Vite, Xcode, SwiftPM or Android project here.")
+      : Effect.logInfo(`Found ${Arr.join(platforms, ", ")}.`);
+    if (Arr.contains(platforms, "android")) {
+      yield* Effect.logWarning("The Android target isn't available yet, so it isn't configured.");
+    }
+    const detected: Init.Options = {
+      sourceLocale: input.sourceLocale,
+      locales: Option.match(input.locales, {
+        onNone: () => [input.sourceLocale],
+        onSome: (list) => Arr.filter(Arr.map(Str.split(list, ","), Str.trim), Str.isNonEmpty),
+      }),
+      targets: Arr.isReadonlyArrayEmpty(input.targets)
+        ? Init.targetsFor(platforms)
+        : Arr.dedupe(input.targets),
+    };
+    const { canPrompt } = yield* TerminalCapabilities.TerminalCapabilities;
+    const options = canPrompt && !input.yes ? yield* ask(detected) : detected;
+    const written = yield* Init.write(
+      cwd,
+      options,
+      input.force,
+      Option.getOrElse(flags.config, () => "effect-l10n.config.ts"),
+    );
+    yield* Effect.forEach(written, (file) => Effect.logInfo(`Wrote ${file}`), {
+      concurrency: 1,
+      discard: true,
+    });
+    yield* Effect.logInfo(
+      `Next: install ${Arr.join(
+        [
+          "@thomasfosterau/effect-l10n",
+          ...Arr.map(options.targets, (t) => `@thomasfosterau/effect-l10n-${t}`),
+          "effect",
+        ],
+        " ",
+      )}, then run effect-l10n compile.`,
+    );
+  }),
+).pipe(
+  Command.withDescription(
+    "Write a config, a sample catalog and translation files, for the project type detected",
+  ),
+  Command.withExamples([
+    {
+      command: "effect-l10n init --source-locale en --locales en,de,fr --yes",
+      description: "Scaffold a project in English, German and French without asking",
+    },
+  ]),
+);
+
+/** Asks for `init`'s options, starting from what the flags and detection gave. */
+const ask = (detected: Init.Options) =>
+  Effect.gen(function* () {
+    const sourceLocale = yield* Prompt.run(
+      Prompt.String({ message: "Source locale", default: detected.sourceLocale }),
+    );
+    const locales = yield* Prompt.run(
+      Prompt.String({
+        message: "Locales, comma-separated",
+        default: Arr.join(Arr.dedupe([sourceLocale, ...detected.locales]), ","),
+      }),
+    );
+    const targets = yield* Prompt.run(
+      Prompt.MultiSelect({
+        message: "Targets",
+        choices: Arr.map(Init.TargetName.literals, (value) => ({
+          title: value,
+          value,
+          selected: Arr.contains(detected.targets, value),
+        })),
+        min: 1,
+      }),
+    );
+    return {
+      sourceLocale,
+      locales: Arr.filter(Arr.map(Str.split(locales, ","), Str.trim), Str.isNonEmpty),
+      targets,
+    };
+  });
+
+/**
+ * The `effect-l10n` command, with its subcommands.
+ *
+ * @category commands
+ * @since 0.1.0
+ */
+export const command = root.pipe(Command.withSubcommands([init, compile, watch, validate]));
+
+/**
+ * Runs the CLI with the arguments `Stdio` gives, printing why it failed, if
+ * it did, before failing. `--help`, `--version`, `--completions`,
+ * `--wizard` and `--log-level` are built in.
+ *
+ * @category running
+ * @since 0.1.0
+ */
+export const run = Command.run(command, { version }).pipe(Effect.tapCause(Output.reportFailure));

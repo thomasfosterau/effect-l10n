@@ -13,14 +13,15 @@ An [Effect](https://effect.website) library and CLI for internationalisation and
 | [`@thomasfosterau/effect-l10n-node`](packages/node)   | The compiler on Node: its layers and a Promise `compile({ cwd })` for build scripts                              |
 | [`@thomasfosterau/effect-l10n-web`](packages/web)     | The web target: an ES module per message, a locale runtime with strategies, URL helpers and SSR middleware       |
 | [`@thomasfosterau/effect-l10n-apple`](packages/apple) | The Apple target: String Catalogs or `.strings` / `.stringsdict`, and typed Swift accessors                      |
-| `@thomasfosterau/effect-l10n-<name>`                  | Platform targets, the CLI and bundler plugins, each its own package as its milestone starts                      |
+| [`@thomasfosterau/effect-l10n-cli`](packages/cli)     | The `effect-l10n` command line: `init`, `compile`, `watch` and `validate`                                        |
+| `@thomasfosterau/effect-l10n-<name>`                  | Platform targets and bundler plugins, each its own package as its milestone starts                               |
 
 Once released: `vp add @thomasfosterau/effect-l10n effect` (`effect` is a peer).
 
 ## More
 
 - [Authoring messages, catalogs and translations](docs/authoring.md)
-- [The compiler](docs/compiler.md) and [diagnostics](docs/diagnostics.md)
+- [The compiler](docs/compiler.md), [the CLI](docs/cli.md) and [diagnostics](docs/diagnostics.md)
 - [The web target](docs/web.md)
 - [The Apple target](docs/apple.md)
 - [Design decisions (ADRs)](docs/adr/README.md)

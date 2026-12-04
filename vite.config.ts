@@ -27,6 +27,7 @@ export default defineConfig({
           "@thomasfosterau/effect-l10n-node#check",
           "@thomasfosterau/effect-l10n-web#check",
           "@thomasfosterau/effect-l10n-apple#check",
+          "@thomasfosterau/effect-l10n-cli#check",
         ],
         cache: { input: cacheInputs, output: [] },
       },
@@ -158,7 +159,13 @@ export default defineConfig({
     ],
     // `__golden__/` holds generated target output, checked by its own tests;
     // `examples/` import output a build generates, which isn't committed.
-    ignorePatterns: ["**/dist/**", "coverage/**", "**/__golden__/**", "examples/**"],
+    ignorePatterns: [
+      "**/dist/**",
+      "coverage/**",
+      "**/__golden__/**",
+      "examples/**",
+      "packages/cli/.e2e/**",
+    ],
     options: {
       typeAware: true,
       typeCheck: true,

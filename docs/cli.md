@@ -1,0 +1,55 @@
+# The CLI
+
+> [!WARNING]
+> Experimental: commands and flags will change before 1.0.
+
+`@thomasfosterau/effect-l10n-cli` installs an `effect-l10n` binary. It runs the [compiler](compiler.md) on Node, so it needs Node 22.18 or later, which loads the config and catalogs as TypeScript.
+
+```sh
+effect-l10n init
+effect-l10n compile
+```
+
+## Commands
+
+| Command    | What it does                                                                                                        |
+| ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| `init`     | Writes `effect-l10n.config.ts`, a sample catalog and an empty translation file per locale besides the source locale |
+| `compile`  | Builds every target once and writes its files                                                                       |
+| `watch`    | Builds, then builds again after each change under the project root, until interrupted with Ctrl+C                   |
+| `validate` | Loads and compiles the project without writing anything; for CI                                                     |
+
+`compile`, `watch` and `validate` take `--target <name>` (`-t`), repeatable, to build only some of the config's targets. `compile` and `watch` take `--out-dir <dir>` to write somewhere other than the config's `outDir`.
+
+`init` looks at the project root: a `vite.config.*` or a `vite` dependency gets the web target, a `Package.swift`, `.xcodeproj` or `.xcworkspace` gets the Apple target, and a project with neither gets the web target. It warns about a Gradle build, since the Android target hasn't landed. `--source-locale` (default `en`), `--locales en,de,fr` and `--target web|apple` override what it would choose. In a terminal it asks, starting from those; `--yes` (`-y`) doesn't. It won't replace an existing config without `--force`, and never replaces the other files.
+
+Interchange (`export`, `import`), translation sync (`sync`, `status`) and `migrate` come with their milestone.
+
+## Flags
+
+Every command takes:
+
+| Flag                            | Default                 | What it does                                                                                                                          |
+| ------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `--cwd <dir>`                   | the current directory   | The project root                                                                                                                      |
+| `--config <file>` (`-c`)        | `effect-l10n.config.ts` | The config, relative to `--cwd`                                                                                                       |
+| `--format pretty\|json\|github` | `pretty`                | How diagnostics are printed: code frames, a JSON array of [`JsonDiagnostic`](diagnostics.md#rendering), or GitHub Actions annotations |
+| `--log-level <level>`           | `info`                  | How much goes to stderr: `debug`, `info`, `warn`, `error` or `none`                                                                   |
+
+`--help`, `--version`, `--completions <shell>` and `--wizard` (which asks for a command's flags) are built in.
+
+## Output and exit codes
+
+Diagnostics go to stdout, in the chosen format and nothing else, so `--format json` can be piped. Progress, the summary and failures go to stderr. Colour is on in a terminal, unless `NO_COLOR` is set; `FORCE_COLOR` turns it on elsewhere.
+
+| Exit code | When                                                                                              |
+| --------- | ------------------------------------------------------------------------------------------------- |
+| `0`       | The build has no errors (it may have warnings)                                                    |
+| `1`       | A finding is an error, the config or a file couldn't be loaded or written, or the flags are wrong |
+| `130`     | `watch` was interrupted                                                                           |
+
+In CI:
+
+```yaml
+- run: vp exec effect-l10n validate --format github
+```

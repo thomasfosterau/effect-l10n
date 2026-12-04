@@ -1,0 +1,6 @@
+{
+  "locale": "de",
+  "messages": {
+    "greeting": "Hallo, {$name}!"
+  }
+}
