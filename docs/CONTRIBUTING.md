@@ -37,7 +37,7 @@ Every external version lives in the `pnpm-workspace.yaml` catalog; never edit on
 - **Exports** follow Effect's layout: one PascalCase module per concept, re-exported as a namespace from its entry's `index.ts` (`export * as Message from "./Message.ts"`) and importable through its own PascalCase subpath (`./Message`). The layer entries (`./messageformat`, `./compiler`, `./node`, `./cli`) are lowercase directories with their own `index.ts`.
 - **Lint** findings are fixed in code; a rule is relaxed only in `vite.config.ts`, with its reason.
 - **Comments.** A file-level comment only for real context, in under 50 words; doc comments where they add to IntelliSense (Effect's `@since` / `@category` tags); inline comments only for what the code can't say. No references to issues, PRs or history.
-- **Tests** sit beside the code as `src/**/*.test.ts` and import from `vite-plus/test`, or `@effect/vitest` for Effect code (`it.effect`, `it.layer`, `it.prop`). Test logic and edge cases, not what the type system checks. Assert on tagged errors, not messages. Parsers and serialisers get a round-trip property (`it.prop`). Target output is checked with golden-file trees from `@thomasfosterau/effect-l10n-testing`.
+- **Tests** follow the shared [testing policy](https://github.com/thomasfosterau/create/blob/trunk/docs/testing.md), sit beside the code as `src/**/*.test.ts` and import from `vite-plus/test`, or `@effect/vitest` for Effect code (`it.effect`, `it.layer`, `it.prop`). Test logic and edge cases, not what the type system checks. Assert on tagged errors, not messages. Parsers and serialisers get a round-trip property (`it.prop`). Target output is checked with golden-file trees from `@thomasfosterau/effect-l10n-testing`.
 
 ## Adding a package
 
@@ -45,7 +45,7 @@ Code that needs nothing beyond `effect` and `@effect/platform-node-shared` joins
 
 ## Before pushing
 
-Run `vp run ci` (or `vp run -r build`, `vp check`, `vp run check`, `vp run -r test:unit`, `vp run -r check:package` one at a time; build first, because the type-aware lint resolves sibling packages through their `dist/`). CI ([ci.yml](../.github/workflows/ci.yml)) runs `vp run ci` on Node `lts` and `latest` with no secrets. Workflows pin each action to a full commit SHA with its version in a comment (`uses: actions/checkout@<sha> # v7.0.1`); Dependabot updates both.
+Run `vp run ci` (or `vp run -r build`, `vp check`, `vp run check`, `vp run -r test:unit`, `vp run -r check:package` one at a time; build first, because the type-aware lint resolves sibling packages through their `dist/`). CI ([ci.yml](../.github/workflows/ci.yml)) runs `vp run ci` on Node `lts` and `vp run ci:node` (the builds, suites and package checks) on `latest`, with no secrets; the dev container builds only when its inputs change. Workflows pin each action to a full commit SHA with its version in a comment (`uses: actions/checkout@<sha> # v7.0.1`); Dependabot updates both.
 
 ## Dependencies
 
