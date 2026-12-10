@@ -97,6 +97,27 @@ describe("fallbackChain", () => {
     );
   });
 
+  it("follows a variant's parent and the parent's own chain", () => {
+    const parents = { "en-AU": locale("en-GB"), "en-GB": locale("en-001") };
+    assert.deepStrictEqual(
+      fallbackChain(locale("en-AU"), { parents, source: locale("en") }),
+      locales("en-AU", "en-GB", "en-001", "en"),
+    );
+    const fallbacks = { "en-001": locales("en-US") };
+    assert.deepStrictEqual(
+      fallbackChain(locale("en-GB"), { fallbacks, parents, source: locale("en") }),
+      locales("en-GB", "en-001", "en-US", "en"),
+    );
+  });
+
+  it("leaves a cycle of parents for CLDR's", () => {
+    const parents = { "en-AU": locale("en-GB"), "en-GB": locale("en-AU") };
+    assert.deepStrictEqual(
+      fallbackChain(locale("en-AU"), { parents, source: locale("en") }),
+      locales("en-AU", "en-GB", "en-001", "en"),
+    );
+  });
+
   it("gives a non-default script no parent", () => {
     assert.isTrue(Option.isNone(parentOf(locale("sr-Latn"))));
     assert.deepStrictEqual(parentOf(locale("sr-Cyrl-RS")), Option.some(locale("sr-Cyrl")));

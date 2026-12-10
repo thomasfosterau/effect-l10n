@@ -7,6 +7,7 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as Queue from "effect/Queue";
 import * as R from "effect/Record";
@@ -16,6 +17,7 @@ import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 import { defineTarget, type Input, ProjectConfig } from "../Config";
 import { ModuleLoader } from "../ModuleLoader";
+import { hashSource } from "../Translation";
 import { type BuildResult, Compiler } from "./Compiler";
 import { debug } from "./Debug";
 import type { Capabilities } from "./Lowering";
@@ -74,8 +76,10 @@ const picky = make({
 
 const platform = Layer.mergeAll(NodeFileSystem.layer, NodePath.layer);
 
+const json = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
+
 /** A compiler for `root` with `config`, built in the test's scope. */
-const compilerFor = (root: string, config: Input<string>, fsLayer = platform) =>
+const compilerFor = (root: string, config: Input<string, string>, fsLayer = platform) =>
   Layer.build(
     Compiler.layer({ root }).pipe(
       Layer.provide(
@@ -86,7 +90,7 @@ const compilerFor = (root: string, config: Input<string>, fsLayer = platform) =>
     ),
   ).pipe(Effect.map(Context.get(Compiler)));
 
-const buildWith = (root: string, config: Input<string>) =>
+const buildWith = (root: string, config: Input<string, string>) =>
   Effect.flatMap(compilerFor(root, config), (compiler) => compiler.build);
 
 const targetNamed = (result: BuildResult, name: string) =>
@@ -257,6 +261,66 @@ describe("Compiler", () => {
             ["warning", "invite", "ar", "src/app.messages.ts"],
             ["warning", "items", "ar", "src/app.messages.ts"],
           ],
+        );
+      }),
+    );
+
+    scoped.effect("builds regional variants over a translation layer", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.makeTempDirectoryScoped();
+        const message = new URL("../Message.ts", import.meta.url).pathname;
+        const catalog = (colour: string) =>
+          `import * as Message from ${json(message)};
+export const colour = Message.make(${json(colour)});
+export const greeting = Message.make("Hello, {$name}!");
+`;
+        const translations = (locale: string, messages: R.ReadonlyRecord<string, unknown>) =>
+          fs.writeFileString(
+            path.join(root, "translations", `${locale}.json`),
+            json({ locale, messages }),
+          );
+        yield* fs.makeDirectory(path.join(root, "translations"), { recursive: true });
+        yield* fs.writeFileString(path.join(root, "app.messages.ts"), catalog("Color"));
+        yield* translations("en-001", {
+          colour: { source: "Colour", sourceHash: hashSource("Color") },
+        });
+        yield* translations("en-AU", { greeting: "G'day, {$name}!" });
+        yield* translations("en-GB", {});
+        const config: Input<string, string> = {
+          sourceLocale: "en",
+          locales: ["en", "en-AU", "en-GB"],
+          layers: ["en-001"],
+          variants: { "en-AU": "en-001", "en-GB": "en-001" },
+          catalogs: ["*.messages.ts"],
+          outDir: "generated",
+          targets: [perMessage({})],
+          severities: { "missing-translation": "error" },
+        };
+        const compiler = yield* compilerFor(root, config);
+
+        const first = yield* compiler.check;
+        assert.deepStrictEqual(first.all, []);
+        const target = yield* targetNamed(first, "per-message");
+        assert.deepStrictEqual(Arr.sort(R.keys(target.files), Order.String), [
+          "en-AU/colour.txt",
+          "en-AU/greeting.txt",
+          "en-GB/colour.txt",
+          "en-GB/greeting.txt",
+          "en/colour.txt",
+          "en/greeting.txt",
+        ]);
+        assert.deepStrictEqual(
+          [target.files["en-AU/colour.txt"], target.files["en-AU/greeting.txt"]],
+          ["en-001 1\n", "en-AU 1\n"],
+        );
+
+        yield* fs.writeFileString(path.join(root, "app.messages.ts"), catalog("Colors"));
+        const changed = yield* compiler.check;
+        assert.deepStrictEqual(
+          Arr.map(changed.all, (d) => [d.code, d.messageId, d.locale]),
+          [["stale-translation", "colour", "en-001"]],
         );
       }),
     );

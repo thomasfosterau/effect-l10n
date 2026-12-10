@@ -148,6 +148,22 @@ const ancestors = (locale: Locale): Array<Locale> =>
     onSome: (p) => [p, ...ancestors(p)],
   });
 
+/** The chain after `locale`, without the source; `seen` stops a cycle of parents. */
+const after = (
+  locale: Locale,
+  options: FallbackOptions,
+  seen: ReadonlyArray<Locale>,
+): ReadonlyArray<Locale> =>
+  Option.getOrElse(R.get(options.fallbacks ?? {}, locale), () =>
+    Option.match(
+      Option.filter(R.get(options.parents ?? {}, locale), (p) => !Arr.contains(seen, p)),
+      {
+        onNone: () => ancestors(locale),
+        onSome: (p) => [p, ...after(p, options, [...seen, p])],
+      },
+    ),
+  );
+
 /**
  * Where to look when a locale has no translation.
  *
@@ -157,13 +173,20 @@ const ancestors = (locale: Locale): Array<Locale> =>
 export interface FallbackOptions {
   /** Explicit chains by locale, such as `{ "de-CH": ["de", "en"] }`. */
   readonly fallbacks?: R.ReadonlyRecord<string, ReadonlyArray<Locale>>;
+  /**
+   * Each regional variant's parent, such as `{ "en-AU": "en-001" }`: the
+   * variant's chain is its parent's, so a parent that is itself a variant
+   * passes on its own parent.
+   */
+  readonly parents?: R.ReadonlyRecord<string, Locale>;
   /** The source locale, always the last resort. */
   readonly source?: Locale;
 }
 
 /**
  * The locales to try for `locale`, itself first: its explicit chain when it
- * has one, otherwise its CLDR ancestors, then the source locale.
+ * has one, otherwise its parent and the parent's chain when it is a variant,
+ * otherwise its CLDR ancestors; then the source locale.
  *
  * @category fallback
  * @since 0.1.0
@@ -172,8 +195,7 @@ export const fallbackChain = (
   locale: Locale,
   options: FallbackOptions = {},
 ): Arr.NonEmptyReadonlyArray<Locale> => {
-  const explicit = R.get(options.fallbacks ?? {}, locale);
-  const rest = Option.getOrElse(explicit, () => ancestors(locale));
+  const rest = after(locale, options, [locale]);
   const source = Option.toArray(Option.fromUndefinedOr(options.source));
   return Arr.dedupe(Arr.prepend([...rest, ...source], locale));
 };

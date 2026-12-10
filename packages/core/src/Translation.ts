@@ -59,8 +59,12 @@ export class Translation extends Schema.Class<Translation, { readonly brand: uni
   /** The parsed source. */
   message: DataModel.Message,
   state: State,
-  /** {@link hashSource} of the source message it was translated from. */
-  sourceHash: Schema.String,
+  /**
+   * {@link hashSource} of the text it was translated from: the source
+   * message, or for a partial locale the text its chain would otherwise
+   * give. Absent means it was never recorded, and counts as current.
+   */
+  sourceHash: Schema.optionalKey(Schema.String),
 }) {}
 
 /**
@@ -75,7 +79,7 @@ export const hashSource = (source: string): string =>
 
 /**
  * One entry of a translation file: the source alone, or with its state and
- * the hash of the source message it translates.
+ * the hash of the text it translates.
  *
  * @category files
  * @since 0.1.0
@@ -209,7 +213,8 @@ const selectorDiagnostics = (
  * Every finding about one translation of a source message: variables it
  * reads that the source doesn't, or never reads; selectors read through
  * another function; the target locale's plural categories it has no
- * variant for; and a source that changed since.
+ * variant for; and a `basis` that changed since it was translated. The basis
+ * is the text it was made from: the source message unless given.
  *
  * @category validation
  * @since 0.1.0
@@ -218,6 +223,7 @@ export const validate = (
   source: Source,
   translation: Translation,
   overrides: R.ReadonlyRecord<string, Severity> = {},
+  basis: string = source.source,
 ): ReadonlyArray<Diagnostic> => {
   const location = { messageId: translation.messageId, locale: translation.locale };
   const expected = variables(source.message);
@@ -239,7 +245,7 @@ export const validate = (
     ...Arr.map(pluralDiagnostics(translation), (reason) =>
       report(overrides, "warning", reason, location),
     ),
-    translation.sourceHash === hashSource(source.source)
+    translation.sourceHash === undefined || translation.sourceHash === hashSource(basis)
       ? Option.none()
       : report(overrides, "warning", new StaleTranslation({}), location),
   ];
@@ -247,9 +253,50 @@ export const validate = (
 };
 
 /**
+ * The locales {@link validateAll} checks.
+ *
+ * @category validation
+ * @since 0.1.0
+ */
+export interface Locales {
+  readonly sourceLocale: string;
+  /** Each locale to check, with its fallback chain: itself first, the source last. */
+  readonly chains: R.ReadonlyRecord<string, ReadonlyArray<string>>;
+  /**
+   * The locales that hold only what differs from their chain, such as a
+   * regional variant or a translation layer. They are never missing a
+   * translation, and each of theirs is made from the text its chain would
+   * otherwise give rather than from the source message.
+   */
+  readonly partial: ReadonlyArray<string>;
+}
+
+type Index = R.ReadonlyRecord<string, R.ReadonlyRecord<string, Translation>>;
+
+const indexOf = (translations: ReadonlyArray<Translation>): Index =>
+  R.map(
+    Arr.groupBy(translations, (t) => t.locale),
+    (group) => R.fromEntries(Arr.map(Arr.reverse(group), (t) => [t.messageId, t])),
+  );
+
+/** The first translation of `messageId` along `chain`, the source locale excepted. */
+const inherited = (
+  index: Index,
+  messageId: string,
+  chain: ReadonlyArray<string>,
+  sourceLocale: string,
+): Option.Option<Translation> =>
+  Arr.findFirst(chain, (locale) =>
+    locale === sourceLocale
+      ? Option.none()
+      : Option.flatMap(R.get(index, locale), (byId) => R.get(byId, messageId)),
+  );
+
+/**
  * Every finding about a project's translations: each one's {@link validate}
- * findings, translations of removed messages, and messages a locale has no
- * translation of (unless marked do-not-translate).
+ * findings, translations of removed messages, and messages a locale's whole
+ * chain has no translation of, unless the locale is partial or the message
+ * is marked do-not-translate.
  *
  * @category validation
  * @since 0.1.0
@@ -257,10 +304,21 @@ export const validate = (
 export const validateAll = (
   sources: ReadonlyArray<Source>,
   translations: ReadonlyArray<Translation>,
-  locales: ReadonlyArray<string>,
+  locales: Locales,
   overrides: R.ReadonlyRecord<string, Severity> = {},
 ): ReadonlyArray<Diagnostic> => {
   const byId = R.fromEntries(Arr.map(sources, (source) => [source.id, source]));
+  const index = indexOf(translations);
+  const isPartial = (locale: string) => Arr.contains(locales.partial, locale);
+  const basisOf = (source: Source, translation: Translation): string =>
+    isPartial(translation.locale)
+      ? Option.match(
+          Option.flatMap(R.get(locales.chains, translation.locale), (chain) =>
+            inherited(index, source.id, Arr.drop(chain, 1), locales.sourceLocale),
+          ),
+          { onNone: () => source.source, onSome: (parent) => parent.source },
+        )
+      : source.source;
   const checked = Arr.flatMap(translations, (translation) =>
     Option.match(R.get(byId, translation.messageId), {
       onNone: () =>
@@ -270,13 +328,17 @@ export const validateAll = (
             locale: translation.locale,
           }),
         ),
-      onSome: (source) => validate(source, translation, overrides),
+      onSome: (source) => validate(source, translation, overrides, basisOf(source, translation)),
     }),
   );
-  const missing = Arr.flatMap(locales, (locale) =>
+  const checkedLocales = Arr.filter(
+    R.toEntries(locales.chains),
+    ([locale]) => locale !== locales.sourceLocale && !isPartial(locale),
+  );
+  const missing = Arr.flatMap(checkedLocales, ([locale, chain]) =>
     Arr.filterMap(sources, (source) =>
       source.doNotTranslate ||
-      Arr.some(translations, (t) => t.locale === locale && t.messageId === source.id)
+      Option.isSome(inherited(index, source.id, chain, locales.sourceLocale))
         ? Result.failVoid
         : Result.succeed(
             report(overrides, "warning", new MissingTranslation({}), {
