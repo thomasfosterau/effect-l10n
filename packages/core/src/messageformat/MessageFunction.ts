@@ -139,16 +139,21 @@ export interface Resolution {
  */
 export type Status = "stable" | "draft";
 
+declare const OptionsType: unique symbol;
+
 /**
  * A function, as the registry holds it. `Operand` is the type its operand
- * decodes to, which a message's parameters are inferred from.
+ * decodes to, which a message's parameters are inferred from; `Options` is
+ * the type of its decoded options, which the `Mf` builder checks a call's
+ * options against.
  *
  * @category models
  * @since 0.1.0
  */
-export interface MessageFunction<out Operand = unknown> {
+export interface MessageFunction<out Operand = unknown, out Options = unknown> {
   /** The identifier, without the `:`, such as `number` or `ns:gender`. */
   readonly name: string;
+  readonly [OptionsType]?: Options;
   readonly status: Status;
   readonly operand: Schema.ConstraintDecoder<Operand>;
   readonly call: (call: Call) => Resolution;
@@ -224,7 +229,7 @@ interface Candidate {
  */
 export const make = <Operand, const Fields extends OptionFields>(
   definition: Definition<Operand, Fields>,
-): MessageFunction<Operand> => {
+): MessageFunction<Operand, OptionsOf<Fields>> => {
   const decodeOperand = Schema.decodeUnknownOption(definition.operand);
   const decoders = R.map(definition.options, (codec) => Schema.decodeUnknownOption(codec));
   const literal = definition.literal ?? [];

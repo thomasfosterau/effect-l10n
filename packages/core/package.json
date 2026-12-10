@@ -66,6 +66,10 @@
       "types": "./dist/Message.d.ts",
       "default": "./dist/Message.js"
     },
+    "./Mf": {
+      "types": "./dist/Mf.d.ts",
+      "default": "./dist/Mf.js"
+    },
     "./ModuleLoader": {
       "types": "./dist/ModuleLoader.d.ts",
       "default": "./dist/ModuleLoader.js"
