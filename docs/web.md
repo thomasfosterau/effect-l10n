@@ -42,6 +42,8 @@ With `output: "ts"`, the message modules and `messages.ts` are TypeScript instea
 - `inline` (the default): every locale in the message's module. Messages format as soon as they are imported, and an app ships every locale of the messages it uses.
 - `split`: each locale in a module of its own, `messages/<locale>/<id>.js`, which the message imports on demand. `runtime.js` then exports `loadLocale(locale)`, which loads the imported messages in that locale; formatting in a locale that isn't loaded yet throws.
 
+A locale only costs bytes for the messages it changes. A message lists a locale only where its text differs from what the locale's fallback chain resolves to (`en-AU` → `en-001` → `en`, or the project's `fallbacks`), and `internal.js` holds each chain once, so an untranslated regional locale adds no key to any message. In `split`, such a locale has no modules of its own: `loadLocale("en-AU")` loads the module it falls back to, and locales with the same text share one module. Inherited text still formats numbers and dates in the requested locale.
+
 ```ts
 import { getLocale, loadLocale } from "./generated/l10n/web/runtime.js";
 
@@ -159,7 +161,7 @@ The runtime resolves the locale through `strategy`, in order, and falls back to 
 | `baseLocale`        | the base locale                             | the base locale                     | —                                |
 | `custom-<name>`     | `defineCustomClientStrategy(name, handler)` | `defineCustomServerStrategy`        | the client handler's `setLocale` |
 
-The default is `["cookie", "globalVariable", "preferredLanguage", "baseLocale"]`. Requested tags such as `de-AT` from `Accept-Language` or `navigator.languages` are matched by RFC 4647 lookup (`negotiate`); a cookie, `localStorage` or custom value must name a project locale exactly.
+The default is `["cookie", "globalVariable", "preferredLanguage", "baseLocale"]`. Requested tags such as `de-AT` from `Accept-Language` or `navigator.languages` are matched by RFC 4647 lookup along CLDR parents (`negotiate`): `en-NZ` falls back to the project's `en-001` before `en`, and `es-MX` to `es-419` before `es`; a cookie, `localStorage` or custom value must name a project locale exactly.
 
 `runtime.js` exports:
 

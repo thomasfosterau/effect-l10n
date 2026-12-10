@@ -71,7 +71,7 @@ export const bestFit = (
 
 // CLDR `parentLocales` for the commonly used regional variants; others
 // truncate. See https://github.com/unicode-org/cldr-json (supplemental).
-const parents: Readonly<Record<string, string>> = {
+export const parents: Readonly<Record<string, string>> = {
   "en-150": "en-001",
   "en-AU": "en-001",
   "en-CA": "en-001",

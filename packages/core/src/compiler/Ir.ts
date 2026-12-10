@@ -78,6 +78,8 @@ export class Project extends Schema.Class<Project, { readonly brand: unique symb
 )({
   sourceLocale: Locale,
   locales: Schema.Array(Locale),
+  /** Each locale's fallback chain, itself first and the source last. */
+  fallbacks: Schema.Record(Schema.String, Schema.NonEmptyArray(Locale)),
   messages: Schema.Array(Message),
 }) {}
 
@@ -141,6 +143,7 @@ export const fromProject = (project: LoadedProject): Project => {
   return new Project({
     sourceLocale: project.sourceLocale,
     locales: project.locales,
+    fallbacks: project.fallbacks,
     messages: Arr.filterMap(Arr.sort(project.messages, byId), (message) =>
       message.model === undefined
         ? Result.failVoid

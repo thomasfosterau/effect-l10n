@@ -14,4 +14,4 @@ const _1 = (c, p) => {
 /**
  * Message `items`.
  */
-export const items = /* @__PURE__ */ $message({ "en": _0, "de": _1, "ar": _0 });
+export const items = /* @__PURE__ */ $message({ "en": _0, "de": _1 });

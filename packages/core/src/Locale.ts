@@ -16,7 +16,7 @@ import * as Schema from "effect/Schema";
 import * as SchemaIssue from "effect/SchemaIssue";
 import * as SchemaTransformation from "effect/SchemaTransformation";
 import * as Str from "effect/String";
-import { bestFit, lookup, parent } from "./internal/negotiation";
+import { bestFit, lookup, parent, parents } from "./internal/negotiation";
 
 /**
  * A canonical BCP 47 language tag, such as `de-CH` or `zh-Hant-TW`.
@@ -141,6 +141,19 @@ export const negotiate = (
  */
 export const parentOf = (locale: Locale): Option.Option<Locale> =>
   Option.map(Option.fromUndefinedOr(parent(locale)), (tag) => Canonical.make(tag));
+
+/**
+ * The CLDR `parentLocales` entries that {@link parentOf} knows, for the
+ * regional variants whose parent isn't their truncation (`en-AU` → `en-001`,
+ * `es-MX` → `es-419`).
+ *
+ * @category fallback
+ * @since 0.1.0
+ */
+export const parentLocales: R.ReadonlyRecord<string, Locale> = /* @__PURE__ */ R.map(
+  parents,
+  (tag) => Canonical.make(tag),
+);
 
 const ancestors = (locale: Locale): Array<Locale> =>
   Option.match(parentOf(locale), {

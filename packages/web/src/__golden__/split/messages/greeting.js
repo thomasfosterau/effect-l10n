@@ -6,4 +6,4 @@ import { $split } from "../internal.js";
  *
  * Message `greeting`.
  */
-export const greeting = /* @__PURE__ */ $split({ "en": () => import("./en/greeting.js"), "de": () => import("./de/greeting.js"), "ar": () => import("./ar/greeting.js") });
+export const greeting = /* @__PURE__ */ $split({ "en": () => import("./en/greeting.js"), "de": () => import("./de/greeting.js"), "en-AU": () => import("./en-AU/greeting.js") });

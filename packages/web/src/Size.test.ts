@@ -27,6 +27,8 @@ const budgets = {
   oneMessage: 2048,
   /** An app that imports one plural message with every strategy. */
   pluralWithStrategies: 4096,
+  /** What ten regional locales with no text of their own add to an app with one message. */
+  regions: 100,
 };
 
 const sources = [
@@ -53,6 +55,34 @@ const sources = [
     },
   },
 ];
+
+/** Ten regional locales with no text of their own, as the compiler resolves them. */
+const regions = [
+  "en-AU",
+  "en-GB",
+  "en-CA",
+  "en-NZ",
+  "en-IE",
+  "en-IN",
+  "en-US",
+  "en-ZA",
+  "de-AT",
+  "de-CH",
+];
+
+const withRegions = Arr.map(sources, (source) => ({
+  ...source,
+  locales: {
+    ...source.locales,
+    ...R.fromEntries(
+      Arr.map(
+        regions,
+        (region) =>
+          [region, region.startsWith("de") ? source.locales.de : source.locales.en] as const,
+      ),
+    ),
+  },
+}));
 
 /** Bundles and minifies `entry` against the emitted output; the chunk's code. */
 const bundle = Effect.fn("bundle")(function* (
@@ -127,6 +157,16 @@ describe("bundles", () => {
           (unused) => assert.notInclude(code, unused),
         );
         assert.isAtMost(yield* gzipped(code), budgets.oneMessage);
+      }),
+    );
+
+    scoped.effect("add little for regional locales with no text of their own", () =>
+      Effect.gen(function* () {
+        const entry = `import { hello } from "./messages.js";\nexport const run = () => hello({ name: "x" });\n`;
+        const options = { strategy: ["preferredLanguage", "baseLocale"] } as const;
+        const without = yield* gzipped(yield* bundle(options, entry));
+        const withRegional = yield* gzipped(yield* bundle(options, entry, withRegions));
+        assert.isAtMost(withRegional - without, budgets.regions);
       }),
     );
 

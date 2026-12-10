@@ -8,4 +8,4 @@ const _1 = (c, p) => $out([$mk("open", "b", {}), "Summe:", $mk("close", "b", {})
 /**
  * Message `checkout.total`.
  */
-export const checkout_total = /* @__PURE__ */ $message({ "en": _0, "de": _1, "ar": _0 });
+export const checkout_total = /* @__PURE__ */ $message({ "en": _0, "de": _1 });
