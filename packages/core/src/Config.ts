@@ -15,7 +15,7 @@ import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as SchemaIssue from "effect/SchemaIssue";
-import { Severity } from "./Diagnostic";
+import { Code, type Overrides, Severity } from "./Diagnostic";
 import { Locale } from "./Locale";
 import type { MessageFunction } from "./messageformat/MessageFunction";
 import { type Exports, ModuleLoader } from "./ModuleLoader";
@@ -62,6 +62,27 @@ export const defineTarget =
 const isFunction = (u: unknown): u is MessageFunction =>
   P.isObject(u) && P.isString(u["name"]) && P.isFunction(u["call"]);
 
+const isCode = Schema.is(Code);
+
+/** Severity overrides by code; an unknown code, such as a typo, is a config error. */
+const Severities = Schema.Record(Schema.String, Severity).pipe(
+  Schema.check(
+    Schema.makeFilter(
+      (severities) =>
+        Option.match(
+          Arr.findFirst(R.keys(severities), (key) => !isCode(key)),
+          { onNone: () => true, onSome: (key) => `severities has ${key}, which isn't a code` },
+        ),
+      {
+        identifier: "SeverityCodes",
+        title: "severity codes",
+        description: "every severities key is a diagnostic code",
+      },
+    ),
+  ),
+  Schema.decodeTo(Schema.Record(Code, Schema.optionalKey(Severity))),
+);
+
 const Translations = Schema.Struct({
   format: Schema.Literals(["json", "xliff2"]),
   dir: Schema.String,
@@ -97,9 +118,7 @@ export const Config = Schema.Struct({
   targets: Schema.Array(Schema.declare(isTarget, { expected: "a target" })).pipe(
     Schema.withDecodingDefaultKey(Effect.succeed([])),
   ),
-  severities: Schema.Record(Schema.String, Severity).pipe(
-    Schema.withDecodingDefaultKey(Effect.succeed({})),
-  ),
+  severities: Severities.pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
 }).check(
   Schema.makeFilter(
     (config) =>
@@ -214,7 +233,11 @@ export interface Input<L extends string, Y extends string = never> {
   readonly translations?: typeof Translations.Encoded;
   readonly functions?: ReadonlyArray<MessageFunction>;
   readonly targets?: ReadonlyArray<Target>;
-  readonly severities?: R.ReadonlyRecord<string, Severity>;
+  /**
+   * Severity overrides by code, such as `{ "missing-translation": "warning" }`;
+   * an unknown code is an error.
+   */
+  readonly severities?: Overrides;
 }
 
 /**

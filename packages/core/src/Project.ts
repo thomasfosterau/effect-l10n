@@ -19,7 +19,7 @@ import * as Schema from "effect/Schema";
 import * as SchemaIssue from "effect/SchemaIssue";
 import { check as checkIds, entries, type Entry, MessageId } from "./Catalog";
 import { type Config, ConfigError, ProjectConfig } from "./Config";
-import { Diagnostic, InvalidMessageId, report, Severities, type Severity } from "./Diagnostic";
+import { Diagnostic, InvalidMessageId, report, Severities, type Overrides } from "./Diagnostic";
 import { optionalKey } from "./internal/optional";
 import { fallbackChain, Locale } from "./Locale";
 import { Message } from "./Message";
@@ -102,8 +102,6 @@ export class TranslationFileError extends Schema.TaggedError<
  * @since 0.1.0
  */
 export type LoadError = ConfigError | ModuleLoadError | TranslationFileError;
-
-type Overrides = R.ReadonlyRecord<string, Severity>;
 
 const formatter = SchemaIssue.makeFormatterDefault();
 
@@ -202,6 +200,8 @@ const translationsOf = (
 
 const decodeFile = Schema.decodeUnknownEffect(Schema.fromJsonString(TranslationFile));
 
+const isTranslationFile = Schema.is(TranslationFile);
+
 const loadTranslations = Effect.fnUntraced(function* (
   config: Config,
   root: string,
@@ -214,28 +214,64 @@ const loadTranslations = Effect.fnUntraced(function* (
   }
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  const loader = yield* ModuleLoader;
   const dir = path.join(root, config.translations.dir);
   const files = yield* fs
     .glob("**/*.json", { root: dir })
     .pipe(
       Effect.mapError((error) => new TranslationFileError({ file: dir, details: error.message })),
     );
-  const sorted = Arr.sort(files, Order.String);
-  const loaded = yield* Effect.forEach(
-    sorted,
-    (name) => {
-      const file = path.join(config.translations.dir, name);
-      return fs.readFileString(path.join(dir, name)).pipe(
-        Effect.mapError((error) => new TranslationFileError({ file, details: error.message })),
-        Effect.flatMap((text) =>
-          decodeFile(text).pipe(
-            Effect.mapError(
-              (error) => new TranslationFileError({ file, details: formatter(error.issue) }),
-            ),
+  const modules = yield* fs
+    .glob("**/*.ts", { root: dir })
+    .pipe(
+      Effect.mapError((error) => new TranslationFileError({ file: dir, details: error.message })),
+    );
+  const fromJson = (name: string, file: string) =>
+    fs.readFileString(path.join(dir, name)).pipe(
+      Effect.mapError((error) => new TranslationFileError({ file, details: error.message })),
+      Effect.flatMap((text) =>
+        decodeFile(text).pipe(
+          Effect.mapError(
+            (error) => new TranslationFileError({ file, details: formatter(error.issue) }),
           ),
         ),
-        Effect.flatMap((decoded) => translationsOf(file, decoded, overrides)),
-        Effect.map(([translations, diagnostics]) => ({ file, translations, diagnostics })),
+      ),
+      Effect.map((decoded): ReadonlyArray<TranslationFile> => [decoded]),
+    );
+  // A module's translations are its exports made with `Translation.make` or `partial`.
+  const fromModule = (name: string) =>
+    Effect.map(loader.load(path.join(dir, name)), (exports): ReadonlyArray<TranslationFile> =>
+      Arr.filter(R.values(exports), isTranslationFile),
+    );
+  const sources = Arr.sort(
+    [
+      ...Arr.map(files, (name) => ({ name, json: true })),
+      ...Arr.map(
+        Arr.filter(modules, (name) => !name.endsWith(".d.ts")),
+        (name) => ({ name, json: false }),
+      ),
+    ],
+    Order.mapInput(Order.String, (source: { readonly name: string }) => source.name),
+  );
+  const loaded = yield* Effect.forEach(
+    sources,
+    ({ name, json }) => {
+      const file = path.join(config.translations.dir, name);
+      const read: Effect.Effect<
+        ReadonlyArray<TranslationFile>,
+        TranslationFileError | ModuleLoadError
+      > = json ? fromJson(name, file) : fromModule(name);
+      return read.pipe(
+        Effect.flatMap((decoded) =>
+          Effect.forEach(decoded, (each) => translationsOf(file, each, overrides), {
+            concurrency: 1,
+          }),
+        ),
+        Effect.map((results) => ({
+          file,
+          translations: Arr.flatMap(results, ([translations]) => translations),
+          diagnostics: Arr.flatMap(results, ([, diagnostics]) => diagnostics),
+        })),
       );
     },
     { concurrency: 8 },

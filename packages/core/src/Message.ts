@@ -54,17 +54,23 @@ export class Message extends Schema.Class<Message, { readonly brand: unique symb
 }
 
 declare const ParamsType: unique symbol;
+declare const IdType: unique symbol;
+declare const DoNotTranslateType: unique symbol;
 
 /**
  * A message whose parameters' types are known: `P` is what formatting it
- * takes. It pipes, as Effect's data types do:
+ * takes. `I` is its explicit `id` (`never` for none, `string` when unknown)
+ * and `D` its `doNotTranslate`, so typed translations know its ID and
+ * whether it needs translating. It pipes, as Effect's data types do:
  * `message.pipe(Message.annotate({ … }))`.
  *
  * @category models
  * @since 0.1.0
  */
-export interface Typed<P> extends Message {
+export interface Typed<P, I extends string = string, D extends boolean = boolean> extends Message {
   readonly [ParamsType]?: P;
+  readonly [IdType]?: I;
+  readonly [DoNotTranslateType]?: D;
 }
 
 /**
@@ -74,6 +80,30 @@ export interface Typed<P> extends Message {
  * @since 0.1.0
  */
 export type Params<M> = M extends Typed<infer P> ? P : never;
+
+/**
+ * A message's explicit ID: `never` when it has none or it isn't known.
+ *
+ * @category type-level
+ * @since 0.1.0
+ */
+export type ExplicitId<M> = M extends { readonly [IdType]?: infer I }
+  ? string extends I
+    ? never
+    : Exclude<I, undefined>
+  : never;
+
+/**
+ * Whether a message is known to be marked `doNotTranslate: true`.
+ *
+ * @category type-level
+ * @since 0.1.0
+ */
+export type IsDoNotTranslate<M> = M extends { readonly [DoNotTranslateType]?: infer D }
+  ? [Exclude<D, undefined>] extends [true]
+    ? true
+    : false
+  : false;
 
 /**
  * A schema for each parameter `S` reads, whose type fits what the pattern
@@ -113,10 +143,15 @@ type TypesOf<P> = { readonly [K in keyof P]: P[K] extends Schema.Top ? P[K]["Typ
  * @category constructors
  * @since 0.1.0
  */
-export const make = <const S extends string, const P extends ParamSchemas<S> = never>(
+export const make = <
+  const S extends string,
+  const P extends ParamSchemas<S> = never,
+  const I extends string = never,
+  const D extends boolean = false,
+>(
   source: S,
-  options: Options<P> = {},
-): Typed<[P] extends [never] ? ParamsOf<S> : TypesOf<P>> =>
+  options: Options<P> & { readonly id?: I; readonly doNotTranslate?: D } = {},
+): Typed<[P] extends [never] ? ParamsOf<S> : TypesOf<P>, I, D> =>
   new Message({
     source,
     ...options,
@@ -140,6 +175,14 @@ export const isMessage = (u: unknown): u is Message => u instanceof Message;
  */
 export type Annotations = Omit<Options<never>, "params">;
 
+type IdAfter<I extends string, A> = A extends { readonly id: infer J extends string } ? J : I;
+
+type DoNotTranslateAfter<D extends boolean, A> = A extends {
+  readonly doNotTranslate: infer E extends boolean;
+}
+  ? E
+  : D;
+
 /**
  * Sets a message's notes, keeping its parameters' type: the same fields as
  * {@link make}'s options. `screenshots` and `tags` are added to the
@@ -152,8 +195,15 @@ export type Annotations = Omit<Options<never>, "params">;
  * @since 0.1.0
  */
 export const annotate: {
-  (annotations: Annotations): <P>(self: Typed<P>) => Typed<P>;
-  <P>(self: Typed<P>, annotations: Annotations): Typed<P>;
+  <const A extends Annotations>(
+    annotations: A,
+  ): <P, I extends string, D extends boolean>(
+    self: Typed<P, I, D>,
+  ) => Typed<P, IdAfter<I, A>, DoNotTranslateAfter<D, A>>;
+  <P, I extends string, D extends boolean, const A extends Annotations>(
+    self: Typed<P, I, D>,
+    annotations: A,
+  ): Typed<P, IdAfter<I, A>, DoNotTranslateAfter<D, A>>;
 } = Fn.dual(
   2,
   <P>(self: Typed<P>, annotations: Annotations): Typed<P> =>

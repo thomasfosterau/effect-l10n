@@ -38,13 +38,6 @@ exports[`load > loads the example project 1`] = `
       "messageId": "items",
       "severity": "warning",
     },
-    {
-      "code": "missing-translation",
-      "file": undefined,
-      "locale": "pl",
-      "messageId": "checkout.total",
-      "severity": "error",
-    },
   ],
   "fallbacks": {
     "de": [
@@ -126,6 +119,11 @@ exports[`load > loads the example project 1`] = `
       "pl",
       "items",
       "translated",
+    ],
+    [
+      "pl",
+      "checkout.total",
+      "final",
     ],
   ],
 }

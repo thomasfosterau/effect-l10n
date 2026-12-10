@@ -27,7 +27,7 @@ import {
   Diagnostic,
   report,
   Severities,
-  type Severity,
+  type Overrides,
   TargetFailed,
   UnknownTarget,
   UnsupportedFeature,
@@ -247,8 +247,6 @@ const manifestFile = ".effect-l10n-manifest.json";
 const Manifest = Schema.fromJsonString(files);
 
 const formatter = SchemaIssue.makeFormatterDefault();
-
-type Overrides = R.ReadonlyRecord<string, Severity>;
 
 type Lowered = readonly [Lowering.Message, ReadonlyArray<Diagnostic>];
 

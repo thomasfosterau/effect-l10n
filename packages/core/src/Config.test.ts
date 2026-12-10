@@ -12,6 +12,7 @@ import {
   type LocaleOf,
   ProjectConfig,
 } from "./Config";
+import type { Code, Reason } from "./Diagnostic";
 
 const web = defineTarget("web", Schema.Struct({ outDir: Schema.String }));
 
@@ -54,6 +55,16 @@ describe("defineConfig", () => {
       readonly variants: { readonly "en-AU": "en-001" };
       readonly catalogs: readonly ["x"];
     }>().not.toExtend<Input<"en" | "en-AU">>();
+  });
+
+  it("types severities by code", () => {
+    expectTypeOf<Code>().toEqualTypeOf<Reason["code"]>();
+    expectTypeOf<{
+      readonly sourceLocale: "en";
+      readonly locales: ReadonlyArray<"en">;
+      readonly catalogs: readonly ["x"];
+      readonly severities: { readonly "missing-translations": "error" };
+    }>().not.toExtend<Input<"en">>();
   });
 
   it("types target options by the target's schema", () => {
@@ -130,6 +141,18 @@ describe("decode", () => {
         ),
         ["layers has", "variants has", "variants has", "variants gives", "both", "cycle"],
       );
+    }),
+  );
+
+  it.effect("rejects an unknown code in severities", () =>
+    Effect.gen(function* () {
+      const base = { sourceLocale: "en", locales: ["en"], catalogs: ["a"] };
+      const decoded = yield* decode({ ...base, severities: { "missing-translation": "warning" } });
+      assert.deepStrictEqual(decoded.severities, { "missing-translation": "warning" });
+      const error = yield* Effect.flip(
+        decode({ ...base, severities: { "missing-translations": "warning" } }),
+      );
+      assert.include(error.details, "severities has missing-translations");
     }),
   );
 

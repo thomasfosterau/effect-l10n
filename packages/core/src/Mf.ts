@@ -665,8 +665,7 @@ export const toModel = (self: Piece<unknown>): DataModel.Message => {
 };
 
 /**
- * The MF2 source of a fragment, such as a translation's text for
- * `Translation.forLocale`.
+ * The MF2 source of a fragment.
  *
  * @category conversions
  * @since 0.1.0

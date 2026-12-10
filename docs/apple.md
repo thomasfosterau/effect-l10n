@@ -60,7 +60,7 @@ export const basket = {
 };
 ```
 
-Translations are JSON files in `translations/`, as for every target ([authoring](authoring.md)).
+Translations are TypeScript modules or JSON files in `translations/`, as for every target ([authoring](authoring.md)).
 
 ### 4. Compile
 
