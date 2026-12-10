@@ -6,7 +6,10 @@
  * @since 0.1.0
  */
 import * as Effect from "effect/Effect";
+import * as Fn from "effect/Function";
+import type * as Pipeable from "effect/Pipeable";
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 import type { ParamsOf } from "./messageformat/Params";
 
 const Codec = Schema.declare((u): u is Schema.Top => Schema.isSchema(u), {
@@ -45,13 +48,17 @@ export class Message extends Schema.Class<Message, { readonly brand: unique symb
   ),
   /** Labels for grouping and filtering. */
   tags: strings.pipe(Schema.optionalKey, Schema.withConstructorDefault(Effect.succeed([]))),
-}) {}
+}) {
+  // Schema classes inherit `pipe` at run time without declaring it.
+  declare readonly pipe: Pipeable.Pipeable["pipe"];
+}
 
 declare const ParamsType: unique symbol;
 
 /**
  * A message whose parameters' types are known: `P` is what formatting it
- * takes.
+ * takes. It pipes, as Effect's data types do:
+ * `message.pipe(Message.annotate({ … }))`.
  *
  * @category models
  * @since 0.1.0
@@ -124,3 +131,44 @@ export const make = <const S extends string, const P extends ParamSchemas<S> = n
  * @since 0.1.0
  */
 export const isMessage = (u: unknown): u is Message => u instanceof Message;
+
+/**
+ * Translator notes and other metadata for {@link annotate}.
+ *
+ * @category models
+ * @since 0.1.0
+ */
+export type Annotations = Omit<Options<never>, "params">;
+
+/**
+ * Sets a message's notes, keeping its parameters' type: the same fields as
+ * {@link make}'s options. `screenshots` and `tags` are added to the
+ * message's own.
+ *
+ * @example
+ * Mf.message`Hello, ${name}!`.pipe(Message.annotate({ description: "Dashboard header", maxLength: 40 }))
+ *
+ * @category combinators
+ * @since 0.1.0
+ */
+export const annotate: {
+  (annotations: Annotations): <P>(self: Typed<P>) => Typed<P>;
+  <P>(self: Typed<P>, annotations: Annotations): Typed<P>;
+} = Fn.dual(
+  2,
+  <P>(self: Typed<P>, annotations: Annotations): Typed<P> =>
+    new Message({
+      ...Struct.pick(self, [
+        "source",
+        "id",
+        "params",
+        "description",
+        "context",
+        "maxLength",
+        "doNotTranslate",
+      ]),
+      ...annotations,
+      screenshots: [...(self.screenshots ?? []), ...(annotations.screenshots ?? [])],
+      tags: [...(self.tags ?? []), ...(annotations.tags ?? [])],
+    }),
+);

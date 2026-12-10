@@ -13,6 +13,37 @@ Besides MessageFormat 2's default functions, messages can call two over `Intl` f
 
 Neither selects. A parameter read through `:l10n:list` is typed `ReadonlyArray<string>`, and one read through `:l10n:relativeTime` a number.
 
+## Building messages with `Mf`
+
+`Mf` writes the same MF2 with typed values instead of a string. Parameters are values, patterns are tagged templates, and selection can sit anywhere in a pattern:
+
+```ts
+import * as Message from "@thomasfosterau/effect-l10n/Message";
+import * as Mf from "@thomasfosterau/effect-l10n/Mf";
+import * as Schema from "effect/Schema";
+
+const name = Mf.param("name");
+const count = Mf.integer("count");
+const tone = Mf.param("tone", Schema.Literals(["formal", "casual"]));
+const price = Mf.currency("amount", { currency: "EUR" });
+
+export const greeting =
+  Mf.message`${Mf.select(tone, { formal: "Dear", other: "Hi" })} ${name}`.pipe(
+    Message.annotate({ description: "Shown on the dashboard header", maxLength: 40 }),
+  );
+
+export const basket = Mf.message`${name} has ${Mf.plural(count, {
+  0: "no items",
+  one: "one item",
+  other: Mf.t`${count} items`,
+})} totalling ${price}.`;
+```
+
+- `Mf.param(name)` is a bare placeholder (`{$name}`); a schema narrows its type. `Mf.string`, `Mf.number`, `Mf.integer`, `Mf.percent`, `Mf.currency`, `Mf.unit`, `Mf.offset`, `Mf.date`, `Mf.time` and `Mf.datetime` call the default functions with typed options, and `Mf.call(fn)` wraps any other `MessageFunction`. Pass a variable instead of a name to format it another way, or as an option's value to read it there.
+- `` Mf.t`…` `` is a fragment, `Mf.concat(...parts)` joins parts built in code, and `Mf.markup(name, children, options)` and `Mf.standalone(name, options)` write markup.
+- `Mf.plural` (CLDR categories or exact numbers), `Mf.ordinal` and `Mf.select` (string keys, checked against a literal schema) require `other`. Wherever they appear, the builder declares each selected variable with `.input` and writes one `.match` with a variant per combination of keys, so several selectors multiply variants. Selecting on one variable two ways throws `ConflictingSelector`.
+- `` Mf.message`…` `` and `Mf.toMessage(fragment)` give a `Message` typed by every part's parameters; `Message.annotate` adds notes to any message. `Mf.toSource(fragment)` gives the MF2 text, for instance for `Translation.forLocale`.
+
 ## Catalogs and message IDs
 
 A catalog is a module whose exports are messages. Exported plain objects are namespaces, and `Catalog.make({ ... })` types one. A `default` export that is an object is read as the module's root. A message's ID is its export path (`checkout.total`), unless it sets `id`. All catalog files matched by the config's `catalogs` globs share one namespace, so the same ID in two files is a `duplicate-message-id` error.

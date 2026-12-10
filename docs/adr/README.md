@@ -19,6 +19,7 @@ Each record states one decision: the context that forced it, the decision, and i
 | [0013](0013-node-code-in-core.md)         | Node code joins the core package                                  | Accepted                                                  |
 | [0014](0014-web-per-locale-layout.md)     | Web output: a tree per locale for per-locale builds               | Accepted                                                  |
 | [0015](0015-regional-variants.md)         | Regional variants: partial locales over translation layers        | Accepted                                                  |
+| [0016](0016-message-builder.md)           | A typed builder for messages, beside MF2 strings                  | Accepted                                                  |
 
 ## Writing a new one
 

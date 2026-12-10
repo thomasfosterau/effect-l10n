@@ -8,6 +8,7 @@ export default packageConfig(
     Diagnostic: "src/Diagnostic.ts",
     Locale: "src/Locale.ts",
     Message: "src/Message.ts",
+    Mf: "src/Mf.ts",
     ModuleLoader: "src/ModuleLoader.ts",
     Project: "src/Project.ts",
     Report: "src/Report.ts",
