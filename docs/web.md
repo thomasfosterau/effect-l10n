@@ -112,7 +112,7 @@ m.greeting({ name: "Ana" }); // in the current locale
 m.items({ count: 3 }, { locale: "de" });
 ```
 
-Parameters are typed from the functions the source reads them through: `number` for `:number`, `:integer`, `:offset` and `:percent`; `Date | number | string` for `:date`, `:time` and `:datetime`; a number or `{ value, currency }` for `:currency`; a primitive otherwise. A message's description and context become its JSDoc.
+Parameters are typed from the functions the source reads them through: `number` for `:number`, `:integer`, `:offset` and `:percent`; `Date | number | string` for `:date`, `:time` and `:datetime`; a number or `{ value, currency }` for `:currency`; `ReadonlyArray<string>` for `:l10n:list`; a primitive otherwise. A message's description and context become its JSDoc.
 
 The second argument takes `locale` and `bidiIsolation`: `default` wraps placeholders in Unicode isolates, as the reference formatter does, and `none` doesn't. Formatting follows the reference formatter exactly, fallbacks included (`{$name}` for a missing parameter); the tests compare the two over the MessageFormat 2 conformance suite and across plural-heavy locales.
 
@@ -168,6 +168,7 @@ The default is `["cookie", "globalVariable", "preferredLanguage", "baseLocale"]`
 - `onLocaleChange(listener)`, which returns a function that removes the listener.
 - `overwriteGetLocale(fn)` and `overwriteSetLocale(fn)`, for a framework that keeps the locale in its own state.
 - `extractLocaleFromRequest(request)`.
+- `localeName(locale, { in })`, a locale's name for a language switcher from `Intl.DisplayNames`: in the current locale by default, so `localeName("en-AU")` is "English (Australia)", or in `in`, so `localeName("de", { in: "de" })` is "Deutsch". A tag it can't name comes back as it is. An app that doesn't import it ships none of it.
 - With `layout: "split"`, `loadLocale(locale)`.
 
 ## URLs
@@ -198,7 +199,7 @@ The runtime then exports `localizeUrl(url, { locale })` and `deLocalizeUrl(url)`
 
 ## Custom functions
 
-The web target implements the default functions, drafts included. For a project's own function, give its JavaScript in `functions`, by MessageFormat name: the source of a definition object, which `internal.js` embeds beside the defaults, so it can't import or close over anything. One named after a default function replaces it.
+The web target implements the default functions, drafts included, and `:l10n:list` and `:l10n:relativeTime` ([Authoring](authoring.md#messages)); `internal.js` exports each as its own binding, so an app ships only the functions its messages call. For a project's own function, give its JavaScript in `functions`, by MessageFormat name: the source of a definition object, which `internal.js` embeds beside the defaults, so it can't import or close over anything. One named after a default function replaces it.
 
 ```ts
 web({

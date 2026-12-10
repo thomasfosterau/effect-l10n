@@ -141,7 +141,8 @@ Foundation can't do everything `Intl` does. The compiler reports each case as an
 - on a plural selector the accessor decides, `roundingPriority`, `trailingZeroDisplay` and options set by a variable;
 - `roundingPriority`, `trailingZeroDisplay`, the `halfCeil`, `halfFloor` and `halfTrunc` rounding modes, and `useGrouping` of `always` or `min2`;
 - units and calendars Foundation has no equivalent for;
-- options other than `currency` and `timeZone` set by a variable.
+- options other than `currency` and `timeZone` set by a variable;
+- `:l10n:list` and `:l10n:relativeTime`, which Foundation could format with `ListFormatStyle` and `RelativeDateTimeFormatter` but the accessors don't yet, and any project's own function.
 
 The first cardinal selector stays in the resource, where Apple's plural rules read an integer count: a fractional value of a plain `:number` selector, such as `1.5`, selects as `1`. Give the selector `minimumFractionDigits` to have the accessor decide it by its digits instead.
 

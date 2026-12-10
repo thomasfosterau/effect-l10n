@@ -12,6 +12,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as R from "effect/Record";
 import { date, datetime, time } from "./internal/functions/datetime";
+import { list, relativeTime } from "./internal/functions/intl";
 import { currency, integer, number, offset, percent, unit } from "./internal/functions/number";
 import { string } from "./internal/functions/string";
 import type { MessageFunction } from "./MessageFunction";
@@ -36,6 +37,16 @@ export const defaults: ReadonlyArray<MessageFunction> = [
   date,
   time,
 ];
+
+/**
+ * Functions beyond the spec's, over `Intl` formatters the platform ships:
+ * `:l10n:list` and `:l10n:relativeTime`. The registry includes them; a
+ * target emits code for one only where a message calls it.
+ *
+ * @category functions
+ * @since 0.1.0
+ */
+export const extensions: ReadonlyArray<MessageFunction> = [list, relativeTime];
 
 /**
  * Whether messages may call draft functions. Off by default, since a
@@ -64,9 +75,9 @@ export class FunctionRegistry extends Context.Service<
   FunctionRegistry,
   { readonly functions: R.ReadonlyRecord<string, MessageFunction> }
 >()("@thomasfosterau/effect-l10n/messageformat/FunctionRegistry") {
-  /** The default functions. */
+  /** The default functions and the {@link extensions}. */
   static readonly layer: Layer.Layer<FunctionRegistry> = Layer.succeed(FunctionRegistry, {
-    functions: byName(defaults),
+    functions: byName([...defaults, ...extensions]),
   });
 }
 

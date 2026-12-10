@@ -118,6 +118,9 @@ const functions: R.ReadonlyRecord<
   },
 };
 
+/** Whether the accessors format a function; any other falls back. */
+export const formats = (fn: string): boolean => R.has(functions, fn);
+
 const numeric = ["number", "integer", "offset", "percent", "currency", "unit"];
 const temporal = ["datetime", "date", "time"];
 

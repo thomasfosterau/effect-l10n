@@ -11,6 +11,7 @@ import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import type * as DataModel from "./DataModel";
 import type { date, datetime, time } from "./internal/functions/datetime";
+import type { list, relativeTime } from "./internal/functions/intl";
 import type { currency, integer, number, offset, percent, unit } from "./internal/functions/number";
 import type { string } from "./internal/functions/string";
 import { placeholders } from "./internal/patterns";
@@ -26,7 +27,8 @@ import type { ResolvedOptions } from "./MessageValue";
 export type OperandOf<F> = F extends MessageFunction<infer A> ? A : never;
 
 /**
- * The operand types of the default functions, by name. Extend it with a
+ * The operand types of the default functions and the registry's
+ * extensions, by name. Extend it with a
  * custom function's: `DefaultOperands & { "ns:gender": OperandOf<typeof gender> }`.
  *
  * @category type-level
@@ -43,6 +45,8 @@ export interface DefaultOperands {
   readonly datetime: OperandOf<typeof datetime>;
   readonly date: OperandOf<typeof date>;
   readonly time: OperandOf<typeof time>;
+  readonly "l10n:list": OperandOf<typeof list>;
+  readonly "l10n:relativeTime": OperandOf<typeof relativeTime>;
 }
 
 /**

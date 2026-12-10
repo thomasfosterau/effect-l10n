@@ -33,3 +33,5 @@ export declare const $unit: Def;
 export declare const $datetime: Def;
 export declare const $date: Def;
 export declare const $time: Def;
+export declare const $l10n_list: Def;
+export declare const $l10n_relativeTime: Def;

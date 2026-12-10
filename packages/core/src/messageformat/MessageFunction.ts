@@ -35,6 +35,14 @@ export interface IntlCache {
     locale: string,
     options: Intl.DateTimeFormatOptions,
   ) => Result.Result<Intl.DateTimeFormat, unknown>;
+  readonly listFormat: (
+    locale: string,
+    options: Intl.ListFormatOptions,
+  ) => Result.Result<Intl.ListFormat, unknown>;
+  readonly relativeTimeFormat: (
+    locale: string,
+    options: Intl.RelativeTimeFormatOptions,
+  ) => Result.Result<Intl.RelativeTimeFormat, unknown>;
 }
 
 const memoize = <O extends object, A>(
@@ -73,6 +81,8 @@ export const newIntlCache = (): IntlCache => ({
   numberFormat: memoize((locale, options) => new Intl.NumberFormat(locale, options)),
   pluralRules: memoize((locale, options) => new Intl.PluralRules(locale, options)),
   dateTimeFormat: memoize((locale, options) => new Intl.DateTimeFormat(locale, options)),
+  listFormat: memoize((locale, options) => new Intl.ListFormat(locale, options)),
+  relativeTimeFormat: memoize((locale, options) => new Intl.RelativeTimeFormat(locale, options)),
 });
 
 /**

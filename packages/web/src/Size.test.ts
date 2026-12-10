@@ -113,7 +113,17 @@ describe("bundles", () => {
         );
         assert.include(code, "Hallo ");
         Arr.forEach(
-          ["Artikel", "Besprechung", "Preis", "dateFields", "currencyDisplay", "DateTimeFormat"],
+          [
+            "Artikel",
+            "Besprechung",
+            "Preis",
+            "dateFields",
+            "currencyDisplay",
+            "DateTimeFormat",
+            "ListFormat",
+            "RelativeTimeFormat",
+            "DisplayNames",
+          ],
           (unused) => assert.notInclude(code, unused),
         );
         assert.isAtMost(yield* gzipped(code), budgets.oneMessage);

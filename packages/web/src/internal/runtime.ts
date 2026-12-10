@@ -505,6 +505,23 @@ ${Arr.join(reads, "\n")}
   return baseLocale;
 };
 
+const displayNames = /* @__PURE__ */ new Map();
+
+/** A locale's name for a language switcher, in the current locale or \`options.in\`. */
+export const localeName = (locale, options) => {
+  const language = options === undefined || options.in === undefined ? getLocale() : options.in;
+  try {
+    let names = displayNames.get(language);
+    if (names === undefined) {
+      names = new Intl.DisplayNames(language, { type: "language", languageDisplay: "standard" });
+      displayNames.set(language, names);
+    }
+    return names.of(locale) || locale;
+  } catch {
+    return locale;
+  }
+};
+
 /** Sets the locale in every strategy that keeps one, then reloads unless \`reload\` is false. */
 export const setLocale = (locale, options) => {
   if (!isLocale(locale)) return;
@@ -568,6 +585,13 @@ export declare const negotiate: (requested: ReadonlyArray<string>) => Locale | u
 
 /** The current locale. */
 export declare const getLocale: () => Locale;
+
+/**
+ * A locale's name for a language switcher, "English (Australia)", in the
+ * current locale or in \`options.in\`: \`localeName("de", { in: "de" })\` is
+ * "Deutsch". A locale it can't name is returned as it is.
+ */
+export declare const localeName: (locale: string, options?: { readonly in?: string }) => string;
 
 /** Sets the locale in every strategy that keeps one, then reloads unless \`reload\` is false. */
 export declare const setLocale: (locale: Locale, options?: { readonly reload?: boolean }) => void;
