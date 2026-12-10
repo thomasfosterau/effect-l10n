@@ -2,10 +2,10 @@
 
 exports[`Report > renders code frames, JSON and GitHub annotations > github 1`] = `
 "::error file=src/app.messages.ts,line=17,col=29,endLine=17,endColumn=29,title=syntax-error::Expected \`}\` to end the expression at 42 (broken)
-::warning title=missing-translation::No translation (invite, de)
-::warning title=missing-translation::No translation (greeting, fr)
-::warning title=missing-translation::No translation (items, fr)
-::warning title=missing-translation::No translation (invite, fr)
+::error title=missing-translation::No translation (invite, de)
+::error title=missing-translation::No translation (greeting, fr)
+::error title=missing-translation::No translation (items, fr)
+::error title=missing-translation::No translation (invite, fr)
 "
 `;
 
@@ -23,28 +23,28 @@ exports[`Report > renders code frames, JSON and GitHub annotations > json 1`] = 
     "endColumn": 29
   },
   {
-    "severity": "warning",
+    "severity": "error",
     "code": "missing-translation",
     "message": "No translation",
     "messageId": "invite",
     "locale": "de"
   },
   {
-    "severity": "warning",
+    "severity": "error",
     "code": "missing-translation",
     "message": "No translation",
     "messageId": "greeting",
     "locale": "fr"
   },
   {
-    "severity": "warning",
+    "severity": "error",
     "code": "missing-translation",
     "message": "No translation",
     "messageId": "items",
     "locale": "fr"
   },
   {
-    "severity": "warning",
+    "severity": "error",
     "code": "missing-translation",
     "message": "No translation",
     "messageId": "invite",
@@ -61,12 +61,12 @@ exports[`Report > renders code frames, JSON and GitHub annotations > text 1`] = 
   17 |   {$name :string} and {$oops\`);
      |                             ^
 
-warning[missing-translation]: No translation (invite, de)
+error[missing-translation]: No translation (invite, de)
 
-warning[missing-translation]: No translation (greeting, fr)
+error[missing-translation]: No translation (greeting, fr)
 
-warning[missing-translation]: No translation (items, fr)
+error[missing-translation]: No translation (items, fr)
 
-warning[missing-translation]: No translation (invite, fr)
+error[missing-translation]: No translation (invite, fr)
 "
 `;

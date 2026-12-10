@@ -19,9 +19,9 @@ import {
   InvalidMessageId,
   MessageIdCollision,
   report,
-  type Severity,
+  type Overrides,
 } from "./Diagnostic";
-import { isMessage, type Message } from "./Message";
+import { type ExplicitId, isMessage, type Message } from "./Message";
 
 const idPattern = /^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*$/;
 
@@ -60,6 +60,54 @@ export interface Tree {
  * @since 0.1.0
  */
 export const make = <const T extends Tree>(tree: T): T => tree;
+
+type Join<Path extends string, Key extends string> = Path extends "" ? Key : `${Path}.${Key}`;
+
+type EntryOf<M, Path extends string> = {
+  readonly id: [ExplicitId<M>] extends [never] ? Path : ExplicitId<M>;
+  readonly message: M;
+};
+
+type Walk<T, Path extends string> = {
+  [K in keyof T & string]: T[K] extends Message
+    ? EntryOf<T[K], Join<Path, K>>
+    : T[K] extends object
+      ? Walk<T[K], Join<Path, K>>
+      : never;
+}[keyof T & string];
+
+type Root<T> = {
+  [K in keyof T & string]: T[K] extends Message
+    ? EntryOf<T[K], K>
+    : T[K] extends object
+      ? Walk<T[K], K extends "default" ? "" : K>
+      : never;
+}[keyof T & string];
+
+/**
+ * A catalog's messages by ID, as {@link entries} finds them: `C` is a
+ * {@link Tree} or a catalog module's namespace (`import * as catalog`).
+ *
+ * @category type-level
+ * @since 0.1.0
+ */
+export type Messages<C> = {
+  readonly [
+    E in Root<C> as E extends { readonly id: infer I extends string } ? I : never
+  ]: E extends {
+    readonly message: infer M;
+  }
+    ? M
+    : never;
+};
+
+/**
+ * A catalog's message IDs.
+ *
+ * @category type-level
+ * @since 0.1.0
+ */
+export type Ids<C> = keyof Messages<C> & string;
 
 /**
  * A message found in a catalog, with its ID and the file it came from.
@@ -147,7 +195,7 @@ const location = (entry: Entry) =>
  */
 export const check = (
   all: ReadonlyArray<Entry>,
-  overrides: R.ReadonlyRecord<string, Severity> = {},
+  overrides: Overrides = {},
 ): ReadonlyArray<Diagnostic> => {
   const invalid = Arr.filterMap(all, (entry) =>
     isMessageId(entry.id)

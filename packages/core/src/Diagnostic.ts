@@ -9,7 +9,6 @@
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as MessageFormatError from "./messageformat/MessageFormatError";
 
@@ -337,13 +336,65 @@ export class Diagnostic extends Schema.Class<Diagnostic, { readonly brand: uniqu
 }
 
 /**
- * Severity overrides by code, such as `{ "missing-translation": "error" }`,
- * usually from the project config.
+ * Every finding's code, as `Reason` lists them.
+ *
+ * @category models
+ * @since 0.1.0
+ */
+export const Code = Schema.Literals([
+  "syntax-error",
+  "duplicate-option-name",
+  "variant-key-mismatch",
+  "missing-fallback-variant",
+  "missing-selector-annotation",
+  "duplicate-declaration",
+  "duplicate-variant",
+  "unused-local",
+  "unreachable-variant",
+  "bad-operand",
+  "bad-option",
+  "bad-variant-key",
+  "unsupported-operation",
+  "unresolved-variable",
+  "unknown-function",
+  "bad-selector",
+  "invalid-message-id",
+  "duplicate-message-id",
+  "message-id-collision",
+  "unknown-variable",
+  "missing-variable",
+  "selector-mismatch",
+  "missing-plural-category",
+  "missing-translation",
+  "extra-translation",
+  "stale-translation",
+  "too-long",
+  "unsupported-feature",
+  "unknown-target",
+  "target-failed",
+]);
+
+/**
+ * @category models
+ * @since 0.1.0
+ */
+export type Code = typeof Code.Type;
+
+/**
+ * Severity overrides by code, such as `{ "missing-translation": "warning" }`.
+ *
+ * @category models
+ * @since 0.1.0
+ */
+export type Overrides = { readonly [K in Code]?: Severity };
+
+/**
+ * Severity overrides by code, usually from the project config.
  *
  * @category services
  * @since 0.1.0
  */
-export const Severities = Context.Reference<R.ReadonlyRecord<string, Severity>>(
+export const Severities = Context.Reference<Overrides>(
   "@thomasfosterau/effect-l10n/Diagnostic/Severities",
   { defaultValue: () => ({}) },
 );
@@ -368,12 +419,12 @@ export interface Location {
  * @since 0.1.0
  */
 export const report = (
-  overrides: R.ReadonlyRecord<string, Severity>,
+  overrides: Overrides,
   severity: "error" | "warning",
   reason: Reason,
   location: Location = {},
 ): Option.Option<Diagnostic> => {
-  const effective = Option.getOrElse(R.get(overrides, reason.code), () => severity);
+  const effective = overrides[reason.code] ?? severity;
   return effective === "off"
     ? Option.none()
     : Option.some(new Diagnostic({ severity: effective, reason, ...location }));

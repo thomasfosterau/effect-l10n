@@ -1,18 +1,28 @@
 import { assert, describe, it } from "@effect/vitest";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
+import * as P from "effect/Predicate";
+import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
+import { expectTypeOf } from "vite-plus/test";
+import * as Catalog from "./Catalog";
 import { MessageId } from "./Catalog";
 import type { Diagnostic } from "./Diagnostic";
 import { optionalKey } from "./internal/optional";
 import { Locale } from "./Locale";
+import * as Message from "./Message";
+import * as Mf from "./Mf";
 import { parseResult } from "./messageformat/Parser";
 import {
-  forLocale,
+  type Checked,
+  type Complete,
+  type Missing,
   hashSource,
   index,
   lookup,
+  make,
+  partial,
   resolve,
   type Source,
   Translation,
@@ -308,11 +318,99 @@ describe("resolve", () => {
   });
 });
 
-describe("forLocale", () => {
-  it("marks TypeScript-maintained translations final", () => {
-    assert.deepStrictEqual(forLocale("en-GB", { items: "{$count} things" }), {
-      locale: "en-GB",
-      messages: { items: { source: "{$count} things", state: "final" } },
+const catalog = Catalog.make({
+  greeting: Message.make("Hello, {$name}!"),
+  checkout: {
+    total: Message.make("Total: {$amount :number}"),
+    note: Message.make("Thanks", { id: "thanks" }),
+  },
+  brand: Message.make("Acme", { doNotTranslate: true }),
+  logo: Mf.message`Acme`.pipe(Message.annotate({ id: "logo.text", doNotTranslate: true })),
+});
+
+type C = typeof catalog;
+
+describe("make", () => {
+  it("types its keys by the catalog's IDs, without do-not-translate messages", () => {
+    expectTypeOf<Catalog.Ids<C>>().toEqualTypeOf<
+      "greeting" | "checkout.total" | "thanks" | "brand" | "logo.text"
+    >();
+    expectTypeOf<keyof Complete<C>>().toEqualTypeOf<"greeting" | "checkout.total" | "thanks">();
+  });
+
+  it("requires every message of a complete locale", () => {
+    expectTypeOf<{
+      readonly greeting: string;
+      readonly "checkout.total": string;
+    }>().not.toExtend<Complete<C>>();
+    expectTypeOf<Missing<C, { readonly greeting: string }>>().toEqualTypeOf<{
+      readonly "checkout.total has no translation": never;
+      readonly "thanks has no translation": never;
+    }>();
+    expectTypeOf<
+      Missing<
+        C,
+        { readonly greeting: string; readonly "checkout.total": string; readonly thanks: string }
+      >
+    >().toEqualTypeOf<unknown>();
+  });
+
+  it("rejects a key the catalog doesn't have, or doesn't translate", () => {
+    type Extra = { readonly extra: "Extra" };
+    expectTypeOf<Checked<C, Extra>["extra"]>().toEqualTypeOf<{
+      readonly "extra isn't a message of the catalog that needs translating": never;
+    }>();
+    expectTypeOf<Extra>().not.toExtend<Checked<C, Extra>>();
+    type Brand = { readonly brand: "Acme" };
+    expectTypeOf<Brand>().not.toExtend<Checked<C, Brand>>();
+  });
+
+  it("rejects a variable the source doesn't read, in text or a fragment", () => {
+    type Wrong = { readonly greeting: "Hallo, {$nom}!" };
+    expectTypeOf<Checked<C, Wrong>["greeting"]>().toEqualTypeOf<{
+      readonly "$nom isn't a variable of greeting": never;
+    }>();
+    expectTypeOf<Wrong>().not.toExtend<Checked<C, Wrong>>();
+    const fragment = Mf.t`Hallo, ${Mf.param("nom")}!`;
+    type Fragment = { readonly greeting: typeof fragment };
+    expectTypeOf<Fragment>().not.toExtend<Checked<C, Fragment>>();
+    const translator = () => fragment;
+    type Translator = { readonly greeting: typeof translator };
+    expectTypeOf<Translator>().not.toExtend<Checked<C, Translator>>();
+    type Right = { readonly greeting: "Hallo, {$name}!"; readonly thanks: "Danke" };
+    expectTypeOf<Right>().toExtend<Checked<C, Right>>();
+  });
+
+  it("marks each translation final", () => {
+    const de = make(catalog, "de", {
+      greeting: "Hallo, {$name}!",
+      "checkout.total": "Summe: {$amount :number}",
+      thanks: "Danke",
+    });
+    assert.deepStrictEqual(de.messages["thanks"], { source: "Danke", state: "final" });
+    assert.strictEqual(de.locale, "de");
+  });
+
+  it("writes fragments, and functions of the source's variables, as MF2", () => {
+    const de = make(catalog, "de", {
+      greeting: ({ name }) => Mf.t`Hallo, ${name}!`,
+      "checkout.total": ({ amount }) => Mf.t`Summe: ${Mf.integer(amount)}`,
+      thanks: Mf.t`Danke`,
+    });
+    assert.deepStrictEqual(
+      R.map(de.messages, (entry) => (P.isString(entry) ? entry : entry.source)),
+      {
+        greeting: "Hallo, {$name}!",
+        "checkout.total": "Summe: {$amount :integer}",
+        thanks: "Danke",
+      },
+    );
+  });
+
+  it("takes any subset of the messages for a partial locale", () => {
+    assert.deepStrictEqual(partial(catalog, "de-AT", { thanks: "Dankeschön" }), {
+      locale: "de-AT",
+      messages: { thanks: { source: "Dankeschön", state: "final" } },
     });
   });
 });

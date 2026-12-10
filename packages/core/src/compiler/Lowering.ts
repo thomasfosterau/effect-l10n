@@ -17,7 +17,7 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { optionalKey } from "../internal/optional";
 import * as Struct from "effect/Struct";
-import { type Diagnostic, report, type Severity, UnsupportedFeature } from "../Diagnostic";
+import { type Diagnostic, report, type Overrides, UnsupportedFeature } from "../Diagnostic";
 import { Locale } from "../Locale";
 import * as DataModel from "../messageformat/DataModel";
 import { functionOf } from "../messageformat/internal/declarations";
@@ -357,7 +357,7 @@ export const lowerLocale = (
   message: Ir.Message,
   localized: Ir.LocaleMessage,
   target: TargetInfo,
-  overrides: R.ReadonlyRecord<string, Severity> = {},
+  overrides: Overrides = {},
 ): readonly [Lowered, ReadonlyArray<Diagnostic>] => {
   const { capabilities } = target;
   const model = localized.message;
@@ -418,7 +418,7 @@ export const lowerLocale = (
 export const lowerMessage = (
   message: Ir.Message,
   target: TargetInfo,
-  overrides: R.ReadonlyRecord<string, Severity> = {},
+  overrides: Overrides = {},
 ): readonly [Message, ReadonlyArray<Diagnostic>] => {
   const lowered = R.map(message.locales, (localized) =>
     lowerLocale(message, localized, target, overrides),

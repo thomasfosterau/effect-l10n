@@ -42,7 +42,7 @@ export const basket = Mf.message`${name} has ${Mf.plural(count, {
 - `Mf.param(name)` is a bare placeholder (`{$name}`); a schema narrows its type. `Mf.string`, `Mf.number`, `Mf.integer`, `Mf.percent`, `Mf.currency`, `Mf.unit`, `Mf.offset`, `Mf.date`, `Mf.time`, `Mf.datetime`, `Mf.list` and `Mf.relativeTime` call the built-in functions with typed options, and `Mf.call(fn)` wraps any other `MessageFunction`. Pass a variable instead of a name to format it another way, or as an option's value to read it there.
 - `` Mf.t`…` `` is a fragment, `Mf.concat(...parts)` joins parts built in code, and `Mf.markup(name, children, options)` and `Mf.standalone(name, options)` write markup.
 - `Mf.plural` (CLDR categories or exact numbers), `Mf.ordinal` and `Mf.select` (string keys, checked against a literal schema) require `other`. Wherever they appear, the builder declares each selected variable with `.input` and writes one `.match` with a variant per combination of keys, so several selectors multiply variants. Selecting on one variable two ways throws `ConflictingSelector`.
-- `` Mf.message`…` `` and `Mf.toMessage(fragment)` give a `Message` typed by every part's parameters; `Message.annotate` adds notes to any message. `Mf.toSource(fragment)` gives the MF2 text, for instance for `Translation.forLocale`.
+- `` Mf.message`…` `` and `Mf.toMessage(fragment)` give a `Message` typed by every part's parameters; `Message.annotate` adds notes to any message. `Mf.toSource(fragment)` gives the MF2 text. Typed translations take fragments too (see [In TypeScript](#in-typescript)).
 
 ## Catalogs and message IDs
 
@@ -81,7 +81,37 @@ Here `translations/en-001.json` holds `colour` once for Australia and Britain, `
 
 ## Translations
 
-Until the interchange formats land, translations are JSON files in `translations.dir`, one per locale:
+Translations live in `translations.dir`: TypeScript modules the type checker checks against the catalog, or JSON files, which suit tools and translators. Both can be used, even for one locale.
+
+### In TypeScript
+
+`Translation.make(catalog, locale, messages)` takes one translation for every message of `catalog` that isn't `doNotTranslate`, keyed by message ID. A missing message, a key the catalog doesn't have, and a translation that reads a variable its source doesn't are type errors:
+
+```ts
+// translations/de.ts
+import * as Translation from "@thomasfosterau/effect-l10n/Translation";
+import * as catalog from "../src/app.messages";
+
+export default Translation.make(catalog, "de", {
+  greeting: "Hallo, {$name}!",
+  "checkout.total": "Summe: {$amount :currency currency=EUR}",
+});
+```
+
+A translation can also be built with `Mf`: a fragment, or a function that receives the source's parameters as variables, which formats them its own way if it likes. Either is held to the source's variables like a string:
+
+```ts
+export default Translation.make(catalog, "de", {
+  greeting: ({ name }) => Mf.t`Hallo, ${name}!`,
+  "checkout.total": ({ amount }) => Mf.t`Summe: ${Mf.currency(amount, { currency: "EUR" })}`,
+});
+```
+
+`catalog` is a catalog module's namespace or a `Catalog.make` tree. IDs follow the catalog's (`checkout.total`, or a message's own `id`). With several catalog files, pass their union (`{ ...app, ...checkout }`) or write one `make` per file. For a regional variant or a layer, which hold only what differs, `Translation.partial` takes the same arguments with every message optional. The loader reads every export of a `.ts` module in `translations.dir` that `make` or `partial` returned, and counts each translation as `final`.
+
+### In JSON
+
+Until the interchange formats land, other translations are JSON files, one per locale:
 
 ```json
 {
@@ -99,4 +129,17 @@ Until the interchange formats land, translations are JSON files in `translations
 
 `sourceHash` is the hash of the text the translation was made from: the source message, or for a regional variant or layer the text its chain would otherwise give. Without one, the translation counts as current.
 
-Each translation is checked against its source message: `unknown-variable` and `selector-mismatch` are errors; `missing-variable`, `missing-plural-category` (for the target locale's CLDR categories), `stale-translation`, `extra-translation` and `missing-translation` are warnings. The config's `severities` changes any finding's severity, or turns it `off`.
+Each translation is checked against its source message: `unknown-variable` and `selector-mismatch` are errors; `missing-variable`, `missing-plural-category` (for the target locale's CLDR categories), `stale-translation` and `extra-translation` are warnings.
+
+### Missing translations fail the build
+
+A served locale that isn't partial must translate every message: `missing-translation` is an error, so `compile` and `validate` exit with 1 until every message has a translation somewhere along the locale's chain, the source excepted. A regional variant or layer never misses one. To ship while translations are under way, lower the finding in the config:
+
+```ts
+export default defineConfig({
+  // ...
+  severities: { "missing-translation": "warning" },
+});
+```
+
+`severities` changes any finding's severity, or turns it `off`. Its keys are the codes in [diagnostics](diagnostics.md), and an unknown code, such as a typo, is a type error and a `ConfigError`. See [ADR 0017](adr/0017-strict-translations.md).

@@ -66,20 +66,22 @@ const copy = Effect.fn("copy")(function* (name?: string) {
 
 describe("the effect-l10n binary", () => {
   it.layer(platform)((scoped) => {
-    scoped.effect("compiles the fixture, and validates it as JSON", () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const root = yield* copy("app");
-        const { code, stdout, stderr } = yield* exec(["compile"], root);
-        assert.strictEqual(code, 0, stderr);
-        assert.include(stdout, "warning[missing-translation]: No translation (items, de)");
-        assert.include(stderr, "Compiled 2 messages in 2 locales for debug: 1 warning.");
-        const ir = yield* fs.readFileString(`${root}/generated/l10n/debug/ir.json`);
-        assert.include(ir, "Hallo");
-        const validated = yield* exec(["validate", "--format", "json"], root);
-        assert.strictEqual(validated.code, 0);
-        assert.include(validated.stdout, '"code": "missing-translation"');
-      }),
+    scoped.effect(
+      "compiles the fixture, failing on a missing translation, and validates it as JSON",
+      () =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const root = yield* copy("app");
+          const { code, stdout, stderr } = yield* exec(["compile"], root);
+          assert.strictEqual(code, 1, stderr);
+          assert.include(stdout, "error[missing-translation]: No translation (items, de)");
+          assert.include(stderr, "Compiled 2 messages in 2 locales for debug: 1 error.");
+          const ir = yield* fs.readFileString(`${root}/generated/l10n/debug/ir.json`);
+          assert.include(ir, "Hallo");
+          const validated = yield* exec(["validate", "--format", "json"], root);
+          assert.strictEqual(validated.code, 1);
+          assert.include(validated.stdout, '"code": "missing-translation"');
+        }),
     );
 
     scoped.effect("exits with 1 on an error, with GitHub annotations", () =>
@@ -156,7 +158,7 @@ describe("the effect-l10n binary", () => {
           const code = yield* handle.exitCode;
           assert.include(
             Arr.join(seen, "\n"),
-            "Compiled 3 messages in 2 locales for debug: 2 warnings.",
+            "Compiled 3 messages in 2 locales for debug: 2 errors.",
           );
           assert.strictEqual(Number(code), 130);
           assert.include(

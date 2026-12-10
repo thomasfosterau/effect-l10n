@@ -1,6 +1,7 @@
 /**
  * Translations: a non-source locale's version of each message, read from
- * interchange files, and their validation against the source message.
+ * interchange files or typed TypeScript modules, and their validation
+ * against the source message.
  *
  * @since 0.1.0
  */
@@ -12,6 +13,7 @@ import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
+import * as Catalog from "./Catalog";
 import { MessageId } from "./Catalog";
 import {
   type Diagnostic,
@@ -21,7 +23,7 @@ import {
   MissingVariable,
   report,
   SelectorMismatch,
-  type Severity,
+  type Overrides,
   StaleTranslation,
   TooLong,
   UnknownVariable,
@@ -29,7 +31,10 @@ import {
 import { Locale } from "./Locale";
 import * as DataModel from "./messageformat/DataModel";
 import { functionOf, selectionKind } from "./messageformat/internal/declarations";
-import { params } from "./messageformat/Params";
+import type { IsDoNotTranslate, Params } from "./Message";
+import { parseResult } from "./messageformat/Parser";
+import { params, type VariablesOf } from "./messageformat/Params";
+import * as Mf from "./Mf";
 
 /**
  * Where a translation is in its workflow. `stale` means its source changed
@@ -119,17 +124,185 @@ export const File = Schema.Struct({
  */
 export type File = typeof File.Type;
 
+type Translatable<C> = {
+  readonly [
+    K in keyof Catalog.Messages<C> as IsDoNotTranslate<Catalog.Messages<C>[K]> extends true
+      ? never
+      : K
+  ]: Catalog.Messages<C>[K];
+};
+
+/** The names of what `P` holds, none for an empty or unknown record. */
+type Names<P> = string extends keyof P ? never : keyof P;
+
 /**
- * Translations maintained in TypeScript rather than a file, for a locale
- * developers keep themselves. Each counts as `final`.
+ * The source's parameters as builder variables, for a translation written
+ * as a function of them.
  *
- * @category files
+ * @category type-level
  * @since 0.1.0
  */
-export const forLocale = (locale: string, messages: R.ReadonlyRecord<string, string>): File => ({
-  locale,
-  messages: R.map(messages, (source) => ({ source, state: "final" as const })),
-});
+export type Variables<M> = {
+  readonly [K in keyof Params<M> & string]: Mf.Variable<K, Params<M>[K]>;
+};
+
+/**
+ * One translation of the message `M`: MF2 text, an `Mf` fragment, or a
+ * function from the source's parameters, as `Mf` variables, to a fragment.
+ *
+ * @category type-level
+ * @since 0.1.0
+ */
+export type Value<M> =
+  | string
+  | Mf.Piece<unknown>
+  | ((variables: Variables<M>) => Mf.Piece<unknown>);
+
+/** A type no value has, which names what is wrong. */
+type Problem<Message extends string> = { readonly [K in Message]: never };
+
+/** The variables a translation reads. */
+type Reads<V> = V extends string
+  ? VariablesOf<V>
+  : V extends Mf.Piece<infer P>
+    ? Names<P>
+    : V extends (variables: never) => Mf.Piece<infer P>
+      ? Names<P>
+      : never;
+
+type Unknown<C, K extends keyof Translatable<C>, V> = Exclude<
+  Reads<V>,
+  Names<Params<Translatable<C>[K]>>
+>;
+
+/**
+ * What each translation in `T` must be: a key of the catalog `C` that
+ * needs translating, which reads only its source's variables. Anything else
+ * is a type error that names the problem.
+ *
+ * @category type-level
+ * @since 0.1.0
+ */
+export type Checked<C, T> = {
+  readonly [K in keyof T]: K extends keyof Translatable<C>
+    ? [Unknown<C, K, T[K]>] extends [never]
+      ? unknown
+      : Problem<`$${Unknown<C, K, T[K]> & string} isn't a variable of ${K & string}`>
+    : Problem<`${K & string} isn't a message of the catalog that needs translating`>;
+};
+
+/**
+ * A complete locale's translations: one for every message of the catalog
+ * `C` that needs translating.
+ *
+ * @category type-level
+ * @since 0.1.0
+ */
+export type Complete<C> = { readonly [K in keyof Translatable<C>]: Value<Translatable<C>[K]> };
+
+/**
+ * Nothing when `T` translates every message of the catalog `C` that needs
+ * translating; otherwise a type that names each one missing.
+ *
+ * @category type-level
+ * @since 0.1.0
+ */
+export type Missing<C, T> = [Exclude<keyof Translatable<C>, keyof T>] extends [never]
+  ? unknown
+  : Problem<`${Exclude<keyof Translatable<C>, keyof T> & string} has no translation`>;
+
+/**
+ * A partial locale's translations: any messages of the catalog `C` that
+ * need translating.
+ *
+ * @category type-level
+ * @since 0.1.0
+ */
+export type Some<C> = { readonly [K in keyof Translatable<C>]?: Value<Translatable<C>[K]> };
+
+/** Each parameter of a source message as a bare variable. */
+const variablesOf = (source: string): R.ReadonlyRecord<string, Mf.AnyVariable> =>
+  Result.match(parseResult(source), {
+    onFailure: () => ({}),
+    onSuccess: (model) =>
+      R.fromEntries(Arr.map(params(model), ({ name }) => [name, Mf.param(name)] as const)),
+  });
+
+/**
+ * A translation written as a function, called with every variable its
+ * source has. A method's parameter is bivariant, so each message's own
+ * {@link Value} is one.
+ */
+type Translator = {
+  bivariant(variables: R.ReadonlyRecord<string, Mf.AnyVariable>): Mf.Piece<unknown>;
+}["bivariant"];
+
+type AnyValue = string | Mf.Piece<unknown> | Translator;
+
+const fileOf = (
+  catalog: R.ReadonlyRecord<string, unknown>,
+  locale: string,
+  messages: R.ReadonlyRecord<string, AnyValue>,
+): File => {
+  const sources = R.fromEntries(
+    Arr.map(Catalog.entries(catalog), (entry) => [entry.id, entry.message.source] as const),
+  );
+  const sourceOf = (id: string, value: AnyValue): string =>
+    P.isString(value)
+      ? value
+      : Mf.toSource(
+          P.isFunction(value)
+            ? value(variablesOf(Option.getOrElse(R.get(sources, id), () => "")))
+            : value,
+        );
+  return {
+    locale,
+    messages: R.map(messages, (value, id) => ({
+      source: sourceOf(id, value),
+      state: "final" as const,
+    })),
+  };
+};
+
+/**
+ * A locale's translations of a catalog, written in TypeScript: every message
+ * of `catalog` that isn't `doNotTranslate` must be there, by ID, and each
+ * may read only its source's variables. Export it from a module in the
+ * translations directory; each translation counts as `final`.
+ *
+ * `catalog` is a `Catalog.make` tree or a catalog module's namespace
+ * (`import * as catalog`). A translation is MF2 text, an `Mf` fragment, or a
+ * function that takes the source's parameters as `Mf` variables. For a
+ * regional variant or a layer, use {@link partial}.
+ *
+ * @example
+ * export default Translation.make(catalog, "de", {
+ *   greeting: "Hallo, {$name}!",
+ *   "checkout.total": ({ amount }) => Mf.t`Summe: ${Mf.currency(amount, { currency: "EUR" })}`,
+ * })
+ *
+ * @category constructors
+ * @since 0.1.0
+ */
+export const make = <const C extends R.ReadonlyRecord<string, unknown>, const T extends Some<C>>(
+  catalog: C,
+  locale: string,
+  messages: T & Checked<C, T> & Missing<C, T>,
+): File => fileOf(catalog, locale, messages);
+
+/**
+ * A partial locale's translations of a catalog, for a regional variant or a
+ * layer that holds only what differs from its chain: as {@link make}, but
+ * every message is optional.
+ *
+ * @category constructors
+ * @since 0.1.0
+ */
+export const partial = <const C extends R.ReadonlyRecord<string, unknown>, const T extends Some<C>>(
+  catalog: C,
+  locale: string,
+  messages: T & Checked<C, T>,
+): File => fileOf(catalog, locale, messages);
 
 /** A source message as validation sees it. */
 export interface Source {
@@ -326,7 +499,7 @@ const lengthDiagnostic = (source: Source, translation: Translation): Option.Opti
 export const validate = (
   source: Source,
   translation: Translation,
-  overrides: R.ReadonlyRecord<string, Severity> = {},
+  overrides: Overrides = {},
   basis: string = source.source,
 ): ReadonlyArray<Diagnostic> => {
   const location = { messageId: translation.messageId, locale: translation.locale };
@@ -395,7 +568,8 @@ const inherited = (
  * Every finding about a project's translations: each one's {@link validate}
  * findings, translations of removed messages, and messages a locale's whole
  * chain has no translation of, unless the locale is partial or the message
- * is marked do-not-translate.
+ * is marked do-not-translate. A missing translation is an error unless
+ * `overrides` says otherwise.
  *
  * @category validation
  * @since 0.1.0
@@ -404,7 +578,7 @@ export const validateAll = (
   sources: ReadonlyArray<Source>,
   translations: ReadonlyArray<Translation>,
   locales: Locales,
-  overrides: R.ReadonlyRecord<string, Severity> = {},
+  overrides: Overrides = {},
 ): ReadonlyArray<Diagnostic> => {
   const byId = R.fromEntries(Arr.map(sources, (source) => [source.id, source]));
   const indexed = index(translations);
@@ -442,7 +616,7 @@ export const validateAll = (
       Option.isSome(inherited(indexed, source.id, chain, locales.sourceLocale))
         ? Result.failVoid
         : Result.succeed(
-            report(overrides, "warning", missingTranslation, {
+            report(overrides, "error", missingTranslation, {
               messageId: source.id,
               locale,
             }),

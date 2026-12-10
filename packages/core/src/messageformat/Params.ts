@@ -190,6 +190,15 @@ export type ParamsOf<S extends string, Operands = DefaultOperands> = string exte
       }>
     >;
 
+/**
+ * The names of the variables a message reads from its arguments, as a
+ * union: those of {@link ParamsOf}, `never` for none.
+ *
+ * @category type-level
+ * @since 0.1.0
+ */
+export type VariablesOf<S extends string> = Exclude<AllUses<S>["name"], Locals<S>>;
+
 type MarkupNames<Body extends string> = Body extends string
   ? TrimStart<Body> extends `${"#" | "/"}${infer Rest}`
     ? TakeIdentifier<Rest>[0]
