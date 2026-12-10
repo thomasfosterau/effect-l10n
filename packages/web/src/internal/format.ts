@@ -6,8 +6,8 @@
 import * as Arr from "effect/Array";
 import * as R from "effect/Record";
 
-/** How a message's locales are laid out: inlined in its module, or a module each. */
-export type Layout = "inline" | "split";
+/** How a message's locales are laid out: inlined in its module, a module each, or a tree per locale. */
+export type Layout = "inline" | "split" | "perLocale";
 
 /** Plain-JavaScript source with no backticks or interpolation, emitted verbatim. */
 const helpers = String.raw`const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -615,6 +615,27 @@ export const $split = (loaders) => {
 };
 `;
 
+/**
+ * The per-locale layout's message: one locale's implementation, for a build
+ * that ships only that locale. Asking it for another locale throws.
+ */
+const fixed = String.raw`
+/** A message in one locale, with its direction resolved when it was emitted. */
+export const $fixed = (l, d, impl) => {
+  const parts = (params, options) => {
+    if (options !== undefined && options.locale !== undefined && options.locale !== l)
+      throw new Error("effect-l10n: this build has only the locale " + JSON.stringify(l) + ", not " + JSON.stringify(options.locale));
+    return impl({ l, d, b: options === undefined || options.bidiIsolation !== "none" }, params === undefined ? {} : params);
+  };
+  const format = (params, options) => toText(parts(params, options));
+  format.parts = parts;
+  return format;
+};
+`;
+
+/** The helpers only a layout's message modules call. */
+const layoutHelpers: R.ReadonlyRecord<Layout, string> = { inline: "", split, perLocale: fixed };
+
 /** `internal.js`, given each locale's direction, the project's own functions' sources and the layout. */
 export const formatModule = (
   directions: string,
@@ -639,7 +660,7 @@ import { baseLocale, getLocale${layout === "split" ? ", registerLoader" : ""} } 
 
 const dirs = ${directions};
 
-${helpers}${layout === "split" ? split : ""}${defined}`;
+${helpers}${layoutHelpers[layout]}${defined}`;
 };
 
 /** The helpers' declarations. */
@@ -670,7 +691,9 @@ export declare const $ch: (plans: ReadonlyArray<() => Parts | undefined>) => Par
 export declare const $message: <P, M extends string>(impls: Readonly<Record<string, Impl>>) => Message<P, M>;${
   layout === "split"
     ? "\nexport declare const $split: <P, M extends string>(loaders: Readonly<Record<string, () => Promise<{ readonly default: Impl }>>>) => Message<P, M>;"
-    : ""
+    : layout === "perLocale"
+      ? "\nexport declare const $fixed: <P, M extends string>(locale: string, dir: string, impl: Impl) => Message<P, M>;"
+      : ""
 }
 export declare const $string: Def;
 export declare const $number: Def;
