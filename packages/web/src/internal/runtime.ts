@@ -469,6 +469,7 @@ const custom = (registry, name, f) => (registry.has(name) ? f(registry.get(name)
 /** Defines a \`custom-<name>\` strategy for the client: \`getLocale()\`, and \`setLocale(locale)\` if it persists. */
 export const defineCustomClientStrategy = (name, handler) => {
   clientStrategies.set(name, handler);
+  invalidateLocale();
 };
 
 /** Defines a \`custom-<name>\` strategy for the server: \`getLocale(request)\`. */
@@ -480,6 +481,7 @@ export const defineCustomServerStrategy = (name, handler) => {
     ...(usesUrl ? [urlHelpers(options)] : []),
     ...(options.layout === "split" ? [loading] : []),
     `let current;
+let resolved;${usesUrl ? "\nlet resolvedHref;" : ""}
 let getter;
 let setter;
 const listeners = /* @__PURE__ */ new Set();
@@ -487,6 +489,7 @@ const listeners = /* @__PURE__ */ new Set();
 /** Replaces how the current locale is found, as the SSR middleware does. */
 export const overwriteGetLocale = (fn) => {
   getter = fn;
+  resolved = undefined;
 };
 
 /** Replaces how the locale is set, for a framework that keeps it in its own state. */
@@ -502,9 +505,7 @@ export const onLocaleChange = (listener) => {
   };
 };
 
-/** The current locale: the first strategy that names one of the project's locales. */
-export const getLocale = () => {
-  if (getter !== undefined) return getter();
+const resolveLocale = () => {
   for (const name of strategy) {
     let found;
     switch (name) {
@@ -532,15 +533,39 @@ export const localeName = (locale, options) => {
   }
 };
 
+/** Forgets the resolved locale, so the next \`getLocale()\` reads the strategies again. */
+export const invalidateLocale = () => {
+  resolved = undefined;
+};
+
+/** The current locale: the first strategy that names one of the project's locales. */
+export const getLocale = () => {
+  if (getter !== undefined) return getter();${
+    usesUrl
+      ? `
+  const href = typeof location === "undefined" ? undefined : location.href;
+  if (href !== resolvedHref) {
+    resolvedHref = href;
+    resolved = undefined;
+  }`
+      : ""
+  }
+  if (resolved === undefined) resolved = resolveLocale();
+  return resolved;
+};
+
 /** Sets the locale in every strategy that keeps one, then reloads unless \`reload\` is false. */
 export const setLocale = (locale, options) => {
   if (!isLocale(locale)) return;
   const reload = options === undefined || options.reload !== false;
   const previous = getLocale();
-  if (setter !== undefined) setter(locale);
-  else {
+  if (setter !== undefined) {
+    setter(locale);
+    resolved = undefined;
+  } else {
     let navigated = false;
 ${Arr.join(writes, "\n")}
+    resolved = undefined;
     if (reload && !navigated && locale !== previous && typeof location !== "undefined") location.reload();
   }
   if (locale !== previous) for (const listener of listeners) listener(locale);
@@ -593,7 +618,7 @@ export declare const isLocale: (value: unknown) => value is Locale;
 /** RFC 4647 lookup along CLDR parents: the first locale a requested tag, or one of its parents, names. */
 export declare const negotiate: (requested: ReadonlyArray<string>) => Locale | undefined;
 
-/** The current locale. */
+/** The current locale, resolved once and kept until it changes. */
 export declare const getLocale: () => Locale;
 
 /**
@@ -602,6 +627,9 @@ export declare const getLocale: () => Locale;
  * "Deutsch". A locale it can't name is returned as it is.
  */
 export declare const localeName: (locale: string, options?: { readonly in?: string }) => string;
+
+/** Forgets the resolved locale, so the next \`getLocale()\` reads the strategies again. */
+export declare const invalidateLocale: () => void;
 
 /** Sets the locale in every strategy that keeps one, then reloads unless \`reload\` is false. */
 export declare const setLocale: (locale: Locale, options?: { readonly reload?: boolean }) => void;

@@ -36,6 +36,8 @@ catalog:
   "@formatjs/icu-messageformat-parser": ^3.5.23
   "@formatjs/intl": ^6.2.1
   "@inlang/paraglide-js": ^3.2.2
+  # Runs the web benchmark in Chromium; `vp exec playwright install chromium`.
+  playwright: ^1.65.2
   publint: ^0.3.25
   # The Svelte adapter (packages/svelte) builds and tests against these, and
   # its example (examples/sveltekit) runs on them; the ranges it publishes

@@ -1,6 +1,7 @@
 // `vp test bench --run --reporter=verbose` in packages/web. Prints what a visitor downloads for
-// each library at 2, 10 and 40 locales, with short and long text, then
-// benchmarks formatting the app's twenty messages once per iteration.
+// each library at 2, 10 and 40 locales, with short and long text, and the
+// format throughput in Chromium, then benchmarks formatting the app's twenty
+// messages once per iteration in Node.
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
 import * as Arr from "effect/Array";
@@ -10,7 +11,15 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as R from "effect/Record";
 import { test } from "vite-plus/test";
-import { allLocales, type Length, libraries, load, size } from "./fixtures";
+import {
+  allLocales,
+  browserThroughput,
+  type Length,
+  libraries,
+  load,
+  size,
+  type Strategies,
+} from "./fixtures";
 
 const counts = [2, 10, 40] as const;
 
@@ -73,9 +82,47 @@ const report = (results: ReadonlyArray<Result>) =>
     ),
   );
 
+const strategies: ReadonlyArray<Strategies> = ["global", "default"];
+
+// In Chromium, with the 10-locale app, where the strategies read real
+// browser state: a cookie, `navigator.languages`.
+const inBrowser = Effect.forEach(
+  strategies,
+  (strategy) =>
+    Effect.gen(function* () {
+      const apps = yield* Effect.all(
+        Arr.map(R.values(libraries), (make) => make("short", Arr.take(allLocales, 10), strategy)),
+        { concurrency: 1 },
+      );
+      const rates = yield* browserThroughput(apps);
+      return `| ${strategy} | ${Arr.join(
+        Arr.map(rates, (n) => Math.round(n).toLocaleString("en")),
+        " | ",
+      )} |`;
+    }),
+  { concurrency: 1 },
+).pipe(
+  Effect.flatMap((rows) =>
+    Console.log(
+      Arr.join(
+        [
+          `| Strategies | ${Arr.join(R.keys(libraries), " | ")} |`,
+          `| ---------- |${Arr.join(
+            Arr.map(R.keys(libraries), () => " ---: "),
+            "|",
+          )}|`,
+          ...rows,
+        ],
+        "\n",
+      ),
+    ),
+  ),
+);
+
 const results = await Effect.runPromise(
   measure.pipe(
     Effect.tap(report),
+    Effect.tap(() => inBrowser),
     Effect.scoped,
     Effect.provide(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer)),
   ),

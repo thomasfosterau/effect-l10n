@@ -14,6 +14,7 @@ interface Runtime {
   readonly locales: ReadonlyArray<string>;
   readonly getLocale: () => string;
   readonly localeName: (locale: string, options?: { readonly in?: string }) => string;
+  readonly invalidateLocale: () => void;
   readonly setLocale: (locale: string, options?: { readonly reload?: boolean }) => void;
   readonly negotiate: (requested: ReadonlyArray<string>) => string | undefined;
   readonly overwriteGetLocale: (fn: () => string) => void;
@@ -52,6 +53,7 @@ const browser = (state: {
   readonly href?: string;
 }) => {
   const jar = new Map<string, string>();
+  const cookieReads = { count: 0 };
   if (state.cookie !== undefined) jar.set("l10n-locale", state.cookie);
   const storage = new Map<string, string>();
   if (state.storage !== undefined) storage.set("l10n-locale", state.storage);
@@ -59,6 +61,7 @@ const browser = (state: {
   const history = { pushState: vi.fn<(state: null, unused: string, url: string) => void>() };
   vi.stubGlobal("document", {
     get cookie() {
+      cookieReads.count++;
       return Arr.join(
         Arr.map(Array.from(jar), ([k, v]) => `${k}=${v}`),
         "; ",
@@ -77,7 +80,7 @@ const browser = (state: {
   vi.stubGlobal("navigator", { languages: state.languages ?? [], language: "" });
   vi.stubGlobal("location", location);
   vi.stubGlobal("history", history);
-  return { jar, storage, location, history };
+  return { jar, cookieReads, storage, location, history };
 };
 
 afterEach(() => {
@@ -118,6 +121,7 @@ describe("runtime", () => {
         ];
         Arr.forEach(matrix, ([state, expected], i) => {
           browser(state);
+          later.invalidateLocale();
           assert.strictEqual(later.getLocale(), expected, `case ${i}`);
           vi.unstubAllGlobals();
         });
@@ -164,6 +168,57 @@ describe("runtime", () => {
       }),
     );
 
+    scoped.effect("reads the strategies once until the locale changes", () =>
+      Effect.gen(function* () {
+        const rt = yield* runtime({
+          strategy: ["cookie", "globalVariable", "preferredLanguage", "baseLocale"],
+        });
+        const { jar, cookieReads } = browser({ languages: ["de"] });
+        Arr.forEach(Arr.range(1, 200), () => assert.strictEqual(rt.getLocale(), "de"));
+        assert.strictEqual(cookieReads.count, 1);
+        rt.setLocale("ar", { reload: false });
+        assert.strictEqual(rt.getLocale(), "ar");
+        assert.strictEqual(rt.getLocale(), "ar");
+        assert.strictEqual(cookieReads.count, 2);
+        // A change no setter saw, such as a cookie from a response, needs invalidating.
+        jar.set("l10n-locale", "de");
+        assert.strictEqual(rt.getLocale(), "ar");
+        rt.invalidateLocale();
+        assert.strictEqual(rt.getLocale(), "de");
+        assert.strictEqual(cookieReads.count, 3);
+        rt.overwriteGetLocale(() => "en");
+        assert.strictEqual(rt.getLocale(), "en");
+        assert.strictEqual(cookieReads.count, 3);
+      }),
+    );
+
+    scoped.effect("follows navigation with the url strategy", () =>
+      Effect.gen(function* () {
+        const rt = yield* runtime({
+          strategy: ["url", "cookie", "baseLocale"],
+          url: { prefixBaseLocale: true },
+        });
+        const { location, history, cookieReads } = browser({
+          href: "https://example.com/de/about",
+          cookie: "ar",
+        });
+        history.pushState.mockImplementation((_state, _unused, url) => {
+          location.href = url;
+        });
+        assert.strictEqual(rt.getLocale(), "de");
+        assert.strictEqual(rt.getLocale(), "de");
+        // pushState, as a client-side router navigates.
+        history.pushState(null, "", "https://example.com/about");
+        assert.strictEqual(rt.getLocale(), "ar");
+        assert.strictEqual(cookieReads.count, 1);
+        // popstate: the back button restores the previous URL.
+        location.href = "https://example.com/de/about";
+        assert.strictEqual(rt.getLocale(), "de");
+        assert.strictEqual(rt.getLocale(), "de");
+        assert.strictEqual(cookieReads.count, 1);
+      }),
+    );
+
     scoped.effect("navigates to the localised URL with the url strategy", () =>
       Effect.gen(function* () {
         const rt = yield* runtime({ strategy: ["url", "baseLocale"] });
@@ -205,6 +260,8 @@ describe("runtime", () => {
         });
         assert.strictEqual(rt.getLocale(), "en");
         session = "ar";
+        assert.strictEqual(rt.getLocale(), "en");
+        rt.invalidateLocale();
         assert.strictEqual(rt.getLocale(), "ar");
         rt.setLocale("de", { reload: false });
         assert.deepStrictEqual(stored, ["de"]);
