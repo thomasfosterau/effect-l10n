@@ -9,6 +9,7 @@
  */
 import type * as Config from "@thomasfosterau/effect-l10n/Config";
 import type * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
+import * as Plan from "@thomasfosterau/effect-l10n/compiler/Plan";
 import {
   type FileTree,
   make,
@@ -21,6 +22,7 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
+import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { type Entry, legacy, xcstrings } from "./internal/catalog";
 import { type Dispatch, dispatchFor, resourcesOf, type Types } from "./internal/resources";
@@ -34,7 +36,7 @@ import {
   swiftString,
 } from "./internal/swift";
 import type { Selector } from "./internal/tree";
-import { resolveSelector, swiftType } from "./internal/values";
+import { formats, resolveSelector, swiftType } from "./internal/values";
 
 const withDefault = <S extends Schema.Top>(schema: S, value: S["Encoded"]) =>
   schema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(value)));
@@ -369,6 +371,19 @@ const selectionProblems = (
   );
 };
 
+/** The functions a message calls that the accessors don't format, such as `:l10n:list`. */
+const unformatted = (lowered: Lowering.Lowered): ReadonlyArray<string> =>
+  Arr.filterMap(
+    [...Arr.map(lowered.declarations, (d) => d.value), ...Arr.flatten(Plan.leaves(lowered.plan))],
+    (part) =>
+      P.isString(part) ||
+      part.type !== "expression" ||
+      part.function === undefined ||
+      formats(part.function.name)
+        ? Result.failVoid
+        : Result.succeed(`:${part.function.name}`),
+  );
+
 /** What Apple's resources and formatters can't do in a message, by locale. */
 const check = (message: Lowering.Message, options: Options): ReadonlyArray<Unsupported> =>
   Arr.flatMap(R.toEntries(dispatches(message, options)), ([locale, dispatch]) =>
@@ -376,7 +391,10 @@ const check = (message: Lowering.Message, options: Options): ReadonlyArray<Unsup
       Arr.dedupe([
         ...Option.match(R.get(message.locales, locale), {
           onNone: () => [],
-          onSome: (lowered) => selectionProblems(message, lowered, dispatch),
+          onSome: (lowered) => [
+            ...unformatted(lowered),
+            ...selectionProblems(message, lowered, dispatch),
+          ],
         }),
         ...Arr.flatMap(resourcesOf(dispatch), (r) =>
           Arr.flatMap(r.args, (a) => problemsOf(a.value)),

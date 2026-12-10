@@ -27,6 +27,8 @@ const typeOfFunction: R.ReadonlyRecord<string, string> = {
   datetime: dateTime,
   date: dateTime,
   time: dateTime,
+  "l10n:list": "ReadonlyArray<string>",
+  "l10n:relativeTime": numeric,
 };
 
 /** A parameter's type: what every function it is read through accepts. */

@@ -34,6 +34,8 @@ const cached = (build) => {
 const numberFormat = /* @__PURE__ */ cached((l, o) => new Intl.NumberFormat(l, o));
 const pluralRules = /* @__PURE__ */ cached((l, o) => new Intl.PluralRules(l, o));
 const dateTimeFormat = /* @__PURE__ */ cached((l, o) => new Intl.DateTimeFormat(l, o));
+const listFormat = /* @__PURE__ */ cached((l, o) => new Intl.ListFormat(l, o));
+const relativeTimeFormat = /* @__PURE__ */ cached((l, o) => new Intl.RelativeTimeFormat(l, o));
 
 const merge = (a, b) => Object.assign({}, a, b);
 const pick = (o, keys) => {
@@ -504,6 +506,46 @@ export const $time = {
   i: ["timeZone", "calendar", "hour12"],
   r: (c, x, o) => dateTime(c, x, o, timeFormat(o.precision || "minute")),
 };
+
+const style = oneOf("long", "short", "narrow");
+const formatted = (t, parts) => ({ type: t, value: parts.map((part) => part.value).join(""), parts });
+
+export const $l10n_list = {
+  a: (v) => (Array.isArray(v) && v.every((s) => typeof s === "string") ? v : NO),
+  o: { type: oneOf("conjunction", "disjunction", "unit"), style },
+  r: (c, x, o) => ({
+    t: "l10n:list",
+    v: x,
+    o,
+    d: "auto",
+    f: () => {
+      const format = listFormat(c.l, o);
+      return format === undefined ? undefined : formatted("l10n:list", format.formatToParts(x));
+    },
+  }),
+};
+
+export const $l10n_relativeTime = {
+  a: numeric,
+  o: {
+    unit: oneOf("year", "quarter", "month", "week", "day", "hour", "minute", "second"),
+    numeric: oneOf("always", "auto"),
+    style,
+  },
+  r: (c, x, o) =>
+    o.unit === undefined
+      ? undefined
+      : {
+          t: "l10n:relativeTime",
+          v: x,
+          o,
+          d: c.d,
+          f: () => {
+            const format = relativeTimeFormat(c.l, omit(o, ["unit"]));
+            return format === undefined ? undefined : formatted("l10n:relativeTime", format.formatToParts(x, o.unit));
+          },
+        },
+};
 `;
 
 /** The functions `internal.js` implements, by MessageFormat name. */
@@ -518,7 +560,12 @@ export const functions: ReadonlyArray<string> = [
   "datetime",
   "date",
   "time",
+  "l10n:list",
+  "l10n:relativeTime",
 ];
+
+/** The name `internal.js` exports a function it implements under: `$number`, `$l10n_list`. */
+export const builtinIdentifier = (name: string): string => `$${name.replace(":", "_")}`;
 
 /**
  * Adapts a project's function definition to the shape of the defaults: a
@@ -682,6 +729,8 @@ export declare const $unit: Def;
 export declare const $datetime: Def;
 export declare const $date: Def;
 export declare const $time: Def;
+export declare const $l10n_list: Def;
+export declare const $l10n_relativeTime: Def;
 `;
 
 /** `internal.d.ts`: loose types for the helpers, which `.ts` output type-checks against. */

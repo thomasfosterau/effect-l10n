@@ -7,7 +7,15 @@ import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import { add, defaults, DraftFunctions, FunctionRegistry, get, lookup } from "./FunctionRegistry";
+import {
+  add,
+  defaults,
+  DraftFunctions,
+  extensions,
+  FunctionRegistry,
+  get,
+  lookup,
+} from "./FunctionRegistry";
 import { testFunctions } from "./internal/testFunctions";
 import * as MessageFunction from "./MessageFunction";
 import type { MessageValue } from "./MessageValue";
@@ -15,7 +23,9 @@ import type { MessageValue } from "./MessageValue";
 const intl = MessageFunction.newIntlCache();
 
 const registry = FunctionRegistry.of({
-  functions: R.fromEntries(Arr.map([...defaults, ...testFunctions], (fn) => [fn.name, fn])),
+  functions: R.fromEntries(
+    Arr.map([...defaults, ...extensions, ...testFunctions], (fn) => [fn.name, fn]),
+  ),
 });
 
 const fn = (name: string): MessageFunction.MessageFunction =>
@@ -29,6 +39,7 @@ type Operand =
   | string
   | number
   | boolean
+  | ReadonlyArray<string>
   | { readonly value: number; readonly currency?: string; readonly unit?: string };
 
 /** An unannotated operand. */
@@ -475,5 +486,71 @@ describe("test functions", () => {
     const called = apply("test:function", 1, { decimalPlaces: "9" });
     assert.isTrue(Option.isNone(called.value));
     assert.deepStrictEqual(called.codes, ["bad-option"]);
+  });
+});
+
+describe(":l10n:list", () => {
+  it("formats a list with Intl.ListFormat", () => {
+    assert.strictEqual(format(apply("l10n:list", ["Ana", "Ben", "Cy"])), "Ana, Ben, and Cy");
+    assert.strictEqual(
+      format(apply("l10n:list", ["Ana", "Ben"], { type: "disjunction" })),
+      "Ana or Ben",
+    );
+    assert.strictEqual(
+      format(apply("l10n:list", ["Ana", "Ben", "Cy"], {}, "de")),
+      "Ana, Ben und Cy",
+    );
+    assert.strictEqual(format(apply("l10n:list", [])), "");
+  });
+
+  it("rejects an operand that isn't an array of strings", () => {
+    assert.deepStrictEqual(apply("l10n:list", "Ana").codes, ["bad-operand"]);
+    assert.deepStrictEqual(call("l10n:list", Option.none(), {}, "en-US").codes, ["bad-operand"]);
+  });
+
+  it("ignores an option it can't decode", () => {
+    const called = apply("l10n:list", ["Ana", "Ben"], { style: "tiny" });
+    assert.deepStrictEqual(called.codes, ["bad-option"]);
+    assert.strictEqual(format(called), "Ana and Ben");
+  });
+
+  it("doesn't select", () => {
+    assert.isTrue(Option.isNone(resolved(apply("l10n:list", ["Ana"])).select));
+  });
+});
+
+describe(":l10n:relativeTime", () => {
+  it("formats a number of units from now with Intl.RelativeTimeFormat", () => {
+    assert.strictEqual(format(apply("l10n:relativeTime", -3, { unit: "day" })), "3 days ago");
+    assert.strictEqual(format(apply("l10n:relativeTime", "2", { unit: "hour" })), "in 2 hours");
+    assert.strictEqual(
+      format(apply("l10n:relativeTime", 1, { unit: "day", numeric: "auto" })),
+      "tomorrow",
+    );
+    assert.strictEqual(
+      format(apply("l10n:relativeTime", -1, { unit: { variable: "week" } }, "de")),
+      "vor 1 Woche",
+    );
+  });
+
+  it("falls back without a unit", () => {
+    const called = apply("l10n:relativeTime", 3);
+    assert.isTrue(Option.isNone(called.value));
+    assert.deepStrictEqual(called.codes, ["bad-operand"]);
+  });
+
+  it("rejects a unit it doesn't know, and an operand that isn't a number", () => {
+    assert.deepStrictEqual(apply("l10n:relativeTime", 3, { unit: "days" }).codes, [
+      "bad-option",
+      "bad-operand",
+    ]);
+    assert.deepStrictEqual(apply("l10n:relativeTime", "soon", { unit: "day" }).codes, [
+      "bad-operand",
+    ]);
+  });
+
+  it("reads a number function's value", () => {
+    const n = resolved(apply("integer", 4.7));
+    assert.strictEqual(format(apply("l10n:relativeTime", n, { unit: "minute" })), "in 4 minutes");
   });
 });

@@ -60,6 +60,14 @@ const samples: ReadonlyArray<readonly [string, (n: number) => R.ReadonlyRecord<s
       ".local $n = {$count :number minimumFractionDigits=2} .local $m = {$n :offset subtract=1} .match $m one {{{$m} more}} * {{{$m :integer} more}}",
       (count) => ({ count }),
     ],
+    [
+      "{$names :l10n:list}; {$names :l10n:list type=disjunction style=short}; {$names :l10n:list type=unit style=narrow}; {$count :l10n:list}",
+      (count) => ({ count, names: Arr.take(["Ana", "Ben", "Cy", "Dee"], count % 5) }),
+    ],
+    [
+      ".local $n = {$count :integer} {{{$count :l10n:relativeTime unit=day}; {$n :l10n:relativeTime unit=week numeric=auto style=short}; {|-1| :l10n:relativeTime unit=$unit numeric=auto}; {$count :l10n:relativeTime}}}",
+      (count) => ({ count: count - 3, unit: ["year", "quarter", "hour", "x"][count % 4] }),
+    ],
   ];
 
 const app = [

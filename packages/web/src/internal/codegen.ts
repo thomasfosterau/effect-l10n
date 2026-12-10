@@ -13,7 +13,7 @@ import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
-import { customIdentifier, functions } from "./format";
+import { builtinIdentifier, customIdentifier, functions } from "./format";
 
 const JsonString = Schema.fromJsonString(Schema.String);
 
@@ -60,7 +60,7 @@ const definition = (custom: Custom, name: string): string =>
   Arr.contains(custom, name)
     ? customIdentifier(name)
     : Arr.contains(functions, name)
-      ? `$${name}`
+      ? builtinIdentifier(name)
       : "undefined";
 
 /** An expression's value. */

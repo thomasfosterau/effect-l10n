@@ -13,6 +13,7 @@ import type { Options } from "./WebTarget";
 interface Runtime {
   readonly locales: ReadonlyArray<string>;
   readonly getLocale: () => string;
+  readonly localeName: (locale: string, options?: { readonly in?: string }) => string;
   readonly setLocale: (locale: string, options?: { readonly reload?: boolean }) => void;
   readonly negotiate: (requested: ReadonlyArray<string>) => string | undefined;
   readonly overwriteGetLocale: (fn: () => string) => void;
@@ -120,6 +121,16 @@ describe("runtime", () => {
           assert.strictEqual(later.getLocale(), expected, `case ${i}`);
           vi.unstubAllGlobals();
         });
+      }),
+    );
+
+    scoped.effect("names locales in the current locale or another", () =>
+      Effect.gen(function* () {
+        const rt = yield* runtime({ strategy: ["baseLocale"] });
+        assert.strictEqual(rt.localeName("de"), "German");
+        assert.strictEqual(rt.localeName("en-AU"), "English (Australia)");
+        assert.strictEqual(rt.localeName("de", { in: "de" }), "Deutsch");
+        assert.strictEqual(rt.localeName("not a tag"), "not a tag");
       }),
     );
 
