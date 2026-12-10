@@ -196,6 +196,25 @@ export class StaleTranslation extends Schema.TaggedError<
 }
 
 /**
+ * `too-long`: a translation, in its longest variant, is longer than its
+ * message's `maxLength`. Text counts by grapheme cluster and each
+ * placeholder by the length of its source, such as `{$name}`.
+ *
+ * @category reasons
+ * @since 0.1.0
+ */
+export class TooLong extends Schema.TaggedError<TooLong, { readonly brand: unique symbol }>()(
+  "TooLong",
+  { length: Schema.Int, maxLength: Schema.Int },
+) {
+  /** effect-l10n's name for this finding. */
+  readonly code = "too-long";
+  override get message(): string {
+    return `${this.length} characters, over its maxLength of ${this.maxLength}`;
+  }
+}
+
+/**
  * `unsupported-feature`: a target can't express part of a message, even
  * by moving it to its accessors (which it doesn't generate).
  *
@@ -266,6 +285,7 @@ export const Reason = Schema.Union([
   MissingTranslation,
   ExtraTranslation,
   StaleTranslation,
+  TooLong,
   UnsupportedFeature,
   UnknownTarget,
   TargetFailed,

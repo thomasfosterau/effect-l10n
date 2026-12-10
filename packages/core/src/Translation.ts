@@ -6,7 +6,9 @@
  */
 import * as Arr from "effect/Array";
 import * as Hash from "effect/Hash";
+import * as MutableHashMap from "effect/MutableHashMap";
 import * as Option from "effect/Option";
+import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
@@ -21,6 +23,7 @@ import {
   SelectorMismatch,
   type Severity,
   StaleTranslation,
+  TooLong,
   UnknownVariable,
 } from "./Diagnostic";
 import { Locale } from "./Locale";
@@ -134,10 +137,66 @@ export interface Source {
   readonly source: string;
   readonly message: DataModel.Message;
   readonly doNotTranslate: boolean;
+  /** The most characters a translation may take, from `Message.make`. */
+  readonly maxLength?: number;
 }
+
+/**
+ * Translations by locale, then message ID, for constant-time lookups.
+ * Where a locale has two translations of a message, the first wins.
+ *
+ * @category models
+ * @since 0.1.0
+ */
+export type Index = R.ReadonlyRecord<string, R.ReadonlyRecord<string, Translation>>;
+
+/**
+ * Indexes translations by locale and message ID.
+ *
+ * @category constructors
+ * @since 0.1.0
+ */
+export const index = (translations: ReadonlyArray<Translation>): Index =>
+  R.map(
+    Arr.groupBy(translations, (translation) => translation.locale),
+    (group) =>
+      R.fromEntries(
+        Arr.map(Arr.reverse(group), (translation) => [translation.messageId, translation]),
+      ),
+  );
+
+/**
+ * A locale's translation of a message.
+ *
+ * @category resolution
+ * @since 0.1.0
+ */
+export const lookup = (
+  translations: Index,
+  locale: string,
+  messageId: string,
+): Option.Option<Translation> =>
+  Option.flatMap(R.get(translations, locale), (messages) => R.get(messages, messageId));
 
 const variables = (message: DataModel.Message): ReadonlyArray<string> =>
   Arr.map(params(message), (param) => param.name);
+
+interface Facts {
+  readonly variables: ReadonlyArray<string>;
+  readonly hash: string;
+}
+
+// A source is checked against each locale's translation of it, so what
+// validation needs from it is worked out once.
+const sourceFacts = /* @__PURE__ */ new WeakMap<Source, Facts>();
+
+const factsOf = (source: Source): Facts => {
+  const cached = sourceFacts.get(source);
+  if (cached !== undefined) return cached;
+  const facts = { variables: variables(source.message), hash: hashSource(source.source) };
+  sourceFacts.set(source, facts);
+  return facts;
+};
 
 const selectors = (
   message: DataModel.Message,
@@ -156,19 +215,31 @@ const pluralType = (fn: DataModel.FunctionRef): Option.Option<Intl.PluralRuleTyp
       : Option.none();
 };
 
+// Intl objects are slow to make, and validation asks the same few questions
+// of them for every translation.
+const pluralCategories = /* @__PURE__ */ MutableHashMap.empty<string, ReadonlyArray<string>>();
+
+const categoriesOf = (locale: string, type: Intl.PluralRuleType): ReadonlyArray<string> => {
+  const key = `${type} ${locale}`;
+  return Option.getOrElse(MutableHashMap.get(pluralCategories, key), () => {
+    const categories = new Intl.PluralRules(locale, { type }).resolvedOptions().pluralCategories;
+    MutableHashMap.set(pluralCategories, key, categories);
+    return categories;
+  });
+};
+
 const missingCategories = (
   message: DataModel.SelectMessage,
-  index: number,
+  position: number,
   locale: string,
   type: Intl.PluralRuleType,
 ): ReadonlyArray<string> => {
   const keys = Arr.filterMap(message.variants, (variant) => {
-    const key = variant.keys[index];
+    const key = variant.keys[position];
     return key?.type === "literal" ? Result.succeed(key.value) : Result.failVoid;
   });
-  const categories = new Intl.PluralRules(locale, { type }).resolvedOptions().pluralCategories;
   return Arr.filter(
-    categories,
+    categoriesOf(locale, type),
     (category) => category !== "other" && !Arr.contains(keys, category),
   );
 };
@@ -176,9 +247,9 @@ const missingCategories = (
 const pluralDiagnostics = (translation: Translation): ReadonlyArray<MissingPluralCategory> => {
   const message = translation.message;
   if (message.type !== "select") return [];
-  return Arr.filterMap(selectors(message), ([name, fn], index) =>
+  return Arr.filterMap(selectors(message), ([name, fn], position) =>
     Option.flatMap(fn, pluralType).pipe(
-      Option.map((type) => missingCategories(message, index, translation.locale, type)),
+      Option.map((type) => missingCategories(message, position, translation.locale, type)),
       Option.filter(Arr.isReadonlyArrayNonEmpty),
       Option.match({
         onNone: () => Result.failVoid,
@@ -209,12 +280,45 @@ const selectorDiagnostics = (
   });
 };
 
+const segmenter = /* @__PURE__ */ new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+// Grapheme clusters, so a letter with combining marks or an emoji sequence
+// counts once; printable ASCII is one cluster per character.
+const graphemes = (text: string): number => {
+  if (/^[\x20-\x7e]*$/.test(text)) return text.length;
+  return Arr.fromIterable(segmenter.segment(text)).length;
+};
+
+const patternLength = (pattern: DataModel.Pattern): number =>
+  Arr.reduce(pattern, 0, (total, part) =>
+    P.isString(part)
+      ? total + graphemes(part)
+      : part.type === "markup" || part.span === undefined
+        ? total
+        : total + part.span.end - part.span.start,
+  );
+
+/** The length of a message's longest variant. */
+const messageLength = (message: DataModel.Message): number =>
+  message.type === "select"
+    ? Arr.reduce(message.variants, 0, (longest, variant) =>
+        Math.max(longest, patternLength(variant.value)),
+      )
+    : patternLength(message.pattern);
+
+const lengthDiagnostic = (source: Source, translation: Translation): Option.Option<TooLong> =>
+  Option.flatMap(Option.fromUndefinedOr(source.maxLength), (maxLength) => {
+    const length = messageLength(translation.message);
+    return length > maxLength ? Option.some(new TooLong({ length, maxLength })) : Option.none();
+  });
+
 /**
  * Every finding about one translation of a source message: variables it
  * reads that the source doesn't, or never reads; selectors read through
  * another function; the target locale's plural categories it has no
- * variant for; and a `basis` that changed since it was translated. The basis
- * is the text it was made from: the source message unless given.
+ * variant for; text longer than the source's `maxLength`; and a `basis`
+ * that changed since it was translated. The basis is the text it was made
+ * from: the source message unless given.
  *
  * @category validation
  * @since 0.1.0
@@ -226,7 +330,8 @@ export const validate = (
   basis: string = source.source,
 ): ReadonlyArray<Diagnostic> => {
   const location = { messageId: translation.messageId, locale: translation.locale };
-  const expected = variables(source.message);
+  const facts = factsOf(source);
+  const expected = facts.variables;
   const actual = variables(translation.message);
   const errors = [
     ...Arr.map(
@@ -245,7 +350,11 @@ export const validate = (
     ...Arr.map(pluralDiagnostics(translation), (reason) =>
       report(overrides, "warning", reason, location),
     ),
-    translation.sourceHash === undefined || translation.sourceHash === hashSource(basis)
+    Option.flatMap(lengthDiagnostic(source, translation), (reason) =>
+      report(overrides, "warning", reason, location),
+    ),
+    translation.sourceHash === undefined ||
+    translation.sourceHash === (basis === source.source ? facts.hash : hashSource(basis))
       ? Option.none()
       : report(overrides, "warning", new StaleTranslation({}), location),
   ];
@@ -271,25 +380,15 @@ export interface Locales {
   readonly partial: ReadonlyArray<string>;
 }
 
-type Index = R.ReadonlyRecord<string, R.ReadonlyRecord<string, Translation>>;
-
-const indexOf = (translations: ReadonlyArray<Translation>): Index =>
-  R.map(
-    Arr.groupBy(translations, (t) => t.locale),
-    (group) => R.fromEntries(Arr.map(Arr.reverse(group), (t) => [t.messageId, t])),
-  );
-
 /** The first translation of `messageId` along `chain`, the source locale excepted. */
 const inherited = (
-  index: Index,
+  translations: Index,
   messageId: string,
   chain: ReadonlyArray<string>,
   sourceLocale: string,
 ): Option.Option<Translation> =>
   Arr.findFirst(chain, (locale) =>
-    locale === sourceLocale
-      ? Option.none()
-      : Option.flatMap(R.get(index, locale), (byId) => R.get(byId, messageId)),
+    locale === sourceLocale ? Option.none() : lookup(translations, locale, messageId),
   );
 
 /**
@@ -308,13 +407,15 @@ export const validateAll = (
   overrides: R.ReadonlyRecord<string, Severity> = {},
 ): ReadonlyArray<Diagnostic> => {
   const byId = R.fromEntries(Arr.map(sources, (source) => [source.id, source]));
-  const index = indexOf(translations);
+  const indexed = index(translations);
+  // One reason serves every finding: a reason is an error, slow to make.
+  const missingTranslation = new MissingTranslation({});
   const isPartial = (locale: string) => Arr.contains(locales.partial, locale);
   const basisOf = (source: Source, translation: Translation): string =>
     isPartial(translation.locale)
       ? Option.match(
           Option.flatMap(R.get(locales.chains, translation.locale), (chain) =>
-            inherited(index, source.id, Arr.drop(chain, 1), locales.sourceLocale),
+            inherited(indexed, source.id, Arr.drop(chain, 1), locales.sourceLocale),
           ),
           { onNone: () => source.source, onSome: (parent) => parent.source },
         )
@@ -338,10 +439,10 @@ export const validateAll = (
   const missing = Arr.flatMap(checkedLocales, ([locale, chain]) =>
     Arr.filterMap(sources, (source) =>
       source.doNotTranslate ||
-      Option.isSome(inherited(index, source.id, chain, locales.sourceLocale))
+      Option.isSome(inherited(indexed, source.id, chain, locales.sourceLocale))
         ? Result.failVoid
         : Result.succeed(
-            report(overrides, "warning", new MissingTranslation({}), {
+            report(overrides, "warning", missingTranslation, {
               messageId: source.id,
               locale,
             }),
@@ -359,10 +460,8 @@ export const validateAll = (
  * @since 0.1.0
  */
 export const resolve = (
-  translations: ReadonlyArray<Translation>,
+  translations: Index,
   messageId: string,
   chain: ReadonlyArray<string>,
 ): Option.Option<Translation> =>
-  Arr.findFirst(chain, (locale) =>
-    Arr.findFirst(translations, (t) => t.locale === locale && t.messageId === messageId),
-  );
+  Arr.findFirst(chain, (locale) => lookup(translations, locale, messageId));

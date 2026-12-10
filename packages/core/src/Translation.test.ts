@@ -5,11 +5,14 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { MessageId } from "./Catalog";
 import type { Diagnostic } from "./Diagnostic";
+import { optionalKey } from "./internal/optional";
 import { Locale } from "./Locale";
 import { parseResult } from "./messageformat/Parser";
 import {
   forLocale,
   hashSource,
+  index,
+  lookup,
   resolve,
   type Source,
   Translation,
@@ -23,11 +26,12 @@ const parse = (source: string) =>
     onSuccess: (message) => message,
   });
 
-const source = (id: string, text: string, doNotTranslate = false): Source => ({
+const source = (id: string, text: string, doNotTranslate = false, maxLength?: number): Source => ({
   id,
   source: text,
   message: parse(text),
   doNotTranslate,
+  ...optionalKey("maxLength", Option.fromUndefinedOr(maxLength)),
 });
 
 const translation = (
@@ -151,6 +155,46 @@ describe("validate", () => {
     assert.deepStrictEqual(codes(validate(items, de)), ["stale-translation"]);
   });
 
+  it("reports a translation longer than its maxLength", () => {
+    const checkout = source("checkout", "Checkout", false, 8);
+    assert.deepStrictEqual(validate(checkout, translation(checkout, "de", "Kasse")), []);
+    const [finding] = validate(checkout, translation(checkout, "de", "Zur Kasse gehen"));
+    assert.strictEqual(finding?.code, "too-long");
+    assert.strictEqual(finding?.severity, "warning");
+    assert.deepStrictEqual(
+      finding?.reason._tag === "TooLong" ? [finding.reason.length, finding.reason.maxLength] : [],
+      [15, 8],
+    );
+  });
+
+  it("measures the longest variant, by grapheme, with placeholders at their source length", () => {
+    const greeting = source("greeting", "Hi {$name}", false, 10);
+    // 👋🏽 is one grapheme of four code units; {$name} counts 7; markup counts nothing.
+    assert.deepStrictEqual(
+      validate(greeting, translation(greeting, "de", "{#b}👋🏽 {$name}{/b}")),
+      [],
+    );
+    assert.deepStrictEqual(
+      codes(validate(greeting, translation(greeting, "de", "Hallo {$name}"))),
+      ["too-long"],
+    );
+    const counted = source(
+      "counted",
+      ".input {$n :number} .match $n one {{one}} * {{many}}",
+      false,
+      5,
+    );
+    assert.deepStrictEqual(
+      codes(
+        validate(
+          counted,
+          translation(counted, "de", ".input {$n :number} .match $n one {{eins}} * {{mehrere}}"),
+        ),
+      ),
+      ["too-long"],
+    );
+  });
+
   it("applies severity overrides", () => {
     const de = translation(items, "de", items.source, "00000000");
     assert.deepStrictEqual(validate(items, de, { "stale-translation": "off" }), []);
@@ -244,11 +288,23 @@ describe("validateAll with regional variants", () => {
   });
 });
 
+describe("index", () => {
+  it("keeps a locale's first translation of a message", () => {
+    const first = translation(items, "fr", items.source);
+    const second = translation(items, "fr", "{$count}");
+    const indexed = index([first, second]);
+    assert.deepStrictEqual(lookup(indexed, "fr", "items"), Option.some(first));
+    assert.isTrue(Option.isNone(lookup(indexed, "fr", "constructor")));
+    assert.isTrue(Option.isNone(lookup(indexed, "de", "items")));
+  });
+});
+
 describe("resolve", () => {
   it("takes the first locale in the chain with a translation", () => {
     const fr = translation(items, "fr", items.source);
-    assert.deepStrictEqual(resolve([fr], "items", ["fr-CA", "fr", "en"]), Option.some(fr));
-    assert.isTrue(Option.isNone(resolve([fr], "items", ["de", "en"])));
+    const indexed = index([fr]);
+    assert.deepStrictEqual(resolve(indexed, "items", ["fr-CA", "fr", "en"]), Option.some(fr));
+    assert.isTrue(Option.isNone(resolve(indexed, "items", ["de", "en"])));
   });
 });
 
