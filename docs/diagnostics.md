@@ -39,8 +39,11 @@ The project loader (`Project.load`) reports every finding above for each source 
 | `missing-variable`        | `MissingVariable`       | warning  | A translation never reads one of its source's parameters.                                |
 | `missing-plural-category` | `MissingPluralCategory` | warning  | A plural selector has no variant for some of the target locale's CLDR plural categories. |
 | `stale-translation`       | `StaleTranslation`      | warning  | The text a translation was made from changed since (its `sourceHash` differs).           |
+| `too-long`                | `TooLong`               | warning  | A translation's longest variant is longer than its message's `maxLength`.                |
 | `extra-translation`       | `ExtraTranslation`      | warning  | A translation's message is no longer in the source.                                      |
 | `missing-translation`     | `MissingTranslation`    | warning  | No locale in a full locale's chain, the source excepted, has a translation of a message. |
+
+`too-long` counts text by grapheme cluster, so an accented letter or an emoji sequence is one character; each placeholder by the length of its source, so `{$name}` counts 7; and markup not at all.
 
 A config that doesn't decode fails the load with `ConfigError`, a module that doesn't load with `ModuleLoadError` (with its line and column when the runtime gives them), and a malformed translation file with `TranslationFileError`.
 

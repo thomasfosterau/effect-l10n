@@ -318,6 +318,7 @@ export const load = Effect.fn("Project.load")(function* (root = ".") {
           source: message.message.source,
           message: message.model,
           doNotTranslate: message.message.doNotTranslate ?? false,
+          ...optionalKey("maxLength", Option.fromUndefinedOr(message.message.maxLength)),
         }),
   );
   const chainOf = (locale: Locale) =>

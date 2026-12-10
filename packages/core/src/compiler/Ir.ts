@@ -16,7 +16,7 @@ import { Locale } from "../Locale";
 import * as DataModel from "../messageformat/DataModel";
 import { params } from "../messageformat/Params";
 import type { Project as LoadedProject, ProjectMessage } from "../Project";
-import { resolve } from "../Translation";
+import { type Index, index, resolve } from "../Translation";
 
 /**
  * A parameter of a message and the functions its source reads it through,
@@ -92,6 +92,7 @@ const metadata = ({ file, message }: ProjectMessage) => ({
 
 const irMessage = (
   project: LoadedProject,
+  translations: Index,
   message: ProjectMessage,
   model: DataModel.Message,
 ): Message => {
@@ -99,7 +100,7 @@ const irMessage = (
     Arr.map(project.locales, (locale): readonly [string, LocaleMessage] => {
       const chain = Option.getOrElse(R.get(project.fallbacks, locale), () => [locale]);
       const found = Option.filter(
-        resolve(project.translations, message.id, chain),
+        resolve(translations, message.id, chain),
         () => !(message.message.doNotTranslate ?? false),
       );
       return [
@@ -135,13 +136,15 @@ const irMessage = (
  * @category constructors
  * @since 0.1.0
  */
-export const fromProject = (project: LoadedProject): Project =>
-  new Project({
+export const fromProject = (project: LoadedProject): Project => {
+  const translations = index(project.translations);
+  return new Project({
     sourceLocale: project.sourceLocale,
     locales: project.locales,
     messages: Arr.filterMap(Arr.sort(project.messages, byId), (message) =>
       message.model === undefined
         ? Result.failVoid
-        : Result.succeed(irMessage(project, message, message.model)),
+        : Result.succeed(irMessage(project, translations, message, message.model)),
     ),
   });
+};
