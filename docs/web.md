@@ -182,7 +182,15 @@ Without an implementation, formatting with a function the target doesn't know is
 
 ## Server-side rendering
 
-`server.js` exports `middleware(request, resolve, { redirect })`, on the standard `Request` and `Response`, so it fits any server that has them (Node frameworks, Deno, Bun, workers). It resolves the request's locale with `extractLocaleFromRequest` and runs `resolve({ request, locale })` with that locale current: `getLocale()` and every message read it, isolated from concurrent requests through `AsyncLocalStorage`. With the `url` strategy, a `GET` whose URL isn't in that locale is redirected (`307`) to the URL that is, unless `redirect` is `false`. `withLocale(locale, f)` does the same for code outside a request.
+`server.js` exports `middleware(request, resolve, { redirect })`, on the standard `Request` and `Response`, so it fits any server that has them (Node frameworks, Deno, Bun, workers). It resolves the request's locale with `extractLocaleFromRequest` and runs `resolve({ request, locale })` with that locale current: `getLocale()` and every message read it, isolated from concurrent requests. With the `url` strategy, a `GET` whose URL isn't in that locale is redirected (`307`) to the URL that is, unless `redirect` is `false`. `withLocale(locale, f)` does the same for code outside a request.
+
+`server.js` imports only `runtime.js`, so it loads on any runtime. It keeps the current locale across `await` with the first of these it finds:
+
+- `AsyncContext.Variable`, from the TC39 [`AsyncContext`](https://github.com/tc39/proposal-async-context) proposal, where the runtime ships it.
+- A global `AsyncLocalStorage`, as Cloudflare Workers expose with `nodejs_als` or `nodejs_compat`.
+- `AsyncLocalStorage` through `process.getBuiltinModule("node:async_hooks")`: Node 20.16 and 22.3 or later, Deno and Bun.
+
+With none of these, the locale is current only for synchronous code: `withLocale` with a synchronous `f` works as before, but after the first `await` in `resolve`, `getLocale()` gives the base locale. There, pass the `locale` that `resolve` receives to each message (`hello({ name }, { locale })`).
 
 `examples/ssr` is a complete server.
 

@@ -1,8 +1,9 @@
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
-import { assert, describe, it } from "@effect/vitest";
+import { afterEach, assert, describe, it, vi } from "@effect/vitest";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
@@ -100,6 +101,80 @@ describe("SSR middleware", () => {
           redirect: false,
         });
         assert.strictEqual(unredirected.status, 200);
+      }),
+    );
+  });
+});
+
+describe("SSR middleware without Node's builtins", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it.layer(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer))((scoped) => {
+    scoped.effect("imports nothing from node:", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const dir = yield* writeTree(yield* emit(sources, { strategy: ["cookie", "baseLocale"] }));
+        const source = yield* fs.readFileString(path.join(dir, "server.js"));
+        assert.deepStrictEqual(
+          Arr.map(Array.from(source.matchAll(/(?:from|import\s*\()\s*["']([^"']+)/g)), (m) => m[1]),
+          ["./runtime.js"],
+        );
+      }),
+    );
+
+    scoped.effect("passes the locale and keeps it current for synchronous code", () =>
+      Effect.gen(function* () {
+        vi.spyOn(process, "getBuiltinModule").mockReturnValue(undefined);
+        const { server, hello } = yield* app({ strategy: ["cookie", "baseLocale"] });
+        const body = yield* send(() =>
+          server.middleware(
+            new Request("https://example.com/", { headers: { cookie: "l10n-locale=de" } }),
+            ({ locale }) =>
+              new Response(
+                `${locale} ${hello({ name: "A" }, { bidiIsolation: "none" })} ${hello({ name: "A" }, { locale, bidiIsolation: "none" })}`,
+              ),
+          ),
+        ).pipe(Effect.flatMap((response) => send(() => response.text())));
+        assert.strictEqual(body, "de Hallo A Hallo A");
+        assert.strictEqual(
+          server.withLocale("de", () => hello({ name: "A" }, { bidiIsolation: "none" })),
+          "Hallo A",
+        );
+        assert.strictEqual(hello({ name: "A" }, { bidiIsolation: "none" }), "Hello A");
+      }),
+    );
+
+    scoped.effect("prefers AsyncContext.Variable where the runtime has it", () =>
+      Effect.gen(function* () {
+        const { AsyncLocalStorage } = process.getBuiltinModule("node:async_hooks");
+        const runs: Array<string> = [];
+        class Variable {
+          readonly #storage = new AsyncLocalStorage<string>();
+          run<A>(value: string, f: () => A): A {
+            runs.push(value);
+            return this.#storage.run(value, f);
+          }
+          get() {
+            return this.#storage.getStore();
+          }
+        }
+        vi.stubGlobal("AsyncContext", { Variable });
+        const { server, hello } = yield* app({ strategy: ["cookie", "baseLocale"] });
+        const body = yield* send(() =>
+          server.middleware(
+            new Request("https://example.com/", { headers: { cookie: "l10n-locale=ar" } }),
+            async () => {
+              await new Promise((resolve) => setTimeout(resolve, 5));
+              return new Response(hello({ name: "A" }, { bidiIsolation: "none" }));
+            },
+          ),
+        ).pipe(Effect.flatMap((response) => send(() => response.text())));
+        assert.strictEqual(body, "مرحبا A");
+        assert.deepStrictEqual(runs, ["ar"]);
       }),
     );
   });

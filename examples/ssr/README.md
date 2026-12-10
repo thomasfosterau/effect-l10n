@@ -10,4 +10,4 @@ vp exec node build.ts          # writes generated/l10n/web
 deno serve server.ts           # or: bun server.ts
 ```
 
-Requests run concurrently without sharing a locale: the middleware keeps each one's in `AsyncLocalStorage`. See [the web target guide](../../docs/web.md).
+Requests run concurrently without sharing a locale: the middleware keeps each one's in `AsyncLocalStorage` (on Node). See [the web target guide](../../docs/web.md).

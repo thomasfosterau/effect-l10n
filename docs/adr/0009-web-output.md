@@ -12,7 +12,7 @@ The web target must emit plain JavaScript (ADR 0003) that formats exactly as the
 - **One module per message, its locales inlined.** Each locale's selection plan (ADR 0008) compiles to a function that returns parts; identical locales share one function. The export is a `/* @__PURE__ */` call, so an unused message drops out.
 - **Shared helpers in a generated `internal.js`.** The default MessageFormat functions, option decoding, fallbacks and bidi isolation are plain JavaScript that mirrors the reference formatter, each function a separate export so unused ones drop out. `Intl` objects are cached per locale and options.
 - **Strings through parts.** A message's string is its parts joined, so `.parts()` and the string can't disagree.
-- **A generated `runtime.js`** holds the locale state and only the configured strategies (ADR 0005); `server.js` adds the SSR middleware, so browser bundles never see `AsyncLocalStorage`.
+- **A generated `runtime.js`** holds the locale state and only the configured strategies (ADR 0005); `server.js` adds the SSR middleware, so browser bundles never see `AsyncLocalStorage`, and `server.js` reaches it (or `AsyncContext`) only at run time, never through a `node:` import.
 - **Equivalence is tested, not assumed:** the emitted modules are compared with the reference formatter over the MessageFormat 2 conformance suite and across plural-heavy locales, strings and parts.
 
 ## Consequences
