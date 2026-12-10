@@ -17,7 +17,7 @@ import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
-import { helpersUsed, implementation, quote } from "./internal/codegen";
+import { helpersUsed, hoist, implementation, quote } from "./internal/codegen";
 import { type Chains, chainsOf, negotiationParents, ownImplementations } from "./internal/fallback";
 import { formatDeclarations, formatModule, functions } from "./internal/format";
 import {
@@ -221,7 +221,9 @@ const messageModule = (
 ): string => {
   const { output } = options;
   const name = identifierOf(message.id);
-  const distinct = Arr.dedupe(R.values(byLocale));
+  const hoisted = hoist(R.values(byLocale));
+  const distinct = Arr.dedupe(hoisted.codes);
+  const named = R.fromEntries(Arr.zip(R.keys(byLocale), hoisted.codes));
   const constant = (code: string) =>
     `_${Option.getOrElse(
       Arr.findFirstIndex(distinct, (d) => d === code),
@@ -229,14 +231,17 @@ const messageModule = (
     )}`;
   const typed = output === "ts" ? ": Impl" : "";
   const body = `${Arr.join(
-    Arr.map(distinct, (code, i) => `const _${i}${typed} = ${code};`),
+    [
+      ...Arr.match(hoisted.sites, { onEmpty: () => [], onNonEmpty: (s) => [Arr.join(s, "\n")] }),
+      ...Arr.map(distinct, (code, i) => `const _${i}${typed} = ${code};`),
+    ],
     "\n\n",
   )}
 
 ${docComment(message)}export const ${name}${
     output === "ts" ? `: ${messageType(message, message.params)}` : ""
   } = /* @__PURE__ */ $message({ ${Arr.join(
-    Arr.map(R.toEntries(byLocale), ([locale, code]) => `${quote(locale)}: ${constant(code)}`),
+    Arr.map(R.toEntries(named), ([locale, code]) => `${quote(locale)}: ${constant(code)}`),
     ", ",
   )} });
 `;
@@ -288,12 +293,19 @@ ${docComment(message)}export const ${name}${
 };
 
 /** One locale of a split message: its implementation, as the module's default export. */
-const localeModule = (code: string, options: Options): string => {
+const localeModule = (marked: string, options: Options): string => {
   const { output } = options;
-  const imports = `import { ${Arr.join(helpersUsed(code), ", ")} } from "../../internal.js";\n`;
+  const hoisted = hoist([marked]);
+  const code = Arr.join(hoisted.codes, "");
+  const sites = Arr.join(
+    Arr.map(hoisted.sites, (site) => `${site}\n`),
+    "",
+  );
+  const imports = `import { ${Arr.join(helpersUsed(`${sites}${code}`), ", ")} } from "../../internal.js";\n`;
+  const declared = Arr.isReadonlyArrayEmpty(hoisted.sites) ? "" : `\n${sites}`;
   return output === "ts"
-    ? `${header}${imports}import type { Impl } from "../../internal.js";\n\nconst impl: Impl = ${code};\n\nexport default impl;\n`
-    : `${header}${imports}\nexport default ${code};\n`;
+    ? `${header}${imports}import type { Impl } from "../../internal.js";\n${declared}\nconst impl: Impl = ${code};\n\nexport default impl;\n`
+    : `${header}${imports}${declared}\nexport default ${code};\n`;
 };
 
 /** A per-locale build's message: one locale's implementation, fixed to that locale. */
@@ -304,11 +316,17 @@ const perLocaleModule = (
   options: Options,
 ): string => {
   const { output } = options;
-  const body = `${docComment(message)}export const ${identifierOf(message.id)}${
+  const hoisted = hoist([implementation(R.keys(options.functions))(lowered)]);
+  const sites = Arr.join(
+    Arr.map(hoisted.sites, (site) => `${site}\n\n`),
+    "",
+  );
+  const body = `${sites}${docComment(message)}export const ${identifierOf(message.id)}${
     output === "ts" ? `: ${messageType(message, message.params)}` : ""
-  } = /* @__PURE__ */ $fixed(${quote(locale)}, ${quote(directionOf(locale))}, ${implementation(
-    R.keys(options.functions),
-  )(lowered)});
+  } = /* @__PURE__ */ $fixed(${quote(locale)}, ${quote(directionOf(locale))}, ${Arr.join(
+    hoisted.codes,
+    "",
+  )});
 `;
   const imports = `import { ${Arr.join(helpersUsed(body), ", ")} } from "../../internal.js";\n`;
   const types = output === "ts" ? `import type { Message } from "../../runtime.js";\n` : "";

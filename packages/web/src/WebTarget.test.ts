@@ -157,6 +157,60 @@ describe("WebTarget", () => {
       }),
     );
 
+    scoped.effect("formats plain parameters as the reference does, whatever their value", () =>
+      Effect.gen(function* () {
+        // `é` composed in the source, decomposed in the parameters.
+        const source = "{#b}Hi{/b} {$x}, {$é}!";
+        const { messages } = yield* load([{ id: "plain", locales: { en: source, ar: source } }]);
+        const message = yield* parse(source);
+        const compiled = yield* Effect.fromOption(R.get(messages, "plain"));
+        const values: ReadonlyArray<unknown> = [
+          "Ana",
+          3.5,
+          -0,
+          1_000_000,
+          Number.NaN,
+          Number.POSITIVE_INFINITY,
+          true,
+          10n,
+          null,
+          undefined,
+          {},
+          [1],
+        ];
+        const mismatches = yield* Effect.forEach(
+          Arr.cartesian(["en", "ar"], values),
+          ([locale, x]) =>
+            Effect.forEach(
+              [{ x, é: x }, { x }, {}],
+              (params) =>
+                Effect.forEach(
+                  ["default", "none"] as const,
+                  (bidi) =>
+                    Effect.map(compare(message, compiled, locale, params, bidi), (found) =>
+                      Option.map(found, (m) => ({ locale, x: String(x), bidi, ...m })),
+                    ),
+                  { concurrency: 1 },
+                ),
+              { concurrency: 1 },
+            ),
+          { concurrency: 1 },
+        );
+        assert.deepStrictEqual(Arr.getSomes(Arr.flatten(Arr.flatten(mismatches))), []);
+      }),
+    );
+
+    scoped.effect("formats text holding the parts mark as the reference does", () =>
+      Effect.gen(function* () {
+        const source = "a￿b {$n :integer} {#i}￿{/i}";
+        const { messages } = yield* load([{ id: "marked", locales: { en: source } }]);
+        const message = yield* parse(source);
+        const compiled = yield* Effect.fromOption(R.get(messages, "marked"));
+        const found = yield* compare(message, compiled, "en", { n: 3 });
+        assert.deepStrictEqual(Option.getOrUndefined(found), undefined);
+      }),
+    );
+
     scoped.effect("emits the golden tree for the app fixture", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;

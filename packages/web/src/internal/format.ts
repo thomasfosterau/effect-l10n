@@ -16,6 +16,8 @@ export type Layout = "inline" | "split" | "perLocale";
 /** Plain-JavaScript source with no backticks or interpolation, emitted verbatim. */
 const helpers = String.raw`const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const NO = {};
+const NONE = {};
+const plain = Object.create(null);
 const POP = { type: "bidiIsolation", value: "⁩" };
 const isolates = { ltr: "⁦", rtl: "⁧", auto: "⁨" };
 
@@ -35,6 +37,14 @@ const cached = (build) => {
     return found;
   };
 };
+/** A formatter kept in a call site's memo for its locale, or else in the shared cache. */
+const memo = (m, k, make) => {
+  if (m === undefined) return make();
+  if (!own(m, k)) m[k] = make();
+  return m[k];
+};
+/** A call site's memo for a locale. */
+const memoOf = (memos, l) => memos[l] || (memos[l] = {});
 const numberFormat = /* @__PURE__ */ cached((l, o) => new Intl.NumberFormat(l, o));
 const pluralRules = /* @__PURE__ */ cached((l, o) => new Intl.PluralRules(l, o));
 const dateTimeFormat = /* @__PURE__ */ cached((l, o) => new Intl.DateTimeFormat(l, o));
@@ -70,7 +80,8 @@ export const $param = (c, p, name) => {
   const key = own(p, name) ? name : Object.keys(p).find((k) => k.normalize("NFC") === name);
   if (key === undefined) return { fb: "$" + name };
   const raw = p[key];
-  if (typeof raw === "number" && Number.isFinite(raw)) return nv(c, "number", raw, {}, {}, "plural");
+  if (typeof raw === "number" && Number.isFinite(raw))
+    return nv(c, "number", raw, {}, NONE, "plural", undefined, undefined, memoOf(plain, c.l));
   return typeof raw === "string" ||
     typeof raw === "number" ||
     typeof raw === "boolean" ||
@@ -79,23 +90,104 @@ export const $param = (c, p, name) => {
     : { t: "string", v: raw, o: {}, d: "auto" };
 };
 
+/**
+ * A parameter's placeholder, read with no function: what '$ph' gives for
+ * '$param', without the values that a function or selector would need.
+ */
+export const $s = (c, p, name) => {
+  const key = own(p, name) ? name : Object.keys(p).find((k) => k.normalize("NFC") === name);
+  const raw = key === undefined ? undefined : p[key];
+  let d = "auto";
+  let type = "string";
+  let value;
+  let parts = [];
+  if (key === undefined);
+  else if (typeof raw === "string") value = raw;
+  else if (typeof raw === "number" && Number.isFinite(raw)) {
+    const l = c.l;
+    const format = memo(memoOf(plain, l), "n", () => numberFormat(l, NONE));
+    if (format !== undefined) {
+      d = c.d;
+      type = "number";
+      if (c.s) value = format.format(raw).trim();
+      else {
+        parts = format.formatToParts(raw);
+        value = parts.map((part) => part.value).join("").trim();
+      }
+    }
+  } else if (typeof raw === "number" || typeof raw === "boolean" || typeof raw === "bigint") value = String(raw);
+  if (c.s) return isolated(c, d, false, value === undefined ? "{$" + name + "}" : value);
+  const part = value === undefined ? { type: "fallback", source: "$" + name } : { type, value, parts, locale: c.l };
+  // Spelled out rather than through 'isolatedParts', which keeps V8 inlining the string path.
+  return $q(c, !c.b || (d === "ltr" && c.d === "ltr") ? [part] : [{ type: "bidiIsolation", value: isolates[d] }, part, POP]);
+};
+
+/**
+ * Patterns are concatenated in both modes. On the parts path each
+ * placeholder's parts wait in 'c.q', and the string marks where they go with
+ * U+FFFF, which the compiler keeps out of inline text.
+ */
+const Q = "\uffff";
+
+/** Parts in a pattern: nothing on the string path, else queued at a mark. */
+export const $q = (c, parts) => {
+  if (c.s) return "";
+  c.q.push(parts);
+  return Q;
+};
+
+/** Text that can't go inline in a pattern's concatenation: itself, or a text part queued at a mark. */
+export const $t = (c, value) => (c.s ? value : $q(c, [{ type: "text", value }]));
+
+/** A pattern's parts: its text between the marks, and the parts queued for each. */
+const unqueue = (c, out) => {
+  const parts = [];
+  let from = 0;
+  for (const queued of c.q) {
+    const at = out.indexOf(Q, from);
+    if (at > from) parts.push({ type: "text", value: out.slice(from, at) });
+    for (const part of queued) parts.push(part);
+    from = at + 1;
+  }
+  if (from < out.length) parts.push({ type: "text", value: out.slice(from) });
+  return parts;
+};
+
 /** A declared variable's value: one that fell back falls back to its own name. */
 export const $bind = (v, source) => (v.fb === undefined ? v : { fb: source });
+
+/** The operand a fallback value passes to a function. */
+const FB_ARG = { t: "string", v: undefined, o: {}, d: "auto" };
 
 const optionValue = (option) =>
   option[0] ? option[1] : option[1].fb === undefined ? option[1].v : undefined;
 
+const argOf = (operand) => (operand === undefined ? undefined : operand.fb === undefined ? operand : FB_ARG);
+const dirOf = (d) => (d === "ltr" || d === "rtl" || d === "auto" ? d : undefined);
+
+/** A function's value, given 'u:dir' and 'u:id'; 'r' made it, so it is the caller's to change. */
+const annotate = (value, source, d, id) => {
+  if (value === undefined) return { fb: source };
+  value.i = d !== undefined;
+  if (d !== undefined) value.d = d;
+  if (typeof id === "string") value.id = id;
+  return value;
+};
+
 /** Calls a function: decodes its operand and options as the reference does, then annotates. */
 export const $call = (c, def, operand, options, source, dir, id) => {
   if (def === undefined) return { fb: source };
-  const arg =
-    operand === undefined
-      ? undefined
-      : operand.fb === undefined
-        ? operand
-        : { t: "string", v: undefined, o: {}, d: "auto" };
+  const arg = argOf(operand);
   const x = def.a(arg === undefined ? undefined : arg.v);
   if (x === NO) return { fb: source };
+  const [o, rejected] = decode(def, arg, options);
+  return annotate(def.r(c, x, o, rejected, arg), source, dirOf(valueOf(dir)), valueOf(id));
+};
+
+const valueOf = (option) => (option === undefined ? undefined : optionValue(option));
+
+/** A function's options, from those given and those its operand carries, and the names it rejected. */
+const decode = (def, arg, options) => {
   const given = {};
   for (const k of Object.keys(options)) {
     const option = options[k];
@@ -114,34 +206,62 @@ export const $call = (c, def, operand, options, source, dir, id) => {
     if (decoded === NO) rejected.push(k);
     else o[k] = decoded;
   }
-  const value = def.r(c, x, o, rejected, arg);
-  if (value === undefined) return { fb: source };
-  const d = dir === undefined ? undefined : optionValue(dir);
-  const set = d === "ltr" || d === "rtl" || d === "auto";
-  const i = id === undefined ? undefined : optionValue(id);
-  const annotated = { ...value, d: set ? d : value.d, i: set };
-  if (typeof i === "string") annotated.id = i;
-  return annotated;
+  return [o, rejected];
 };
 
-/** A placeholder's parts, isolated by the default bidi strategy. */
-export const $ph = (c, v, source) => {
-  let part;
-  let d = "auto";
-  let i = false;
-  const formatted = v.fb !== undefined || v.f === undefined ? undefined : v.f();
-  if (v.fb !== undefined) part = { type: "fallback", source: v.fb };
-  else if (formatted === undefined) part = { type: "fallback", source };
-  else {
-    part = { type: formatted.type, value: formatted.value, parts: formatted.parts || [], locale: c.l };
-    if (v.i && v.d !== "auto") part.dir = v.d;
-    if (v.id !== undefined) part.id = v.id;
-    d = v.d;
-    i = v.i;
-  }
-  if (!c.b || (d === "ltr" && c.d === "ltr" && !i)) return [part];
-  return [{ type: "bidiIsolation", value: isolates[d] }, part, POP];
+/**
+ * A call site of a default function whose options are all literals and whose
+ * operand carries no options of its own: its options decoded once, and its
+ * formatters kept for each locale. It calls the function as '$call' would.
+ */
+export const $site = (def, options, dir, id) => {
+  const o = {};
+  const rejected = [];
+  for (const k of Object.keys(options))
+    if (own(def.o, k)) {
+      const decoded = def.o[k](options[k][1]);
+      if (decoded === NO) rejected.push(k);
+      else o[k] = decoded;
+    }
+  const d = dirOf(dir && dir[1]);
+  const i = id && id[1];
+  const memos = Object.create(null);
+  return (c, operand, source) => {
+    const arg = argOf(operand);
+    const x = def.a(arg === undefined ? undefined : arg.v);
+    return x === NO ? { fb: source } : annotate(def.r(c, x, o, rejected, arg, memoOf(memos, c.l)), source, d, i);
+  };
 };
+
+/** A placeholder: its string, isolated by the default bidi strategy, or else its parts, queued. */
+export const $ph = (c, v, source) => {
+  let ok = false;
+  let value;
+  let formatted;
+  if (v.fb === undefined) {
+    if (c.s && v.g) ok = (value = v.f(true)) !== undefined;
+    else if (v.f !== undefined && (formatted = v.f()) !== undefined) {
+      ok = true;
+      value = formatted.value;
+    }
+  }
+  const d = ok ? v.d : "auto";
+  const i = ok && v.i;
+  const fb = v.fb === undefined ? source : v.fb;
+  if (c.s) return isolated(c, d, i, ok ? value : "{" + fb + "}");
+  const part = ok
+    ? { type: formatted.type, value, parts: formatted.parts || [], locale: c.l }
+    : { type: "fallback", source: fb };
+  if (ok && v.i && v.d !== "auto") part.dir = v.d;
+  if (ok && v.id !== undefined) part.id = v.id;
+  return $q(c, isolatedParts(c, d, i, part));
+};
+
+/** Whether a placeholder goes without isolates: none asked for, or LTR in LTR text. */
+const bare = (c, d, i) => !c.b || (d === "ltr" && c.d === "ltr" && !i);
+const isolated = (c, d, i, s) => (bare(c, d, i) ? s : isolates[d] + s + POP.value);
+const isolatedParts = (c, d, i, part) =>
+  bare(c, d, i) ? [part] : [{ type: "bidiIsolation", value: isolates[d] }, part, POP];
 
 /** A markup placeholder. */
 export const $mk = (kind, name, options, id) => {
@@ -154,16 +274,6 @@ export const $mk = (kind, name, options, id) => {
   const i = id === undefined ? undefined : optionValue(id);
   if (typeof i === "string") part.id = i;
   return [part];
-};
-
-/** A pattern's parts: strings are text, the rest already parts. */
-export const $out = (items) => {
-  const parts = [];
-  for (const item of items) {
-    if (typeof item === "string") parts.push({ type: "text", value: item });
-    else for (const part of item) parts.push(part);
-  }
-  return parts;
 };
 
 /** Selects on a value: the first matching case whose plan matches, then the '*' case. */
@@ -186,11 +296,12 @@ export const $ch = (plans) => {
   return undefined;
 };
 
-const toText = (parts) => {
-  let s = "";
-  for (const part of parts)
-    s += part.type === "markup" ? "" : part.type === "fallback" ? "{" + part.source + "}" : part.value;
-  return s;
+/** Formats with one locale's implementation: its string when 's', else its parts. */
+const run = (impl, l, d, s, params, options) => {
+  const c = { l, d, b: options === undefined || options.bidiIsolation !== "none", s, q: [] };
+  // Nothing matched: an empty pattern.
+  const out = impl(c, params === undefined ? {} : params) || "";
+  return s ? out : unqueue(c, out);
 };
 
 /** The locale whose implementation serves 'l': itself, else the first along its chain that has one, else the base locale. */
@@ -202,14 +313,13 @@ const resolve = (impls, l) => {
 
 /** A message over its locales: called for its string, or through '.parts' for its parts. */
 const messageOf = (locales, impl) => {
-  const parts = (params, options) => {
+  const at = (s, params, options) => {
     const requested = options === undefined || options.locale === undefined ? getLocale() : options.locale;
     const l = isLocale(requested) ? requested : baseLocale;
-    const c = { l, d: own(dirs, l) ? dirs[l] : "ltr", b: options === undefined || options.bidiIsolation !== "none" };
-    return impl(resolve(locales, l))(c, params === undefined ? {} : params);
+    return run(impl(resolve(locales, l)), l, own(dirs, l) ? dirs[l] : "ltr", s, params, options);
   };
-  const format = (params, options) => toText(parts(params, options));
-  format.parts = parts;
+  const format = (params, options) => at(true, params, options);
+  format.parts = (params, options) => at(false, params, options);
   return format;
 };
 
@@ -264,17 +374,19 @@ const keywords = ["zero", "one", "two", "few", "many", "other"];
 const digitOptions = ["minimumIntegerDigits", "minimumFractionDigits", "minimumSignificantDigits", "maximumSignificantDigits"];
 const exactOptions = digitOptions.concat(["maximumFractionDigits", "roundingPriority", "roundingIncrement", "roundingMode", "trailingZeroDisplay"]);
 
-const selectNumber = (c, fmt, mode, value, keys) => {
+const selectNumber = (c, fmt, mode, value, keys, m) => {
   let exact;
-  if (Number.isInteger(value) && digitOptions.every((k) => fmt[k] === undefined)) exact = BigInt(value).toString();
+  if (Number.isInteger(value) && digitOptions.every((k) => fmt[k] === undefined))
+    exact = String(Number.isSafeInteger(value) ? value : BigInt(value));
   else {
-    const format = numberFormat("en", { ...pick(fmt, exactOptions), useGrouping: false });
+    const format = memo(m, "e", () => numberFormat("en", { ...pick(fmt, exactOptions), useGrouping: false }));
     if (format === undefined) return undefined;
     exact = format.format(value);
   }
   let rule = "";
   if (mode !== "exact") {
-    const rules = pluralRules(c.l, { ...fmt, type: mode === "ordinal" ? "ordinal" : "cardinal" });
+    const type = mode === "ordinal" ? "ordinal" : "cardinal";
+    const rules = memo(m, type, () => pluralRules(c.l, { ...fmt, type }));
     if (rules === undefined) return undefined;
     rule = rules.select(value);
   }
@@ -283,19 +395,27 @@ const selectNumber = (c, fmt, mode, value, keys) => {
     .concat(keys.filter((k) => keywords.includes(k) && k === rule));
 };
 
-const nv = (c, t, v, o, fmt, mode, selected, hide) => ({
-  t,
-  v,
-  o,
-  d: c.d,
-  f: () => {
-    const format = numberFormat(c.l, fmt);
+/** A number's value; 'm' is its call site's memo when 'fmt' is the same at every call. */
+const nv = (c, t, v, o, fmt, mode, selected, hide, m) => {
+  // With 's', the string alone, which 'g' says it gives.
+  const formatted = (s) => {
+    const format = memo(m, "n", () => numberFormat(c.l, fmt));
     if (format === undefined) return undefined;
+    if (s && hide === undefined) return format.format(v).trim();
     const parts = format.formatToParts(v).filter((part) => hide === undefined || !hide(part));
-    return { type: "number", value: parts.map((part) => part.value).join("").trim(), parts };
-  },
-  s: mode === undefined ? undefined : (keys) => selectNumber(c, fmt, mode, selected === undefined ? v : selected, keys),
-});
+    const value = parts.map((part) => part.value).join("").trim();
+    return s ? value : { type: "number", value, parts };
+  };
+  return {
+    t,
+    v,
+    o,
+    d: c.d,
+    f: formatted,
+    g: true,
+    s: mode === undefined ? undefined : (keys) => selectNumber(c, fmt, mode, selected === undefined ? v : selected, keys, m),
+  };
+};
 
 const modeOf = (o, rejected) => (rejected.includes("select") ? undefined : o.select || "plural");
 
@@ -303,15 +423,16 @@ export const $number = {
   a: numeric,
   o: /* @__PURE__ */ merge({ select }, numberOptions),
   l: ["select"],
-  r: (c, x, o, rejected) => nv(c, "number", x, o, intlOptions(omit(o, ["select"])), modeOf(o, rejected)),
+  r: (c, x, o, rejected, arg, m) =>
+    nv(c, "number", x, o, intlOptions(omit(o, ["select"])), modeOf(o, rejected), undefined, undefined, m),
 };
 
 export const $integer = {
   a: numeric,
   o: /* @__PURE__ */ merge({ select }, /* @__PURE__ */ pick(numberOptions, ["signDisplay", "useGrouping", "minimumIntegerDigits", "maximumSignificantDigits"])),
   l: ["select"],
-  r: (c, x, o, rejected) =>
-    nv(c, "integer", Math.trunc(x), o, { ...intlOptions(omit(o, ["select"])), maximumFractionDigits: 0 }, modeOf(o, rejected)),
+  r: (c, x, o, rejected, arg, m) =>
+    nv(c, "integer", Math.trunc(x), o, { ...intlOptions(omit(o, ["select"])), maximumFractionDigits: 0 }, modeOf(o, rejected), undefined, undefined, m),
 };
 
 const decodeAll = (decoders, values) => {
@@ -326,7 +447,7 @@ const decodeAll = (decoders, values) => {
 export const $offset = {
   a: numeric,
   o: { add: digits, subtract: digits },
-  r: (c, x, o, rejected, arg) => {
+  r: (c, x, o, rejected, arg, m) => {
     if ((o.add === undefined) === (o.subtract === undefined)) return undefined;
     const delta = o.add === undefined ? -o.subtract : o.add;
     const inherited = arg === undefined ? {} : arg.o;
@@ -339,6 +460,9 @@ export const $offset = {
       inherited,
       integral ? { ...fmt, maximumFractionDigits: 0 } : fmt,
       own(inherited, "select") ? undefined : "plural",
+      undefined,
+      undefined,
+      m,
     );
   },
 };
@@ -346,8 +470,8 @@ export const $offset = {
 export const $percent = {
   a: numeric,
   o: /* @__PURE__ */ omit(numberOptions, ["minimumIntegerDigits", "roundingIncrement"]),
-  r: (c, x, o) =>
-    nv(c, "percent", x, o, { ...intlOptions(o), style: "percent" }, "plural", Number((x * 100).toPrecision(15))),
+  r: (c, x, o, rejected, arg, m) =>
+    nv(c, "percent", x, o, { ...intlOptions(o), style: "percent" }, "plural", Number((x * 100).toPrecision(15)), undefined, m),
 };
 
 const currencyCode = matching(/^[A-Za-z]{3}$/);
@@ -373,7 +497,7 @@ export const $currency = {
     },
     /* @__PURE__ */ pick(numberOptions, ["useGrouping", "minimumIntegerDigits", "minimumSignificantDigits", "maximumSignificantDigits", "trailingZeroDisplay", "roundingPriority", "roundingIncrement", "roundingMode"]),
   ),
-  r: (c, x, o) => {
+  r: (c, x, o, rejected, arg, m) => {
     const isNumber = typeof x === "number";
     if (isNumber === (o.currency === undefined)) return undefined;
     const code = (isNumber ? o.currency : x.currency).toUpperCase();
@@ -395,6 +519,7 @@ export const $currency = {
       undefined,
       undefined,
       hidden ? (part) => part.type === "currency" || isSeparator(part) : undefined,
+      isNumber ? m : undefined,
     );
   },
 };
@@ -407,15 +532,21 @@ export const $unit = {
     { unit: unitIdentifier, usage: str, unitDisplay: oneOf("short", "narrow", "long") },
     /* @__PURE__ */ omit(numberOptions, ["trailingZeroDisplay"]),
   ),
-  r: (c, x, o) => {
+  r: (c, x, o, rejected, arg, m) => {
     const isNumber = typeof x === "number";
     const measure = isNumber ? o.unit : x.unit;
     if (measure === undefined || o.usage !== undefined) return undefined;
-    return nv(c, "unit", isNumber ? x : x.value, { ...o, unit: measure }, {
-      ...intlOptions(omit(o, ["unit", "usage"])),
-      style: "unit",
-      unit: measure,
-    });
+    return nv(
+      c,
+      "unit",
+      isNumber ? x : x.value,
+      { ...o, unit: measure },
+      { ...intlOptions(omit(o, ["unit", "usage"])), style: "unit", unit: measure },
+      undefined,
+      undefined,
+      undefined,
+      isNumber ? m : undefined,
+    );
   },
 };
 
@@ -469,15 +600,18 @@ const timeFormat = (size) => ({
   second: size === "second" ? "2-digit" : undefined,
 });
 
-const dateTime = (c, date, o, fmt) => {
-  const format = dateTimeFormat(c.l, {
-    ...fmt,
-    timeZone: o.timeZone === "input" ? "UTC" : o.timeZone,
-    calendar: o.calendar,
-    hour12: o.hour12,
-    timeZoneName: o.timeZoneStyle,
-  });
+const dateTime = (c, date, o, fmt, m) => {
+  const format = memo(m, "n", () =>
+    dateTimeFormat(c.l, {
+      ...fmt,
+      timeZone: o.timeZone === "input" ? "UTC" : o.timeZone,
+      calendar: o.calendar,
+      hour12: o.hour12,
+      timeZoneName: o.timeZoneStyle,
+    }),
+  );
   if (format === undefined) return undefined;
+  // No string path: V8's format() writes U+202F as a space, and formatToParts() doesn't.
   return {
     t: "datetime",
     v: date,
@@ -495,11 +629,14 @@ export const $datetime = {
   o: { dateFields: fields, dateLength: length, timePrecision: precision, timeZoneStyle, hour12: bool, timeZone: str, calendar },
   l: ["dateFields", "dateLength", "timePrecision", "timeZoneStyle"],
   i: ["timeZone", "calendar", "hour12"],
-  r: (c, x, o) =>
-    dateTime(c, x, o, {
-      ...dateFormat(o.dateFields || "year-month-day", o.dateLength || "medium"),
-      ...timeFormat(o.timePrecision || "minute"),
-    }),
+  r: (c, x, o, rejected, arg, m) =>
+    dateTime(
+      c,
+      x,
+      o,
+      { ...dateFormat(o.dateFields || "year-month-day", o.dateLength || "medium"), ...timeFormat(o.timePrecision || "minute") },
+      m,
+    ),
 };
 
 export const $date = {
@@ -507,7 +644,7 @@ export const $date = {
   o: { fields, length, timeZone: str, calendar },
   l: ["fields", "length"],
   i: ["timeZone", "calendar"],
-  r: (c, x, o) => dateTime(c, x, o, dateFormat(o.fields || "year-month-day", o.length || "medium")),
+  r: (c, x, o, rejected, arg, m) => dateTime(c, x, o, dateFormat(o.fields || "year-month-day", o.length || "medium"), m),
 };
 
 export const $time = {
@@ -515,7 +652,7 @@ export const $time = {
   o: { precision, timeZoneStyle, hour12: bool, timeZone: str, calendar },
   l: ["precision", "timeZoneStyle"],
   i: ["timeZone", "calendar", "hour12"],
-  r: (c, x, o) => dateTime(c, x, o, timeFormat(o.precision || "minute")),
+  r: (c, x, o, rejected, arg, m) => dateTime(c, x, o, timeFormat(o.precision || "minute"), m),
 };
 
 const style = oneOf("long", "short", "narrow");
@@ -681,13 +818,13 @@ export const $split = (loaders) => {
 const fixed = String.raw`
 /** A message in one locale, with its direction resolved when it was emitted. */
 export const $fixed = (l, d, impl) => {
-  const parts = (params, options) => {
+  const at = (s, params, options) => {
     if (options !== undefined && options.locale !== undefined && options.locale !== l)
       throw new Error("effect-l10n: this build has only the locale " + JSON.stringify(l) + ", not " + JSON.stringify(options.locale));
-    return impl({ l, d, b: options === undefined || options.bidiIsolation !== "none" }, params === undefined ? {} : params);
+    return run(impl, l, d, s, params, options);
   };
-  const format = (params, options) => toText(parts(params, options));
-  format.parts = parts;
+  const format = (params, options) => at(true, params, options);
+  format.parts = (params, options) => at(false, params, options);
   return format;
 };
 `;
@@ -732,23 +869,29 @@ export interface Context {
   readonly l: string;
   readonly d: string;
   readonly b: boolean;
+  readonly s: boolean;
+  readonly q: Array<Parts>;
 }
 export type Value = object;
 export type Def = object;
 export type Option = readonly [0, Value] | readonly [1, string];
 export type Options = Readonly<Record<string, Option>>;
 export type Parts = Array<Part<string>>;
-export type Impl = (c: Context, p: Readonly<Record<string, unknown>>) => Parts;
+export type Site = (c: Context, operand: Value | undefined, source: string) => Value;
+export type Impl = (c: Context, p: Readonly<Record<string, unknown>>) => string | undefined;
 
 export declare const $lit: (value: string) => Value;
 export declare const $param: (c: Context, p: Readonly<Record<string, unknown>>, name: string) => Value;
+export declare const $s: (c: Context, p: Readonly<Record<string, unknown>>, name: string) => string;
+export declare const $q: (c: Context, parts: Parts) => string;
+export declare const $t: (c: Context, value: string) => string;
 export declare const $bind: (v: Value, source: string) => Value;
 export declare const $call: (c: Context, def: Def | undefined, operand: Value | undefined, options: Options, source: string, dir?: Option, id?: Option) => Value;
-export declare const $ph: (c: Context, v: Value, source: string) => Parts;
+export declare const $site: (def: Def, options: Options, dir?: Option, id?: Option) => Site;
+export declare const $ph: (c: Context, v: Value, source: string) => string;
 export declare const $mk: (kind: "open" | "close" | "standalone", name: string, options: Options, id?: Option) => Parts;
-export declare const $out: (items: ReadonlyArray<string | Parts>) => Parts;
-export declare const $sw: (v: Value, keys: ReadonlyArray<string>, cases: ReadonlyArray<() => Parts | undefined>, otherwise?: () => Parts | undefined) => Parts | undefined;
-export declare const $ch: (plans: ReadonlyArray<() => Parts | undefined>) => Parts | undefined;
+export declare const $sw: (v: Value, keys: ReadonlyArray<string>, cases: ReadonlyArray<() => string | undefined>, otherwise?: () => string | undefined) => string | undefined;
+export declare const $ch: (plans: ReadonlyArray<() => string | undefined>) => string | undefined;
 export declare const $message: <P, M extends string>(impls: Readonly<Record<string, Impl>>) => Message<P, M>;${
   layout === "split"
     ? "\nexport declare const $split: <P, M extends string>(loaders: Readonly<Record<string, () => Promise<{ readonly default: Impl }>>>) => Message<P, M>;"

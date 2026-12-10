@@ -118,7 +118,7 @@ Parameters are typed from the functions the source reads them through: `number` 
 
 The second argument takes `locale` and `bidiIsolation`: `default` wraps placeholders in Unicode isolates, as the reference formatter does, and `none` doesn't. Formatting follows the reference formatter exactly, fallbacks included (`{$name}` for a missing parameter); the tests compare the two over the MessageFormat 2 conformance suite and across plural-heavy locales.
 
-Bundlers drop the messages an app doesn't import, and the functions no imported message calls: an app that imports one plain message ships about 1.4 kB gzipped. CI holds the budgets in `packages/web/src/Size.test.ts`.
+Bundlers drop the messages an app doesn't import, and the functions no imported message calls: an app that imports one plain message ships about 1.1 kB gzipped. CI holds the budgets in `packages/web/src/Size.test.ts`.
 
 ### Rich text
 
@@ -261,33 +261,43 @@ The gzipped size of every chunk a visitor in one locale loads, bundled and minif
 
 | Text  | Locales | effect-l10n inline | effect-l10n split | effect-l10n per-locale | Paraglide JS | formatjs |
 | ----- | ------: | -----------------: | ----------------: | ---------------------: | -----------: | -------: |
-| short |       2 |             4.5 kB |            9.1 kB |                 4.3 kB |       2.7 kB |   7.4 kB |
-| short |      10 |             6.9 kB |           10.7 kB |                 4.3 kB |       5.1 kB |   7.6 kB |
-| short |      40 |            15.0 kB |           17.7 kB |                 4.3 kB |      13.3 kB |   8.0 kB |
-| long  |       2 |             9.8 kB |           12.7 kB |                 6.9 kB |       7.9 kB |  10.0 kB |
-| long  |      10 |            32.6 kB |           14.2 kB |                 6.9 kB |      30.5 kB |  10.1 kB |
-| long  |      40 |           119.4 kB |           21.3 kB |                 7.0 kB |     117.7 kB |  10.6 kB |
+| short |       2 |             5.1 kB |            9.6 kB |                 4.7 kB |       2.7 kB |   7.4 kB |
+| short |      10 |             7.5 kB |           11.2 kB |                 4.8 kB |       5.1 kB |   7.6 kB |
+| short |      40 |            15.7 kB |           18.0 kB |                 4.8 kB |      13.3 kB |   8.0 kB |
+| long  |       2 |            10.3 kB |           13.1 kB |                 7.4 kB |       7.9 kB |  10.0 kB |
+| long  |      10 |            33.2 kB |           14.8 kB |                 7.4 kB |      30.5 kB |  10.1 kB |
+| long  |      40 |           118.6 kB |           21.6 kB |                 7.5 kB |     117.7 kB |  10.6 kB |
 
-Inline effect-l10n and Paraglide JS both inline every locale and grow at the same rate; effect-l10n's fixed cost is about 2 kB more, for its MessageFormat 2 fallbacks, `.parts()` and bidi isolation. The split layout pays twice for each message: a loader per locale, whose hashed chunk name barely compresses, stays in the entry, and each locale's module is a request of its own. That loses to inlining whenever a locale adds little text, and wins by a widening margin once it adds a lot. formatjs ships one locale's whole catalog, which a bundler can't tree-shake, over a runtime of about 7 kB, so it stays flat. The per-locale layout stays flat too, and smallest from ten locales up: it ships only the messages the app imports, in one locale, with no locale map or loader.
+Inline effect-l10n and Paraglide JS both inline every locale and grow at the same rate; effect-l10n's fixed cost is about 2.5 kB more, for its MessageFormat 2 fallbacks, `.parts()`, bidi isolation and the string path that keeps formatting fast. The split layout pays twice for each message: a loader per locale, whose hashed chunk name barely compresses, stays in the entry, and each locale's module is a request of its own. That loses to inlining whenever a locale adds little text, and wins by a widening margin once it adds a lot. formatjs ships one locale's whole catalog, which a bundler can't tree-shake, over a runtime of about 7 kB, so it stays flat. The per-locale layout stays flat too, and smallest from ten locales up: it ships only the messages the app imports, in one locale, with no locale map or loader.
 
 ### Format throughput
 
-Formatting all twenty messages once, in iterations a second (higher is faster). The number of locales made no measurable difference, so these are from the 10-locale app. In Node 22, with the locale in a global variable:
+Formatting all twenty messages once, in iterations a second (higher is faster). The number of locales made no measurable difference, so these are from the 10-locale app. In Node 24, with the locale in a global variable:
 
-| effect-l10n inline | effect-l10n split | Paraglide JS | formatjs |
-| -----------------: | ----------------: | -----------: | -------: |
-|             19,800 |            18,900 |        2,700 |   17,800 |
+| effect-l10n inline | effect-l10n split | effect-l10n per-locale | Paraglide JS | formatjs |
+| -----------------: | ----------------: | ---------------------: | -----------: | -------: |
+|             21,700 |            20,400 |                 20,700 |        1,900 |   11,100 |
 
 In headless Chromium 158, the median of five one-second rounds, with the locale in a global variable and with each library's default strategies (which read the cookie first). The runtime resolves the locale once, so its default strategies cost nothing per message; before it cached the locale, effect-l10n ran at about 5,100 with them:
 
 | Strategies      | effect-l10n inline | effect-l10n split | effect-l10n per-locale | Paraglide JS | formatjs |
 | --------------- | -----------------: | ----------------: | ---------------------: | -----------: | -------: |
-| global variable |             21,400 |            17,000 |                 20,100 |        2,800 |   17,300 |
-| default         |             20,100 |            19,500 |                 18,300 |        2,500 |   17,000 |
+| global variable |             34,200 |            26,000 |                 38,800 |        2,300 |   12,100 |
+| default         |             30,200 |            21,300 |                 32,300 |        2,100 |   10,500 |
 
 Chromium's numbers vary by up to about 30% from run to run; formatjs has no strategies, so its rows differ only by noise.
 
-Every layout runs the same code once a locale is loaded; the per-locale layout skips looking the locale up on each call, and measured level with `split` in a later run on Node 24. Paraglide JS spends most of its time in the dates: without a `timeZone` option it builds a new `Intl.DateTimeFormat` for every call, where the others cache one per locale and options.
+Every layout runs the same code once a locale is loaded, and the per-locale layout skips looking the locale up on each call. Paraglide JS spends most of its time in the dates: without a `timeZone` option it builds a new `Intl.DateTimeFormat` for every call, where the others cache one per locale and options.
+
+Calling a message for its string doesn't build its `.parts()`. Every pattern compiles to a string concatenation, and a parameter read with no function formats in place, with no value built for it; `.parts()` runs the same concatenation and splits it where each placeholder's parts go. A function call whose options are all literals is decoded once, when its module loads, and keeps its `Intl` formatters for each locale, so the hot path does no cache lookups; and an integer's exact-match key comes from `String` rather than `BigInt`. Per call, in Node 24, on the golden output in `de` with the locale passed:
+
+| Message                                 |   Before |    After |
+| --------------------------------------- | -------: | -------: |
+| `greeting` (`Hallo, {$name}!`)          |   422 ns |    80 ns |
+| `items` (`:integer` plural, `other`)    | 4,340 ns | 1,000 ns |
+| `checkout.total` (`:currency`, `:date`) | 9,350 ns | 3,700 ns |
+
+Before the string path, the same app formatted about 12,000 times a second in Node 24, and about 20,000 in Chromium with the locale in a global variable.
 
 ### The default
 

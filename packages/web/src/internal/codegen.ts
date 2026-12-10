@@ -3,7 +3,7 @@
 // `internal.js`. Declarations are evaluated in order, so a variable is the
 // constant its declaration binds.
 import type * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
-import * as Plan from "@thomasfosterau/effect-l10n/compiler/Plan";
+import type * as Plan from "@thomasfosterau/effect-l10n/compiler/Plan";
 import type * as DataModel from "@thomasfosterau/effect-l10n/messageformat/DataModel";
 import { fallbackOf } from "@thomasfosterau/effect-l10n/messageformat/Formatter";
 import * as Arr from "effect/Array";
@@ -63,22 +63,46 @@ const definition = (custom: Custom, name: string): string =>
       ? builtinIdentifier(name)
       : "undefined";
 
+/**
+ * Marks a `$site` expression for {@link hoist} to declare once per module.
+ * JSON string literals escape U+0001, so it appears nowhere else in the code.
+ */
+const siteMark = "\u0001";
+
+/**
+ * Whether a call's options and operand are the same at every call: a default
+ * function, literal options, and an operand that is a literal, a parameter
+ * or absent, which carries no options of its own.
+ */
+const isStatic = (custom: Custom, scope: Scope, expression: DataModel.Expression): boolean =>
+  expression.function !== undefined &&
+  Arr.contains(functions, expression.function.name) &&
+  !Arr.contains(custom, expression.function.name) &&
+  Arr.every(R.values(expression.function.options), (o) => o.type === "literal") &&
+  (!("arg" in expression) ||
+    expression.arg.type === "literal" ||
+    Option.isNone(R.get(scope, nfc(expression.arg.name))));
+
 /** An expression's value. */
 const expressionCode = (custom: Custom, scope: Scope, expression: DataModel.Expression): string => {
-  const operand: Option.Option<string> =
+  const operand = Option.getOrElse(
     "arg" in expression
       ? Option.some(
           expression.arg.type === "literal"
             ? `$lit(${quote(expression.arg.value)})`
             : variable(scope, expression.arg.name),
         )
-      : Option.none();
+      : Option.none(),
+    () => "undefined",
+  );
   const fn = expression.function;
-  if (fn === undefined) return Option.getOrElse(operand, () => "undefined");
-  return `$call(c, ${definition(custom, fn.name)}, ${Option.getOrElse(operand, () => "undefined")}, ${optionsCode(
-    scope,
-    fn.options,
-  )}, ${quote(fallbackOf(expression))}${annotations(scope, fn.options)})`;
+  if (fn === undefined) return operand;
+  const options = optionsCode(scope, fn.options);
+  const annotated = annotations(scope, fn.options);
+  const source = quote(fallbackOf(expression));
+  return isStatic(custom, scope, expression)
+    ? `${siteMark}$site(${definition(custom, fn.name)}, ${options}${annotated})${siteMark}(c, ${operand}, ${source})`
+    : `$call(c, ${definition(custom, fn.name)}, ${operand}, ${options}, ${source}${annotated})`;
 };
 
 /** Expressions lowering moved to fresh parameters, which the code formats in place. */
@@ -89,21 +113,53 @@ const original = (inlined: Inlined, part: DataModel.Expression): DataModel.Expre
     ? Option.getOrElse(R.get(inlined, part.arg.name), () => part)
     : part;
 
-const partCode = (
+/** Marks where a pattern's queued parts go; see `$q`. */
+const queueMark = "\uffff";
+
+/**
+ * A parameter read with no function, as `$s` formats it: the placeholder's
+ * code, if it isn't a declared variable and falls back to its own name.
+ */
+const plainParam = (scope: Scope, expression: DataModel.Expression): Option.Option<string> =>
+  "arg" in expression &&
+  expression.arg.type === "variable" &&
+  expression.function === undefined &&
+  Option.isNone(R.get(scope, nfc(expression.arg.name))) &&
+  fallbackOf(expression) === `$${nfc(expression.arg.name)}`
+    ? Option.some(`$s(c, p, ${quote(nfc(expression.arg.name))})`)
+    : Option.none();
+
+/**
+ * A pattern, as a concatenation: on the string path each term is its text,
+ * and on the parts path a placeholder or markup is a mark where its queued
+ * parts go. Text goes inline when it is non-empty, free of the mark and
+ * between non-text parts, so it is one text part; otherwise `$t` queues it.
+ */
+const patternCode = (
   custom: Custom,
   scope: Scope,
   inlined: Inlined,
-  part: DataModel.Pattern[number],
+  pattern: DataModel.Pattern,
 ): string => {
-  if (P.isString(part)) return quote(part);
-  if (part.type === "markup") {
-    return `$mk(${quote(part.kind)}, ${quote(part.name)}, ${optionsCode(scope, part.options)}${Option.match(
-      R.get(part.options, "u:id"),
-      { onNone: () => "", onSome: (o) => `, ${optionCode(scope, o)}` },
-    )})`;
-  }
-  const expression = original(inlined, part);
-  return `$ph(c, ${expressionCode(custom, scope, expression)}, ${quote(fallbackOf(expression))})`;
+  const isText = (i: number) => P.isString(pattern[i]);
+  const terms = Arr.map(pattern, (part, i) => {
+    if (P.isString(part))
+      return part !== "" && !Str.includes(queueMark)(part) && !isText(i - 1) && !isText(i + 1)
+        ? quote(part)
+        : `$t(c, ${quote(part)})`;
+    if (part.type === "markup")
+      return `$q(c, $mk(${quote(part.kind)}, ${quote(part.name)}, ${optionsCode(scope, part.options)}${Option.match(
+        R.get(part.options, "u:id"),
+        { onNone: () => "", onSome: (o) => `, ${optionCode(scope, o)}` },
+      )}))`;
+    const expression = original(inlined, part);
+    return Option.getOrElse(
+      plainParam(scope, expression),
+      () =>
+        `$ph(c, ${expressionCode(custom, scope, expression)}, ${quote(fallbackOf(expression))})`,
+    );
+  });
+  return Arr.match(terms, { onEmpty: () => `""`, onNonEmpty: (codes) => Arr.join(codes, " + ") });
 };
 
 const thunk = (code: string) => `() => ${code}`;
@@ -111,11 +167,7 @@ const thunk = (code: string) => `() => ${code}`;
 /** A plan's parts, or `undefined` when nothing matches. */
 const planCode = (custom: Custom, scope: Scope, plan: Plan.Plan, inlined: Inlined): string =>
   Match.valueTags(plan, {
-    Leaf: (leaf) =>
-      `$out([${Arr.join(
-        Arr.map(leaf.pattern, (part) => partCode(custom, scope, inlined, part)),
-        ", ",
-      )}])`,
+    Leaf: (leaf) => patternCode(custom, scope, inlined, leaf.pattern),
     Chain: (chain) =>
       `$ch([${Arr.join(
         Arr.map(chain.plans, (p) => thunk(planCode(custom, scope, p, inlined))),
@@ -168,12 +220,39 @@ export const implementation =
     const inlined = R.fromEntries(
       Arr.map(lowered.preformat, (p) => [p.name, p.expression] as const),
     );
-    const code = planCode(custom, scope, lowered.plan, inlined);
-    const body = lowered.plan instanceof Plan.Leaf ? code : `${code} || []`;
+    const body = planCode(custom, scope, lowered.plan, inlined);
     return Arr.isReadonlyArrayEmpty(lines)
       ? `(c, p) => ${body}`
       : `(c, p) => {\n${Arr.join(lines, "\n")}\n  return ${body};\n}`;
   };
+
+/** Call sites declared once per module, and the implementations that name them. */
+export interface Hoisted {
+  /** Each site's declaration. */
+  readonly sites: ReadonlyArray<string>;
+  /** The implementations, naming their sites. */
+  readonly codes: ReadonlyArray<string>;
+}
+
+/**
+ * Declares once each call site that the module's {@link implementation}s
+ * mark, as `s0`, `s1`, …, and refers to it by that name.
+ */
+export const hoist = (codes: ReadonlyArray<string>): Hoisted => {
+  const pattern = new RegExp(`${siteMark}([^${siteMark}]*)${siteMark}`, "g");
+  const sites = Arr.dedupe(
+    Arr.flatMap(codes, (code) => Arr.map(Array.from(code.matchAll(pattern)), (m) => m[1] ?? "")),
+  );
+  const name = (site: string) =>
+    `s${Option.getOrElse(
+      Arr.findFirstIndex(sites, (s) => s === site),
+      () => 0,
+    )}`;
+  return {
+    sites: Arr.map(sites, (site, i) => `const s${i} = /* @__PURE__ */ ${site};`),
+    codes: Arr.map(codes, (code) => code.replaceAll(pattern, (_, site: string) => name(site))),
+  };
+};
 
 /** The helpers a module's code calls: every `$name` outside its string literals. */
 export const helpersUsed = (code: string): ReadonlyArray<string> =>
