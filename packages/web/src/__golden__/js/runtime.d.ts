@@ -20,7 +20,7 @@ export declare const isLocale: (value: unknown) => value is Locale;
 /** RFC 4647 lookup along CLDR parents: the first locale a requested tag, or one of its parents, names. */
 export declare const negotiate: (requested: ReadonlyArray<string>) => Locale | undefined;
 
-/** The current locale. */
+/** The current locale, resolved once and kept until it changes. */
 export declare const getLocale: () => Locale;
 
 /**
@@ -29,6 +29,9 @@ export declare const getLocale: () => Locale;
  * "Deutsch". A locale it can't name is returned as it is.
  */
 export declare const localeName: (locale: string, options?: { readonly in?: string }) => string;
+
+/** Forgets the resolved locale, so the next `getLocale()` reads the strategies again. */
+export declare const invalidateLocale: () => void;
 
 /** Sets the locale in every strategy that keeps one, then reloads unless `reload` is false. */
 export declare const setLocale: (locale: Locale, options?: { readonly reload?: boolean }) => void;

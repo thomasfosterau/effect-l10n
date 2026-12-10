@@ -55,6 +55,7 @@
     "@inlang/paraglide-js": "catalog:",
     "@thomasfosterau/effect-l10n-testing": "workspace:*",
     "effect": "catalog:",
+    "playwright": "catalog:",
     "typescript": "catalog:",
     "vite-plus": "catalog:"
   },

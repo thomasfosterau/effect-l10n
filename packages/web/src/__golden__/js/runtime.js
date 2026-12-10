@@ -40,6 +40,7 @@ const cookieFrom = (header) => {
 };
 
 let current;
+let resolved;
 let getter;
 let setter;
 const listeners = /* @__PURE__ */ new Set();
@@ -47,6 +48,7 @@ const listeners = /* @__PURE__ */ new Set();
 /** Replaces how the current locale is found, as the SSR middleware does. */
 export const overwriteGetLocale = (fn) => {
   getter = fn;
+  resolved = undefined;
 };
 
 /** Replaces how the locale is set, for a framework that keeps it in its own state. */
@@ -62,9 +64,7 @@ export const onLocaleChange = (listener) => {
   };
 };
 
-/** The current locale: the first strategy that names one of the project's locales. */
-export const getLocale = () => {
-  if (getter !== undefined) return getter();
+const resolveLocale = () => {
   for (const name of strategy) {
     let found;
     switch (name) {
@@ -95,17 +95,32 @@ export const localeName = (locale, options) => {
   }
 };
 
+/** Forgets the resolved locale, so the next `getLocale()` reads the strategies again. */
+export const invalidateLocale = () => {
+  resolved = undefined;
+};
+
+/** The current locale: the first strategy that names one of the project's locales. */
+export const getLocale = () => {
+  if (getter !== undefined) return getter();
+  if (resolved === undefined) resolved = resolveLocale();
+  return resolved;
+};
+
 /** Sets the locale in every strategy that keeps one, then reloads unless `reload` is false. */
 export const setLocale = (locale, options) => {
   if (!isLocale(locale)) return;
   const reload = options === undefined || options.reload !== false;
   const previous = getLocale();
-  if (setter !== undefined) setter(locale);
-  else {
+  if (setter !== undefined) {
+    setter(locale);
+    resolved = undefined;
+  } else {
     let navigated = false;
     if (typeof document !== "undefined")
       document.cookie = "l10n-locale=" + encodeURIComponent(locale) + "; path=/; max-age=34560000; samesite=lax";
     current = locale;
+    resolved = undefined;
     if (reload && !navigated && locale !== previous && typeof location !== "undefined") location.reload();
   }
   if (locale !== previous) for (const listener of listeners) listener(locale);

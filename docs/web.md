@@ -163,10 +163,12 @@ The runtime resolves the locale through `strategy`, in order, and falls back to 
 
 The default is `["cookie", "globalVariable", "preferredLanguage", "baseLocale"]`. Requested tags such as `de-AT` from `Accept-Language` or `navigator.languages` are matched by RFC 4647 lookup along CLDR parents (`negotiate`): `en-NZ` falls back to the project's `en-001` before `en`, and `es-MX` to `es-419` before `es`; a cookie, `localStorage` or custom value must name a project locale exactly.
 
+The client resolves the locale once and keeps it, so formatting a message doesn't read the cookie or `navigator.languages` again. It reads the strategies again after `setLocale`, `overwriteGetLocale` or `defineCustomClientStrategy`, and, with `url`, whenever `location.href` changes, so `history.pushState` and the back button carry the URL's locale. A change the runtime can't see, such as a cookie set by a response, another tab writing `localStorage` or a custom strategy's own state, needs `invalidateLocale()`. On the server, `getLocale()` reads the request's locale through the middleware and caches nothing.
+
 `runtime.js` exports:
 
 - `locales`, `baseLocale`, `strategy`, `isLocale(value)` and `negotiate(requested)`.
-- `getLocale()`, and `setLocale(locale, { reload })`, which writes every strategy that keeps a locale and reloads the page unless `reload` is `false` (with `url`, it navigates instead).
+- `getLocale()`, `invalidateLocale()`, and `setLocale(locale, { reload })`, which writes every strategy that keeps a locale and reloads the page unless `reload` is `false` (with `url`, it navigates instead).
 - `onLocaleChange(listener)`, which returns a function that removes the listener.
 - `overwriteGetLocale(fn)` and `overwriteSetLocale(fn)`, for a framework that keeps the locale in its own state.
 - `extractLocaleFromRequest(request)`.
@@ -249,7 +251,7 @@ With none of these, the locale is current only for synchronous code: `withLocale
 
 ## Benchmarks
 
-`packages/web/bench` builds one app five ways and measures it: effect-l10n in each layout, [Paraglide JS](https://inlang.com/m/gerre34r/library-inlang-paraglideJs) 3.2 with its default message modules, and [formatjs](https://formatjs.github.io) (`@formatjs/intl` 6.2) set up as its docs recommend, with messages precompiled to ASTs, a JSON catalog per locale loaded on demand and the parser aliased away. Run it with `vp test bench --run --reporter=verbose` in `packages/web`.
+`packages/web/bench` builds one app five ways and measures it: effect-l10n in each layout, [Paraglide JS](https://inlang.com/m/gerre34r/library-inlang-paraglideJs) 3.2 with its default message modules, and [formatjs](https://formatjs.github.io) (`@formatjs/intl` 6.2) set up as its docs recommend, with messages precompiled to ASTs, a JSON catalog per locale loaded on demand and the parser aliased away. Run it with `vp test bench --run --reporter=verbose` in `packages/web`, after `vp exec playwright install chromium` (or with `CHROMIUM_PATH` naming a Chromium).
 
 The app imports twenty messages (five each of a greeting with a parameter, a plural, a date and a currency amount) and formats them in `de`, which isn't the base locale. Each locale's text is drawn from a vocabulary of its own, so locales compress against each other no better than real translations do: `short` text is three words a message, like interface labels, and `long` is sixty, like paragraphs of copy. Every library formats the same strings, bidi isolates aside, and the benchmark checks that it does.
 
@@ -270,11 +272,20 @@ Inline effect-l10n and Paraglide JS both inline every locale and grow at the sam
 
 ### Format throughput
 
-Formatting all twenty messages once, on Node 22, in iterations a second (higher is faster). The number of locales made no measurable difference, so these are from the 10-locale app:
+Formatting all twenty messages once, in iterations a second (higher is faster). The number of locales made no measurable difference, so these are from the 10-locale app. In Node 22, with the locale in a global variable:
 
 | effect-l10n inline | effect-l10n split | Paraglide JS | formatjs |
 | -----------------: | ----------------: | -----------: | -------: |
 |             19,800 |            18,900 |        2,700 |   17,800 |
+
+In headless Chromium 158, the median of five one-second rounds, with the locale in a global variable and with each library's default strategies (which read the cookie first). The runtime resolves the locale once, so its default strategies cost nothing per message; before it cached the locale, effect-l10n ran at about 5,100 with them:
+
+| Strategies      | effect-l10n inline | effect-l10n split | effect-l10n per-locale | Paraglide JS | formatjs |
+| --------------- | -----------------: | ----------------: | ---------------------: | -----------: | -------: |
+| global variable |             21,400 |            17,000 |                 20,100 |        2,800 |   17,300 |
+| default         |             20,100 |            19,500 |                 18,300 |        2,500 |   17,000 |
+
+Chromium's numbers vary by up to about 30% from run to run; formatjs has no strategies, so its rows differ only by noise.
 
 Every layout runs the same code once a locale is loaded; the per-locale layout skips looking the locale up on each call, and measured level with `split` in a later run on Node 24. Paraglide JS spends most of its time in the dates: without a `timeZone` option it builds a new `Intl.DateTimeFormat` for every call, where the others cache one per locale and options.
 

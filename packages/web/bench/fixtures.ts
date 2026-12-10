@@ -4,6 +4,7 @@
 import { parse } from "@formatjs/icu-messageformat-parser";
 import { compileCatalog } from "@inlang/paraglide-js";
 import * as Arr from "effect/Array";
+import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
@@ -13,6 +14,7 @@ import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
+import { chromium, type Page } from "playwright";
 import { build } from "vite-plus";
 import { emit, importFrom, type Source } from "../src/__fixtures__/harness";
 import { quote } from "../src/internal/codegen";
@@ -304,14 +306,25 @@ const callList = (f: (id: string, params: string) => string) =>
     "\n",
   )}\n  ]`;
 
+/**
+ * Where an app looks for its locale: `global` only in a variable, as a
+ * framework that keeps it in state does, or each library's `default`
+ * strategies, which read the cookie first.
+ */
+export type Strategies = "global" | "default";
+
 /** effect-l10n's web target in a layout. */
 const effectL10n = Effect.fn("effectL10n")(function* (
   layout: "inline" | "split" | "perLocale",
   length: Length,
   locales: ReadonlyArray<string>,
+  strategies: Strategies,
 ) {
   const files = yield* emit(mf2(length, locales), {
-    strategy: ["globalVariable", "baseLocale"],
+    strategy:
+      strategies === "global"
+        ? ["globalVariable", "baseLocale"]
+        : ["cookie", "globalVariable", "preferredLanguage", "baseLocale"],
     layout,
   });
   const load = layout === "split" ? `\n  await loadLocale(${quote(locale)});` : "";
@@ -336,6 +349,7 @@ export const setup = async () => {${load}
 const paraglide = Effect.fn("paraglide")(function* (
   length: Length,
   locales: ReadonlyArray<string>,
+  strategies: Strategies,
 ) {
   const files = yield* attempt("paraglide", () =>
     compileCatalog({
@@ -344,7 +358,10 @@ const paraglide = Effect.fn("paraglide")(function* (
         bundles: [...bundles(length, locales)],
       },
       compilerOptions: {
-        strategy: ["globalVariable", "baseLocale"],
+        strategy:
+          strategies === "global"
+            ? ["globalVariable", "baseLocale"]
+            : ["cookie", "globalVariable", "baseLocale"],
         isServer: "false",
         isDevelopment: "false",
         emitGitIgnore: false,
@@ -400,14 +417,28 @@ export const setup = async () => {
 
 /** Each library the benchmark compares, by the name its results carry. */
 export const libraries = {
-  "effect-l10n (inline)": (length: Length, locales: ReadonlyArray<string>) =>
-    effectL10n("inline", length, locales),
-  "effect-l10n (split)": (length: Length, locales: ReadonlyArray<string>) =>
-    effectL10n("split", length, locales),
-  "effect-l10n (per-locale)": (length: Length, locales: ReadonlyArray<string>) =>
-    effectL10n("perLocale", length, locales),
-  "Paraglide JS": paraglide,
-  formatjs: (length: Length, locales: ReadonlyArray<string>) =>
+  "effect-l10n (inline)": (
+    length: Length,
+    locales: ReadonlyArray<string>,
+    strategies: Strategies = "global",
+  ) => effectL10n("inline", length, locales, strategies),
+  "effect-l10n (split)": (
+    length: Length,
+    locales: ReadonlyArray<string>,
+    strategies: Strategies = "global",
+  ) => effectL10n("split", length, locales, strategies),
+  "effect-l10n (per-locale)": (
+    length: Length,
+    locales: ReadonlyArray<string>,
+    strategies: Strategies = "global",
+  ) => effectL10n("perLocale", length, locales, strategies),
+  "Paraglide JS": (
+    length: Length,
+    locales: ReadonlyArray<string>,
+    strategies: Strategies = "global",
+  ) => paraglide(length, locales, strategies),
+  // formatjs has no strategies: an app passes the locale in.
+  formatjs: (length: Length, locales: ReadonlyArray<string>, _strategies?: Strategies) =>
     Effect.succeed(formatjs(length, locales)),
 };
 
@@ -461,8 +492,8 @@ interface Size {
   readonly requests: number;
 }
 
-/** Bundles and minifies the app; the chunks a visitor in {@link locale} loads. */
-export const size = Effect.fn("size")(function* (app: App) {
+/** Bundles and minifies the app into its chunks. */
+const bundle = Effect.fn("bundle")(function* (app: App) {
   const path = yield* Path.Path;
   const dir = yield* write(app);
   const output = yield* attempt("bundle", () =>
@@ -483,6 +514,12 @@ export const size = Effect.fn("size")(function* (app: App) {
       ? Arr.filterMap(r.output, (c) => (isChunk(c) ? Result.succeed(c) : Result.failVoid))
       : [],
   );
+  return chunks;
+});
+
+/** Bundles and minifies the app; the chunks a visitor in {@link locale} loads. */
+export const size = Effect.fn("size")(function* (app: App) {
+  const chunks = yield* bundle(app);
   const byName = R.fromEntries(Arr.map(chunks, (c) => [c.fileName, c] as const));
   const closure = (
     names: ReadonlyArray<string>,
@@ -516,4 +553,94 @@ export const load = Effect.fn("load")(function* (app: App) {
     readonly setup: () => Promise<() => ReadonlyArray<string>>;
   }>(path.join(dir, "entry.js"));
   return yield* attempt("setup", entry.setup);
+});
+
+const origin = "https://bench.test";
+
+// Formats every message for a round of `ms` milliseconds, after a warm-up
+// round, and returns the median of five rounds' iterations a second. A
+// string, so the test runner's module transform leaves it alone.
+const timing = (url: string) => `(async () => {
+  const { setup } = await import(${json(url)});
+  const format = await setup();
+  const round = (ms) => {
+    const start = performance.now();
+    let n = 0;
+    while (performance.now() - start < ms) {
+      format();
+      n++;
+    }
+    return (n * 1000) / (performance.now() - start);
+  };
+  round(500);
+  const rounds = [round(1000), round(1000), round(1000), round(1000), round(1000)];
+  return rounds.sort((a, b) => a - b)[2];
+})()`;
+
+/** Serves the app's chunks from {@link origin} and times it on a fresh page. */
+const inPage = (page: Page, chunks: ReadonlyArray<Chunk>) =>
+  Effect.gen(function* () {
+    const byPath: R.ReadonlyRecord<string, string> = R.fromEntries(
+      Arr.map(chunks, (c) => [`/${c.fileName}`, c.code] as const),
+    );
+    const entry = Option.getOrElse(
+      Option.map(
+        Arr.findFirst(chunks, (c) => c.isEntry),
+        (c) => c.fileName,
+      ),
+      () => "app.js",
+    );
+    yield* attempt("route", () =>
+      page.route(`${origin}/**`, (route) => {
+        const { pathname } = new URL(route.request().url());
+        return route.fulfill(
+          pathname === "/"
+            ? { contentType: "text/html", body: "<!doctype html>" }
+            : {
+                contentType: "text/javascript",
+                body: Option.getOrElse(R.get(byPath, pathname), () => ""),
+              },
+        );
+      }),
+    );
+    yield* attempt("goto", () => page.goto(`${origin}/`));
+    const result: unknown = yield* attempt("format", () =>
+      page.evaluate(timing(`${origin}/${entry}`)),
+    );
+    return P.isNumber(result) ? result : Number.NaN;
+  });
+
+/**
+ * Format throughput in headless Chromium, per app: the median of five
+ * one-second rounds, in iterations a second. `CHROMIUM_PATH` names a
+ * Chromium to use instead of the one Playwright installs.
+ */
+export const browserThroughput = Effect.fn("browserThroughput")(function* (
+  apps: ReadonlyArray<App>,
+) {
+  const executablePath = yield* Config.option(Config.String("CHROMIUM_PATH"));
+  const browser = yield* Effect.acquireRelease(
+    attempt("launch", () =>
+      chromium.launch(
+        Option.match(executablePath, {
+          onNone: () => ({}),
+          onSome: (p) => ({ executablePath: p }),
+        }),
+      ),
+    ),
+    (b) => attempt("close", () => b.close()).pipe(Effect.ignore),
+  );
+  return yield* Effect.forEach(
+    apps,
+    (app) =>
+      Effect.gen(function* () {
+        const chunks = yield* bundle(app);
+        const page = yield* Effect.acquireRelease(
+          attempt("page", () => browser.newPage()),
+          (p) => attempt("close", () => p.close()).pipe(Effect.ignore),
+        );
+        return yield* inPage(page, chunks);
+      }).pipe(Effect.scoped),
+    { concurrency: 1 },
+  );
 });
