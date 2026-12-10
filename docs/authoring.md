@@ -30,7 +30,23 @@ Two IDs that mangle to the same identifier, such as `fooBar` and `foo_bar`, are 
 
 ## Locales and fallback
 
-Locales are canonical BCP 47 tags. A locale without a translation falls back along its chain: the config's `fallbacks` entry for it, otherwise its CLDR parents (`de-CH` → `de`, `en-AU` → `en-001`, `es-MX` → `es-419` → `es`), then the source locale.
+Locales are canonical BCP 47 tags. A locale without a translation falls back along its chain: the config's `fallbacks` entry for it, otherwise its parent and the parent's chain when it is a regional variant, otherwise its CLDR parents (`de-CH` → `de`, `en-AU` → `en-001`, `es-MX` → `es-419` → `es`); then the source locale.
+
+### Regional variants
+
+A regional variant holds only the messages that differ from its parent. Text several variants share goes in a layer: a locale with translations that isn't served itself.
+
+```ts
+export default defineConfig({
+  sourceLocale: "en",
+  locales: ["en", "en-AU", "en-GB", "en-US"],
+  layers: ["en-001"],
+  variants: { "en-AU": "en-001", "en-GB": "en-001", "en-US": "en" },
+  catalogs: ["src/**/*.messages.ts"],
+});
+```
+
+Here `translations/en-001.json` holds `colour` once for Australia and Britain, `en-AU.json` holds only what is Australian, and `en-US.json` may be empty. Variants and layers are partial: what their chain gives isn't a `missing-translation`, and no target emits a layer. A variant's override is made from the text its chain would otherwise give, so when that text changes, the override is a `stale-translation`. See [ADR 0015](adr/0015-regional-variants.md).
 
 ## Translations
 
@@ -49,5 +65,7 @@ Until the interchange formats land, translations are JSON files in `translations
   }
 }
 ```
+
+`sourceHash` is the hash of the text the translation was made from: the source message, or for a regional variant or layer the text its chain would otherwise give. Without one, the translation counts as current.
 
 Each translation is checked against its source message: `unknown-variable` and `selector-mismatch` are errors; `missing-variable`, `missing-plural-category` (for the target locale's CLDR categories), `stale-translation`, `extra-translation` and `missing-translation` are warnings. The config's `severities` changes any finding's severity, or turns it `off`.

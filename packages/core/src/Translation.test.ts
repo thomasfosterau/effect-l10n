@@ -4,6 +4,7 @@ import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { MessageId } from "./Catalog";
+import type { Diagnostic } from "./Diagnostic";
 import { Locale } from "./Locale";
 import { parseResult } from "./messageformat/Parser";
 import {
@@ -166,7 +167,7 @@ describe("validateAll", () => {
     const diagnostics = validateAll(
       [items, brand],
       [translation(items, "de", items.source), translation(removed, "de", "Weg")],
-      ["de", "fr"],
+      { sourceLocale: "en", chains: { de: ["de", "en"], fr: ["fr", "en"] }, partial: [] },
     );
     assert.deepStrictEqual(
       Arr.map(diagnostics, (d) => [d.code, d.messageId, d.locale]),
@@ -175,6 +176,71 @@ describe("validateAll", () => {
         ["missing-translation", "items", "fr"],
       ],
     );
+  });
+});
+
+const where = (diagnostics: ReadonlyArray<Diagnostic>) =>
+  Arr.map(diagnostics, (d) => [d.code, d.messageId, d.locale]);
+
+const stale = (diagnostics: ReadonlyArray<Diagnostic>) =>
+  where(Arr.filter(diagnostics, (d) => d.code === "stale-translation"));
+
+describe("validateAll with regional variants", () => {
+  const colour = source("colour", "Color");
+  const greeting = source("greeting", "Hi, {$name}!");
+  const locales = {
+    sourceLocale: "en",
+    chains: {
+      "en-001": ["en-001", "en"],
+      "en-AU": ["en-AU", "en-001", "en"],
+      "en-GB": ["en-GB", "en-001", "en"],
+      "de-CH": ["de-CH", "de", "en"],
+      de: ["de", "en"],
+    },
+    partial: ["en-001", "en-AU", "en-GB"],
+  };
+  it("doesn't report what a partial locale inherits", () => {
+    const layer = translation(colour, "en-001", "Colour");
+    const au = translation(greeting, "en-AU", "G'day, {$name}!", hashSource(greeting.source));
+    const de = [translation(colour, "de", "Farbe"), translation(greeting, "de", "Hallo, {$name}!")];
+    assert.deepStrictEqual(
+      validateAll([colour, greeting], [layer, au, ...de], locales, {
+        "missing-translation": "error",
+      }),
+      [],
+    );
+  });
+
+  it("reports a full locale only when its whole chain, source excepted, has nothing", () => {
+    const de = translation(colour, "de", "Farbe");
+    assert.deepStrictEqual(where(validateAll([colour, greeting], [de], locales)), [
+      ["missing-translation", "greeting", "de-CH"],
+      ["missing-translation", "greeting", "de"],
+    ]);
+  });
+
+  it("reports an override as stale when the text it was made from changes", () => {
+    const layer = translation(colour, "en-001", "Colour", hashSource("Colour (old)"));
+    const au = translation(colour, "en-AU", "Colour mate", hashSource("Colour"));
+    const gb = translation(colour, "en-GB", "Colour, old chap", hashSource(colour.source));
+    assert.deepStrictEqual(stale(validateAll([colour], [layer, au, gb], locales)), [
+      ["stale-translation", "colour", "en-001"],
+      ["stale-translation", "colour", "en-GB"],
+    ]);
+  });
+
+  it("checks an override against the source when its chain has nothing", () => {
+    const changed = source("greeting", "Hello, {$name}!");
+    const au = translation(greeting, "en-AU", "G'day, {$name}!");
+    assert.deepStrictEqual(stale(validateAll([changed], [au], locales)), [
+      ["stale-translation", "greeting", "en-AU"],
+    ]);
+  });
+
+  it("treats a translation with no recorded hash as current", () => {
+    const { sourceHash: _, ...fields } = translation(colour, "en-AU", "Colour");
+    const au = new Translation(fields);
+    assert.deepStrictEqual(validate(colour, au, {}, "Colour (changed)"), []);
   });
 });
 

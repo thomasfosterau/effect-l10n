@@ -69,7 +69,7 @@ const Translations = Schema.Struct({
 
 /**
  * The config schema. Decoding canonicalises locales and fills defaults:
- * no fallbacks, functions, targets or severity overrides, JSON
+ * no layers, variants, fallbacks, functions, targets or severity overrides, JSON
  * translations in `translations/`, and output in `generated/l10n/`, one
  * directory per target.
  *
@@ -79,6 +79,10 @@ const Translations = Schema.Struct({
 export const Config = Schema.Struct({
   sourceLocale: Locale,
   locales: Schema.NonEmptyArray(Locale),
+  layers: Schema.Array(Locale).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
+  variants: Schema.Record(Schema.String, Locale).pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed({})),
+  ),
   fallbacks: Schema.Record(Schema.String, Schema.Array(Locale)).pipe(
     Schema.withDecodingDefaultKey(Effect.succeed({})),
   ),
@@ -122,7 +126,59 @@ export const Config = Schema.Struct({
       description: "every fallbacks key is one of locales",
     },
   ),
+  Schema.makeFilter(
+    (config) =>
+      Option.match(
+        Arr.findFirst(
+          config.layers,
+          (layer) => layer === config.sourceLocale || Arr.contains(config.locales, layer),
+        ),
+        { onNone: () => true, onSome: (layer) => `layers has ${layer}, which is in locales` },
+      ),
+    {
+      identifier: "LayersNotServed",
+      title: "layers not served",
+      description: "no layer is one of locales",
+    },
+  ),
+  Schema.makeFilter((config) => Option.getOrElse(variantProblem(config), () => true), {
+    identifier: "VariantsOfKnownLocales",
+    title: "variants of known locales",
+    description: "every variant and its parent are locales or layers, without cycles",
+  }),
 );
+
+/** What is wrong with a config's `variants`, if anything. */
+const variantProblem = (config: {
+  readonly sourceLocale: string;
+  readonly locales: ReadonlyArray<string>;
+  readonly layers: ReadonlyArray<string>;
+  readonly variants: R.ReadonlyRecord<string, string>;
+  readonly fallbacks: R.ReadonlyRecord<string, unknown>;
+}): Option.Option<string> => {
+  const known = [...config.locales, ...config.layers];
+  const parentOf = (locale: string) => R.get(config.variants, locale);
+  const cycles = (locale: string, seen: ReadonlyArray<string>): boolean =>
+    Option.match(parentOf(locale), {
+      onNone: () => false,
+      onSome: (p) => Arr.contains(seen, p) || cycles(p, [...seen, p]),
+    });
+  return Arr.findFirst(R.toEntries(config.variants), ([variant, parent]) =>
+    variant === config.sourceLocale
+      ? Option.some(`variants has ${variant}, the source locale`)
+      : !Arr.contains(known, variant)
+        ? Option.some(`variants has ${variant}, which isn't in locales or layers`)
+        : !Arr.contains(known, parent)
+          ? Option.some(
+              `variants gives ${variant} the parent ${parent}, which isn't in locales or layers`,
+            )
+          : R.has(config.fallbacks, variant)
+            ? Option.some(`${variant} is in both variants and fallbacks`)
+            : cycles(variant, [variant])
+              ? Option.some(`the parents of ${variant} form a cycle`)
+              : Option.none(),
+  );
+};
 
 /**
  * The decoded config.
@@ -138,10 +194,21 @@ export type Config = typeof Config.Type;
  * @category models
  * @since 0.1.0
  */
-export interface Input<L extends string> {
+export interface Input<L extends string, Y extends string = never> {
   readonly sourceLocale: NoInfer<L>;
   readonly locales: ReadonlyArray<L>;
-  readonly fallbacks?: { readonly [K in NoInfer<L>]?: ReadonlyArray<NoInfer<L>> };
+  /**
+   * Locales that hold translations shared by their variants but aren't
+   * served themselves, such as `en-001` for `en-AU` and `en-GB`.
+   */
+  readonly layers?: ReadonlyArray<Y>;
+  /**
+   * Regional variants and their parents, such as `{ "en-AU": "en-001" }`.
+   * A variant holds only what differs from its parent's chain, so it is
+   * never missing a translation.
+   */
+  readonly variants?: { readonly [K in NoInfer<L | Y>]?: NoInfer<L | Y> };
+  readonly fallbacks?: { readonly [K in NoInfer<L>]?: ReadonlyArray<NoInfer<L | Y>> };
   readonly catalogs: readonly [string, ...Array<string>];
   readonly outDir?: string;
   readonly translations?: typeof Translations.Encoded;
@@ -151,13 +218,18 @@ export interface Input<L extends string> {
 }
 
 /**
- * Types a config: `sourceLocale` and `fallbacks` must name `locales`.
+ * Types a config: `sourceLocale`, `variants` and `fallbacks` must name
+ * `locales` or `layers`.
  *
  * @category constructors
  * @since 0.1.0
  */
-export const defineConfig = <const L extends string, const C extends Input<L>>(
-  config: C & Input<L>,
+export const defineConfig = <
+  const L extends string,
+  const Y extends string = never,
+  const C extends Input<L, Y> = Input<L, Y>,
+>(
+  config: C & Input<L, Y>,
 ): C => config;
 
 /**
@@ -245,6 +317,7 @@ export class ProjectConfig extends Context.Service<ProjectConfig, Config>()(
     );
 
   /** A config given as a value, for tests. */
-  static readonly layerTest = (config: Input<string>): Layer.Layer<ProjectConfig, ConfigError> =>
-    Layer.effect(ProjectConfig, decode(config));
+  static readonly layerTest = (
+    config: Input<string, string>,
+  ): Layer.Layer<ProjectConfig, ConfigError> => Layer.effect(ProjectConfig, decode(config));
 }

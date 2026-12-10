@@ -20,6 +20,7 @@ import * as SchemaIssue from "effect/SchemaIssue";
 import { check as checkIds, entries, type Entry, MessageId } from "./Catalog";
 import { type Config, ConfigError, ProjectConfig } from "./Config";
 import { Diagnostic, InvalidMessageId, report, Severities, type Severity } from "./Diagnostic";
+import { optionalKey } from "./internal/optional";
 import { fallbackChain, Locale } from "./Locale";
 import { Message } from "./Message";
 import * as DataModel from "./messageformat/DataModel";
@@ -29,7 +30,6 @@ import { ModuleLoader, type ModuleLoadError } from "./ModuleLoader";
 import {
   File as TranslationFile,
   type FileEntry,
-  hashSource,
   type Source,
   Translation,
   validateAll,
@@ -61,8 +61,16 @@ export class Project extends Schema.Class<Project, { readonly brand: unique symb
   "@thomasfosterau/effect-l10n/Project",
 )({
   sourceLocale: Locale,
+  /** The locales the project serves. */
   locales: Schema.Array(Locale),
-  /** Each locale's fallback chain, itself first and the source last. */
+  /** Locales that hold shared translations for their variants but aren't served. */
+  layers: Schema.Array(Locale),
+  /** Each regional variant's parent, a locale or a layer. */
+  variants: Schema.Record(Schema.String, Locale),
+  /**
+   * Each served locale's fallback chain, itself first and the source last;
+   * a chain may pass through layers.
+   */
   fallbacks: Schema.Record(Schema.String, Schema.NonEmptyArray(Locale)),
   messages: Schema.Array(ProjectMessage),
   translations: Schema.Array(Translation),
@@ -148,7 +156,6 @@ const fileEntry = (entry: FileEntry) => (P.isString(entry) ? { source: entry } :
 const translationsOf = (
   file: string,
   decoded: TranslationFile,
-  sources: R.ReadonlyRecord<string, string>,
   overrides: Overrides,
 ): Effect.Effect<
   readonly [ReadonlyArray<Translation>, ReadonlyArray<Diagnostic>],
@@ -170,9 +177,6 @@ const translationsOf = (
           ] as const;
         }
         const [model, diagnostics] = parseMessage(entry.source, overrides, location);
-        const sourceHash =
-          entry.sourceHash ??
-          Option.getOrElse(Option.map(R.get(sources, id), hashSource), () => "");
         return [
           Option.map(
             model,
@@ -183,7 +187,7 @@ const translationsOf = (
                 source: entry.source,
                 message,
                 state: entry.state ?? "translated",
-                sourceHash,
+                ...optionalKey("sourceHash", Option.fromUndefinedOr(entry.sourceHash)),
               }),
           ),
           diagnostics,
@@ -201,7 +205,6 @@ const decodeFile = Schema.decodeUnknownEffect(Schema.fromJsonString(TranslationF
 const loadTranslations = Effect.fnUntraced(function* (
   config: Config,
   root: string,
-  sources: R.ReadonlyRecord<string, string>,
   overrides: Overrides,
 ) {
   if (config.translations.format !== "json") {
@@ -231,7 +234,7 @@ const loadTranslations = Effect.fnUntraced(function* (
             ),
           ),
         ),
-        Effect.flatMap((decoded) => translationsOf(file, decoded, sources, overrides)),
+        Effect.flatMap((decoded) => translationsOf(file, decoded, overrides)),
         Effect.map(([translations, diagnostics]) => ({ file, translations, diagnostics })),
       );
     },
@@ -302,11 +305,9 @@ export const load = Effect.fn("Project.load")(function* (root = ".") {
   );
   const all = Arr.flatten(found);
   const messages = Arr.map(all, (entry) => projectMessage(entry, overrides));
-  const sources = R.fromEntries(Arr.map(all, (entry) => [entry.id, entry.message.source]));
   const [translations, translationDiagnostics, translationFiles] = yield* loadTranslations(
     config,
     root,
-    sources,
     overrides,
   );
   const validated: ReadonlyArray<Source> = Arr.filterMap(messages, ({ message }) =>
@@ -319,16 +320,26 @@ export const load = Effect.fn("Project.load")(function* (root = ".") {
           doNotTranslate: message.message.doNotTranslate ?? false,
         }),
   );
-  const targets = Arr.filter(config.locales, (locale) => locale !== config.sourceLocale);
+  const chainOf = (locale: Locale) =>
+    fallbackChain(locale, {
+      fallbacks: config.fallbacks,
+      parents: config.variants,
+      source: config.sourceLocale,
+    });
+  const chains = R.fromEntries(
+    Arr.map([...config.locales, ...config.layers], (locale) => [locale, chainOf(locale)] as const),
+  );
+  const checked = {
+    sourceLocale: config.sourceLocale,
+    chains,
+    partial: [...R.keys(config.variants), ...config.layers],
+  };
   return new Project({
     sourceLocale: config.sourceLocale,
     locales: config.locales,
-    fallbacks: R.fromEntries(
-      Arr.map(config.locales, (locale) => [
-        locale,
-        fallbackChain(locale, { fallbacks: config.fallbacks, source: config.sourceLocale }),
-      ]),
-    ),
+    layers: config.layers,
+    variants: config.variants,
+    fallbacks: R.fromEntries(Arr.map(config.locales, (locale) => [locale, chainOf(locale)])),
     messages: Arr.map(messages, ({ message }) => message),
     translations,
     diagnostics: [
@@ -336,7 +347,7 @@ export const load = Effect.fn("Project.load")(function* (root = ".") {
       ...Arr.flatMap(messages, ({ diagnostics }) => diagnostics),
       ...translationDiagnostics,
       ...Arr.map(
-        validateAll(validated, translations, targets, overrides),
+        validateAll(validated, translations, checked, overrides),
         withFile(translationFiles),
       ),
     ],

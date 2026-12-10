@@ -1,4 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
+import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { expectTypeOf } from "vite-plus/test";
@@ -36,6 +37,23 @@ describe("defineConfig", () => {
       readonly fallbacks: { readonly en: ReadonlyArray<"de-CH"> };
       readonly catalogs: readonly ["x"];
     }>().not.toExtend<Input<"en">>();
+  });
+
+  it("types variants and fallbacks by locales and layers", () => {
+    const regional = defineConfig({
+      sourceLocale: "en",
+      locales: ["en", "en-AU"],
+      layers: ["en-001"],
+      variants: { "en-AU": "en-001" },
+      catalogs: ["x"],
+    });
+    expectTypeOf<LocaleOf<typeof regional>>().toEqualTypeOf<"en" | "en-AU">();
+    expectTypeOf<{
+      readonly sourceLocale: "en";
+      readonly locales: ReadonlyArray<"en" | "en-AU">;
+      readonly variants: { readonly "en-AU": "en-001" };
+      readonly catalogs: readonly ["x"];
+    }>().not.toExtend<Input<"en" | "en-AU">>();
   });
 
   it("types target options by the target's schema", () => {
@@ -81,6 +99,37 @@ describe("decode", () => {
         decode({ sourceLocale: "en", locales: ["en"], fallbacks: { de: ["en"] }, catalogs: ["a"] }),
       );
       assert.include(fallbacks.details, "fallbacks has de");
+    }),
+  );
+
+  it.effect("checks layers and variants", () =>
+    Effect.gen(function* () {
+      const base = { sourceLocale: "en", locales: ["en", "en-AU", "en-GB"], catalogs: ["a"] };
+      const decoded = yield* decode({
+        ...base,
+        layers: ["EN-001"],
+        variants: { "en-AU": "en-001", "en-GB": "en-001" },
+      });
+      assert.deepStrictEqual<ReadonlyArray<string>>(decoded.layers, ["en-001"]);
+      const problems = yield* Effect.forEach(
+        [
+          { layers: ["en-AU"] },
+          { variants: { en: "en-AU" } },
+          { variants: { "en-NZ": "en" } },
+          { variants: { "en-AU": "en-001" } },
+          { variants: { "en-AU": "en" }, fallbacks: { "en-AU": ["en"] } },
+          { variants: { "en-AU": "en-GB", "en-GB": "en-AU" } },
+        ],
+        (extra) => Effect.flip(decode({ ...base, ...extra })),
+        { concurrency: 1 },
+      );
+      assert.deepStrictEqual(
+        Arr.map(
+          problems,
+          (e) => e.details.match(/(layers has|variants has|variants gives|both|cycle)/)?.[0],
+        ),
+        ["layers has", "variants has", "variants has", "variants gives", "both", "cycle"],
+      );
     }),
   );
 
