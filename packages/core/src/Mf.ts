@@ -19,6 +19,7 @@ import type * as Types from "effect/Types";
 import { Message, type Typed } from "./Message";
 import * as DataModel from "./messageformat/DataModel";
 import * as DateTime from "./messageformat/internal/functions/datetime";
+import * as IntlFunctions from "./messageformat/internal/functions/intl";
 import * as Numbers from "./messageformat/internal/functions/number";
 import * as Strings from "./messageformat/internal/functions/string";
 import type { MessageFunction } from "./messageformat/MessageFunction";
@@ -314,6 +315,22 @@ export const date = call(DateTime.date);
  * @since 0.1.0
  */
 export const time = call(DateTime.time);
+
+/**
+ * `{$name :l10n:list}`: an array of strings as "Ana, Ben and Cy".
+ *
+ * @category functions
+ * @since 0.1.0
+ */
+export const list = call(IntlFunctions.list);
+
+/**
+ * `{$name :l10n:relativeTime unit=day}`: "in 3 days" or "3 days ago".
+ *
+ * @category functions
+ * @since 0.1.0
+ */
+export const relativeTime = call(IntlFunctions.relativeTime);
 
 /**
  * Parts joined into one fragment, for patterns built in code.

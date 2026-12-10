@@ -39,7 +39,7 @@ export const basket = Mf.message`${name} has ${Mf.plural(count, {
 })} totalling ${price}.`;
 ```
 
-- `Mf.param(name)` is a bare placeholder (`{$name}`); a schema narrows its type. `Mf.string`, `Mf.number`, `Mf.integer`, `Mf.percent`, `Mf.currency`, `Mf.unit`, `Mf.offset`, `Mf.date`, `Mf.time` and `Mf.datetime` call the default functions with typed options, and `Mf.call(fn)` wraps any other `MessageFunction`. Pass a variable instead of a name to format it another way, or as an option's value to read it there.
+- `Mf.param(name)` is a bare placeholder (`{$name}`); a schema narrows its type. `Mf.string`, `Mf.number`, `Mf.integer`, `Mf.percent`, `Mf.currency`, `Mf.unit`, `Mf.offset`, `Mf.date`, `Mf.time`, `Mf.datetime`, `Mf.list` and `Mf.relativeTime` call the built-in functions with typed options, and `Mf.call(fn)` wraps any other `MessageFunction`. Pass a variable instead of a name to format it another way, or as an option's value to read it there.
 - `` Mf.t`…` `` is a fragment, `Mf.concat(...parts)` joins parts built in code, and `Mf.markup(name, children, options)` and `Mf.standalone(name, options)` write markup.
 - `Mf.plural` (CLDR categories or exact numbers), `Mf.ordinal` and `Mf.select` (string keys, checked against a literal schema) require `other`. Wherever they appear, the builder declares each selected variable with `.input` and writes one `.match` with a variant per combination of keys, so several selectors multiply variants. Selecting on one variable two ways throws `ConflictingSelector`.
 - `` Mf.message`…` `` and `Mf.toMessage(fragment)` give a `Message` typed by every part's parameters; `Message.annotate` adds notes to any message. `Mf.toSource(fragment)` gives the MF2 text, for instance for `Translation.forLocale`.

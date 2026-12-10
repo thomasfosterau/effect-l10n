@@ -31,6 +31,17 @@ describe("patterns", () => {
     assert.strictEqual(Mf.toSource(Mf.t`${1} {braces} \\ ${"text"}`), "1 \\{braces\\} \\\\ text");
   });
 
+  it("calls the l10n: functions", () => {
+    const names = Mf.list("names", { type: "disjunction" });
+    assert.strictEqual(
+      Mf.toSource(Mf.t`${names}, ${Mf.relativeTime("days", { unit: "day", numeric: "auto" })}`),
+      "{$names :l10n:list type=disjunction}, {$days :l10n:relativeTime unit=day numeric=auto}",
+    );
+    expectTypeOf<Mf.ParamsOf<typeof names>>().toEqualTypeOf<{
+      readonly names: ReadonlyArray<string>;
+    }>();
+  });
+
   it("formats a variable again, and takes variables as options", () => {
     const amount = Mf.number("amount");
     const code = Mf.param("code");
