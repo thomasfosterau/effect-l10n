@@ -6,6 +6,19 @@
     "de",
     "ar"
   ],
+  "fallbacks": {
+    "en": [
+      "en"
+    ],
+    "de": [
+      "de",
+      "en"
+    ],
+    "ar": [
+      "ar",
+      "en"
+    ]
+  },
   "messages": [
     {
       "id": "greeting",

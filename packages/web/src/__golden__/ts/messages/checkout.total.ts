@@ -10,4 +10,4 @@ const _1: Impl = (c, p) => $out([$mk("open", "b", {}), "Summe:", $mk("close", "b
 /**
  * Message `checkout.total`.
  */
-export const checkout_total: Message<{ readonly amount: number | { readonly value: number; readonly currency: string }; readonly when: Date | number | string }, "b"> = /* @__PURE__ */ $message({ "en": _0, "de": _1, "ar": _0 });
+export const checkout_total: Message<{ readonly amount: number | { readonly value: number; readonly currency: string }; readonly when: Date | number | string }, "b"> = /* @__PURE__ */ $message({ "en": _0, "de": _1 });

@@ -3,7 +3,7 @@
 // fallow-ignore-file code-duplication -- each target's harness lowers fixtures through its own target, and the testing package can't import the core
 import * as Ir from "@thomasfosterau/effect-l10n/compiler/Ir";
 import * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
-import { Locale } from "@thomasfosterau/effect-l10n/Locale";
+import { fallbackChain, Locale } from "@thomasfosterau/effect-l10n/Locale";
 import { params } from "@thomasfosterau/effect-l10n/messageformat/Params";
 import { parse } from "@thomasfosterau/effect-l10n/messageformat/Parser";
 import * as Arr from "effect/Array";
@@ -56,11 +56,17 @@ export const project = Effect.fn("project")(function* (sources: ReadonlyArray<So
     (s) => Effect.map(irMessage(s), (ir) => Lowering.lowerMessage(ir, target)[0]),
     { concurrency: 1 },
   );
-  const locales = Arr.dedupe(Arr.flatMap(sources, (s) => R.keys(s.locales)));
+  const locales = Arr.map(Arr.dedupe(Arr.flatMap(sources, (s) => R.keys(s.locales))), (l) =>
+    tag(l),
+  );
+  const sourceLocale = tag(locales[0] ?? "en");
   return new Lowering.Project({
     target: "apple",
-    sourceLocale: tag(locales[0] ?? "en"),
-    locales: Arr.map(locales, (l) => tag(l)),
+    sourceLocale,
+    locales,
+    fallbacks: R.fromEntries(
+      Arr.map(locales, (l) => [l, fallbackChain(l, { source: sourceLocale })] as const),
+    ),
     messages,
   });
 });

@@ -110,6 +110,8 @@ export class Project extends Schema.Class<Project, { readonly brand: unique symb
   target: Schema.String,
   sourceLocale: Locale,
   locales: Schema.Array(Locale),
+  /** Each locale's fallback chain, itself first and the source last. */
+  fallbacks: Schema.Record(Schema.String, Schema.NonEmptyArray(Locale)),
   messages: Schema.Array(Message),
 }) {}
 
@@ -445,5 +447,6 @@ export const project = (
     target,
     sourceLocale: ir.sourceLocale,
     locales: ir.locales,
+    fallbacks: ir.fallbacks,
     messages,
   });

@@ -73,17 +73,26 @@ const customNames = (options: RuntimeOptions): ReadonlyArray<string> =>
 
 const hasCustom = (options: RuntimeOptions) => Arr.isReadonlyArrayNonEmpty(customNames(options));
 
-const negotiation = `const truncate = (tag) => {
+const negotiation = (parents: R.ReadonlyRecord<string, string>) => `const truncate = (tag) => {
   const subtags = tag.split("-");
   subtags.pop();
   while (subtags.length > 0 && subtags[subtags.length - 1].length === 1) subtags.pop();
   return subtags.length > 0 ? subtags.join("-") : undefined;
 };
+${
+  R.isEmptyRecord(parents)
+    ? "const parentOf = truncate;"
+    : `const parents = ${json(parents)};
+const parentOf = (tag) => {
+  const key = tag.toLowerCase();
+  return Object.prototype.hasOwnProperty.call(parents, key) ? parents[key] : truncate(tag);
+};`
+}
 
-/** RFC 4647 lookup: the first locale a requested tag, or a truncation of it, names. */
+/** RFC 4647 lookup along CLDR parents: the first locale a requested tag, or one of its parents, names. */
 export const negotiate = (requested) => {
   for (const range of requested) {
-    for (let tag = range; tag !== undefined; tag = truncate(tag)) {
+    for (let tag = range; tag !== undefined; tag = parentOf(tag)) {
       const found = locales.find((l) => l.toLowerCase() === tag.toLowerCase());
       if (found !== undefined) return found;
     }
@@ -405,6 +414,7 @@ export const loadLocale = async (locale) => {
 export const runtimeModule = (
   locales: ReadonlyArray<string>,
   baseLocale: string,
+  parents: R.ReadonlyRecord<string, string>,
   options: RuntimeOptions,
 ): string => {
   const strategies = Arr.dedupe(options.strategy);
@@ -436,7 +446,7 @@ export const strategy = ${json(strategies)};
 
 /** Whether a value is one of the project's locales. */
 export const isLocale = (value) => typeof value === "string" && locales.includes(value);`,
-    negotiation,
+    negotiation(parents),
     ...(usesCookie ? [cookieReader(options.cookie.name)] : []),
     ...(has(options, "header") ? [acceptLanguage] : []),
     ...(has(options, "localStorage")
@@ -580,7 +590,7 @@ export declare const strategy: ReadonlyArray<Strategy>;
 /** Whether a value is one of the project's locales. */
 export declare const isLocale: (value: unknown) => value is Locale;
 
-/** RFC 4647 lookup: the first locale a requested tag, or a truncation of it, names. */
+/** RFC 4647 lookup along CLDR parents: the first locale a requested tag, or one of its parents, names. */
 export declare const negotiate: (requested: ReadonlyArray<string>) => Locale | undefined;
 
 /** The current locale. */

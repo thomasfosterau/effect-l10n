@@ -16,4 +16,4 @@ const _1: Impl = (c, p) => {
 /**
  * Message `items`.
  */
-export const items: Message<{ readonly count: number }, never> = /* @__PURE__ */ $message({ "en": _0, "de": _1, "ar": _0 });
+export const items: Message<{ readonly count: number }, never> = /* @__PURE__ */ $message({ "en": _0, "de": _1 });

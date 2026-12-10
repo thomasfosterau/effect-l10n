@@ -5,9 +5,11 @@ const _0 = (c, p) => $out(["Hello, ", $ph(c, $param(c, p, "name"), "$name"), "!"
 
 const _1 = (c, p) => $out(["Hallo, ", $ph(c, $param(c, p, "name"), "$name"), "!"]);
 
+const _2 = (c, p) => $out(["G'day, ", $ph(c, $param(c, p, "name"), "$name"), "!"]);
+
 /**
  * The dashboard header
  *
  * Message `greeting`.
  */
-export const greeting = /* @__PURE__ */ $message({ "en": _0, "de": _1, "ar": _0 });
+export const greeting = /* @__PURE__ */ $message({ "en": _0, "de": _1, "en-AU": _2 });

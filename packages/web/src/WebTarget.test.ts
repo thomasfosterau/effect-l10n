@@ -74,7 +74,13 @@ const app = [
   {
     id: "greeting",
     description: "The dashboard header",
-    locales: { en: "Hello, {$name}!", de: "Hallo, {$name}!", ar: "Hello, {$name}!" },
+    locales: {
+      en: "Hello, {$name}!",
+      de: "Hallo, {$name}!",
+      ar: "Hello, {$name}!",
+      "en-AU": "G'day, {$name}!",
+      "en-GB": "Hello, {$name}!",
+    },
   },
   {
     id: "items",
@@ -82,6 +88,10 @@ const app = [
       en: ".input {$count :integer} .match $count 0 {{No items}} one {{One item}} * {{{$count} items}}",
       de: ".input {$count :integer} .match $count 0 {{Keine Artikel}} one {{Ein Artikel}} * {{{$count} Artikel}}",
       ar: ".input {$count :integer} .match $count 0 {{No items}} one {{One item}} * {{{$count} items}}",
+      "en-AU":
+        ".input {$count :integer} .match $count 0 {{No items}} one {{One item}} * {{{$count} items}}",
+      "en-GB":
+        ".input {$count :integer} .match $count 0 {{No items}} one {{One item}} * {{{$count} items}}",
     },
   },
   {
@@ -90,6 +100,8 @@ const app = [
       en: "{#b}Total:{/b} {$amount :currency currency=EUR} on {$when :date}",
       de: "{#b}Summe:{/b} {$amount :currency currency=EUR} am {$when :date}",
       ar: "{#b}Total:{/b} {$amount :currency currency=EUR} on {$when :date}",
+      "en-AU": "{#b}Total:{/b} {$amount :currency currency=EUR} on {$when :date}",
+      "en-GB": "{#b}Total:{/b} {$amount :currency currency=EUR} on {$when :date}",
     },
   },
 ];

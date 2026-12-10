@@ -4,4 +4,4 @@ import { $split } from "../internal.js";
 /**
  * Message `checkout.total`.
  */
-export const checkout_total = /* @__PURE__ */ $split({ "en": () => import("./en/checkout.total.js"), "de": () => import("./de/checkout.total.js"), "ar": () => import("./ar/checkout.total.js") });
+export const checkout_total = /* @__PURE__ */ $split({ "en": () => import("./en/checkout.total.js"), "de": () => import("./de/checkout.total.js") });
