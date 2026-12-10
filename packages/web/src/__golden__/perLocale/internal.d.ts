@@ -5,23 +5,29 @@ export interface Context {
   readonly l: string;
   readonly d: string;
   readonly b: boolean;
+  readonly s: boolean;
+  readonly q: Array<Parts>;
 }
 export type Value = object;
 export type Def = object;
 export type Option = readonly [0, Value] | readonly [1, string];
 export type Options = Readonly<Record<string, Option>>;
 export type Parts = Array<Part<string>>;
-export type Impl = (c: Context, p: Readonly<Record<string, unknown>>) => Parts;
+export type Site = (c: Context, operand: Value | undefined, source: string) => Value;
+export type Impl = (c: Context, p: Readonly<Record<string, unknown>>) => string | undefined;
 
 export declare const $lit: (value: string) => Value;
 export declare const $param: (c: Context, p: Readonly<Record<string, unknown>>, name: string) => Value;
+export declare const $s: (c: Context, p: Readonly<Record<string, unknown>>, name: string) => string;
+export declare const $q: (c: Context, parts: Parts) => string;
+export declare const $t: (c: Context, value: string) => string;
 export declare const $bind: (v: Value, source: string) => Value;
 export declare const $call: (c: Context, def: Def | undefined, operand: Value | undefined, options: Options, source: string, dir?: Option, id?: Option) => Value;
-export declare const $ph: (c: Context, v: Value, source: string) => Parts;
+export declare const $site: (def: Def, options: Options, dir?: Option, id?: Option) => Site;
+export declare const $ph: (c: Context, v: Value, source: string) => string;
 export declare const $mk: (kind: "open" | "close" | "standalone", name: string, options: Options, id?: Option) => Parts;
-export declare const $out: (items: ReadonlyArray<string | Parts>) => Parts;
-export declare const $sw: (v: Value, keys: ReadonlyArray<string>, cases: ReadonlyArray<() => Parts | undefined>, otherwise?: () => Parts | undefined) => Parts | undefined;
-export declare const $ch: (plans: ReadonlyArray<() => Parts | undefined>) => Parts | undefined;
+export declare const $sw: (v: Value, keys: ReadonlyArray<string>, cases: ReadonlyArray<() => string | undefined>, otherwise?: () => string | undefined) => string | undefined;
+export declare const $ch: (plans: ReadonlyArray<() => string | undefined>) => string | undefined;
 export declare const $message: <P, M extends string>(impls: Readonly<Record<string, Impl>>) => Message<P, M>;
 export declare const $fixed: <P, M extends string>(locale: string, dir: string, impl: Impl) => Message<P, M>;
 export declare const $string: Def;
