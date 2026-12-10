@@ -150,6 +150,44 @@ describe("WebTarget", () => {
         yield* expectGoldenTree(typescript, path.join(import.meta.dirname, "__golden__", "ts"));
         const split = yield* emit(app, { layout: "split" });
         yield* expectGoldenTree(split, path.join(import.meta.dirname, "__golden__", "split"));
+        const perLocale = yield* emit(app, { layout: "perLocale" });
+        yield* expectGoldenTree(
+          perLocale,
+          path.join(import.meta.dirname, "__golden__", "perLocale"),
+        );
+      }),
+    );
+
+    scoped.effect("formats a per-locale tree in its locale alone", () =>
+      Effect.gen(function* () {
+        const path = yield* Path.Path;
+        const { messages } = yield* load(app);
+        const dir = yield* writeTree(yield* emit(app, { layout: "perLocale", output: "ts" }));
+        const calls = [
+          ["greeting", { name: "Ana" }],
+          ["items", { count: 0 }],
+          ["items", { count: 5 }],
+          ["checkout_total", { amount: 12.5, when: "2026-11-25" }],
+        ] as const;
+        yield* Effect.forEach(
+          ["en", "de", "ar"],
+          (locale) =>
+            Effect.gen(function* () {
+              const tree = yield* importFrom<typeof messages>(
+                path.join(dir, "messages", `${locale}.ts`),
+              );
+              Arr.forEach(calls, ([id, params]) => {
+                assert.strictEqual(tree[id]?.(params), messages[id]?.(params, { locale }));
+                assert.deepStrictEqual(
+                  tree[id]?.parts(params, { locale, bidiIsolation: "none" }),
+                  messages[id]?.parts(params, { locale, bidiIsolation: "none" }),
+                );
+              });
+            }),
+          { concurrency: 1 },
+        );
+        const de = yield* importFrom<typeof messages>(path.join(dir, "messages", "de.ts"));
+        assert.throws(() => de["greeting"]?.({ name: "Ana" }, { locale: "en" }));
       }),
     );
 
@@ -214,10 +252,13 @@ describe("WebTarget", () => {
       () =>
         Effect.gen(function* () {
           const path = yield* Path.Path;
-          const check = Effect.fn("check")(function* (options: typeof Options.Encoded) {
+          const check = Effect.fn("check")(function* (
+            options: typeof Options.Encoded,
+            messagesModule = "./messages.js",
+          ) {
             const dir = yield* writeTree({
               ...(yield* emit(app, options)),
-              "use.ts": `import { checkout_total, greeting, items } from "./messages.js";
+              "use.ts": `import { checkout_total, greeting, items } from "${messagesModule}";
 import { setLocale } from "./runtime.js";
 greeting({ name: "Ana" });
 items({ count: 2 }, { locale: "de" });
@@ -255,8 +296,13 @@ export { exact, other };
           assert.deepStrictEqual(yield* check({ output: "ts" }), []);
           assert.deepStrictEqual(yield* check({ layout: "split" }), []);
           assert.deepStrictEqual(yield* check({ layout: "split", output: "ts" }), []);
+          assert.deepStrictEqual(yield* check({ layout: "perLocale" }, "./messages/de.js"), []);
+          assert.deepStrictEqual(
+            yield* check({ layout: "perLocale", output: "ts" }, "./messages/de.js"),
+            [],
+          );
         }),
-      // Four TypeScript programs: about 4 seconds on a CI runner, near the default timeout.
+      // Six TypeScript programs: about 6 seconds on a CI runner, past the default timeout.
       30_000,
     );
   });

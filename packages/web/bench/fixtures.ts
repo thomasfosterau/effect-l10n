@@ -1,4 +1,4 @@
-// The benchmark's app, written for effect-l10n's two layouts, Paraglide JS
+// The benchmark's app, written for effect-l10n's three layouts, Paraglide JS
 // and formatjs: the same twenty messages in each library's own syntax,
 // bundled the way each recommends, and imported for format throughput.
 import { parse } from "@formatjs/icu-messageformat-parser";
@@ -306,7 +306,7 @@ const callList = (f: (id: string, params: string) => string) =>
 
 /** effect-l10n's web target in a layout. */
 const effectL10n = Effect.fn("effectL10n")(function* (
-  layout: "inline" | "split",
+  layout: "inline" | "split" | "perLocale",
   length: Length,
   locales: ReadonlyArray<string>,
 ) {
@@ -315,9 +315,11 @@ const effectL10n = Effect.fn("effectL10n")(function* (
     layout,
   });
   const load = layout === "split" ? `\n  await loadLocale(${quote(locale)});` : "";
+  // A per-locale build imports its locale's tree, as a bundler alias would resolve it.
+  const messages = layout === "perLocale" ? `./messages/${locale}.js` : "./messages.js";
   return {
     files,
-    entry: `import * as m from "./messages.js";
+    entry: `import * as m from ${quote(messages)};
 import { ${layout === "split" ? "loadLocale, " : ""}setLocale } from "./runtime.js";
 
 export const setup = async () => {${load}
@@ -402,6 +404,8 @@ export const libraries = {
     effectL10n("inline", length, locales),
   "effect-l10n (split)": (length: Length, locales: ReadonlyArray<string>) =>
     effectL10n("split", length, locales),
+  "effect-l10n (per-locale)": (length: Length, locales: ReadonlyArray<string>) =>
+    effectL10n("perLocale", length, locales),
   "Paraglide JS": paraglide,
   formatjs: (length: Length, locales: ReadonlyArray<string>) =>
     Effect.succeed(formatjs(length, locales)),

@@ -118,7 +118,9 @@ export type UrlOptions = typeof UrlOptions.Type;
  *   object, which `internal.js` embeds (see `docs/web.md`). One named after
  *   a default function replaces it.
  * - `layout`: `inline` puts every locale of a message in its module; `split`
- *   puts each locale in a module of its own, which `loadLocale` imports.
+ *   puts each locale in a module of its own, which `loadLocale` imports;
+ *   `perLocale` adds a tree per locale, `messages/<locale>/`, whose
+ *   messages format in that locale alone, for a build per locale.
  *
  * @category options
  * @since 0.1.0
@@ -135,7 +137,7 @@ export const Options = Schema.Struct({
   url: withDefault(UrlOptions, {}),
   output: withDefault(Schema.Literals(["js", "ts"]), "js"),
   functions: withDefault(Schema.Record(Schema.String, Schema.String), {}),
-  layout: withDefault(Schema.Literals(["inline", "split"]), "inline"),
+  layout: withDefault(Schema.Literals(["inline", "split", "perLocale"]), "inline"),
 }).check(
   Schema.makeFilter(
     (options) =>
@@ -248,14 +250,76 @@ const localeModule = (lowered: Lowering.Lowered, options: Options): string => {
     : `${header}${imports}\nexport default ${code};\n`;
 };
 
-const messageDeclarations = (message: Lowering.Message): string =>
-  `${header}import type { Message } from "../runtime.js";
+/** A per-locale build's message: one locale's implementation, fixed to that locale. */
+const perLocaleModule = (
+  message: Lowering.Message,
+  locale: string,
+  lowered: Lowering.Lowered,
+  options: Options,
+): string => {
+  const { output } = options;
+  const body = `${docComment(message)}export const ${identifierOf(message.id)}${
+    output === "ts" ? `: ${messageType(message, message.params)}` : ""
+  } = /* @__PURE__ */ $fixed(${quote(locale)}, ${quote(directionOf(locale))}, ${implementation(
+    R.keys(options.functions),
+  )(lowered)});
+`;
+  const imports = `import { ${Arr.join(helpersUsed(body), ", ")} } from "../../internal.js";\n`;
+  const types = output === "ts" ? `import type { Message } from "../../runtime.js";\n` : "";
+  return `${header}${imports}${types}\n${body}`;
+};
+
+const messageDeclarations = (message: Lowering.Message, runtime = "../runtime.js"): string =>
+  `${header}import type { Message } from "${runtime}";
 
 ${docComment(message)}export declare const ${identifierOf(message.id)}: ${messageType(
     message,
     message.params,
   )};
 `;
+
+/** The per-locale layout's trees: `messages/<locale>/<id>.js` and a barrel, `messages/<locale>.js`, per locale. */
+const perLocaleFiles = (
+  project: Lowering.Project,
+  options: Options,
+): ReadonlyArray<readonly [string, string]> => {
+  const extension = options.output === "ts" ? "ts" : "js";
+  const declared = options.output === "js";
+  return Arr.flatMap(project.locales, (tag) => {
+    const locale = String(tag);
+    const entries = Arr.getSomes(
+      Arr.map(project.messages, (message) =>
+        Option.map(R.get(message.locales, locale), (lowered) => ({ message, lowered })),
+      ),
+    );
+    const barrel = `${header}${Arr.join(
+      Arr.map(
+        entries,
+        ({ message }) =>
+          `export { ${identifierOf(message.id)} } from "./${locale}/${message.id}.js";\n`,
+      ),
+      "",
+    )}`;
+    return [
+      [`messages/${locale}.${extension}`, barrel] as const,
+      ...(declared ? [[`messages/${locale}.d.ts`, barrel] as const] : []),
+      ...Arr.flatMap(entries, ({ message, lowered }) => [
+        [
+          `messages/${locale}/${message.id}.${extension}`,
+          perLocaleModule(message, locale, lowered, options),
+        ] as const,
+        ...(declared
+          ? [
+              [
+                `messages/${locale}/${message.id}.d.ts`,
+                messageDeclarations(message, "../../runtime.js"),
+              ] as const,
+            ]
+          : []),
+      ]),
+    ];
+  });
+};
 
 /** Every emitted file of a lowered project. */
 const files = (project: Lowering.Project, options: Options): FileTree => {
@@ -292,6 +356,7 @@ const files = (project: Lowering.Project, options: Options): FileTree => {
     ),
     "",
   )}`;
+  const perLocale = options.layout === "perLocale" ? perLocaleFiles(project, options) : [];
   return R.fromEntries([
     ["runtime.js", runtimeModule(locales, base, options)],
     ["runtime.d.ts", runtimeDeclarations(locales, base, options)],
@@ -302,6 +367,7 @@ const files = (project: Lowering.Project, options: Options): FileTree => {
     [`messages.${extension}`, barrel],
     ...(options.output === "js" ? [["messages.d.ts", barrel] as const] : []),
     ...perMessage,
+    ...perLocale,
   ]);
 };
 

@@ -6,10 +6,12 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as P from "effect/Predicate";
+import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
+import * as Str from "effect/String";
 import { build } from "vite-plus";
-import { emit, writeTree } from "./__fixtures__/harness";
+import { emit, type Source, writeTree } from "./__fixtures__/harness";
 import type { Options } from "./WebTarget";
 
 class BundleFailed extends Schema.TaggedError<BundleFailed, { readonly brand: unique symbol }>()(
@@ -53,10 +55,14 @@ const sources = [
 ];
 
 /** Bundles and minifies `entry` against the emitted output; the chunk's code. */
-const bundle = Effect.fn("bundle")(function* (options: typeof Options.Encoded, entry: string) {
+const bundle = Effect.fn("bundle")(function* (
+  options: typeof Options.Encoded,
+  entry: string,
+  messages: ReadonlyArray<Source> = sources,
+) {
   const path = yield* Path.Path;
   const dir = yield* writeTree({
-    ...(yield* emit(sources, options)),
+    ...(yield* emit(messages, options)),
     "entry.js": entry,
   });
   const output = yield* Effect.tryPromise({
@@ -140,6 +146,38 @@ describe("bundles", () => {
         assert.include(full, "Artikel");
         assert.notInclude(full, "Besprechung");
         assert.isAtMost(yield* gzipped(full), budgets.pluralWithStrategies);
+      }),
+    );
+
+    scoped.effect("ship one locale's text from a per-locale tree, whatever the locale count", () =>
+      Effect.gen(function* () {
+        const entry = `import { hello, items } from "./messages/de.js";\nexport const run = () => [hello({ name: "x" }), items({ count: 2 })];\n`;
+        // Thirty more locales, each with text of its own that the build mustn't ship.
+        const others = Str.split(
+          "fr es it pt nl sv pl ru da nb fi cs sk uk he tr el hu ro bg hr sr sl lt lv et ja ko zh th",
+          " ",
+        );
+        const more = Arr.map(sources, (source) => ({
+          ...source,
+          locales: {
+            ...source.locales,
+            ...R.fromEntries(
+              Arr.map(others, (l) => [
+                l,
+                (source.locales["de"] ?? "").replaceAll(
+                  /Hallo|Artikel|Besprechung|Preis/g,
+                  (word) => `${word}-${l}-extra`,
+                ),
+              ]),
+            ),
+          },
+        }));
+        const two = yield* bundle({ strategy: ["baseLocale"], layout: "perLocale" }, entry);
+        const many = yield* bundle({ strategy: ["baseLocale"], layout: "perLocale" }, entry, more);
+        assert.include(two, "Artikel");
+        assert.notInclude(two, "One item");
+        assert.notInclude(many, "-extra");
+        assert.strictEqual(yield* gzipped(many), yield* gzipped(two));
       }),
     );
   });
