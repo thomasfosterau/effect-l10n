@@ -12,16 +12,19 @@ effect-l10n compile
 
 ## Commands
 
-| Command    | What it does                                                                                                        |
-| ---------- | ------------------------------------------------------------------------------------------------------------------- |
-| `init`     | Writes `effect-l10n.config.ts`, a sample catalog and an empty translation file per locale besides the source locale |
-| `compile`  | Builds every target once and writes its files                                                                       |
-| `watch`    | Builds, then builds again after each change under the project root, until interrupted with Ctrl+C                   |
-| `validate` | Loads and compiles the project without writing anything; for CI                                                     |
+| Command     | What it does                                                                                                        |
+| ----------- | ------------------------------------------------------------------------------------------------------------------- |
+| `init`      | Writes `effect-l10n.config.ts`, a sample catalog and an empty translation file per locale besides the source locale |
+| `compile`   | Builds every target once and writes its files                                                                       |
+| `watch`     | Builds, then builds again after each change under the project root, until interrupted with Ctrl+C                   |
+| `validate`  | Loads and compiles the project without writing anything; for CI                                                     |
+| `translate` | Asks the config's `translator` to draft every missing or stale translation, and writes the drafts                   |
 
 `compile`, `watch` and `validate` take `--target <name>` (`-t`), repeatable, to build only some of the config's targets. `compile` and `watch` take `--out-dir <dir>` to write somewhere other than the config's `outDir`.
 
 `init` looks at the project root: a `vite.config.*` or a `vite` dependency gets the web target, a `Package.swift`, `.xcodeproj` or `.xcworkspace` gets the Apple target, and a project with neither gets the web target. It warns about a Gradle build, since the Android target hasn't landed. `--source-locale` (default `en`), `--locales en,de,fr` and `--target web|apple` override what it would choose. In a terminal it asks, starting from those; `--yes` (`-y`) doesn't. It won't replace an existing config without `--force`, and never replaces the other files.
+
+`translate` takes `--locale <code>`, repeatable, to draft only some locales, and `--dry-run` to report the drafts without writing them. It writes each draft into the `translations` directory (`<dir>/<locale>.json`) with state `new` and an `origin` naming the model, and reports a draft the source's checks reject (an unknown variable, say) or a translator failure (`translator-failed`) instead of writing it. See [machine translation](authoring.md#machine-translation).
 
 Interchange (`export`, `import`), translation sync (`sync`, `status`) and `migrate` come with their milestone.
 

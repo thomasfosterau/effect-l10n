@@ -143,3 +143,33 @@ export default defineConfig({
 ```
 
 `severities` changes any finding's severity, or turns it `off`. Its keys are the codes in [diagnostics](diagnostics.md), and an unknown code, such as a typo, is a type error and a `ConfigError`. See [ADR 0017](adr/0017-strict-translations.md).
+
+## Machine translation
+
+A config's `translator` drafts translations with a model. It is a `Translator` service: one function from a request (source and target locale, the text, and the message's description, context and `maxLength`) to the drafted text and the `agent` (`provider` and `model`) that wrote it. Wrap any model client in one:
+
+```ts
+import { defineConfig } from "@thomasfosterau/effect-l10n";
+import * as Effect from "effect/Effect";
+
+export default defineConfig({
+  // ...
+  translator: {
+    translate: (request) =>
+      Effect.succeed({ text: request.text, agent: { provider: "echo", model: "identity" } }),
+  },
+});
+```
+
+`effect-l10n translate` (or `Translator.fill`) drafts every missing translation, and every stale one that is still `new`, for the served locales; it leaves `translated`, `reviewed` and `final` translations and `doNotTranslate` messages alone. A regional variant's draft starts from its parent's text. Each draft is checked against its source like any translation, and one with an error is reported, not written. A draft is written with state `new`, the `sourceHash` of the text it was made from, and an `origin`:
+
+```json
+"checkout.total": {
+  "source": "Summe: {$amount :currency currency=EUR}",
+  "state": "new",
+  "sourceHash": "1a2b3c4d",
+  "origin": { "agent": { "provider": "example", "model": "example-model" }, "at": "2026-12-17T00:00:00.000Z" }
+}
+```
+
+`origin` stays with the translation, so a disclosure can say which model drafted it. `Translation.review` records a person's review: the state becomes `reviewed`, and `origin.review` says who and when, with outcome `revised` when they changed the text. `Translator.translateText` translates plain text, such as content, with the same service. See [ADR 0018](adr/0018-machine-translation.md).

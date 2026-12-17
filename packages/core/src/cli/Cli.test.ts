@@ -3,10 +3,12 @@ import { defineConfig } from "../Config";
 import { debug } from "../compiler/Debug";
 import * as Message from "../Message";
 import { JsonDiagnostic } from "../Report";
+import { File, hashSource } from "../Translation";
 import { type Exports, ModuleLoader, ModuleLoadError } from "../ModuleLoader";
 import { assert, describe, it } from "@effect/vitest";
 import * as Arr from "effect/Array";
 import * as TerminalCapabilities from "effect/cli/TerminalCapabilities";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Cause from "effect/Cause";
 import * as Exit from "effect/Exit";
@@ -159,7 +161,7 @@ describe("effect-l10n", () => {
   it.layer(services, { buildPerTest: true })((scoped) => {
     scoped.effect("documents every command in --help", (context) =>
       Effect.forEach(
-        [[], ["init"], ["compile"], ["watch"], ["validate"]],
+        [[], ["init"], ["compile"], ["watch"], ["validate"], ["translate"]],
         (command) =>
           Effect.gen(function* () {
             const before = (yield* TestConsole.logLines).length;
@@ -174,6 +176,53 @@ describe("effect-l10n", () => {
         { concurrency: 1, discard: true },
       ),
     );
+
+    describe("translate", () => {
+      const config: Parameters<typeof defineConfig>[0] = {
+        sourceLocale: "en",
+        locales: ["en", "de"],
+        catalogs: ["src/**/*.messages.ts"],
+        targets: [debug({})],
+      };
+      const messages = {
+        greeting: Message.make("Hello, {$name}!"),
+        farewell: Message.make("Goodbye"),
+      };
+      const readFile = Schema.decodeUnknownEffect(Schema.fromJsonString(File));
+
+      scoped.effect("writes a draft for each missing translation, with its model", () =>
+        Effect.gen(function* () {
+          const agent = { provider: "p", model: "m" };
+          const { exit, stderr, fs } = yield* cli(
+            ["translate"],
+            project(
+              {
+                ...config,
+                translator: { translate: () => Effect.succeed({ text: "Tschüss", agent }) },
+              },
+              messages,
+            ),
+          );
+          assert.isTrue(Exit.isSuccess(exit));
+          const file = yield* readFile(yield* fs.readFileString("/app/translations/de.json"));
+          assert.strictEqual(file.messages["greeting"], "Hallo, {$name}!");
+          assert.deepStrictEqual(file.messages["farewell"], {
+            source: "Tschüss",
+            state: "new",
+            sourceHash: hashSource("Goodbye"),
+            origin: { agent, at: DateTime.makeUnsafe(0) },
+          });
+          assert.include(stderr, "Drafted 1 translation, 1 file written; 0 rejected or failed.");
+        }),
+      );
+
+      scoped.effect("fails with a config error when the config has no translator", () =>
+        Effect.gen(function* () {
+          const { exit } = yield* cli(["translate"], project(config, messages));
+          assert.deepStrictEqual(failure(exit), Option.some("ConfigError"));
+        }),
+      );
+    });
 
     describe("compile", () => {
       scoped.effect("writes each target's files and summarises the build", () =>

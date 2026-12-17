@@ -86,6 +86,10 @@
       "types": "./dist/Translation.d.ts",
       "default": "./dist/Translation.js"
     },
+    "./Translator": {
+      "types": "./dist/Translator.d.ts",
+      "default": "./dist/Translator.js"
+    },
     "./messageformat": {
       "types": "./dist/messageformat/index.d.ts",
       "default": "./dist/messageformat/index.js"

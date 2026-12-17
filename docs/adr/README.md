@@ -21,6 +21,7 @@ Each record states one decision: the context that forced it, the decision, and i
 | [0015](0015-regional-variants.md)         | Regional variants: partial locales over translation layers        | Accepted                                                  |
 | [0016](0016-message-builder.md)           | A typed builder for messages, beside MF2 strings                  | Accepted                                                  |
 | [0017](0017-strict-translations.md)       | Typed translations, and missing ones fail the build               | Accepted                                                  |
+| [0018](0018-machine-translation.md)       | Machine translation through a translator seam, with provenance    | Accepted                                                  |
 
 ## Writing a new one
 
