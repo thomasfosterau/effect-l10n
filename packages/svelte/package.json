@@ -1,7 +1,6 @@
 {
   "name": "@thomasfosterau/effect-l10n-svelte",
   "version": "0.0.0",
-  "private": true,
   "description": "The effect-l10n Svelte adapter: a reactive locale store, a rich-text <Message> component, router integration and SvelteKit SSR wiring over the generated web runtime",
   "keywords": [
     "i18n",

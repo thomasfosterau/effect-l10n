@@ -3,7 +3,7 @@
 An [Effect](https://effect.website) library and CLI for internationalisation and localisation: messages authored in TypeScript, written in [Unicode MessageFormat 2](https://messageformat.unicode.org), typed end to end, and compiled to each platform's native format (plain JavaScript for the web, String Catalogs and Swift, `strings.xml` and Kotlin).
 
 > [!CAUTION]
-> Experimental and pre-1.0, largely written with Claude Code; the API will change. Nothing is published to npm yet: the workspace is scaffolded ahead of the first milestones.
+> Experimental and pre-1.0, largely written with Claude Code; the API will change. The core, web and Svelte packages are on npm from 0.1.0; the Apple target is not published yet.
 
 ## Packages
 
@@ -15,7 +15,7 @@ An [Effect](https://effect.website) library and CLI for internationalisation and
 | [`@thomasfosterau/effect-l10n-svelte`](packages/svelte) | The Svelte adapter, with SvelteKit wiring                                                                                                                                                                                     |
 | `@thomasfosterau/effect-l10n-<name>`                    | Platform targets and bundler plugins, each its own package as its milestone starts                                                                                                                                            |
 
-Once released: `vp add @thomasfosterau/effect-l10n effect` (`effect` is a peer).
+Install: `vp add @thomasfosterau/effect-l10n effect` (`effect` is a peer).
 
 ## More
 
