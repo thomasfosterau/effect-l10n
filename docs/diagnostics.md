@@ -42,6 +42,7 @@ The project loader (`Project.load`) reports every finding above for each source 
 | `too-long`                | `TooLong`               | warning  | A translation's longest variant is longer than its message's `maxLength`.                |
 | `extra-translation`       | `ExtraTranslation`      | warning  | A translation's message is no longer in the source.                                      |
 | `missing-translation`     | `MissingTranslation`    | error    | No locale in a full locale's chain, the source excepted, has a translation of a message. |
+| `translator-failed`       | `TranslatorFailed`      | error    | `translate`'s translator couldn't draft a translation (the model's call failed).         |
 
 `too-long` counts text by grapheme cluster, so an accented letter or an emoji sequence is one character; each placeholder by the length of its source, so `{$name}` counts 7; and markup not at all.
 

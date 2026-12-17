@@ -186,6 +186,7 @@ const translationsOf = (
                 message,
                 state: entry.state ?? "translated",
                 ...optionalKey("sourceHash", Option.fromUndefinedOr(entry.sourceHash)),
+                ...optionalKey("origin", Option.fromUndefinedOr(entry.origin)),
               }),
           ),
           diagnostics,

@@ -266,6 +266,24 @@ export class TargetFailed extends Schema.TaggedError<
 }
 
 /**
+ * `translator-failed`: the translator couldn't translate a message, so it
+ * got no draft.
+ *
+ * @category reasons
+ * @since 0.1.0
+ */
+export class TranslatorFailed extends Schema.TaggedError<
+  TranslatorFailed,
+  { readonly brand: unique symbol }
+>()("TranslatorFailed", { details: Schema.String }) {
+  /** effect-l10n's name for this finding. */
+  readonly code = "translator-failed";
+  override get message(): string {
+    return `The translator failed: ${this.details}`;
+  }
+}
+
+/**
  * Why a project was flagged: a reason above, or one from the MessageFormat
  * 2 engine about a message or translation. `Reason.match`, `Reason.guards`
  * and `Reason.isAnyOf` tell them apart by `_tag`.
@@ -288,6 +306,7 @@ export const Reason = Schema.Union([
   UnsupportedFeature,
   UnknownTarget,
   TargetFailed,
+  TranslatorFailed,
   MessageFormatError.Reason,
 ]).pipe(Schema.toTaggedUnion("_tag"));
 
@@ -372,6 +391,7 @@ export const Code = Schema.Literals([
   "unsupported-feature",
   "unknown-target",
   "target-failed",
+  "translator-failed",
 ]);
 
 /**

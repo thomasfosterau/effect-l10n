@@ -13,6 +13,7 @@ export default packageConfig(
     Project: "src/Project.ts",
     Report: "src/Report.ts",
     Translation: "src/Translation.ts",
+    Translator: "src/Translator.ts",
     "messageformat/index": "src/messageformat/index.ts",
     "messageformat/DataModel": "src/messageformat/DataModel.ts",
     "messageformat/Formatter": "src/messageformat/Formatter.ts",

@@ -131,6 +131,29 @@ const counts = (errors: number, warnings: number): string =>
   );
 
 /**
+ * Prints findings to stdout in `format`: nothing when there are none,
+ * except an empty JSON array.
+ *
+ * @category rendering
+ * @since 0.1.0
+ */
+export const print = Effect.fn("Output.print")(function* (
+  format: Format,
+  located: ReadonlyArray<Report.Located>,
+) {
+  const { canColor } = yield* TerminalCapabilities.TerminalCapabilities;
+  const rendered = Match.value(format).pipe(
+    Match.when("json", () => Report.json(located)),
+    Match.when("github", () => Report.github(located)),
+    Match.when("pretty", () => pretty(located, canColor)),
+    Match.exhaustive,
+  );
+  if (format === "json" || !Arr.isReadonlyArrayEmpty(located)) {
+    yield* Console.log(Str.trimEnd(rendered));
+  }
+});
+
+/**
  * Prints a build's findings to stdout in `format`, logs its summary, and
  * fails with {@link ProblemsFound} if any finding is an error. `wrote`
  * says whether the build wrote its output (`compile`) or only checked it
@@ -146,15 +169,7 @@ export const present = Effect.fn("Output.present")(function* (
   wrote: boolean,
 ) {
   const { canColor } = yield* TerminalCapabilities.TerminalCapabilities;
-  const rendered = Match.value(format).pipe(
-    Match.when("json", () => Report.json(located)),
-    Match.when("github", () => Report.github(located)),
-    Match.when("pretty", () => pretty(located, canColor)),
-    Match.exhaustive,
-  );
-  if (format === "json" || !Arr.isReadonlyArrayEmpty(located)) {
-    yield* Console.log(Str.trimEnd(rendered));
-  }
+  yield* print(format, located);
   if (wrote) {
     yield* Effect.forEach(
       result.targets,

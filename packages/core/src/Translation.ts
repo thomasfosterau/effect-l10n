@@ -6,6 +6,7 @@
  * @since 0.1.0
  */
 import * as Arr from "effect/Array";
+import type * as DateTime from "effect/DateTime";
 import * as Hash from "effect/Hash";
 import * as MutableHashMap from "effect/MutableHashMap";
 import * as Option from "effect/Option";
@@ -28,10 +29,12 @@ import {
   TooLong,
   UnknownVariable,
 } from "./Diagnostic";
+import { optionalKey } from "./internal/optional";
 import { Locale } from "./Locale";
 import * as DataModel from "./messageformat/DataModel";
 import { functionOf, selectionKind } from "./messageformat/internal/declarations";
 import type { IsDoNotTranslate, Params } from "./Message";
+import type { MessageFormatError } from "./messageformat/MessageFormatError";
 import { parseResult } from "./messageformat/Parser";
 import { params, type VariablesOf } from "./messageformat/Params";
 import * as Mf from "./Mf";
@@ -50,6 +53,61 @@ export const State = Schema.Literals(["new", "translated", "reviewed", "final", 
  * @since 0.1.0
  */
 export type State = typeof State.Type;
+
+/**
+ * The machine that wrote a translation: who serves it and the exact model
+ * id, such as `{ provider: "anthropic", model: "claude-opus-5-5" }`.
+ *
+ * @category models
+ * @since 0.1.0
+ */
+export const Agent = Schema.Struct({ provider: Schema.String, model: Schema.String });
+
+/**
+ * @category models
+ * @since 0.1.0
+ */
+export type Agent = typeof Agent.Type;
+
+/**
+ * A person's review of a machine translation: `reviewed` when they kept it
+ * as written, `revised` when they changed it.
+ *
+ * @category models
+ * @since 0.1.0
+ */
+export const Review = Schema.Struct({
+  outcome: Schema.Literals(["reviewed", "revised"]),
+  /** Who reviewed it, as the host names people. */
+  by: Schema.String,
+  at: Schema.DateTimeUtcFromString,
+});
+
+/**
+ * @category models
+ * @since 0.1.0
+ */
+export type Review = typeof Review.Type;
+
+/**
+ * Where a machine translation came from: the agent that wrote it, when, and
+ * the review it has had since, if any. A translation without one was
+ * written by a person.
+ *
+ * @category models
+ * @since 0.1.0
+ */
+export const Origin = Schema.Struct({
+  agent: Agent,
+  at: Schema.DateTimeUtcFromString,
+  review: Schema.optionalKey(Review),
+});
+
+/**
+ * @category models
+ * @since 0.1.0
+ */
+export type Origin = typeof Origin.Type;
 
 /**
  * One message in one locale.
@@ -73,6 +131,8 @@ export class Translation extends Schema.Class<Translation, { readonly brand: uni
    * give. Absent means it was never recorded, and counts as current.
    */
   sourceHash: Schema.optionalKey(Schema.String),
+  /** The machine that wrote it, for a machine translation. */
+  origin: Schema.optionalKey(Origin),
 }) {}
 
 /**
@@ -98,6 +158,7 @@ export const FileEntry = Schema.Union([
     source: Schema.String,
     state: Schema.optionalKey(State),
     sourceHash: Schema.optionalKey(Schema.String),
+    origin: Schema.optionalKey(Origin),
   }),
 ]);
 
@@ -639,3 +700,40 @@ export const resolve = (
   chain: ReadonlyArray<string>,
 ): Option.Option<Translation> =>
   Arr.findFirst(chain, (locale) => lookup(translations, locale, messageId));
+
+/**
+ * A person's review of a translation. Without `source`, or with the same
+ * text, they kept it as written; with new text they revised it, and it fails
+ * when that text isn't valid MessageFormat 2. Either way it becomes
+ * `reviewed`, and a machine translation's origin records the outcome, who
+ * and when. A person's translation has no origin and only changes state.
+ *
+ * @category workflow
+ * @since 0.1.0
+ */
+export const review = (
+  translation: Translation,
+  options: { readonly by: string; readonly at: DateTime.Utc; readonly source?: string },
+): Result.Result<Translation, MessageFormatError> => {
+  const revised = options.source !== undefined && options.source !== translation.source;
+  const text = revised && options.source !== undefined ? options.source : translation.source;
+  return Result.map(
+    revised ? parseResult(text) : Result.succeed(translation.message),
+    (message) =>
+      new Translation({
+        messageId: translation.messageId,
+        locale: translation.locale,
+        ...optionalKey("sourceHash", Option.fromUndefinedOr(translation.sourceHash)),
+        source: text,
+        message,
+        state: "reviewed",
+        ...optionalKey(
+          "origin",
+          Option.map(Option.fromUndefinedOr(translation.origin), (origin): Origin => ({
+            ...origin,
+            review: { outcome: revised ? "revised" : "reviewed", by: options.by, at: options.at },
+          })),
+        ),
+      }),
+  );
+};

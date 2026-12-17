@@ -19,6 +19,9 @@ import { Code, type Overrides, Severity } from "./Diagnostic";
 import { Locale } from "./Locale";
 import type { MessageFunction } from "./messageformat/MessageFunction";
 import { type Exports, ModuleLoader } from "./ModuleLoader";
+import type { Translator } from "./Translator";
+
+type TranslatorService = Translator["Service"];
 
 /**
  * A schema for a target's options; it may not need services to decode.
@@ -61,6 +64,9 @@ export const defineTarget =
 
 const isFunction = (u: unknown): u is MessageFunction =>
   P.isObject(u) && P.isString(u["name"]) && P.isFunction(u["call"]);
+
+const isTranslator = (u: unknown): u is TranslatorService =>
+  P.isObject(u) && P.isFunction(u["translate"]);
 
 const isCode = Schema.is(Code);
 
@@ -119,6 +125,7 @@ export const Config = Schema.Struct({
     Schema.withDecodingDefaultKey(Effect.succeed([])),
   ),
   severities: Severities.pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
+  translator: Schema.optionalKey(Schema.declare(isTranslator, { expected: "a Translator" })),
 }).check(
   Schema.makeFilter(
     (config) =>
@@ -238,6 +245,8 @@ export interface Input<L extends string, Y extends string = never> {
    * an unknown code is an error.
    */
   readonly severities?: Overrides;
+  /** The machine translator `effect-l10n translate` drafts translations with. */
+  readonly translator?: TranslatorService;
 }
 
 /**
@@ -327,17 +336,18 @@ export class ProjectConfig extends Context.Service<ProjectConfig, Config>()(
   "@thomasfosterau/effect-l10n/ProjectConfig",
 ) {
   /** Loads the config module at `file` and decodes its default export. */
+  static readonly load = (file: string): Effect.Effect<Config, ConfigError, ModuleLoader> =>
+    Effect.gen(function* () {
+      const loader = yield* ModuleLoader;
+      const exports = yield* loader
+        .load(file)
+        .pipe(Effect.mapError((error) => new ConfigError({ file, details: error.message })));
+      return yield* decode(exports["default"], Option.some(file));
+    });
+
+  /** The config module at `file`, as a layer. */
   static readonly layer = (file: string): Layer.Layer<ProjectConfig, ConfigError, ModuleLoader> =>
-    Layer.effect(
-      ProjectConfig,
-      Effect.gen(function* () {
-        const loader = yield* ModuleLoader;
-        const exports = yield* loader
-          .load(file)
-          .pipe(Effect.mapError((error) => new ConfigError({ file, details: error.message })));
-        return yield* decode(exports["default"], Option.some(file));
-      }),
-    );
+    Layer.effect(ProjectConfig, ProjectConfig.load(file));
 
   /** A config given as a value, for tests. */
   static readonly layerTest = (

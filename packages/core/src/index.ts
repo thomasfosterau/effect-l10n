@@ -55,3 +55,4 @@ export * as Report from "./Report";
  * @since 0.1.0
  */
 export * as Translation from "./Translation";
+export * as Translator from "./Translator";

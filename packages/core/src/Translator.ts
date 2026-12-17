@@ -1,0 +1,436 @@
+/**
+ * Machine translation: a `Translator` seam the host fills with its own
+ * provider, `fill` to draft every missing or stale translation through it,
+ * and `save` to write drafts into the project's JSON translation files.
+ *
+ * @since 0.1.0
+ */
+import * as Arr from "effect/Array";
+import * as Clock from "effect/Clock";
+import * as Context from "effect/Context";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Option from "effect/Option";
+import * as Order from "effect/Order";
+import * as Path from "effect/Path";
+import * as R from "effect/Record";
+import * as Result from "effect/Result";
+import * as Schema from "effect/Schema";
+import { MessageId } from "./Catalog";
+import { type Diagnostic, Reason, report, TranslatorFailed } from "./Diagnostic";
+import { optionalKey } from "./internal/optional";
+import type { Locale } from "./Locale";
+import { parseResult } from "./messageformat/Parser";
+import type { Project } from "./Project";
+import {
+  Agent,
+  File,
+  type FileEntry,
+  hashSource,
+  index,
+  type Index,
+  resolve,
+  type Source,
+  Translation,
+  validate,
+  validateAll,
+} from "./Translation";
+
+/**
+ * What to translate. `format` says whether `text` is a MessageFormat 2
+ * message, whose placeholders and markup must survive untouched, or plain
+ * text, such as a page's content. The notes are the message's own:
+ * `description` and `context` say what it is for, and `maxLength` is the
+ * most characters the translation may take.
+ *
+ * @category models
+ * @since 0.1.0
+ */
+export interface Request {
+  readonly sourceLocale: string;
+  readonly targetLocale: string;
+  readonly text: string;
+  readonly format: "messageformat" | "text";
+  readonly messageId?: string;
+  readonly description?: string;
+  readonly context?: string;
+  readonly maxLength?: number;
+}
+
+/**
+ * A translator's answer: the translated text, and the provider and exact
+ * model that wrote it.
+ *
+ * @category models
+ * @since 0.1.0
+ */
+export interface Reply {
+  readonly text: string;
+  readonly agent: Agent;
+}
+
+/**
+ * The translator couldn't translate a request.
+ *
+ * @category errors
+ * @since 0.1.0
+ */
+export class TranslatorError extends Schema.TaggedError<
+  TranslatorError,
+  { readonly brand: unique symbol }
+>()("TranslatorError", { details: Schema.String }) {
+  /** effect-l10n's name for this error. */
+  readonly code = "translator-error";
+  override get message(): string {
+    return this.details;
+  }
+}
+
+/**
+ * The translator: one provider, such as a language model over
+ * `effect/unstable/ai`, used for messages and for content alike.
+ * effect-l10n ships none; the host provides it, or names it as the config's
+ * `translator` for the CLI.
+ *
+ * @category services
+ * @since 0.1.0
+ */
+export class Translator extends Context.Service<
+  Translator,
+  { readonly translate: (request: Request) => Effect.Effect<Reply, TranslatorError> }
+>()("@thomasfosterau/effect-l10n/Translator") {}
+
+/**
+ * A machine translation of plain text outside a catalog, such as a page's
+ * content, with the agent that wrote it and when.
+ *
+ * @category models
+ * @since 0.1.0
+ */
+export interface Draft {
+  readonly text: string;
+  readonly agent: Agent;
+  readonly at: DateTime.Utc;
+}
+
+/**
+ * Translates plain text with the same translator and notes as messages.
+ *
+ * @category translation
+ * @since 0.1.0
+ */
+export const translateText = Effect.fn("Translator.translateText")(function* (
+  request: Omit<Request, "format">,
+) {
+  const reply = yield* Translator.use((translator) =>
+    translator.translate({ ...request, format: "text" }),
+  );
+  const at = DateTime.makeUnsafe(yield* Clock.currentTimeMillis);
+  return { text: reply.text, agent: reply.agent, at } satisfies Draft;
+});
+
+/**
+ * A translation the translator should write: a locale with none of a
+ * message along its chain, or one whose basis changed since (`stale`).
+ * `basis` is the text to translate from: the source message, or for a
+ * partial locale the text its chain would otherwise give.
+ *
+ * @category models
+ * @since 0.1.0
+ */
+export interface Gap {
+  readonly kind: "missing" | "stale";
+  readonly messageId: MessageId;
+  readonly locale: Locale;
+  readonly source: Source;
+  readonly basis: string;
+}
+
+/** Translations a person has worked on, which a draft never replaces. */
+const isProtected = (translation: Translation): boolean =>
+  translation.state === "translated" ||
+  translation.state === "reviewed" ||
+  translation.state === "final";
+
+const sourcesOf = (project: Project): ReadonlyArray<Source> =>
+  Arr.filterMap(project.messages, (message) =>
+    message.model === undefined
+      ? Result.failVoid
+      : Result.succeed({
+          id: message.id,
+          source: message.message.source,
+          message: message.model,
+          doNotTranslate: message.message.doNotTranslate ?? false,
+          ...optionalKey("maxLength", Option.fromUndefinedOr(message.message.maxLength)),
+        }),
+  );
+
+/** The text `locale`'s translation of `source` is made from. */
+const basisOf = (project: Project, indexed: Index, source: Source, locale: string): string => {
+  const partial = R.has(project.variants, locale) || Arr.contains(project.layers, locale);
+  if (!partial) return source.source;
+  const parents = Arr.filter(
+    Arr.drop(
+      Option.getOrElse(R.get(project.fallbacks, locale), () => [locale]),
+      1,
+    ),
+    (parent) => parent !== project.sourceLocale,
+  );
+  return Option.match(resolve(indexed, source.id, parents), {
+    onNone: () => source.source,
+    onSome: (parent) => parent.source,
+  });
+};
+
+/**
+ * Every missing and stale translation in the served locales (all but the
+ * source, or only `locales`), as the project's own validation finds them.
+ * Messages marked `doNotTranslate` are never missing, and a stale
+ * translation a person has worked on (`translated`, `reviewed`, `final`) is
+ * left for them.
+ *
+ * @category translation
+ * @since 0.1.0
+ */
+export const gaps = (project: Project, locales?: ReadonlyArray<string>): ReadonlyArray<Gap> => {
+  const sources = sourcesOf(project);
+  const byId = R.fromEntries(Arr.map(sources, (source) => [source.id, source]));
+  const indexed = index(project.translations);
+  const wanted = (locale: string) =>
+    locale !== project.sourceLocale && (locales === undefined || Arr.contains(locales, locale));
+  const chains = R.filter(project.fallbacks, (_, locale) => wanted(locale));
+  const found = validateAll(sources, project.translations, {
+    sourceLocale: project.sourceLocale,
+    chains,
+    partial: [...R.keys(project.variants), ...project.layers],
+  });
+  const flagged = Arr.filterMap(found, (diagnostic) =>
+    Reason.isAnyOf(["MissingTranslation", "StaleTranslation"])(diagnostic.reason) &&
+    diagnostic.messageId !== undefined &&
+    diagnostic.locale !== undefined &&
+    wanted(diagnostic.locale)
+      ? Result.succeed({
+          kind: Reason.guards.MissingTranslation(diagnostic.reason)
+            ? ("missing" as const)
+            : ("stale" as const),
+          messageId: diagnostic.messageId,
+          locale: diagnostic.locale,
+        })
+      : Result.failVoid,
+  );
+  // A translation marked stale by hand is stale whatever its hash says.
+  const marked = Arr.filterMap(project.translations, (translation) =>
+    translation.state === "stale" && wanted(translation.locale)
+      ? Result.succeed({
+          kind: "stale" as const,
+          messageId: translation.messageId,
+          locale: translation.locale,
+        })
+      : Result.failVoid,
+  );
+  const unique = Arr.dedupeWith(
+    [...flagged, ...marked],
+    (a, b) => a.messageId === b.messageId && a.locale === b.locale,
+  );
+  return Arr.filterMap(unique, ({ kind, messageId, locale: tag }) =>
+    Option.match(
+      Option.all([
+        R.get(byId, messageId),
+        Schema.decodeOption(MessageId)(messageId),
+        Arr.findFirst(project.locales, (l) => l === tag),
+      ]),
+      {
+        onNone: () => Result.failVoid,
+        onSome: ([source, id, locale]) => {
+          const existing = Option.flatMap(R.get(indexed, locale), (byMessage) =>
+            R.get(byMessage, messageId),
+          );
+          return source.doNotTranslate || (kind === "stale" && Option.exists(existing, isProtected))
+            ? Result.failVoid
+            : Result.succeed({
+                kind,
+                messageId: id,
+                locale,
+                source,
+                basis: basisOf(project, indexed, source, locale),
+              });
+        },
+      },
+    ),
+  );
+};
+
+/**
+ * What {@link fill} made: the drafts that passed validation, and findings
+ * about the ones that didn't, or that the translator couldn't write.
+ *
+ * @category models
+ * @since 0.1.0
+ */
+export interface Filled {
+  readonly drafts: ReadonlyArray<Translation>;
+  readonly diagnostics: ReadonlyArray<Diagnostic>;
+}
+
+/**
+ * Asks the translator for every {@link gaps} entry and checks each reply
+ * like any translation: a reply that isn't valid MessageFormat 2, or reads
+ * a variable or selector its source doesn't, is dropped with its findings.
+ * The rest are drafts in state `new`, with their basis's `sourceHash` and
+ * their origin: the agent and the time. `concurrency` bounds the requests
+ * in flight, 4 by default.
+ *
+ * @category translation
+ * @since 0.1.0
+ */
+export const fill = Effect.fn("Translator.fill")(function* (
+  project: Project,
+  options: { readonly locales?: ReadonlyArray<string>; readonly concurrency?: number } = {},
+) {
+  const translator = yield* Translator;
+  const notes = R.fromEntries(Arr.map(project.messages, (m) => [m.id, m.message] as const));
+  const results = yield* Effect.forEach(
+    gaps(project, options.locales),
+    (gap) => {
+      const location = { messageId: gap.source.id, locale: gap.locale };
+      const note = R.get(notes, gap.source.id);
+      const request: Request = {
+        sourceLocale: project.sourceLocale,
+        targetLocale: gap.locale,
+        text: gap.basis,
+        format: "messageformat",
+        messageId: gap.source.id,
+        ...optionalKey(
+          "description",
+          Option.flatMapNullishOr(note, (m) => m.description),
+        ),
+        ...optionalKey(
+          "context",
+          Option.flatMapNullishOr(note, (m) => m.context),
+        ),
+        ...optionalKey("maxLength", Option.fromUndefinedOr(gap.source.maxLength)),
+      };
+      return Effect.zipWith(translator.translate(request), Clock.currentTimeMillis, (reply, now) =>
+        draftOf(gap, reply, now),
+      ).pipe(
+        Effect.catchTag("TranslatorError", (error) =>
+          Effect.succeed({
+            draft: Option.none<Translation>(),
+            diagnostics: Option.toArray(
+              report({}, "error", new TranslatorFailed({ details: error.details }), location),
+            ),
+          }),
+        ),
+      );
+    },
+    { concurrency: options.concurrency ?? 4 },
+  );
+  return {
+    drafts: Arr.getSomes(Arr.map(results, (r) => r.draft)),
+    diagnostics: Arr.flatMap(results, (r) => r.diagnostics),
+  } satisfies Filled;
+});
+
+const draftOf = (
+  gap: Gap,
+  reply: Reply,
+  now: number,
+): {
+  readonly draft: Option.Option<Translation>;
+  readonly diagnostics: ReadonlyArray<Diagnostic>;
+} => {
+  const location = { messageId: gap.source.id, locale: gap.locale };
+  return Result.match(parseResult(reply.text), {
+    onFailure: (error) => ({
+      draft: Option.none(),
+      diagnostics: Option.toArray(report({}, "error", error.reason, location)),
+    }),
+    onSuccess: (message) => {
+      const draft = new Translation({
+        messageId: gap.messageId,
+        locale: gap.locale,
+        source: reply.text,
+        message,
+        state: "new",
+        sourceHash: hashSource(gap.basis),
+        origin: { agent: reply.agent, at: DateTime.makeUnsafe(now) },
+      });
+      const diagnostics = validate(gap.source, draft, {}, gap.basis);
+      const rejected = Arr.some(diagnostics, (d) => d.severity === "error");
+      return { draft: rejected ? Option.none() : Option.some(draft), diagnostics };
+    },
+  });
+};
+
+const FileJson = Schema.fromJsonString(File, { space: 2 });
+const encodeFile = Schema.encodeEffect(FileJson);
+const decodeFile = Schema.decodeUnknownEffect(FileJson);
+
+const entryOf = (translation: Translation): FileEntry => ({
+  source: translation.source,
+  state: translation.state,
+  ...optionalKey("sourceHash", Option.fromUndefinedOr(translation.sourceHash)),
+  ...optionalKey("origin", Option.fromUndefinedOr(translation.origin)),
+});
+
+/**
+ * A JSON translation file couldn't be read or written.
+ *
+ * @category errors
+ * @since 0.1.0
+ */
+export class SaveError extends Schema.TaggedError<SaveError, { readonly brand: unique symbol }>()(
+  "SaveError",
+  { file: Schema.String, details: Schema.String },
+) {
+  /** effect-l10n's name for this error. */
+  readonly code = "save-error";
+  override get message(): string {
+    return `${this.file}: ${this.details}`;
+  }
+}
+
+/**
+ * Writes translations, such as {@link fill}'s drafts or reviewed ones, into
+ * `<dir>/<locale>.json`, keeping the file's other messages and replacing
+ * those it is given. Returns the files written.
+ *
+ * @category files
+ * @since 0.1.0
+ */
+export const save = Effect.fn("Translator.save")(function* (
+  translations: ReadonlyArray<Translation>,
+  dir: string,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const byLocale = Arr.groupBy(translations, (t) => t.locale);
+  return yield* Effect.forEach(
+    Arr.sort(R.keys(byLocale), Order.String),
+    (locale) => {
+      const file = path.join(dir, `${locale}.json`);
+      const failed = (error: { readonly message: string }) =>
+        new SaveError({ file, details: error.message });
+      return Effect.gen(function* () {
+        const existing = (yield* fs.exists(file))
+          ? (yield* decodeFile(yield* fs.readFileString(file))).messages
+          : {};
+        const added = R.fromEntries(
+          Arr.map(byLocale[locale] ?? [], (t) => [t.messageId, entryOf(t)] as const),
+        );
+        const messages = R.fromEntries(
+          Arr.sort(
+            R.toEntries({ ...existing, ...added }),
+            Order.mapInput(Order.String, ([id]: readonly [string, unknown]) => id),
+          ),
+        );
+        const json = yield* encodeFile({ locale, messages });
+        yield* fs.makeDirectory(dir, { recursive: true });
+        yield* fs.writeFileString(file, `${json}\n`);
+        return file;
+      }).pipe(Effect.mapError(failed));
+    },
+    { concurrency: 1 },
+  );
+});

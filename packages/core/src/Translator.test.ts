@@ -1,0 +1,244 @@
+import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
+import * as NodePath from "@effect/platform-node-shared/NodePath";
+import { assert, describe, it } from "@effect/vitest";
+import * as Arr from "effect/Array";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
+import * as Path from "effect/Path";
+import * as R from "effect/Record";
+import * as Result from "effect/Result";
+import * as Schema from "effect/Schema";
+import { MessageId } from "./Catalog";
+import { Locale } from "./Locale";
+import { Message } from "./Message";
+import { parseResult } from "./messageformat/Parser";
+import { Project, ProjectMessage } from "./Project";
+import { File, hashSource, type Origin, review, type State, Translation } from "./Translation";
+import { fill, gaps, type Request, save, Translator, TranslatorError } from "./Translator";
+
+const locale = Schema.decodeSync(Locale);
+const id = Schema.decodeSync(MessageId);
+const ok = <A>(result: Result.Result<A, { readonly message: string }>): A =>
+  Result.match(result, {
+    onFailure: (error) => assert.fail(error.message),
+    onSuccess: (value) => value,
+  });
+const parse = (source: string) => ok(parseResult(source));
+
+const message = (key: string, source: string, options: Partial<Message> = {}) =>
+  new ProjectMessage({
+    id: key,
+    message: new Message({ source, ...options }),
+    model: parse(source),
+  });
+
+const translation = (
+  key: string,
+  tag: string,
+  source: string,
+  fields: { readonly state?: State; readonly sourceHash?: string; readonly origin?: Origin } = {},
+) =>
+  new Translation({
+    messageId: id(key),
+    locale: locale(tag),
+    source,
+    message: parse(source),
+    state: "translated",
+    ...fields,
+  });
+
+const en = locale("en");
+const de = locale("de");
+
+/** A project in `en` serving `de`, plus regional variants of `de` mapped to their parent. */
+const project = (
+  messages: ReadonlyArray<ProjectMessage>,
+  translations: ReadonlyArray<Translation>,
+  variants: R.ReadonlyRecord<string, string> = {},
+) => {
+  const parents = R.map(variants, (parent) => locale(parent));
+  const chains = R.map(parents, (parent, tag) => Arr.make(locale(tag), parent, en));
+  return new Project({
+    sourceLocale: en,
+    locales: [en, de, ...Arr.map(R.keys(parents), (tag) => locale(tag))],
+    layers: [],
+    variants: parents,
+    fallbacks: { en: [en], de: [de, en], ...chains },
+    messages,
+    translations,
+    diagnostics: [],
+  });
+};
+
+const agent = { provider: "test", model: "model-1" };
+
+/** Translates by tagging the text, and records every request. */
+const recording = (
+  reply: (request: Request) => string = (r) => `[${r.targetLocale}] ${r.text}`,
+) => {
+  const requests: Array<Request> = [];
+  const translator = Translator.of({
+    translate: (request) =>
+      Effect.sync(() => {
+        requests.push(request);
+        return { text: reply(request), agent };
+      }),
+  });
+  return { requests, translator };
+};
+
+describe("gaps", () => {
+  it("finds missing and stale translations, and leaves reviewed and doNotTranslate alone", () => {
+    const loaded = project(
+      [
+        message("greeting", "Hello"),
+        message("farewell", "Goodbye"),
+        message("brand", "Acme", { doNotTranslate: true }),
+        message("title", "Welcome"),
+        message("draft", "Draft"),
+      ],
+      [
+        translation("farewell", "de", "Auf Wiedersehen", {
+          state: "new",
+          sourceHash: hashSource("Bye"),
+        }),
+        translation("title", "de", "Willkommen", {
+          state: "reviewed",
+          sourceHash: hashSource("Hi"),
+        }),
+        translation("draft", "de", "Entwurf", { state: "stale" }),
+      ],
+    );
+    assert.sameMembers(
+      Arr.map(gaps(loaded), (g) => `${g.kind} ${g.locale} ${g.messageId}`),
+      ["missing de greeting", "stale de farewell", "stale de draft"],
+    );
+  });
+
+  it("translates a regional variant's stale override from its parent's text", () => {
+    const loaded = project(
+      [message("colour", "Color")],
+      [
+        translation("colour", "de", "Farbe"),
+        translation("colour", "de-AT", "Färbe", { state: "new", sourceHash: hashSource("Farb") }),
+      ],
+      { "de-AT": "de" },
+    );
+    const [gap] = gaps(loaded, ["de-AT"]);
+    assert.strictEqual(gap?.kind, "stale");
+    assert.strictEqual(gap?.basis, "Farbe");
+  });
+});
+
+describe("fill", () => {
+  it.effect("drafts each gap as new, with its basis's hash, its notes and its origin", () => {
+    const { requests, translator } = recording();
+    return Effect.gen(function* () {
+      const loaded = project([message("greeting", "Hello {$name}", { description: "Header" })], []);
+      const { drafts, diagnostics } = yield* fill(loaded);
+      assert.deepStrictEqual(diagnostics, []);
+      assert.strictEqual(requests[0]?.description, "Header");
+      assert.strictEqual(requests[0]?.format, "messageformat");
+      const [draft] = drafts;
+      assert.strictEqual(draft?.source, "[de] Hello {$name}");
+      assert.strictEqual(draft?.state, "new");
+      assert.strictEqual(draft?.sourceHash, hashSource("Hello {$name}"));
+      assert.deepStrictEqual(draft?.origin?.agent, agent);
+      assert.deepStrictEqual(draft?.origin?.at, DateTime.makeUnsafe(0));
+    }).pipe(Effect.provideService(Translator, translator));
+  });
+
+  it.effect("rejects a draft that reads a variable its source doesn't", () => {
+    const { translator } = recording(() => "Hallo {$nom}");
+    return Effect.gen(function* () {
+      const { drafts, diagnostics } = yield* fill(project([message("greeting", "Hi {$name}")], []));
+      assert.deepStrictEqual(drafts, []);
+      assert.include(
+        Arr.map(diagnostics, (d) => d.code),
+        "unknown-variable",
+      );
+    }).pipe(Effect.provideService(Translator, translator));
+  });
+
+  it.effect("reports a translator failure without failing the rest", () =>
+    Effect.gen(function* () {
+      const { drafts, diagnostics } = yield* fill(
+        project([message("a", "A"), message("b", "B")], []),
+      );
+      assert.deepStrictEqual(
+        Arr.map(drafts, (d) => d.messageId),
+        ["b"],
+      );
+      assert.deepStrictEqual(
+        Arr.map(diagnostics, (d) => [d.code, d.messageId]),
+        [["translator-failed", "a"]],
+      );
+    }).pipe(
+      Effect.provideService(Translator, {
+        translate: (request) =>
+          request.messageId === "a"
+            ? Effect.fail(new TranslatorError({ details: "quota" }))
+            : Effect.succeed({ text: "B!", agent }),
+      }),
+    ),
+  );
+});
+
+describe("review", () => {
+  const at = DateTime.makeUnsafe(1_000);
+  const draft = translation("greeting", "de", "Hallo", {
+    state: "new",
+    origin: { agent, at: DateTime.makeUnsafe(0) },
+  });
+
+  it("records an accepted draft as reviewed", () => {
+    const reviewed = ok(review(draft, { by: "ada", at }));
+    assert.strictEqual(reviewed.state, "reviewed");
+    assert.strictEqual(reviewed.origin?.review?.outcome, "reviewed");
+    assert.strictEqual(reviewed.origin?.review?.by, "ada");
+  });
+
+  it("records an edited draft as revised, with the new text", () => {
+    const revised = ok(review(draft, { by: "ada", at, source: "Servus" }));
+    assert.strictEqual(revised.source, "Servus");
+    assert.strictEqual(revised.origin?.review?.outcome, "revised");
+    assert.deepStrictEqual(revised.origin?.agent, agent);
+  });
+
+  it("fails on revised text that isn't MessageFormat 2", () => {
+    assert.isTrue(Result.isFailure(review(draft, { by: "ada", at, source: "{oops" })));
+  });
+});
+
+const readFile = Schema.decodeUnknownEffect(Schema.fromJsonString(File));
+
+describe("save", () => {
+  it.layer(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer))((scoped) => {
+    scoped.effect("merges drafts into the locale's file and keeps their origin", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const dir = yield* fs.makeTempDirectoryScoped();
+        const file = path.join(dir, "de.json");
+        yield* fs.writeFileString(
+          file,
+          '{ "locale": "de", "messages": { "title": "Willkommen" } }',
+        );
+        const origin = { agent, at: DateTime.makeUnsafe(0) };
+        const draft = translation("greeting", "de", "Hallo", {
+          state: "new",
+          sourceHash: hashSource("Hello"),
+          origin,
+        });
+        assert.deepStrictEqual(yield* save([draft], dir), [file]);
+        const written = yield* readFile(yield* fs.readFileString(file));
+        assert.deepStrictEqual(written.messages, {
+          greeting: { source: "Hallo", state: "new", sourceHash: hashSource("Hello"), origin },
+          title: "Willkommen",
+        });
+      }).pipe(Effect.scoped),
+    );
+  });
+});

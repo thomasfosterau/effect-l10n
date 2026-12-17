@@ -1,6 +1,7 @@
 /**
  * The `effect-l10n` command line, built on `effect/cli`: `init`, `compile`,
- * `watch` and `validate`, over the compiler. `run` needs the platform's
+ * `watch` and `validate`, over the compiler, and `translate`, over the
+ * config's translator. `run` needs the platform's
  * services and a `ModuleLoader`; `bin.ts` provides Node's.
  *
  * @since 0.1.0
@@ -20,6 +21,10 @@ import * as Stream from "effect/Stream";
 import type * as Types from "effect/Types";
 import * as Str from "effect/String";
 import { Compiler, type ProjectOptions } from "../compiler/Compiler";
+import { ConfigError, ProjectConfig } from "../Config";
+import * as Project from "../Project";
+import * as Report from "../Report";
+import * as Translator from "../Translator";
 import * as Init from "./Init";
 import * as Output from "./Output";
 
@@ -163,6 +168,66 @@ const watch = Command.make(
   ),
 );
 
+const translate = Command.make(
+  "translate",
+  {
+    locales: Flag.String("locale").pipe(
+      Flag.withDescription("Only this locale; repeat for more (default: every served locale)"),
+      Flag.atLeast(0),
+    ),
+    dryRun: Flag.Boolean("dry-run").pipe(
+      Flag.withDescription("Ask the translator and check its drafts, but write nothing"),
+      Flag.withDefault(false),
+    ),
+  },
+  Effect.fn("Cli.translate")(function* ({ locales, dryRun }) {
+    const flags = yield* root;
+    const path = yield* Path.Path;
+    const cwd = path.resolve(flags.cwd);
+    const file = path.resolve(
+      cwd,
+      Option.getOrElse(flags.config, () => "effect-l10n.config.ts"),
+    );
+    const config = yield* ProjectConfig.load(file);
+    if (config.translator === undefined) {
+      return yield* new ConfigError({
+        file,
+        details: "translate needs a translator; add one as the config's translator",
+      });
+    }
+    const project = yield* Project.load(cwd).pipe(Effect.provideService(ProjectConfig, config));
+    const filled = yield* Translator.fill(
+      project,
+      Arr.isReadonlyArrayNonEmpty(locales) ? { locales } : {},
+    ).pipe(Effect.provideService(Translator.Translator, config.translator));
+    const written = dryRun
+      ? []
+      : yield* Translator.save(filled.drafts, path.join(cwd, config.translations.dir));
+    yield* Output.print(flags.format, yield* Report.locateAll(project, filled.diagnostics, cwd));
+    const errors = Arr.filter(filled.diagnostics, (d) => d.severity === "error").length;
+    const summary = `Drafted ${filled.drafts.length} translation${filled.drafts.length === 1 ? "" : "s"}${
+      dryRun ? " (dry run)" : `, ${written.length} file${written.length === 1 ? "" : "s"} written`
+    }; ${errors} rejected or failed.`;
+    yield* errors > 0 ? Effect.logWarning(summary) : Effect.logInfo(summary);
+    return yield* errors > 0
+      ? Effect.fail(
+          new Output.ProblemsFound({ errors, warnings: filled.diagnostics.length - errors }),
+        )
+      : Effect.void;
+  }),
+).pipe(
+  Command.withDescription(
+    "Draft every missing or stale translation with the config's translator, as state new for review",
+  ),
+  Command.withExamples([
+    { command: "effect-l10n translate", description: "Fill every served locale" },
+    {
+      command: "effect-l10n translate --locale es-419 --dry-run",
+      description: "See what one locale would get, writing nothing",
+    },
+  ]),
+);
+
 const localesFlag = Flag.String("locales").pipe(
   Flag.withAlias("l"),
   Flag.withDescription("Every locale, comma-separated (default: the source locale)"),
@@ -285,7 +350,9 @@ const ask = (detected: Init.Options) =>
  * @category commands
  * @since 0.1.0
  */
-export const command = root.pipe(Command.withSubcommands([init, compile, watch, validate]));
+export const command = root.pipe(
+  Command.withSubcommands([init, compile, watch, validate, translate]),
+);
 
 /**
  * Runs the CLI with the arguments `Stdio` gives, printing why it failed, if
