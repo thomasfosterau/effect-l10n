@@ -1,7 +1,6 @@
 {
   "name": "@thomasfosterau/effect-l10n-web",
   "version": "0.0.0",
-  "private": true,
   "description": "The effect-l10n web target: tree-shakeable ES modules per message, a locale runtime, URL helpers and SSR middleware",
   "keywords": [
     "compiler",

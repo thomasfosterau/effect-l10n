@@ -1,7 +1,6 @@
 {
   "name": "@thomasfosterau/effect-l10n",
   "version": "0.0.0",
-  "private": true,
   "description": "Effect internationalisation and localisation: Unicode MessageFormat 2, the authoring API, the compiler and the effect-l10n CLI",
   "keywords": [
     "catalog",
