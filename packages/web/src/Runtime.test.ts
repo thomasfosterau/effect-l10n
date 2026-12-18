@@ -295,6 +295,21 @@ describe("runtime", () => {
       }),
     );
 
+    scoped.effect("treats a malformed cookie as absent and tries the next strategy", () =>
+      Effect.gen(function* () {
+        const client = yield* runtime({ strategy: ["cookie", "localStorage", "baseLocale"] });
+        browser({ cookie: "%E0", storage: "de" });
+        assert.strictEqual(client.getLocale(), "de");
+        vi.unstubAllGlobals();
+
+        const server = yield* runtime({ strategy: ["cookie", "header", "baseLocale"] });
+        const request = new Request("https://example.com/x", {
+          headers: { cookie: "l10n-locale=%E0", "accept-language": "de" },
+        });
+        assert.strictEqual(server.extractLocaleFromRequest(request), "de");
+      }),
+    );
+
     scoped.effect("localises and de-localises URLs by path prefix", () =>
       Effect.gen(function* () {
         const rt = yield* runtime({
