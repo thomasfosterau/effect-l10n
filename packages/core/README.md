@@ -3,7 +3,7 @@
 The core of [effect-l10n](https://github.com/thomasfosterau/effect-l10n): everything that needs no dependency beyond `effect` and `@effect/platform-node-shared`, one subpath export per layer, and the `effect-l10n` binary.
 
 > [!CAUTION]
-> Experimental and pre-1.0; scaffolded ahead of milestones M1–M3, so nothing is exported or published yet.
+> Experimental and pre-1.0; the API will change. Published on npm as `@thomasfosterau/effect-l10n`.
 
 | Entry                                       | Contents                                                                                                                                                                                             | Milestone |
 | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
