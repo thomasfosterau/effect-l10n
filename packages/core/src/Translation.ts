@@ -8,7 +8,6 @@
 import * as Arr from "effect/Array";
 import type * as DateTime from "effect/DateTime";
 import * as Hash from "effect/Hash";
-import * as MutableHashMap from "effect/MutableHashMap";
 import * as Option from "effect/Option";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
@@ -33,6 +32,7 @@ import { optionalKey } from "./internal/optional";
 import { Locale } from "./Locale";
 import * as DataModel from "./messageformat/DataModel";
 import { functionOf, selectionKind } from "./messageformat/internal/declarations";
+import * as PluralRules from "./messageformat/internal/pluralRules";
 import type { IsDoNotTranslate, Params } from "./Message";
 import type { MessageFormatError } from "./messageformat/MessageFormatError";
 import { parseResult } from "./messageformat/Parser";
@@ -449,19 +449,6 @@ const pluralType = (fn: DataModel.FunctionRef): Option.Option<Intl.PluralRuleTyp
       : Option.none();
 };
 
-// Intl objects are slow to make, and validation asks the same few questions
-// of them for every translation.
-const pluralCategories = /* @__PURE__ */ MutableHashMap.empty<string, ReadonlyArray<string>>();
-
-const categoriesOf = (locale: string, type: Intl.PluralRuleType): ReadonlyArray<string> => {
-  const key = `${type} ${locale}`;
-  return Option.getOrElse(MutableHashMap.get(pluralCategories, key), () => {
-    const categories = new Intl.PluralRules(locale, { type }).resolvedOptions().pluralCategories;
-    MutableHashMap.set(pluralCategories, key, categories);
-    return categories;
-  });
-};
-
 const missingCategories = (
   message: DataModel.SelectMessage,
   position: number,
@@ -473,7 +460,7 @@ const missingCategories = (
     return key?.type === "literal" ? Result.succeed(key.value) : Result.failVoid;
   });
   return Arr.filter(
-    categoriesOf(locale, type),
+    PluralRules.categories(locale, type),
     (category) => category !== "other" && !Arr.contains(keys, category),
   );
 };

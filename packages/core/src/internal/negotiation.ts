@@ -46,6 +46,16 @@ const parts = (tag: string): Parts => {
   };
 };
 
+const availableParts = /* @__PURE__ */ new Map<string, Parts>();
+
+const partsOfAvailable = (tag: string): Parts => {
+  const cached = availableParts.get(tag);
+  if (cached !== undefined) return cached;
+  const computed = parts(tag);
+  availableParts.set(tag, computed);
+  return computed;
+};
+
 /**
  * Best fit: a requested locale's own match first, then an available locale
  * of the same language and script (`en-AU` for `en-GB`, never `zh-Hant` for
@@ -55,11 +65,19 @@ export const bestFit = (
   requested: ReadonlyArray<string>,
   available: ReadonlyArray<string>,
 ): string | undefined => {
-  const candidates = available.map((tag) => ({ tag, parts: parts(tag) }));
+  const byLower = new Map(available.map((tag) => [lower(tag), tag]));
+  let candidates: ReadonlyArray<{ readonly tag: string; readonly parts: Parts }> | undefined;
   for (const range of requested) {
-    const exact = lookup([range], available);
+    const exact = byLower.get(lower(range));
     if (exact !== undefined) return exact;
     const want = parts(range);
+    for (let tag = truncate(range); tag !== undefined; tag = truncate(tag)) {
+      const found = byLower.get(lower(tag));
+      if (found === undefined) continue;
+      const have = partsOfAvailable(found);
+      if (have.language === want.language && have.script === want.script) return found;
+    }
+    candidates ??= available.map((tag) => ({ tag, parts: partsOfAvailable(tag) }));
     const same = candidates.filter(
       ({ parts: have }) => have.language === want.language && have.script === want.script,
     );

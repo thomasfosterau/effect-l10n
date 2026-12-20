@@ -6,6 +6,7 @@
 import type * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
 import * as Plan from "@thomasfosterau/effect-l10n/compiler/Plan";
 import * as DataModel from "@thomasfosterau/effect-l10n/messageformat/DataModel";
+import * as PluralRules from "@thomasfosterau/effect-l10n/messageformat/internal/pluralRules";
 import * as Arr from "effect/Array";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
@@ -100,7 +101,7 @@ const selectorsOf = (plan: Plan.Plan): ReadonlyArray<Selector> =>
 
 /** The locale's plural categories of a type, in CLDR order. */
 const categoriesOf = (locale: string, type: "cardinal" | "ordinal"): ReadonlyArray<string> => {
-  const found = new Intl.PluralRules(locale, { type }).resolvedOptions().pluralCategories;
+  const found = PluralRules.categories(locale, type);
   return Arr.filter(cldr, (c) => Arr.contains(found, c));
 };
 
@@ -153,7 +154,7 @@ const matching = (
     Equals: ({ key }) => {
       if (selector.how !== "cardinal" && selector.how !== "ordinal") return has(key);
       // A value matches a key when it shows the same digits, so it has the key's category.
-      const category = new Intl.PluralRules(locale, {
+      const category = PluralRules.rules(locale, {
         ...selector.options,
         type: selector.how === "ordinal" ? "ordinal" : "cardinal",
       }).select(Number(key));

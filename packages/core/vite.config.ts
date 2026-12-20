@@ -18,6 +18,7 @@ export default packageConfig(
     "messageformat/DataModel": "src/messageformat/DataModel.ts",
     "messageformat/Formatter": "src/messageformat/Formatter.ts",
     "messageformat/FunctionRegistry": "src/messageformat/FunctionRegistry.ts",
+    "messageformat/internal/pluralRules": "src/messageformat/internal/pluralRules.ts",
     "messageformat/MessageFormatError": "src/messageformat/MessageFormatError.ts",
     "messageformat/MessageFunction": "src/messageformat/MessageFunction.ts",
     "messageformat/MessageValue": "src/messageformat/MessageValue.ts",
