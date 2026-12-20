@@ -10,12 +10,14 @@ import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
 import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
+import * as Queue from "effect/Queue";
 import * as R from "effect/Record";
 import * as Ref from "effect/Ref";
 import type * as Result from "effect/Result";
@@ -58,8 +60,29 @@ export class OutputError extends Schema.TaggedError<
 }
 
 /**
- * A build failed: the project didn't load, or its output couldn't be
- * written. Findings about messages are diagnostics, not this.
+ * The file watcher failed or stopped unexpectedly.
+ *
+ * @category errors
+ * @since 0.1.0
+ */
+export class WatchError extends Schema.TaggedError<WatchError, { readonly brand: unique symbol }>()(
+  "WatchError",
+  { root: Schema.String, details: Schema.String },
+) {
+  /** effect-l10n's name for this error. */
+  readonly code = "watch-error";
+  override get message(): string {
+    const hint = this.details.includes("ENOSPC")
+      ? "; raise fs.inotify.max_user_watches and try again"
+      : "";
+    return `${this.root}: ${this.details}${hint}`;
+  }
+}
+
+/**
+ * A build failed: the project didn't load, its output couldn't be
+ * written, or its watcher failed. Findings about messages are diagnostics,
+ * not this.
  *
  * @category errors
  * @since 0.1.0
@@ -68,7 +91,13 @@ export class CompileError extends Schema.TaggedError<
   CompileError,
   { readonly brand: unique symbol }
 >()("CompileError", {
-  reason: Schema.Union([ConfigError, ModuleLoadError, TranslationFileError, OutputError]),
+  reason: Schema.Union([
+    ConfigError,
+    ModuleLoadError,
+    TranslationFileError,
+    OutputError,
+    WatchError,
+  ]),
 }) {
   override get message(): string {
     return this.reason.message;
@@ -135,7 +164,7 @@ export class BuildResult extends Schema.Class<BuildResult, { readonly brand: uni
  * - `watch`: builds, then builds again each time a file under the root
  *   changes (debounced), ignoring the output directory. It runs until
  *   interrupted; a failed build is a failed `Result`, and the next change
- *   builds again.
+ *   builds again. A watcher failure or unexpected end fails the stream.
  * - `locate`: a build's findings, placed in their files for the renderers
  *   of `Report`.
  *
@@ -148,7 +177,7 @@ export class Compiler extends Context.Service<
     readonly compile: (project: Project) => Effect.Effect<BuildResult>;
     readonly check: Effect.Effect<BuildResult, CompileError>;
     readonly build: Effect.Effect<BuildResult, CompileError>;
-    readonly watch: Stream.Stream<Result.Result<BuildResult, CompileError>>;
+    readonly watch: Stream.Stream<Result.Result<BuildResult, CompileError>, CompileError>;
     readonly locate: (result: BuildResult) => Effect.Effect<ReadonlyArray<Report.Located>>;
   }
 >()("@thomasfosterau/effect-l10n/compiler/Compiler") {
@@ -457,15 +486,42 @@ const make = Effect.fnUntraced(function* (options: {
       full.includes(`${path.sep}node_modules${path.sep}`)
     );
   };
-  const watch: Stream.Stream<Result.Result<BuildResult, CompileError>> = Stream.concat(
-    Stream.make(undefined),
-    fs.watch(root, { recursive: true }).pipe(
-      Stream.filter((event) => !ignored(event.path)),
-      Stream.debounce(options.debounce ?? Duration.millis(100)),
-      Stream.map(() => undefined),
-      Stream.catch(() => Stream.empty),
+  const watchError = (details: string) =>
+    new CompileError({ reason: new WatchError({ root, details }) });
+  const watch: Stream.Stream<
+    Result.Result<BuildResult, CompileError>,
+    CompileError
+  > = Stream.callback<undefined, CompileError>((queue) =>
+    Effect.gen(function* () {
+      const events = fs
+        .watch(root, {
+          recursive: true,
+          onReady: () => {
+            Queue.offerUnsafe(queue, undefined);
+          },
+        })
+        .pipe(
+          Stream.filter((event) => !ignored(event.path)),
+          Stream.debounce(options.debounce ?? Duration.millis(100)),
+          Stream.map(() => undefined),
+          Stream.mapError((error) => watchError(error.message)),
+        );
+      yield* events.pipe(
+        Stream.runForEach((event) => Queue.offer(queue, event)),
+        Effect.onExit((exit) =>
+          Exit.isSuccess(exit)
+            ? Effect.asVoid(Queue.end(queue))
+            : Effect.asVoid(Queue.failCause(queue, exit.cause)),
+        ),
+        Effect.forkScoped,
+      );
+    }),
+  ).pipe(
+    Stream.mapEffect(() => Effect.result(build)),
+    Stream.concat(
+      Stream.fail(watchError("Stopped watching; the file watcher ended unexpectedly.")),
     ),
-  ).pipe(Stream.mapEffect(() => Effect.result(build)));
+  );
 
   const locate = (result: BuildResult) =>
     Report.locateAll(result.project, result.all, root).pipe(
