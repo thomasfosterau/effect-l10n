@@ -231,6 +231,8 @@ interface Accessor {
   readonly code: string;
 }
 
+const helperNames = ["localization", "withLocalization"];
+
 /** The accessors under `prefix`, then each nested enum, in first-seen order. */
 const renderNamespace = (
   accessors: ReadonlyArray<Accessor>,
@@ -271,6 +273,16 @@ const accessorsSource = Effect.fnUntraced(function* (
       code: functionOf(message, dispatch, project.sourceLocale, swift),
     };
   });
+  const helperClash = Arr.findFirst(
+    accessors,
+    (a) => Arr.isReadonlyArrayEmpty(a.path) && Arr.contains(helperNames, a.key),
+  );
+  if (Option.isSome(helperClash)) {
+    return yield* new TargetError({
+      target: "apple",
+      details: `message ${helperClash.value.id} becomes ${swift.name}.${helperClash.value.key}, which is a generated helper name`,
+    });
+  }
   const clash = Arr.findFirst(accessors, (a, i) =>
     Arr.some(Arr.take(accessors, i), (b) => b.key === a.key),
   );

@@ -14,7 +14,7 @@ import * as Schema from "effect/Schema";
 import ts from "typescript";
 import { emit, importFrom, load, writeTree } from "./__fixtures__/harness";
 import { compare, reference } from "./__fixtures__/reference";
-import { identifierOf, Options } from "./WebTarget";
+import { CookieOptions, identifierOf, Options } from "./WebTarget";
 
 class LoadFailed extends Schema.TaggedError<LoadFailed, { readonly brand: unique symbol }>()(
   "LoadFailed",
@@ -128,6 +128,38 @@ describe("WebTarget", () => {
       assert.strictEqual(decoded.cookie.name, "l10n-locale");
     }),
   );
+
+  it("validates cookie options", () => {
+    const decode = Schema.decodeUnknownExit(CookieOptions);
+    assert.isTrue(
+      Exit.isSuccess(
+        decode({
+          name: "!#$%&'*+-.^_`|~09AZaz",
+          domain: "xn--bcher-kva.example",
+          maxAge: 1,
+        }),
+      ),
+    );
+    assert.isTrue(Exit.isSuccess(decode({ domain: "localhost" })));
+    const invalid: ReadonlyArray<unknown> = [
+      { name: "" },
+      { name: "bad name" },
+      { name: "bad;name" },
+      { name: "bad=name" },
+      { domain: "" },
+      { domain: "bad domain" },
+      { domain: ".example.com" },
+      { domain: "example.com." },
+      { domain: "-example.com" },
+      { domain: "example-.com" },
+      { domain: "example..com" },
+      { domain: `${"a".repeat(64)}.example` },
+      { maxAge: 0 },
+      { maxAge: -1 },
+      { maxAge: 1.5 },
+    ];
+    Arr.forEach(invalid, (options) => assert.isTrue(Exit.isFailure(decode(options))));
+  });
 
   it.layer(Layer.mergeAll(platform, reference))((scoped) => {
     scoped.effect("formats as the reference does in every locale", () =>

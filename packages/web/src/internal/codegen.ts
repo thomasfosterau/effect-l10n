@@ -8,6 +8,7 @@ import type * as DataModel from "@thomasfosterau/effect-l10n/messageformat/DataM
 import { fallbackOf } from "@thomasfosterau/effect-l10n/messageformat/Formatter";
 import * as Arr from "effect/Array";
 import * as Match from "effect/Match";
+import * as MutableHashMap from "effect/MutableHashMap";
 import * as Option from "effect/Option";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
@@ -234,6 +235,11 @@ export interface Hoisted {
   readonly codes: ReadonlyArray<string>;
 }
 
+class UnknownHoistedSite extends Schema.TaggedError<
+  UnknownHoistedSite,
+  { readonly brand: unique symbol }
+>()("UnknownHoistedSite", { site: Schema.String }) {}
+
 /**
  * Declares once each call site that the module's {@link implementation}s
  * mark, as `s0`, `s1`, …, and refers to it by that name.
@@ -243,11 +249,16 @@ export const hoist = (codes: ReadonlyArray<string>): Hoisted => {
   const sites = Arr.dedupe(
     Arr.flatMap(codes, (code) => Arr.map(Array.from(code.matchAll(pattern)), (m) => m[1] ?? "")),
   );
+  const indices = MutableHashMap.fromIterable(
+    Arr.map(sites, (site, index) => [site, index] as const),
+  );
   const name = (site: string) =>
-    `s${Option.getOrElse(
-      Arr.findFirstIndex(sites, (s) => s === site),
-      () => 0,
-    )}`;
+    `s${Option.match(MutableHashMap.get(indices, site), {
+      onNone: () => {
+        throw new UnknownHoistedSite({ site });
+      },
+      onSome: (index) => index,
+    })}`;
   return {
     sites: Arr.map(sites, (site, i) => `const s${i} = /* @__PURE__ */ ${site};`),
     codes: Arr.map(codes, (code) => code.replaceAll(pattern, (_, site: string) => name(site))),
