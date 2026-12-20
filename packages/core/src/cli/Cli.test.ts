@@ -299,6 +299,25 @@ describe("effect-l10n", () => {
         }),
       );
 
+      scoped.effect("does not load TypeScript translations unless opted in", () =>
+        Effect.gen(function* () {
+          const { exit, stdout } = yield* cli(["validate", "--format", "json"], {
+            ...valid,
+            files: {
+              ...valid.files,
+              "/app/translations/ignored.ts": 'throw new Error("must not execute");\n',
+              "/app/translations/ignored.d.ts": "export {};\n",
+            },
+          });
+          assert.isTrue(Exit.isSuccess(exit));
+          const findings = yield* Schema.decodeEffect(Findings)(stdout);
+          assert.deepStrictEqual(
+            Arr.map(findings, (finding) => [finding.code, finding.severity, finding.file]),
+            [["typescript-translations-disabled", "warning", "translations/ignored.ts"]],
+          );
+        }),
+      );
+
       scoped.effect("prints findings as JSON, with nothing else on stdout", () =>
         Effect.gen(function* () {
           const { exit, stdout } = yield* cli(["validate", "--format", "json"], project());
@@ -375,6 +394,17 @@ describe("effect-l10n", () => {
           });
           const config = yield* fs.readFileString("/app/effect-l10n.config.ts");
           assert.include(config, "targets: [web({}), apple({})],");
+        }),
+      );
+
+      scoped.effect("opts in to TypeScript translation modules explicitly", () =>
+        Effect.gen(function* () {
+          const { exit, fs } = yield* cli(["init", "--translation-modules"]);
+          assert.isTrue(Exit.isSuccess(exit));
+          assert.include(
+            yield* fs.readFileString("/app/effect-l10n.config.ts"),
+            'translations: { format: "json", dir: "translations", modules: true },',
+          );
         }),
       );
 

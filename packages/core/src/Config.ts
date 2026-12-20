@@ -92,6 +92,7 @@ const Severities = Schema.Record(Schema.String, Severity).pipe(
 const Translations = Schema.Struct({
   format: Schema.Literals(["json", "xliff2"]),
   dir: Schema.String,
+  modules: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
 });
 
 /**
@@ -116,7 +117,9 @@ export const Config = Schema.Struct({
   catalogs: Schema.NonEmptyArray(Schema.String),
   outDir: Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed("generated/l10n"))),
   translations: Translations.pipe(
-    Schema.withDecodingDefaultKey(Effect.succeed({ format: "json" as const, dir: "translations" })),
+    Schema.withDecodingDefaultKey(
+      Effect.succeed({ format: "json" as const, dir: "translations", modules: false }),
+    ),
   ),
   functions: Schema.Array(Schema.declare(isFunction, { expected: "a MessageFunction" })).pipe(
     Schema.withDecodingDefaultKey(Effect.succeed([])),

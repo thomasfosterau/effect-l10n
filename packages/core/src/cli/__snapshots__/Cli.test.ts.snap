@@ -70,6 +70,7 @@ FLAGS
   --locales, -l string      Every locale, comma-separated (default: the source locale)
   --target, -t choice       A target to configure; repeat for more (default: detected) (choices: web, apple)
   --force, -f               Overwrite an existing config
+  --translation-modules     Load TypeScript translation modules (default: JSON only)
   --yes, -y                 Don't ask; take the flags and what was detected
 
 INHERITED FLAGS

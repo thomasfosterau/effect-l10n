@@ -130,6 +130,7 @@ export interface Options {
   readonly sourceLocale: string;
   readonly locales: ReadonlyArray<string>;
   readonly targets: ReadonlyArray<TargetName>;
+  readonly translationModules?: boolean;
 }
 
 const imports: R.ReadonlyRecord<TargetName, string> = {
@@ -172,6 +173,9 @@ const files = (
       `  sourceLocale: ${quote(options.sourceLocale)},`,
       `  locales: [${Arr.join(Arr.map(locales, quote), ", ")}],`,
       `  catalogs: [${quote(`${dir}/**/*.messages.ts`)}],`,
+      ...(options.translationModules === true
+        ? ['  translations: { format: "json", dir: "translations", modules: true },']
+        : []),
       `  targets: [${Arr.join(
         Arr.map(options.targets, (t) => calls[t]),
         ", ",

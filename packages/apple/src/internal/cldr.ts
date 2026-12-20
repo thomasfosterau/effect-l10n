@@ -1,6 +1,6 @@
 // CLDR 48.0.0's plural rules (cldr-core), without their samples and
 // `other`, which is what no rule matches. The tests check them against
-// cldr-core and `Intl.PluralRules`.
+// cldr-core, Node's ICU CLDR version and `Intl.PluralRules`.
 
 /** Rules by locale, then category. */
 type Rules = { readonly [locale: string]: { readonly [category: string]: string } };

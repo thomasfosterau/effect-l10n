@@ -29,20 +29,21 @@ The parser reports `duplicate-option-name` because the data model's options are 
 
 The project loader (`Project.load`) reports every finding above for each source message and translation, plus its own, as the root entry's `Diagnostic`, with the `file`, `messageId` and `locale` it was found at. The config's `severities` overrides any code's severity, or turns it `off`; a key that isn't one of the codes on this page is a `ConfigError`.
 
-| Code                      | Reason                  | Severity | Meaning                                                                                  |
-| ------------------------- | ----------------------- | -------- | ---------------------------------------------------------------------------------------- |
-| `invalid-message-id`      | `InvalidMessageId`      | error    | An ID isn't dot-separated identifiers (`[A-Za-z][A-Za-z0-9_]*`).                         |
-| `duplicate-message-id`    | `DuplicateMessageId`    | error    | Two messages, in one catalog file or several, have the same ID.                          |
-| `message-id-collision`    | `MessageIdCollision`    | error    | Distinct IDs mangle to the same identifier on a platform, such as `fooBar` / `foo_bar`.  |
-| `unknown-variable`        | `UnknownVariable`       | error    | A translation reads a variable its source message doesn't.                               |
-| `selector-mismatch`       | `SelectorMismatch`      | error    | A translation selects on a variable through a different function than its source.        |
-| `missing-variable`        | `MissingVariable`       | warning  | A translation never reads one of its source's parameters.                                |
-| `missing-plural-category` | `MissingPluralCategory` | warning  | A plural selector has no variant for some of the target locale's CLDR plural categories. |
-| `stale-translation`       | `StaleTranslation`      | warning  | The text a translation was made from changed since (its `sourceHash` differs).           |
-| `too-long`                | `TooLong`               | warning  | A translation's longest variant is longer than its message's `maxLength`.                |
-| `extra-translation`       | `ExtraTranslation`      | warning  | A translation's message is no longer in the source.                                      |
-| `missing-translation`     | `MissingTranslation`    | error    | No locale in a full locale's chain, the source excepted, has a translation of a message. |
-| `translator-failed`       | `TranslatorFailed`      | error    | `translate`'s translator couldn't draft a translation (the model's call failed).         |
+| Code                               | Reason                           | Severity | Meaning                                                                                       |
+| ---------------------------------- | -------------------------------- | -------- | --------------------------------------------------------------------------------------------- |
+| `invalid-message-id`               | `InvalidMessageId`               | error    | An ID isn't dot-separated identifiers (`[A-Za-z][A-Za-z0-9_]*`).                              |
+| `duplicate-message-id`             | `DuplicateMessageId`             | error    | Two messages, in one catalog file or several, have the same ID.                               |
+| `message-id-collision`             | `MessageIdCollision`             | error    | Distinct IDs mangle to the same identifier on a platform, such as `fooBar` / `foo_bar`.       |
+| `unknown-variable`                 | `UnknownVariable`                | error    | A translation reads a variable its source message doesn't.                                    |
+| `selector-mismatch`                | `SelectorMismatch`               | error    | A translation selects on a variable through a different function than its source.             |
+| `missing-variable`                 | `MissingVariable`                | warning  | A translation never reads one of its source's parameters.                                     |
+| `missing-plural-category`          | `MissingPluralCategory`          | warning  | A plural selector has no variant for some of the target locale's CLDR plural categories.      |
+| `typescript-translations-disabled` | `TypeScriptTranslationsDisabled` | warning  | A TypeScript translation module was skipped; set `translations.modules` to `true` to load it. |
+| `stale-translation`                | `StaleTranslation`               | warning  | The text a translation was made from changed since (its `sourceHash` differs).                |
+| `too-long`                         | `TooLong`                        | warning  | A translation's longest variant is longer than its message's `maxLength`.                     |
+| `extra-translation`                | `ExtraTranslation`               | warning  | A translation's message is no longer in the source.                                           |
+| `missing-translation`              | `MissingTranslation`             | error    | No locale in a full locale's chain, the source excepted, has a translation of a message.      |
+| `translator-failed`                | `TranslatorFailed`               | error    | `translate`'s translator couldn't draft a translation (the model's call failed).              |
 
 `too-long` counts text by grapheme cluster, so an accented letter or an emoji sequence is one character; each placeholder by the length of its source, so `{$name}` counts 7; and markup not at all.
 

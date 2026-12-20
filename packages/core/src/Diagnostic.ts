@@ -143,6 +143,24 @@ export class MissingPluralCategory extends Schema.TaggedError<
 }
 
 /**
+ * `typescript-translations-disabled`: a TypeScript translation module was
+ * skipped because `translations.modules` is false.
+ *
+ * @category reasons
+ * @since 0.1.0
+ */
+export class TypeScriptTranslationsDisabled extends Schema.TaggedError<
+  TypeScriptTranslationsDisabled,
+  { readonly brand: unique symbol }
+>()("TypeScriptTranslationsDisabled", {}) {
+  /** effect-l10n's name for this finding. */
+  readonly code = "typescript-translations-disabled";
+  override get message(): string {
+    return "TypeScript translations are disabled; set translations.modules to true to load this module";
+  }
+}
+
+/**
  * `missing-translation`: a locale has no translation of a message, so it
  * falls back along its chain.
  *
@@ -299,6 +317,7 @@ export const Reason = Schema.Union([
   MissingVariable,
   SelectorMismatch,
   MissingPluralCategory,
+  TypeScriptTranslationsDisabled,
   MissingTranslation,
   ExtraTranslation,
   StaleTranslation,
@@ -384,6 +403,7 @@ export const Code = Schema.Literals([
   "missing-variable",
   "selector-mismatch",
   "missing-plural-category",
+  "typescript-translations-disabled",
   "missing-translation",
   "extra-translation",
   "stale-translation",

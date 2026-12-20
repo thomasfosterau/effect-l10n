@@ -4,5 +4,5 @@ export default defineConfig({
   sourceLocale: "en",
   locales: ["en", "de", "pl"],
   catalogs: ["src/l10n/**/*.messages.ts"],
-  translations: { format: "json", dir: "translations" },
+  translations: { format: "json", dir: "translations", modules: true },
 });

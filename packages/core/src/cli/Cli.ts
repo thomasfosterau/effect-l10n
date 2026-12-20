@@ -255,6 +255,10 @@ const init = Command.make(
       Flag.withDescription("Overwrite an existing config"),
       Flag.withDefault(false),
     ),
+    translationModules: Flag.Boolean("translation-modules").pipe(
+      Flag.withDescription("Load TypeScript translation modules (default: JSON only)"),
+      Flag.withDefault(false),
+    ),
     yes: Flag.Boolean("yes").pipe(
       Flag.withAlias("y"),
       Flag.withDescription("Don't ask; take the flags and what was detected"),
@@ -281,6 +285,7 @@ const init = Command.make(
       targets: Arr.isReadonlyArrayEmpty(input.targets)
         ? Init.targetsFor(platforms)
         : Arr.dedupe(input.targets),
+      translationModules: input.translationModules,
     };
     const { canPrompt } = yield* TerminalCapabilities.TerminalCapabilities;
     const options = canPrompt && !input.yes ? yield* ask(detected) : detected;
@@ -344,6 +349,7 @@ const ask = (detected: Init.Options) =>
       sourceLocale,
       locales: Arr.filter(Arr.map(Str.split(locales, ","), Str.trim), Str.isNonEmpty),
       targets,
+      translationModules: detected.translationModules ?? false,
     };
   });
 

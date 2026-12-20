@@ -19,7 +19,14 @@ import * as Schema from "effect/Schema";
 import * as SchemaIssue from "effect/SchemaIssue";
 import { check as checkIds, entries, type Entry, MessageId } from "./Catalog";
 import { type Config, ConfigError, ProjectConfig } from "./Config";
-import { Diagnostic, InvalidMessageId, report, Severities, type Overrides } from "./Diagnostic";
+import {
+  Diagnostic,
+  InvalidMessageId,
+  report,
+  Severities,
+  type Overrides,
+  TypeScriptTranslationsDisabled,
+} from "./Diagnostic";
 import { optionalKey } from "./internal/optional";
 import { fallbackChain, Locale } from "./Locale";
 import { Message } from "./Message";
@@ -222,11 +229,10 @@ const loadTranslations = Effect.fnUntraced(function* (
     .pipe(
       Effect.mapError((error) => new TranslationFileError({ file: dir, details: error.message })),
     );
-  const modules = yield* fs
-    .glob("**/*.ts", { root: dir })
-    .pipe(
-      Effect.mapError((error) => new TranslationFileError({ file: dir, details: error.message })),
-    );
+  const modules = yield* fs.glob("**/*.ts", { root: dir }).pipe(
+    Effect.mapError((error) => new TranslationFileError({ file: dir, details: error.message })),
+    Effect.map((names) => Arr.filter(names, (name) => !name.endsWith(".d.ts"))),
+  );
   const fromJson = (name: string, file: string) =>
     fs.readFileString(path.join(dir, name)).pipe(
       Effect.mapError((error) => new TranslationFileError({ file, details: error.message })),
@@ -247,13 +253,19 @@ const loadTranslations = Effect.fnUntraced(function* (
   const sources = Arr.sort(
     [
       ...Arr.map(files, (name) => ({ name, json: true })),
-      ...Arr.map(
-        Arr.filter(modules, (name) => !name.endsWith(".d.ts")),
-        (name) => ({ name, json: false }),
-      ),
+      ...(config.translations.modules ? Arr.map(modules, (name) => ({ name, json: false })) : []),
     ],
     Order.mapInput(Order.String, (source: { readonly name: string }) => source.name),
   );
+  const disabled = config.translations.modules
+    ? []
+    : Arr.getSomes(
+        Arr.map(Arr.sort(modules, Order.String), (name) =>
+          report(overrides, "warning", new TypeScriptTranslationsDisabled(), {
+            file: path.join(config.translations.dir, name),
+          }),
+        ),
+      );
   const loaded = yield* Effect.forEach(
     sources,
     ({ name, json }) => {
@@ -279,7 +291,7 @@ const loadTranslations = Effect.fnUntraced(function* (
   );
   return [
     Arr.flatMap(loaded, ({ translations }) => translations),
-    Arr.flatMap(loaded, ({ diagnostics }) => diagnostics),
+    [...disabled, ...Arr.flatMap(loaded, ({ diagnostics }) => diagnostics)],
     R.fromEntries(
       Arr.flatMap(loaded, ({ file, translations }) =>
         Arr.map(translations, (t): readonly [string, string] => [
