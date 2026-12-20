@@ -8,7 +8,7 @@ A package is `"private": true` until it ships a public API, and Changesets skips
 
 1. A PR with a changeset merges into `trunk`.
 2. The Release workflow ([release.yml](../.github/workflows/release.yml)) opens or updates the `chore: version packages` PR, which bumps versions and writes each `CHANGELOG.md`.
-3. Merging that PR runs the `publish` job in the `release` environment, which runs `vp run release`: the build and `check:package`, then `vp pm publish -r --access public --no-git-checks -- --ignore-scripts` (pnpm, which skips versions npm already has and private packages, rewrites `catalog:` / `workspace:` specifiers and does the OIDC exchange), then `changeset git-tag`, whose tags the Changesets action pushes and turns into GitHub releases. A failed publish stops before tagging. There is no publish script, and the release path calls neither `npm` nor `pnpm` directly.
+3. Merging that PR runs the `publish` job in the `release` environment, which runs `vp run release`: the build and `check:package`, then `vp pm publish -r --access public --no-git-checks -- --ignore-scripts` (pnpm, which skips versions npm already has and private packages, rewrites `catalog:` / `workspace:` specifiers and does the OIDC exchange), then `changeset git-tag`, whose tags the Changesets action pushes and turns into GitHub releases. A failed publish stops before tagging. There is no publish script, and the automated release path calls neither `npm` nor `pnpm` directly; the exceptional first-publish procedure below uses the npm CLI only for the packed tarball.
 
 `vp run release:dry-run` builds, checks and shows what would be published, without publishing or tagging.
 
@@ -18,5 +18,26 @@ The release jobs install with `--ignore-scripts`, use no shared cache, and set `
 
 1. Settings → Actions → General: allow GitHub Actions to create and approve pull requests.
 2. Settings → Environments → `release`: deployment branches limited to `trunk`; no required reviewers (merging the version PR is the approval).
-3. npm configures a trusted publisher only on an existing package, so publish each package's first version by hand, from a clean `trunk`: `vp install --frozen-lockfile`, `vp run release:dry-run`, then `vp run release`, then `git push origin --tags`.
-4. On npmjs.com, for each package: Settings → Trusted publisher → GitHub Actions, repository `thomasfosterau/effect-l10n`, workflow `release.yml`, environment `release`.
+3. For each package not yet on npm, follow **First publish / new package** below.
+4. On npmjs.com, for each package: Settings → Trusted publisher → GitHub Actions, repository `thomasfosterau/effect-l10n`, workflow `release.yml`, environment `release`. Use the **Allowed actions** setting and deadline described below.
+
+## First publish / new package
+
+npm can attach a Trusted Publisher only to a package that already exists. Check out the Version Packages PR head and confirm which package versions are absent from npm. Use the repository-pinned pnpm through `vp` for installation, building and packing; use the npm CLI only for login, tarball publication and logout. Publish **only the unpublished package(s)**. Do not use the release task for this manual step: it can publish other unpublished packages and create local tags.
+
+```sh
+vp install --frozen-lockfile
+vp run -r build
+PACK_DIR="$PWD/.first-publish"
+mkdir -p "$PACK_DIR"
+(cd <package-directory> && vp pm pack --pack-destination "$PACK_DIR")
+npm login
+npm publish "$PACK_DIR/<tarball>" --access public
+npm logout
+```
+
+Run from the repository root. Replace `<package-directory>` with only the unpublished package's directory (`.` for a root package) and `<tarball>` with the filename printed by `vp pm pack`. Repeat only the pack, login, publish and logout steps for each additional unpublished package; never republish a version already on npm.
+
+Do not push local tags, including with `git push origin --tags`. After the Version Packages PR merges, the release workflow skips versions already on npm and creates the tags and GitHub releases.
+
+After the first publish creates the npm package, configure its Trusted Publisher on npmjs.com for GitHub Actions: repository `thomasfosterau/effect-l10n`, workflow `release.yml`, environment `release`. Under **Allowed actions**, enable **Allow `npm publish` / Direct publishing**. npm defaults new Trusted Publishers to staged publishing only; without this setting, the release workflow fails with `403 OIDC permission denied for this action`. Configure the Trusted Publisher within 2 days of running the release workflow so it does not expire; a new unused binding expires after 2 days.
