@@ -240,6 +240,22 @@ export const offset = MessageFunction.make({
 
 const percentOptions = Struct.omit(numberOptions, ["minimumIntegerDigits", "roundingIncrement"]);
 
+const percentFormat = (options: NumberOptions): Intl.NumberFormatOptions => {
+  const format: Intl.NumberFormatOptions = { ...intlOptions(options), style: "percent" };
+  if (
+    options.minimumSignificantDigits !== undefined ||
+    options.maximumSignificantDigits !== undefined
+  ) {
+    return format;
+  }
+  const minimumFractionDigits = options.minimumFractionDigits ?? 0;
+  return {
+    ...format,
+    minimumFractionDigits,
+    maximumFractionDigits: options.maximumFractionDigits ?? minimumFractionDigits,
+  };
+};
+
 /** `:percent`: a number times 100, selected by plural rules and formatted as a percentage. */
 export const percent = MessageFunction.make({
   name: "percent",
@@ -254,7 +270,7 @@ export const percent = MessageFunction.make({
         value: operand,
         selected: Number((operand * 100).toPrecision(15)),
         options,
-        format: { ...intlOptions(options), style: "percent" },
+        format: percentFormat(options),
         select: Option.some("plural"),
         hide: showAll,
       }),

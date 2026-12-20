@@ -159,3 +159,59 @@ describe("custom functions", () => {
     );
   });
 });
+
+const spaced = (text: string) => text.replaceAll(" ", " ").replaceAll(" ", " ");
+
+describe("default function regressions", () => {
+  it.layer(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer))((scoped) => {
+    scoped.effect("selects percent using the formatted digits", () =>
+      Effect.gen(function* () {
+        const { messages } = yield* load([
+          {
+            id: "percent",
+            locales: { ru: ".input {$n :percent} .match $n one {{one}} * {{other}}" },
+          },
+        ]);
+        const message = yield* Effect.fromOption(R.get(messages, "percent"));
+        assert.strictEqual(message({ n: 0.0149 }, { locale: "ru", bidiIsolation: "none" }), "one");
+      }),
+    );
+
+    scoped.effect("formats an offset literal in its input zone", () =>
+      Effect.gen(function* () {
+        const { messages } = yield* load([
+          { id: "time", locales: { en: "{|2006-01-02T15:04:06+10:00| :time timeZone=input}" } },
+        ]);
+        const message = yield* Effect.fromOption(R.get(messages, "time"));
+        assert.strictEqual(spaced(message({}, { locale: "en", bidiIsolation: "none" })), "3:04 PM");
+      }),
+    );
+
+    scoped.effect("preserves input zones through chained calls and formatter caches", () =>
+      Effect.gen(function* () {
+        const { messages } = yield* load([
+          {
+            id: "chained",
+            locales: {
+              en: ".local $t = {|2006-01-02T15:04:06+10:00| :datetime} {{{$t :time timeZone=input}}}",
+            },
+          },
+          { id: "floating", locales: { en: "{|2006-01-02T15:04:06| :time timeZone=input}" } },
+          { id: "parameter", locales: { en: "{$when :time timeZone=input}" } },
+        ]);
+        const chained = yield* Effect.fromOption(R.get(messages, "chained"));
+        assert.strictEqual(spaced(chained({}, { locale: "en", bidiIsolation: "none" })), "3:04 PM");
+        const floating = yield* Effect.fromOption(R.get(messages, "floating"));
+        assert.strictEqual(
+          spaced(floating({}, { locale: "en", bidiIsolation: "none" })),
+          "3:04 PM",
+        );
+        const parameter = yield* Effect.fromOption(R.get(messages, "parameter"));
+        const at = (when: string) =>
+          spaced(parameter({ when }, { locale: "en", bidiIsolation: "none" }));
+        assert.strictEqual(at("2006-01-02T15:04:06+10:00"), "3:04 PM");
+        assert.strictEqual(at("2006-01-02T00:04:06-05:00"), "12:04 AM");
+      }),
+    );
+  });
+});

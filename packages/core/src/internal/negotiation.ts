@@ -143,16 +143,21 @@ export const parents: Readonly<Record<string, string>> = {
 
 /**
  * The CLDR parent of a canonical tag: a `parentLocales` entry, else the
- * truncation, except that a script other than the language's default (such
- * as `zh-Hant` or `sr-Latn`) has no parent but the root.
+ * truncation. A region-only tag whose likely script differs from the
+ * language's default first gains that script; an explicit non-default script
+ * without a region has no parent but the root.
  */
 export const parent = (tag: string): string | undefined => {
   const listed = parents[tag];
   if (listed !== undefined) return listed;
   const locale = new Intl.Locale(tag);
-  const otherScript =
-    locale.script !== undefined &&
-    locale.region === undefined &&
-    new Intl.Locale(locale.language).maximize().script !== locale.script;
-  return otherScript ? undefined : truncate(tag);
+  const maximized = locale.maximize();
+  const defaultScript = locale.language
+    ? new Intl.Locale(locale.language).maximize().script
+    : undefined;
+  if (maximized.script === defaultScript) return truncate(tag);
+  if (locale.script === undefined && locale.region !== undefined) {
+    return `${locale.language}-${maximized.script}`;
+  }
+  return locale.region === undefined ? undefined : truncate(tag);
 };
