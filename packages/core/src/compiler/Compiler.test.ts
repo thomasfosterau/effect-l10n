@@ -9,6 +9,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
+import * as PlatformError from "effect/PlatformError";
 import * as Queue from "effect/Queue";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
@@ -90,6 +91,12 @@ const compilerFor = (root: string, config: Input<string, string>, fsLayer = plat
     ),
   ).pipe(Effect.map(Context.get(Compiler)));
 
+const withWatch = (watch: FileSystem.FileSystem["watch"]) =>
+  Layer.effect(
+    FileSystem.FileSystem,
+    Effect.map(Effect.service(FileSystem.FileSystem), (real) => ({ ...real, watch })),
+  ).pipe(Layer.provide(NodeFileSystem.layer), Layer.merge(NodePath.layer));
+
 const buildWith = (root: string, config: Input<string, string>) =>
   Effect.flatMap(compilerFor(root, config), (compiler) => compiler.build);
 
@@ -132,6 +139,18 @@ const offerAll = (queue: Queue.Queue<FileSystem.WatchEvent>, paths: ReadonlyArra
     concurrency: 1,
     discard: true,
   });
+
+const drain = <A, E>(queue: Queue.Dequeue<A, E>, rounds = 100): Effect.Effect<void> =>
+  Effect.yieldNow.pipe(
+    Effect.andThen(Queue.size(queue)),
+    Effect.flatMap((size) =>
+      size === 0
+        ? Effect.yieldNow
+        : rounds === 0
+          ? Effect.die("watch event queue did not drain")
+          : drain(queue, rounds - 1),
+    ),
+  );
 
 describe("Compiler", () => {
   it.layer(platform)((scoped) => {
@@ -325,20 +344,60 @@ export const greeting = Message.make("Hello, {$name}!");
       }),
     );
 
-    scoped.effect("rebuilds once per burst of changes in watch mode", () =>
+    scoped.effect("fails when the file watcher fails", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const out = yield* fs.makeTempDirectoryScoped();
+        const compiler = yield* compilerFor(
+          fixture,
+          baseConfig(out),
+          withWatch(() =>
+            Stream.fail(
+              PlatformError.systemError({
+                _tag: "Unknown",
+                module: "FileSystem",
+                method: "watch",
+                description: "ENOSPC: no space left on device",
+              }),
+            ),
+          ),
+        );
+        const error = yield* Effect.flip(compiler.watch.pipe(Stream.runDrain));
+        assert.strictEqual(error.reason._tag, "WatchError");
+        assert.include(error.message, "ENOSPC");
+        assert.include(error.message, "fs.inotify.max_user_watches");
+      }),
+    );
+
+    scoped.effect("fails when the file watcher ends unexpectedly", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const out = yield* fs.makeTempDirectoryScoped();
+        const compiler = yield* compilerFor(
+          fixture,
+          baseConfig(out),
+          withWatch((_path, options) =>
+            Stream.empty.pipe(Stream.onStart(Effect.sync(() => options?.onReady?.()))),
+          ),
+        );
+        const error = yield* Effect.flip(compiler.watch.pipe(Stream.runDrain));
+        assert.strictEqual(error.reason._tag, "WatchError");
+        assert.include(error.message, "Stopped watching");
+      }),
+    );
+
+    scoped.effect("rebuilds once per burst of changes in watch mode", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* copyFixture();
+        const out = yield* fs.makeTempDirectoryScoped();
         const events = yield* Queue.unbounded<FileSystem.WatchEvent>();
-        const builds = yield* Queue.unbounded<Result.Result<unknown, unknown>>();
-        const watched = Layer.effect(
-          FileSystem.FileSystem,
-          Effect.map(Effect.service(FileSystem.FileSystem), (real) => ({
-            ...real,
-            watch: () => Stream.fromQueue(events),
-          })),
-        ).pipe(Layer.provide(NodeFileSystem.layer), Layer.merge(NodePath.layer));
-        const compiler = yield* compilerFor(fixture, baseConfig(out), watched);
+        const builds = yield* Queue.unbounded<Result.Result<BuildResult, unknown>>();
+        const watched = withWatch((_path, options) =>
+          Stream.fromQueue(events).pipe(Stream.onStart(Effect.sync(() => options?.onReady?.()))),
+        );
+        const compiler = yield* compilerFor(root, baseConfig(out), watched);
         yield* compiler.watch.pipe(
           Stream.runForEach((build) => Queue.offer(builds, build)),
           Effect.forkChild,
@@ -351,21 +410,33 @@ export const greeting = Message.make("Hello, {$name}!");
           "src/app.messages.ts",
           `${out}/debug/ir.json`,
         ]);
-        // Let the debounce take the burst, then let its timer fire.
-        const settle = TestClock.withLive(Effect.sleep("20 millis"));
-        yield* settle;
+        yield* drain(events);
         yield* TestClock.adjust("50 millis");
-        yield* settle;
+        yield* drain(events);
         assert.strictEqual(yield* Queue.size(builds), 0);
         yield* TestClock.adjust("50 millis");
         assert.isTrue(Result.isSuccess(yield* Queue.take(builds)));
 
-        // A change to the output alone builds nothing.
         yield* offerAll(events, [`${out}/debug/ir.json`]);
-        yield* settle;
+        yield* drain(events);
         yield* TestClock.adjust("1 second");
-        yield* settle;
-        assert.strictEqual(yield* Queue.size(builds), 0);
+        yield* drain(events);
+        const catalog = path.join(root, "src/app.messages.ts");
+        const source = yield* fs.readFileString(catalog);
+        yield* fs.writeFileString(
+          catalog,
+          `${source}\nexport const extra = Message.make("Extra");\n`,
+        );
+        yield* offerAll(events, ["src/app.messages.ts"]);
+        yield* drain(events);
+        yield* TestClock.adjust("100 millis");
+        const rebuilt = yield* Queue.take(builds);
+        assert.isTrue(Result.isSuccess(rebuilt));
+        if (Result.isSuccess(rebuilt)) {
+          assert.isTrue(
+            Arr.some(rebuilt.success.project.messages, (message) => message.id === "extra"),
+          );
+        }
       }),
     );
   });

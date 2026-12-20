@@ -8,7 +8,6 @@ import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { assert, describe, it } from "@effect/vitest";
 import * as Arr from "effect/Array";
 import * as Deferred from "effect/Deferred";
-import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
@@ -135,27 +134,31 @@ describe("the effect-l10n binary", () => {
           const root = yield* copy("app");
           const handle = yield* spawner.spawn(command(["watch"], root));
           const started = yield* Deferred.make<void>();
+          const rebuilt = yield* Deferred.make<void>();
           const seen: Array<string> = [];
           const watching = yield* handle.stderr.pipe(
             Stream.decodeText(),
             Stream.splitLines,
             Stream.tap((line) => Effect.sync(() => seen.push(line))),
-            Stream.filter((line) => Str.startsWith("Watching")(line)),
-            Stream.tap(() => Deferred.succeed(started, undefined)),
-            Stream.take(2),
+            Stream.tap((line) =>
+              Str.startsWith("Watching")(line)
+                ? Deferred.succeed(started, undefined)
+                : Str.includes("Compiled 3 messages")(line)
+                  ? Deferred.succeed(rebuilt, undefined)
+                  : Effect.void,
+            ),
             Stream.runDrain,
             Effect.forkScoped,
           );
           yield* Deferred.await(started);
-          // The watcher subscribes once the first build is reported.
-          yield* Effect.sleep(Duration.millis(500));
           yield* fs.writeFileString(
             `${root}/src/more.messages.ts`,
             'import * as Message from "@thomasfosterau/effect-l10n/Message";\n\nexport const bye = Message.make("Bye!");\n',
           );
-          yield* Fiber.join(watching);
+          yield* Deferred.await(rebuilt);
           yield* handle.kill({ killSignal: "SIGINT" });
           const code = yield* handle.exitCode;
+          yield* Fiber.join(watching);
           assert.include(
             Arr.join(seen, "\n"),
             "Compiled 3 messages in 2 locales for debug: 2 errors.",

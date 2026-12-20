@@ -155,7 +155,10 @@ const watch = Command.make(
             onSuccess: (result) =>
               Effect.flatMap(service.locate(result), (located) =>
                 Output.present(flags.format, result, located, true),
-              ).pipe(Effect.ignore),
+              ).pipe(
+                Effect.catchTag("ProblemsFound", () => Effect.void),
+                Effect.tapError(Effect.logError),
+              ),
           }).pipe(Effect.andThen(Effect.logInfo("Watching for changes; press Ctrl+C to stop."))),
         ),
         Effect.onInterrupt(() => Effect.logInfo("Stopped watching.")),

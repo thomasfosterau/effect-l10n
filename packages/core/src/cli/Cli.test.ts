@@ -224,6 +224,18 @@ describe("effect-l10n", () => {
       );
     });
 
+    describe("watch", () => {
+      scoped.effect("fails visibly when the file watcher cannot start", () =>
+        Effect.gen(function* () {
+          const { exit, stderr } = yield* cli(["watch"], valid);
+          assert.deepStrictEqual(failure(exit), Option.some("CompileError"));
+          assert.include(stderr, "error: /app:");
+          assert.include(stderr, "watch");
+          assert.notInclude(stderr, "Watching for changes");
+        }),
+      );
+    });
+
     describe("compile", () => {
       scoped.effect("writes each target's files and summarises the build", () =>
         Effect.gen(function* () {
