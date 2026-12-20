@@ -82,9 +82,17 @@ interface Overrides {
   readonly timeZoneStyle?: typeof timeZoneStyle.Type;
 }
 
-const overrideFormat = (options: Overrides): Intl.DateTimeFormatOptions => ({
-  // A `Date` is an instant, so its own time zone is UTC.
-  timeZone: options.timeZone === "input" ? "UTC" : options.timeZone,
+const inputTimeZone = (operand: typeof DateTimeOperand.Type): string => {
+  if (!P.isString(operand)) return "UTC";
+  const offset = /(Z|[+-]\d{2}:\d{2})$/.exec(operand)?.[1];
+  return offset === undefined || offset === "Z" ? "UTC" : offset;
+};
+
+const overrideFormat = (
+  options: Overrides,
+  operand: typeof DateTimeOperand.Type,
+): Intl.DateTimeFormatOptions => ({
+  timeZone: options.timeZone === "input" ? inputTimeZone(operand) : options.timeZone,
   calendar: options.calendar,
   hour12: options.hour12,
   timeZoneName: options.timeZoneStyle,
@@ -99,19 +107,23 @@ const dateTimeValue = (
 ): Result.Result<MessageValue, FunctionError> =>
   Result.flatMap(
     Result.fromOption(instant(operand), () => new BadOperand({ function: name })),
-    (value) => dateTimeFormat(name, context, value, options, format),
+    (value) => dateTimeFormat(name, context, operand, value, options, format),
   );
 
 const dateTimeFormat = (
   name: string,
   context: MessageFunction.FunctionContext,
+  operand: typeof DateTimeOperand.Type,
   value: Date,
   options: Overrides & ResolvedOptions,
   format: Intl.DateTimeFormatOptions,
 ): Result.Result<MessageValue, FunctionError> =>
   Result.map(
     Result.mapError(
-      context.intl.dateTimeFormat(context.locale, { ...format, ...overrideFormat(options) }),
+      context.intl.dateTimeFormat(context.locale, {
+        ...format,
+        ...overrideFormat(options, operand),
+      }),
       // Intl rejects only the free-form time zone and calendar options.
       () => new BadOption({ function: name, option: "timeZone" }),
     ),
@@ -119,7 +131,7 @@ const dateTimeFormat = (
       type: "datetime",
       locale: context.locale,
       dir: localeDirection(context.locale),
-      value,
+      value: operand,
       options,
       format: Option.some(() => {
         const parts = formatter.formatToParts(value);

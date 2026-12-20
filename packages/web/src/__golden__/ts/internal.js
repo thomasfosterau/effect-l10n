@@ -457,11 +457,18 @@ export const $offset = {
   },
 };
 
+const percentFormat = (o) => {
+  const fmt = { ...intlOptions(o), style: "percent" };
+  if (o.minimumSignificantDigits !== undefined || o.maximumSignificantDigits !== undefined) return fmt;
+  const minimum = o.minimumFractionDigits ?? 0;
+  return { ...fmt, minimumFractionDigits: minimum, maximumFractionDigits: o.maximumFractionDigits ?? minimum };
+};
+
 export const $percent = {
   a: numeric,
   o: /* @__PURE__ */ omit(numberOptions, ["minimumIntegerDigits", "roundingIncrement"]),
   r: (c, x, o, rejected, arg, m) =>
-    nv(c, "percent", x, o, { ...intlOptions(o), style: "percent" }, "plural", Number((x * 100).toPrecision(15)), undefined, m),
+    nv(c, "percent", x, o, percentFormat(o), "plural", Number((x * 100).toPrecision(15)), undefined, m),
 };
 
 const currencyCode = matching(/^[A-Za-z]{3}$/);
@@ -562,11 +569,22 @@ export const $string = {
 
 const dateTimeLiteral =
   /^(?!0000)\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])(?:T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:(?:0\d|1[0-3]):[0-5]\d|14:00))?)?$/;
+const dateTimeOffset = /(Z|[+-]\d{2}:\d{2})$/;
+const dateOf = (v, input) => {
+  const normalized = typeof v === "string" && !v.includes("T") ? v + "T00:00:00" : v;
+  return new Date(input && typeof v === "string" && !dateTimeOffset.test(v) ? normalized + "Z" : normalized);
+};
 const instant = (v) => {
   if (!(v instanceof Date) && !(typeof v === "number" && Number.isFinite(v)) && !(typeof v === "string" && dateTimeLiteral.test(v)))
     return NO;
-  const date = new Date(typeof v === "string" && !v.includes("T") ? v + "T00:00:00" : v);
-  return Number.isNaN(date.getTime()) ? NO : date;
+  const date = dateOf(v, false);
+  const inputDate = typeof v === "string" && !dateTimeOffset.test(v) ? dateOf(v, true) : date;
+  return Number.isNaN(date.getTime()) || Number.isNaN(inputDate.getTime()) ? NO : { value: v, date, inputDate };
+};
+const inputTimeZone = (v) => {
+  if (typeof v !== "string") return "UTC";
+  const zone = dateTimeOffset.exec(v)?.[1];
+  return zone === undefined || zone === "Z" ? "UTC" : zone;
 };
 const fields = oneOf("weekday", "day-weekday", "month-day", "month-day-weekday", "year-month-day", "year-month-day-weekday");
 const length = oneOf("long", "medium", "short");
@@ -590,11 +608,13 @@ const timeFormat = (size) => ({
   second: size === "second" ? "2-digit" : undefined,
 });
 
-const dateTime = (c, date, o, fmt, m) => {
-  const format = memo(m, "n", () =>
+const dateTime = (c, resolved, o, fmt, m) => {
+  const zone = o.timeZone === "input" ? inputTimeZone(resolved.value) : o.timeZone;
+  const date = o.timeZone === "input" ? resolved.inputDate : resolved.date;
+  const format = memo(m, "n" + (o.timeZone === "input" ? ":" + zone : ""), () =>
     dateTimeFormat(c.l, {
       ...fmt,
-      timeZone: o.timeZone === "input" ? "UTC" : o.timeZone,
+      timeZone: zone,
       calendar: o.calendar,
       hour12: o.hour12,
       timeZoneName: o.timeZoneStyle,
@@ -604,7 +624,7 @@ const dateTime = (c, date, o, fmt, m) => {
   // No string path: V8's format() writes U+202F as a space, and formatToParts() doesn't.
   return {
     t: "datetime",
-    v: date,
+    v: resolved.value,
     o,
     d: c.d,
     f: () => {

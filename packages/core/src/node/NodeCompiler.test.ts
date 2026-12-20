@@ -17,6 +17,7 @@ const run = (options: Options) =>
   Effect.tryPromise({ try: () => compile(options), catch: (cause) => new Rejected({ cause }) });
 
 const cwd = new URL("__fixtures__/app/", import.meta.url).pathname;
+const ssr = new URL("../../../../examples/ssr/", import.meta.url).pathname;
 
 describe("compile", () => {
   it.layer(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer))((scoped) => {
@@ -49,6 +50,21 @@ describe("compile", () => {
         );
         const error = yield* Effect.flip(run({ cwd, outDir, targets: ["web"] }));
         assert.propertyVal(error.cause, "_tag", "ConfigError");
+      }),
+    );
+
+    scoped.effect("builds the SSR example with its workspace imports", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const outDir = yield* fs.makeTempDirectoryScoped();
+        const { ok, result, report } = yield* run({ cwd: ssr, outDir });
+        assert.isTrue(ok, report);
+        assert.deepStrictEqual(
+          result.targets.map((target) => target.target),
+          ["web"],
+        );
+        assert.isTrue(yield* fs.exists(path.join(outDir, "web", "messages.js")));
       }),
     );
 

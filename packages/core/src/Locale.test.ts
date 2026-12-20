@@ -123,6 +123,17 @@ describe("fallbackChain", () => {
     assert.deepStrictEqual(parentOf(locale("sr-Cyrl-RS")), Option.some(locale("sr-Cyrl")));
     assert.isTrue(Option.isNone(parentOf(locale("und"))));
   });
+
+  it("uses the likely script for region-only locales", () => {
+    assert.deepStrictEqual(parentOf(locale("zh-TW")), Option.some(locale("zh-Hant")));
+    assert.deepStrictEqual(parentOf(locale("zh-HK")), Option.some(locale("zh-Hant")));
+    assert.deepStrictEqual(parentOf(locale("sr-ME")), Option.some(locale("sr-Latn")));
+    assert.deepStrictEqual(fallbackChain(locale("zh-TW")), locales("zh-TW", "zh-Hant"));
+    assert.deepStrictEqual(fallbackChain(locale("zh-HK")), locales("zh-HK", "zh-Hant"));
+    assert.deepStrictEqual(fallbackChain(locale("sr-ME")), locales("sr-ME", "sr-Latn"));
+    assert.deepStrictEqual(fallbackChain(locale("zh-CN")), locales("zh-CN", "zh"));
+    assert.deepStrictEqual(fallbackChain(locale("sr-RS")), locales("sr-RS", "sr"));
+  });
 });
 
 describe("platform identifiers", () => {

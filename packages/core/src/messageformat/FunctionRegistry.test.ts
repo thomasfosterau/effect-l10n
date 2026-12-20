@@ -290,6 +290,12 @@ describe(":percent", () => {
       selection(["1", "one"], []),
     );
   });
+
+  it("selects on the same rounded digits as it formats", () => {
+    const called = apply("percent", 0.0149, {}, "ru");
+    assert.strictEqual(format(called).replaceAll(" ", " ").replaceAll(" ", " "), "1 %");
+    assert.deepStrictEqual(select(called, ["1", "one", "other"]), selection(["1", "one"], []));
+  });
 });
 
 describe(":currency", () => {
@@ -385,6 +391,18 @@ describe("date and time", () => {
     assert.deepStrictEqual(apply("time", instant, { timeZone: "Not/A_Zone" }).codes, [
       "bad-option",
     ]);
+  });
+
+  it("uses the input offset for timeZone=input", () => {
+    const offset = "2006-01-02T15:04:06+10:00";
+    assert.strictEqual(spaced(format(apply("time", offset, { timeZone: "input" }))), "3:04 PM");
+    assert.strictEqual(spaced(format(apply("time", instant, { timeZone: "input" }))), "3:04 PM");
+    const value = resolved(apply("datetime", offset));
+    assert.strictEqual(spaced(format(apply("time", value, { timeZone: "input" }))), "3:04 PM");
+    assert.strictEqual(
+      spaced(format(apply("time", Date.parse(offset), { timeZone: "input" }))),
+      "5:04 AM",
+    );
   });
 
   it("inherits only the override options", () => {

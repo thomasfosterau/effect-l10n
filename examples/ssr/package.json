@@ -1,0 +1,17 @@
+{
+  "name": "@thomasfosterau/effect-l10n-example-ssr",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.ts"
+  },
+  "dependencies": {
+    "@thomasfosterau/effect-l10n": "workspace:*",
+    "@thomasfosterau/effect-l10n-web": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}
