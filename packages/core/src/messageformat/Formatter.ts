@@ -194,6 +194,16 @@ export const directionOf: (locale: string) => Direction = localeDirection;
  */
 export const fallbackOf: (expression: DataModel.Expression) => string = fallbackSource;
 
+const validationCache = /* @__PURE__ */ new WeakMap<DataModel.Message, ReturnType<typeof check>>();
+
+const diagnosticsOf = (message: DataModel.Message): ReturnType<typeof check> => {
+  const cached = validationCache.get(message);
+  if (cached !== undefined) return cached;
+  const diagnostics = check(message);
+  validationCache.set(message, diagnostics);
+  return diagnostics;
+};
+
 const isolates = { ltr: "⁦", rtl: "⁧", auto: "⁨" } as const;
 const pop: BidiIsolationPart = { type: "bidiIsolation", value: "⁩" };
 
@@ -264,7 +274,10 @@ const partsOf = (
   options: FormatOptions,
   environment: Environment,
 ): Formatted<ReadonlyArray<Part>> => {
-  const invalid = Arr.filter(check(message), (diagnostic) => diagnostic.severity === "error");
+  const invalid = Arr.filter(
+    diagnosticsOf(message),
+    (diagnostic) => diagnostic.severity === "error",
+  );
   if (Arr.isArrayNonEmpty(invalid)) {
     return {
       value: [{ type: "fallback", source: "�" }],

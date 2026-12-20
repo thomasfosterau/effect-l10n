@@ -9,6 +9,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
+import * as P from "effect/Predicate";
 import * as PlatformError from "effect/PlatformError";
 import * as Queue from "effect/Queue";
 import * as R from "effect/Record";
@@ -232,6 +233,52 @@ describe("Compiler", () => {
           "ar/items.txt",
         ]);
         assert.isFalse(yield* fs.exists(path.join(out, "per-message", "ar", "items.txt")));
+      }),
+    );
+
+    scoped.effect("rejects traversal and absolute paths in the previous manifest", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* copyFixture();
+        const out = path.join(root, "generated");
+        const directory = path.join(out, "per-message");
+        const manifest = path.join(directory, ".effect-l10n-manifest.json");
+        const outside = path.join(out, "outside.txt");
+        const absoluteOutside = path.join(root, "absolute-outside.txt");
+        const absoluteInside = path.join(directory, "absolute-inside.txt");
+        const stale = path.join(directory, "stale.txt");
+        yield* fs.makeDirectory(directory, { recursive: true });
+        yield* Effect.forEach(
+          [outside, absoluteOutside, absoluteInside, stale],
+          (file) => fs.writeFileString(file, "keep"),
+          { concurrency: 1, discard: true },
+        );
+        const cases = [
+          ["../outside.txt", outside],
+          [absoluteOutside, absoluteOutside],
+          [absoluteInside, absoluteInside],
+        ] as const;
+        yield* Effect.forEach(
+          cases,
+          ([entry, survivor]) =>
+            Effect.gen(function* () {
+              yield* fs.writeFileString(manifest, json(["stale.txt", entry]));
+              const error = yield* Effect.flip(
+                buildWith(root, { ...baseConfig("generated"), targets: [perMessage({})] }),
+              );
+              assert.strictEqual(error._tag, "CompileError");
+              if (P.isTagged(error, "CompileError")) {
+                assert.strictEqual(error.reason._tag, "OutputError");
+                if (P.isTagged(error.reason, "OutputError")) {
+                  assert.strictEqual(error.reason.file, entry);
+                }
+              }
+              assert.strictEqual(yield* fs.readFileString(survivor), "keep");
+              assert.strictEqual(yield* fs.readFileString(stale), "keep");
+            }),
+          { concurrency: 1, discard: true },
+        );
       }),
     );
 

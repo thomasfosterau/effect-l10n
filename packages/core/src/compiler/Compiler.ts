@@ -275,6 +275,9 @@ const manifestFile = ".effect-l10n-manifest.json";
 
 const Manifest = Schema.fromJsonString(files);
 
+const absolutePathPattern = /^(?:[\\/]|[A-Za-z]:)/;
+const parentSegmentPattern = /(?:^|[\\/])\.\.(?:[\\/]|$)/;
+
 const formatter = SchemaIssue.makeFormatterDefault();
 
 type Lowered = readonly [Lowering.Message, ReadonlyArray<Diagnostic>];
@@ -393,6 +396,18 @@ const make = Effect.fnUntraced(function* (options: {
   const write = Effect.fn("Compiler.write")(function* (target: TargetResult) {
     const directory = path.resolve(root, target.directory);
     const manifestPath = path.join(directory, manifestFile);
+    const resolveManifestEntry = (file: string) => {
+      const full = path.resolve(directory, file);
+      return absolutePathPattern.test(file) ||
+        parentSegmentPattern.test(file) ||
+        !full.startsWith(`${directory}${path.sep}`)
+        ? Effect.fail(
+            outputError(file)({
+              message: "must be a relative path inside the target's directory",
+            }),
+          )
+        : Effect.succeed(full);
+    };
     const previous = (yield* fs.exists(manifestPath).pipe(Effect.orElseSucceed(() => false)))
       ? yield* fs.readFileString(manifestPath).pipe(
           Effect.flatMap(Schema.decodeEffect(Manifest)),
@@ -400,6 +415,12 @@ const make = Effect.fnUntraced(function* (options: {
         )
       : [];
     const current = Arr.sort(R.keys(target.files), Order.String);
+    const removed = Arr.filter(previous, (file) => !Arr.contains(current, file));
+    const removedPaths = yield* Effect.forEach(
+      removed,
+      (file) => Effect.map(resolveManifestEntry(file), (full) => [file, full] as const),
+      { concurrency: 8 },
+    );
     const written = yield* Effect.filter(
       current,
       (file) => {
@@ -422,13 +443,9 @@ const make = Effect.fnUntraced(function* (options: {
       },
       { concurrency: 8 },
     );
-    const removed = Arr.filter(previous, (file) => !Arr.contains(current, file));
     yield* Effect.forEach(
-      removed,
-      (file) =>
-        fs
-          .remove(path.resolve(directory, file), { force: true })
-          .pipe(Effect.mapError(outputError(file))),
+      removedPaths,
+      ([file, full]) => fs.remove(full, { force: true }).pipe(Effect.mapError(outputError(file))),
       { concurrency: 8, discard: true },
     );
     const manifest = yield* Schema.encodeEffect(Manifest)(current).pipe(
