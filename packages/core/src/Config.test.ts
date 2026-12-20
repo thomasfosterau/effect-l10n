@@ -81,11 +81,26 @@ describe("decode", () => {
         catalogs: ["a"],
       });
       assert.deepStrictEqual<ReadonlyArray<string>>(decoded.locales, ["en", "de-CH"]);
-      assert.deepStrictEqual(decoded.translations, { format: "json", dir: "translations" });
+      assert.deepStrictEqual(decoded.translations, {
+        format: "json",
+        dir: "translations",
+        modules: false,
+      });
       assert.deepStrictEqual(
         [decoded.fallbacks, decoded.targets, decoded.severities],
         [{}, [], {}],
       );
+      const custom = yield* decode({
+        sourceLocale: "en",
+        locales: ["en"],
+        catalogs: ["a"],
+        translations: { format: "json", dir: "custom" },
+      });
+      assert.deepStrictEqual(custom.translations, {
+        format: "json",
+        dir: "custom",
+        modules: false,
+      });
     }),
   );
 

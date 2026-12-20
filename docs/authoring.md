@@ -81,9 +81,18 @@ Here `translations/en-001.json` holds `colour` once for Australia and Britain, `
 
 ## Translations
 
-Translations live in `translations.dir`: TypeScript modules the type checker checks against the catalog, or JSON files, which suit tools and translators. Both can be used, even for one locale.
+Translations live in `translations.dir`: JSON files, which suit tools and translators, and TypeScript modules the type checker checks against the catalog. JSON files are always loaded. TypeScript modules are opt-in because loading one executes it: set `translations.modules` to `true` to enable them. Both formats can be used, even for one locale. While modules are disabled, each `.ts` file is skipped with a `typescript-translations-disabled` warning; declaration files are ignored.
 
 ### In TypeScript
+
+Opt in explicitly in `effect-l10n.config.ts` (or pass `--translation-modules` to `effect-l10n init`):
+
+```ts
+export default defineConfig({
+  // ...
+  translations: { format: "json", dir: "translations", modules: true },
+});
+```
 
 `Translation.make(catalog, locale, messages)` takes one translation for every message of `catalog` that isn't `doNotTranslate`, keyed by message ID. A missing message, a key the catalog doesn't have, and a translation that reads a variable its source doesn't are type errors:
 

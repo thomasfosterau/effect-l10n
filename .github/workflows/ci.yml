@@ -34,13 +34,15 @@ jobs:
           node-version: ${{ matrix.node-version }}
           cache: true
           run-install: true
+      - name: Record the resolved Node version for the task cache
+        run: echo "RESOLVED_NODE_VERSION=$(node --version)" >> "$GITHUB_ENV"
       - name: Restore the Vite+ task cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.vite/task-cache
-          key: vp-task-v1-${{ runner.os }}-${{ matrix.node-version }}-${{ github.sha }}
+          key: vp-task-v1-${{ runner.os }}-${{ matrix.node-version }}-${{ env.RESOLVED_NODE_VERSION }}-${{ github.sha }}
           restore-keys: |
-            vp-task-v1-${{ runner.os }}-${{ matrix.node-version }}-
+            vp-task-v1-${{ runner.os }}-${{ matrix.node-version }}-${{ env.RESOLVED_NODE_VERSION }}-
       # Format, lint and type checks don't depend on Node: the latest leg runs only ci:node.
       - run: vp run ${{ matrix.node-version == 'lts' && 'ci' || 'ci:node' }}
 

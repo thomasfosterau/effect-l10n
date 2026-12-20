@@ -19,6 +19,10 @@ const Supplemental = (key: string) =>
   );
 
 const cldrCore = new URL("../../node_modules/cldr-core/supplemental/", import.meta.url).pathname;
+const cldrCorePackage = new URL("../../node_modules/cldr-core/package.json", import.meta.url)
+  .pathname;
+
+const CldrCorePackage = Schema.fromJsonString(Schema.Struct({ version: Schema.String }));
 
 /** cldr-core's rules as `cldr.ts` holds them. */
 const fromCldr = (file: string, key: string) =>
@@ -79,6 +83,20 @@ const shown = Arr.map([0, 1, 2], (fraction) => {
 
 describe("CLDR plural rules", () => {
   it.layer(NodeFileSystem.layer)((scoped) => {
+    scoped.effect("Node's ICU carries the CLDR that cldr.ts was taken from", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const text = yield* fs.readFileString(cldrCorePackage);
+        const { version } = yield* Schema.decodeEffect(CldrCorePackage)(text);
+        const node = process.versions.cldr;
+        assert.strictEqual(
+          node?.split(".")[0],
+          version.split(".")[0],
+          `Node's ICU carries CLDR ${node ?? "unknown"}, but cldr-core and cldr.ts use ${version}: move cldr-core in pnpm-workspace.yaml, regenerate src/internal/cldr.ts, then run vp test run -u src/Example.test.ts`,
+        );
+      }),
+    );
+
     scoped.effect("are cldr-core's", () =>
       Effect.gen(function* () {
         assert.deepStrictEqual(yield* fromCldr("plurals", "plurals-type-cardinal"), cardinal);
