@@ -6,6 +6,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const tag = (index: number) => `locale-cache-test-${index}`;
+
 describe("localeDirection", () => {
   it("caches directions by locale tag", () => {
     const Constructor = vi.spyOn(Intl, "Locale");
@@ -18,7 +20,6 @@ describe("localeDirection", () => {
 
   it("evicts old entries to keep the cache bounded", () => {
     const Constructor = vi.spyOn(Intl, "Locale");
-    const tag = (index: number) => `locale-cache-test-${index}`;
     Arr.forEach(Arr.range(0, 300), (index) => localeDirection(tag(index)));
     const constructed = Constructor.mock.calls.length;
     localeDirection(tag(300));

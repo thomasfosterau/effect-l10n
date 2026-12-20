@@ -9,6 +9,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
+import * as P from "effect/Predicate";
 import * as PlatformError from "effect/PlatformError";
 import * as Queue from "effect/Queue";
 import * as R from "effect/Record";
@@ -267,9 +268,9 @@ describe("Compiler", () => {
                 buildWith(root, { ...baseConfig("generated"), targets: [perMessage({})] }),
               );
               assert.strictEqual(error._tag, "CompileError");
-              if (error._tag === "CompileError") {
+              if (P.isTagged(error, "CompileError")) {
                 assert.strictEqual(error.reason._tag, "OutputError");
-                if (error.reason._tag === "OutputError") {
+                if (P.isTagged(error.reason, "OutputError")) {
                   assert.strictEqual(error.reason.file, entry);
                 }
               }
