@@ -8,6 +8,7 @@ import type * as DataModel from "@thomasfosterau/effect-l10n/messageformat/DataM
 import { fallbackOf } from "@thomasfosterau/effect-l10n/messageformat/Formatter";
 import * as Arr from "effect/Array";
 import * as Match from "effect/Match";
+import * as MutableHashMap from "effect/MutableHashMap";
 import * as Option from "effect/Option";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
@@ -243,11 +244,10 @@ export const hoist = (codes: ReadonlyArray<string>): Hoisted => {
   const sites = Arr.dedupe(
     Arr.flatMap(codes, (code) => Arr.map(Array.from(code.matchAll(pattern)), (m) => m[1] ?? "")),
   );
-  const name = (site: string) =>
-    `s${Option.getOrElse(
-      Arr.findFirstIndex(sites, (s) => s === site),
-      () => 0,
-    )}`;
+  const indices = MutableHashMap.fromIterable(
+    Arr.map(sites, (site, index) => [site, index] as const),
+  );
+  const name = (site: string) => `s${Option.getOrThrow(MutableHashMap.get(indices, site))}`;
   return {
     sites: Arr.map(sites, (site, i) => `const s${i} = /* @__PURE__ */ ${site};`),
     codes: Arr.map(codes, (code) => code.replaceAll(pattern, (_, site: string) => name(site))),

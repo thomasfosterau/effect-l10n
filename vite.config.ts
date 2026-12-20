@@ -6,6 +6,8 @@ import { defineConfig } from "vite-plus";
 // dependency upgrade still invalidates cached tasks.
 const cacheInputs = [{ auto: true }, "!node_modules/**", "!coverage/**", "pnpm-lock.yaml"];
 
+const effectTestBlocks = ["it.effect", "it.live", "it.prop", "scoped.effect", "scoped.live"];
+
 export default defineConfig({
   // Each package's `check`, `build`, `check:package` and `test:unit` come from
   // vite.package.ts.
@@ -14,7 +16,7 @@ export default defineConfig({
       // Everything CI runs, in order. `vp run ci` locally is the same run.
       ci: {
         command:
-          "vp run -r build && vp check && vp run check && vp run -r test:unit && vp run -r check:package && pnpm audit --audit-level high",
+          "vp run -r build && vp check && vp run check && vp run test:coverage && vp run -r check:package && pnpm audit --audit-level high",
         cache: false,
       },
       // The `latest` CI leg: only what runs on Node, so the Node-independent
@@ -114,6 +116,14 @@ export default defineConfig({
       // Vitest's `expect(value, message)` takes a failure message as its
       // second argument; the rule's default of one argument is Jest's.
       "vitest/valid-expect": ["error", { maxArgs: 2 }],
+      "vitest/expect-expect": [
+        "error",
+        {
+          assertFunctionNames: ["expect", "expect*", "assert", "assert.*"],
+          additionalTestBlockFunctions: effectTestBlocks,
+        },
+      ],
+      "vitest/no-standalone-expect": ["error", { additionalTestBlockFunctions: effectTestBlocks }],
     },
     overrides: [
       // Entries scaffolded ahead of their milestone hold only a module doc

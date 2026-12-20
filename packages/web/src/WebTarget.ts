@@ -34,6 +34,17 @@ export { Strategy } from "./internal/runtime";
 const withDefault = <S extends Schema.Top>(schema: S, value: S["Encoded"]) =>
   schema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(value)));
 
+const CookieName = Schema.String.check(
+  Schema.isPattern(/^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/u, { identifier: "CookieName" }),
+);
+
+const Hostname = Schema.String.check(
+  Schema.isPattern(
+    /^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/u,
+    { identifier: "Hostname" },
+  ),
+);
+
 /**
  * The cookie the `cookie` strategy reads and `setLocale` writes.
  *
@@ -41,10 +52,10 @@ const withDefault = <S extends Schema.Top>(schema: S, value: S["Encoded"]) =>
  * @since 0.1.0
  */
 export const CookieOptions = Schema.Struct({
-  name: withDefault(Schema.String, "l10n-locale"),
+  name: withDefault(CookieName, "l10n-locale"),
   /** In seconds; 400 days, the most browsers keep, by default. */
-  maxAge: withDefault(Schema.Int, 34_560_000),
-  domain: Schema.optionalKey(Schema.String),
+  maxAge: withDefault(Schema.Int.check(Schema.isGreaterThan(0)), 34_560_000),
+  domain: Schema.optionalKey(Hostname),
 });
 
 /**

@@ -33,7 +33,7 @@
 </script>
 
 {#snippet render(nodes: ReadonlyArray<Node<M>>)}
-  {#each nodes as node, i (i)}
+  {#each nodes as node}
     {#if node.type === "text"}{node.value}{:else}
       {@const snippet = snippets[node.name]}
       {#snippet children()}{@render render(node.children)}{/snippet}

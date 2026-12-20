@@ -9,16 +9,25 @@ const cacheInputs = [{ auto: true }, "!node_modules/**", "!dist/**", "../../pnpm
 // workspace dependencies first.
 const siblingBuild = { task: "build", from: "dependencies" } as const;
 
+interface CoverageThresholds {
+  readonly statements: number;
+  readonly branches: number;
+  readonly functions: number;
+  readonly lines: number;
+}
+
 interface Options {
   readonly build: string;
   readonly check: string;
   readonly testsUseBuild: boolean;
+  readonly coverage: CoverageThresholds;
 }
 
 const defaults: Options = {
   build: "vp pack",
   check: "tsc --noEmit -p tsconfig.json",
   testsUseBuild: false,
+  coverage: { statements: 85, branches: 70, functions: 80, lines: 85 },
 };
 
 /**
@@ -32,7 +41,7 @@ export const packageConfig = (
   entry: Readonly<Record<string, string>> = { index: "src/index.ts" },
   options: Partial<Options> = {},
 ) => {
-  const { build, check, testsUseBuild } = { ...defaults, ...options };
+  const { build, check, testsUseBuild, coverage } = { ...defaults, ...options };
   return defineConfig({
     run: {
       tasks: {
@@ -71,7 +80,7 @@ export const packageConfig = (
     },
     test: {
       include: ["src/**/*.test.ts"],
-      passWithNoTests: true,
+      coverage: { thresholds: coverage },
     },
   });
 };
