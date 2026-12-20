@@ -104,8 +104,10 @@ describe("AppleTarget", () => {
 
     scoped.effect("fails when a root accessor clashes with a generated helper", () =>
       Effect.gen(function* () {
-        const errors = yield* Effect.forEach(["localization", "withLocalization"], (id) =>
-          Effect.flip(emit([{ id, locales: { en: "a" } }])),
+        const errors = yield* Effect.forEach(
+          ["localization", "withLocalization"],
+          (id) => Effect.flip(emit([{ id, locales: { en: "a" } }])),
+          { concurrency: 1 },
         );
         Arr.forEach(errors, (error) => assert.strictEqual(error._tag, "TargetError"));
         const nested = yield* emit([

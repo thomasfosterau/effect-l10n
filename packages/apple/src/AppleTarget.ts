@@ -275,7 +275,7 @@ const accessorsSource = Effect.fnUntraced(function* (
   });
   const helperClash = Arr.findFirst(
     accessors,
-    (a) => a.path.length === 0 && Arr.contains(helperNames, a.key),
+    (a) => Arr.isReadonlyArrayEmpty(a.path) && Arr.contains(helperNames, a.key),
   );
   if (Option.isSome(helperClash)) {
     return yield* new TargetError({
