@@ -105,6 +105,10 @@
       "types": "./dist/messageformat/FunctionRegistry.d.ts",
       "default": "./dist/messageformat/FunctionRegistry.js"
     },
+    "./messageformat/internal/pluralRules": {
+      "types": "./dist/messageformat/internal/pluralRules.d.ts",
+      "default": "./dist/messageformat/internal/pluralRules.js"
+    },
     "./messageformat/MessageFormatError": {
       "types": "./dist/messageformat/MessageFormatError.d.ts",
       "default": "./dist/messageformat/MessageFormatError.js"

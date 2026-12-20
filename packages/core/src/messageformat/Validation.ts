@@ -26,6 +26,7 @@ import {
   VariantKeyMismatch,
 } from "./MessageFormatError";
 import { functionOf } from "./internal/declarations";
+import * as PluralRules from "./internal/pluralRules";
 
 /**
  * One finding: an `error` makes the message invalid, a `warning` is lint.
@@ -179,12 +180,7 @@ const pluralCategories = (
     if (type !== "plural" && type !== "ordinal") return Option.none();
     // An unknown locale makes `Intl` throw; the check is then skipped.
     return Result.getSuccess(
-      Result.try(
-        () =>
-          new Intl.PluralRules(locale, {
-            type: type === "plural" ? "cardinal" : "ordinal",
-          }).resolvedOptions().pluralCategories,
-      ),
+      Result.try(() => PluralRules.categories(locale, type === "plural" ? "cardinal" : "ordinal")),
     );
   });
 

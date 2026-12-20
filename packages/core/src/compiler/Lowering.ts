@@ -21,6 +21,7 @@ import { type Diagnostic, report, type Overrides, UnsupportedFeature } from "../
 import { Locale } from "../Locale";
 import * as DataModel from "../messageformat/DataModel";
 import { functionOf } from "../messageformat/internal/declarations";
+import * as PluralRules from "../messageformat/internal/pluralRules";
 import * as Ir from "./Ir";
 import * as Plan from "./Plan";
 
@@ -119,9 +120,7 @@ const cldrCategories: ReadonlyArray<string> = ["zero", "one", "two", "few", "man
 
 /** The locale's plural categories for a kind, in CLDR order. */
 const categoriesOf = (locale: string, kind: Plan.Kind): ReadonlyArray<string> => {
-  const found = new Intl.PluralRules(locale, {
-    type: kind === "ordinal" ? "ordinal" : "cardinal",
-  }).resolvedOptions().pluralCategories;
+  const found = PluralRules.categories(locale, kind === "ordinal" ? "ordinal" : "cardinal");
   return Arr.filter(cldrCategories, (c) => Arr.contains(found, c));
 };
 
