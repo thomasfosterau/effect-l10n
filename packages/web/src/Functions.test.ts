@@ -160,9 +160,9 @@ describe("custom functions", () => {
   });
 });
 
-describe("default function regressions", () => {
-  const spaced = (text: string) => text.replaceAll(" ", " ").replaceAll(" ", " ");
+const spaced = (text: string) => text.replaceAll(" ", " ").replaceAll(" ", " ");
 
+describe("default function regressions", () => {
   it.layer(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer))((scoped) => {
     scoped.effect("selects percent using the formatted digits", () =>
       Effect.gen(function* () {

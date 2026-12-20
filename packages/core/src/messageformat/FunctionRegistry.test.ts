@@ -400,7 +400,7 @@ describe("date and time", () => {
     const value = resolved(apply("datetime", offset));
     assert.strictEqual(spaced(format(apply("time", value, { timeZone: "input" }))), "3:04 PM");
     assert.strictEqual(
-      spaced(format(apply("time", Date.parse(offset), { timeZone: "input" }))),
+      spaced(format(apply("time", 1_136_178_246_000, { timeZone: "input" }))),
       "5:04 AM",
     );
   });
