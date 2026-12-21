@@ -116,7 +116,7 @@ m.items({ count: 3 }, { locale: "de" });
 
 Parameters are typed from the functions the source reads them through: `number` for `:number`, `:integer`, `:offset` and `:percent`; `Date | number | string` for `:date`, `:time` and `:datetime`; a number or `{ value, currency }` for `:currency`; `ReadonlyArray<string>` for `:l10n:list`; a primitive otherwise. A message's description and context become its JSDoc.
 
-The second argument takes `locale` and `bidiIsolation`: `default` wraps placeholders in Unicode isolates, as the reference formatter does, and `none` doesn't. Formatting follows the reference formatter exactly, fallbacks included (`{$name}` for a missing parameter); the tests compare the two over the MessageFormat 2 conformance suite and across plural-heavy locales.
+The second argument takes `locale` and `bidiIsolation`: `default` wraps placeholders in Unicode isolates, as the reference formatter does, and `none` doesn't. The target's `bidiIsolation` option sets what a call that doesn't pass one gets, `default` unless the config says `none`; an app whose locales all write left to right and whose parameters never hold right-to-left text can turn the isolates off there. Formatting follows the reference formatter exactly, fallbacks included (`{$name}` for a missing parameter); the tests compare the two over the MessageFormat 2 conformance suite and across plural-heavy locales.
 
 Bundlers drop the messages an app doesn't import, and the functions no imported message calls: an app that imports one plain message ships about 1.1 kB gzipped. CI holds the budgets in `packages/web/src/Size.test.ts`.
 

@@ -134,6 +134,9 @@ export type UrlOptions = typeof UrlOptions.Type;
  *   puts each locale in a module of its own, which `loadLocale` imports;
  *   `perLocale` adds a tree per locale, `messages/<locale>/`, whose
  *   messages format in that locale alone, for a build per locale.
+ * - `bidiIsolation`: whether a message wraps its placeholders in Unicode
+ *   isolates when the call doesn't say; `default` does, as the reference
+ *   formatter does, and `none` doesn't. A call's own `bidiIsolation` wins.
  *
  * @category options
  * @since 0.1.0
@@ -151,6 +154,7 @@ export const Options = Schema.Struct({
   output: withDefault(Schema.Literals(["js", "ts"]), "js"),
   functions: withDefault(Schema.Record(Schema.String, Schema.String), {}),
   layout: withDefault(Schema.Literals(["inline", "split", "perLocale"]), "inline"),
+  bidiIsolation: withDefault(Schema.Literals(["default", "none"]), "default"),
 }).check(
   Schema.makeFilter(
     (options) =>
@@ -446,7 +450,16 @@ const files = (project: Lowering.Project, options: Options): FileTree => {
   return R.fromEntries([
     ["runtime.js", runtimeModule(locales, base, negotiationParents(locales), options)],
     ["runtime.d.ts", runtimeDeclarations(locales, base, options)],
-    ["internal.js", formatModule(directions, fallback.chains, options.functions, options.layout)],
+    [
+      "internal.js",
+      formatModule(
+        directions,
+        fallback.chains,
+        options.functions,
+        options.layout,
+        options.bidiIsolation,
+      ),
+    ],
     ["internal.d.ts", formatDeclarations(options.functions, options.layout)],
     ["server.js", serverModule(options)],
     ["server.d.ts", serverDeclarations],
