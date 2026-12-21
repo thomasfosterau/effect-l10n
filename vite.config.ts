@@ -63,19 +63,28 @@ export default defineConfig({
       // under OIDC trusted publishing; then `changeset git-tag` tags each
       // version not tagged yet and reports the new tags to `changesets/action`
       // through `CHANGESETS_OUTPUT`, which pushes them and creates the GitHub
-      // releases. Every package is private today, so both publish nothing.
+      // releases. Each public package's `check:package` is a dependency, so
+      // its `dist/` is built and checked before pnpm packs it.
       release: {
         command: [
           "vp pm publish -r --access public --no-git-checks -- --ignore-scripts",
           "changeset git-tag",
         ],
-        dependsOn: ["@thomasfosterau/effect-l10n#check:package"],
+        dependsOn: [
+          "@thomasfosterau/effect-l10n#check:package",
+          "@thomasfosterau/effect-l10n-web#check:package",
+          "@thomasfosterau/effect-l10n-svelte#check:package",
+        ],
         cache: false,
       },
       // What `release` would publish, without publishing or tagging.
       "release:dry-run": {
         command: "vp pm publish -r --access public --dry-run --no-git-checks -- --ignore-scripts",
-        dependsOn: ["@thomasfosterau/effect-l10n#check:package"],
+        dependsOn: [
+          "@thomasfosterau/effect-l10n#check:package",
+          "@thomasfosterau/effect-l10n-web#check:package",
+          "@thomasfosterau/effect-l10n-svelte#check:package",
+        ],
         cache: false,
       },
     },
