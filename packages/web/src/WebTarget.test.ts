@@ -232,6 +232,24 @@ describe("WebTarget", () => {
       }),
     );
 
+    scoped.effect("isolates placeholders as the target says unless the call says otherwise", () =>
+      Effect.gen(function* () {
+        const source = "Hi {$name}!";
+        const { messages } = yield* load([{ id: "plain", locales: { en: source } }], {
+          bidiIsolation: "none",
+        });
+        const compiled = yield* Effect.fromOption(R.get(messages, "plain"));
+        assert.deepStrictEqual(
+          [
+            compiled({ name: "Ana" }),
+            compiled({ name: "Ana" }, { bidiIsolation: "default" }),
+            compiled.parts({ name: "Ana" }).length,
+          ],
+          ["Hi Ana!", "Hi \u2068Ana\u2069!", 3],
+        );
+      }),
+    );
+
     scoped.effect("formats text holding the parts mark as the reference does", () =>
       Effect.gen(function* () {
         const source = "a￿b {$n :integer} {#i}￿{/i}";

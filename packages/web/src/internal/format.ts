@@ -6,12 +6,16 @@
 import * as Arr from "effect/Array";
 import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
+import * as Str from "effect/String";
 import type { Chains } from "./fallback";
 
 const Json = Schema.fromJsonString(Schema.Unknown);
 
 /** How a message's locales are laid out: inlined in its module, a module each, or a tree per locale. */
 export type Layout = "inline" | "split" | "perLocale";
+
+/** Whether placeholders are wrapped in Unicode isolates when a call doesn't set `bidiIsolation`. */
+export type BidiIsolation = "default" | "none";
 
 /** Plain-JavaScript source with no backticks or interpolation, emitted verbatim. */
 const helpers = String.raw`const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -849,15 +853,24 @@ export const $fixed = (l, d, impl) => {
 };
 `;
 
+/** How `run` decides on isolates by default, and with the target's `bidiIsolation: "none"`; the default costs nothing. */
+const isolatedByDefault = 'b: options === undefined || options.bidiIsolation !== "none"';
+const isolatedOnRequest = 'b: options !== undefined && options.bidiIsolation === "default"';
+
 /** The helpers only a layout's message modules call. */
 const layoutHelpers: R.ReadonlyRecord<Layout, string> = { inline: "", split, perLocale: fixed };
 
-/** `internal.js`, given the directions that aren't `ltr`, the fallback chains, the project's own functions' sources and the layout. */
+/**
+ * `internal.js`, given the directions that aren't `ltr`, the fallback chains,
+ * the project's own functions' sources, the layout and whether placeholders
+ * are isolated when a call doesn't say.
+ */
 export const formatModule = (
   directions: string,
   chains: Chains,
   custom: R.ReadonlyRecord<string, string>,
   layout: Layout,
+  bidiIsolation: BidiIsolation,
 ): string => {
   const own = R.toEntries(custom);
   const defined = Arr.isReadonlyArrayEmpty(own)
@@ -878,7 +891,7 @@ import { baseLocale, getLocale, isLocale${layout === "split" ? ", registerLoader
 const dirs = ${directions};
 const chains = ${Schema.encodeSync(Json)(chains)};
 
-${helpers}${layoutHelpers[layout]}${defined}`;
+${bidiIsolation === "none" ? Str.replace(isolatedByDefault, isolatedOnRequest)(helpers) : helpers}${layoutHelpers[layout]}${defined}`;
 };
 
 /** The helpers' declarations. */
