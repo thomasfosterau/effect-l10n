@@ -15,13 +15,17 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
 
 const here = new URL(".", import.meta.url).pathname;
 const bin = new URL("../../dist/cli/bin.js", import.meta.url).pathname;
+const packageJson = new URL("../../package.json", import.meta.url).pathname;
 const scratch = new URL("../../.e2e/", import.meta.url).pathname;
+
+const PackageJson = Schema.fromJsonString(Schema.Struct({ version: Schema.String }));
 
 const platform = NodeChildProcessSpawner.layer.pipe(
   Layer.provideMerge(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer)),
@@ -65,6 +69,19 @@ const copy = Effect.fn("copy")(function* (name?: string) {
 
 describe("the effect-l10n binary", () => {
   it.layer(platform)((scoped) => {
+    scoped.effect("prints the package's version for --version", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const root = yield* copy();
+        const { code, stdout } = yield* exec(["--version"], root);
+        const { version } = yield* Schema.decodeUnknownEffect(PackageJson)(
+          yield* fs.readFileString(packageJson),
+        );
+        assert.strictEqual(code, 0);
+        assert.include(stdout, version);
+      }),
+    );
+
     scoped.effect(
       "compiles the fixture, failing on a missing translation, and validates it as JSON",
       () =>

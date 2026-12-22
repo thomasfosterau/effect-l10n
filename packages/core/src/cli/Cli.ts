@@ -27,6 +27,7 @@ import * as Report from "../Report";
 import * as Translator from "../Translator";
 import * as Init from "./Init";
 import * as Output from "./Output";
+import packageJson from "../../package.json" with { type: "json" };
 
 /**
  * The CLI's version, as `--version` prints it.
@@ -34,7 +35,7 @@ import * as Output from "./Output";
  * @category constants
  * @since 0.1.0
  */
-export const version = "0.0.0";
+export const version: string = packageJson.version;
 
 const shared = {
   cwd: Flag.String("cwd").pipe(
