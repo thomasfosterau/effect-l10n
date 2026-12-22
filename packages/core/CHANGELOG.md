@@ -1,5 +1,18 @@
 # @thomasfosterau/effect-l10n
 
+## 0.2.0
+
+### Minor Changes
+
+- 517fe03: Mf.select no longer needs `other` when every key of a literal schema has a case. The last case is then the catch-all.
+- 128b89e: The web runtime exports `localeDirection`, and its middleware passes `dir`. The Svelte adapter fills `%effect-l10n.dir%` in `app.html`, and keeps `lang` and `dir` on `<html>` in step with the locale. Pass `document: false` to `provide` to turn that off.
+- 2ffdee0: Translations for a locale the config doesn't list are an `unknown-locale` error, and a second translation of a message is a `duplicate-translation` warning. Findings about a message translated twice name the file that is used. A project with a stray locale file now fails `validate` until the file is removed or the finding's severity is lowered.
+
+### Patch Changes
+
+- 7818b1c: `effect-l10n --version` prints the package's version instead of 0.0.0.
+- 8ec2aa3: `Locale.fallbackChain` and `Locale.parentOf` no longer throw for a locale with extensions: its parent is the locale without them.
+
 ## 0.1.1
 
 ### Patch Changes
