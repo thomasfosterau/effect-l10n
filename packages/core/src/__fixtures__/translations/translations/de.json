@@ -1,0 +1,1 @@
+{ "locale": "de", "messages": { "greeting": "Guten Tag, {$name}!", "farewell": "Tschüss" } }

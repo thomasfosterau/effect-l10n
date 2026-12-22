@@ -56,6 +56,37 @@ describe("load", () => {
     );
   });
 
+  const strays = new URL("__fixtures__/translations/", import.meta.url).pathname;
+  it.layer(
+    Layer.mergeAll(
+      ProjectConfig.layer(`${strays}effect-l10n.config.ts`).pipe(Layer.provide(loader)),
+      loader,
+      platform,
+    ),
+  )((scoped) => {
+    scoped.effect("reports translations the build leaves unused, and names the right file", () =>
+      Effect.gen(function* () {
+        const { diagnostics } = yield* load(strays);
+        assert.deepStrictEqual(
+          Arr.map(diagnostics, (d) => [d.code, d.severity, d.file, d.locale, d.messageId]),
+          [
+            ["unknown-locale", "error", "translations/swiss.json", "de-CH", undefined],
+            ["duplicate-translation", "warning", "translations/de.json", "de", "greeting"],
+            // About the translation in use, so it names that one's file.
+            ["missing-variable", "warning", "translations/app/de.json", "de", "greeting"],
+          ],
+        );
+        assert.deepStrictEqual(
+          Arr.map(Arr.take(diagnostics, 2), (d) => d.reason.message),
+          [
+            "The config doesn't list this locale; it lists en, de, de-x-informal",
+            "Already translated in translations/app/de.json, which is used instead",
+          ],
+        );
+      }),
+    );
+  });
+
   it.layer(loader)((scoped) => {
     scoped.effect("fails with the file for a module that doesn't load", () =>
       Effect.gen(function* () {
