@@ -5,6 +5,7 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
+import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import { afterEach, vi } from "vite-plus/test";
 import { emit, importFrom, writeTree } from "./__fixtures__/harness";
@@ -356,7 +357,7 @@ describe("runtime", () => {
       }),
     );
 
-    scoped.effect.skipIf(typeof URLPattern === "undefined")(
+    scoped.effect.skipIf(P.isUndefined(globalThis.URLPattern))(
       "localises and de-localises URLs by URLPattern routes",
       () =>
         Effect.gen(function* () {
