@@ -413,14 +413,31 @@ export type PluralKey = "zero" | "one" | "two" | "few" | "many" | `${number}`;
  */
 export type Cases<K extends string> = { readonly other: Part } & { readonly [X in K]?: Part };
 
+/**
+ * The fragments a {@link select} chooses from: {@link Cases}, or a case for
+ * every key when the keys are a known set, which leaves nothing for `other`.
+ *
+ * @category selection
+ * @since 0.2.0
+ */
+export type SelectCases<K extends string> =
+  | Cases<K>
+  | (None extends { readonly [X in K]: Part } ? never : { readonly [X in K]: Part });
+
 type Target = string | AnyVariable;
 
 const matchOn = (
   target: Target,
   fallback: string,
   extra: DataModel.Options,
-  cases: R.ReadonlyRecord<string, Part> & { readonly other: Part },
+  cases: R.ReadonlyRecord<string, Part>,
 ): MatchNode => {
+  const entries = R.toEntries(cases);
+  // Without `other`, the cases are every key, so the last one can be `*`.
+  const last = Option.orElse(
+    Arr.findFirst(entries, ([key]) => key === "other"),
+    () => Arr.last(entries),
+  );
   const base = P.isString(target)
     ? new DataModel.FunctionRef({ name: fallback })
     : Option.getOrElse(target.annotation, () => new DataModel.FunctionRef({ name: fallback }));
@@ -431,10 +448,12 @@ const matchOn = (
       name: base.name,
       options: { ...base.options, ...extra },
     }),
-    cases: Arr.filterMap(R.toEntries(cases), ([key, part]) =>
-      key === "other" ? Result.failVoid : Result.succeed([key, nodesOf(part)] as const),
+    cases: Arr.filterMap(entries, ([key, part]) =>
+      Option.exists(last, ([lastKey]) => lastKey === key)
+        ? Result.failVoid
+        : Result.succeed([key, nodesOf(part)] as const),
     ),
-    other: nodesOf(cases.other),
+    other: Option.match(last, { onNone: () => [], onSome: ([, part]) => nodesOf(part) }),
   };
 };
 
@@ -490,10 +509,15 @@ export type KeysOf<V> =
  * then checked. Without a function of its own, the variable is selected as
  * `:string`; give it a custom selector with {@link call}.
  *
+ * When every key has a case, `other` can be left out: the last case given is
+ * then used for any unexpected value, and is written as the catch-all `*`
+ * variant. JavaScript puts whole-number keys such as `"1"` before the others,
+ * whatever order they are written in.
+ *
  * @category selection
  * @since 0.1.0
  */
-export const select = <const V extends Target, const C extends Cases<KeysOf<V>>>(
+export const select = <const V extends Target, const C extends SelectCases<KeysOf<V>>>(
   target: V,
   cases: C & Only<C, KeysOf<V> | "other">,
 ): Piece<Merge<Selected<V, string> | ParamsOfAll<C>>> =>
