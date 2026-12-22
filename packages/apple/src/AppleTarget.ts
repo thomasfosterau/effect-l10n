@@ -25,7 +25,8 @@ import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { type Entry, legacy, xcstrings } from "./internal/catalog";
-import { type Dispatch, dispatchFor, resourcesOf, type Types } from "./internal/resources";
+import { Dispatch } from "./internal/dispatch";
+import { dispatchFor, resourcesOf, type Types } from "./internal/resources";
 import { supportSource } from "./internal/support";
 import {
   dispatchCode,
@@ -35,7 +36,7 @@ import {
   swiftIdentifier,
   swiftString,
 } from "./internal/swift";
-import type { Selector } from "./internal/tree";
+import { type Selector, World } from "./internal/tree";
 import { formats, resolveSelector, swiftType } from "./internal/values";
 
 const withDefault = <S extends Schema.Top>(schema: S, value: S["Encoded"]) =>
@@ -354,11 +355,11 @@ const files = Effect.fn("AppleTarget.emit")(function* (
 
 /** The selectors whose plural categories or digits the accessor decides. */
 const decidedIn = (dispatch: Dispatch): ReadonlyArray<Selector> =>
-  P.isTagged(dispatch, "Branch")
+  Dispatch.$is("Branch")(dispatch)
     ? [
         ...((dispatch.selector.how === "cardinal" || dispatch.selector.how === "ordinal") &&
         (dispatch.selector.digits ||
-          Arr.some(dispatch.branches, (b) => P.isTagged(b.world, "Category")))
+          Arr.some(dispatch.branches, (b) => World.$is("Category")(b.world)))
           ? [dispatch.selector]
           : []),
         ...Arr.flatMap(dispatch.branches, (b) => decidedIn(b.tree)),

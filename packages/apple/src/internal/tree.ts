@@ -8,9 +8,9 @@ import * as Plan from "@thomasfosterau/effect-l10n/compiler/Plan";
 import * as DataModel from "@thomasfosterau/effect-l10n/messageformat/DataModel";
 import * as PluralRules from "@thomasfosterau/effect-l10n/messageformat/internal/pluralRules";
 import * as Arr from "effect/Array";
+import * as Data from "effect/Data";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
 import * as Schema from "effect/Schema";
 
 /** How the accessor tells a selector's values apart. */
@@ -38,31 +38,35 @@ export interface SelectorInfo {
 }
 
 /** A class of values a selector can take. */
-export type World =
-  | { readonly _tag: "Equals"; readonly key: string }
-  | { readonly _tag: "Category"; readonly category: string }
-  | { readonly _tag: "Rest" };
+export type World = Data.TaggedEnum<{
+  Equals: { readonly key: string };
+  Category: { readonly category: string };
+  Rest: object;
+}>;
+export const World = Data.taggedEnum<World>();
 
 /** What a resource string holds: a pattern, or one per plural category. */
-export type Body =
-  | { readonly _tag: "Text"; readonly pattern: DataModel.Pattern }
-  | {
-      readonly _tag: "Plural";
-      readonly selector: Selector;
-      readonly categories: ReadonlyArray<{
-        readonly category: string;
-        readonly pattern: DataModel.Pattern;
-      }>;
-    };
+export type Body = Data.TaggedEnum<{
+  Text: { readonly pattern: DataModel.Pattern };
+  Plural: {
+    readonly selector: Selector;
+    readonly categories: ReadonlyArray<{
+      readonly category: string;
+      readonly pattern: DataModel.Pattern;
+    }>;
+  };
+}>;
+export const Body = Data.taggedEnum<Body>();
 
 /** The accessor's decisions, down to resource strings. */
-export type Tree =
-  | { readonly _tag: "Unit"; readonly body: Body }
-  | {
-      readonly _tag: "Branch";
-      readonly selector: Selector;
-      readonly branches: ReadonlyArray<{ readonly world: World; readonly tree: Tree }>;
-    };
+export type Tree = Data.TaggedEnum<{
+  Unit: { readonly body: Body };
+  Branch: {
+    readonly selector: Selector;
+    readonly branches: ReadonlyArray<{ readonly world: World; readonly tree: Tree }>;
+  };
+}>;
+export const Tree = Data.taggedEnum<Tree>();
 
 const cldr: ReadonlyArray<string> = ["zero", "one", "two", "few", "many", "other"];
 const numberKey = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][-+]?\d+)?$/;
@@ -115,27 +119,20 @@ const keysOf = (plan: Plan.Plan, selector: string): ReadonlyArray<string> =>
 /** The classes of values a selector can take, in the order the accessor tests them. */
 const worldsOf = (plan: Plan.Plan, selector: Selector, locale: string): ReadonlyArray<World> => {
   const keys = keysOf(plan, selector.name);
-  const equals = (ks: ReadonlyArray<string>) =>
-    Arr.map(ks, (key): World => ({ _tag: "Equals", key }));
+  const equals = (ks: ReadonlyArray<string>) => Arr.map(ks, (key) => World.Equals({ key }));
   const numbers = Arr.filter(keys, (k) => numberKey.test(k));
   return Match.value(selector.how).pipe(
     Match.when("cardinal", (): ReadonlyArray<World> => [
       ...equals(numbers),
-      ...Arr.map(categoriesOf(locale, "cardinal"), (category): World => ({
-        _tag: "Category",
-        category,
-      })),
+      ...Arr.map(categoriesOf(locale, "cardinal"), (category) => World.Category({ category })),
     ]),
     Match.when("ordinal", (): ReadonlyArray<World> => [
       ...equals(numbers),
-      ...Arr.map(categoriesOf(locale, "ordinal"), (category): World => ({
-        _tag: "Category",
-        category,
-      })),
+      ...Arr.map(categoriesOf(locale, "ordinal"), (category) => World.Category({ category })),
     ]),
-    Match.when("exact", (): ReadonlyArray<World> => [...equals(numbers), { _tag: "Rest" }]),
-    Match.when("string", (): ReadonlyArray<World> => [...equals(keys), { _tag: "Rest" }]),
-    Match.orElse((): ReadonlyArray<World> => [{ _tag: "Rest" }]),
+    Match.when("exact", (): ReadonlyArray<World> => [...equals(numbers), World.Rest()]),
+    Match.when("string", (): ReadonlyArray<World> => [...equals(keys), World.Rest()]),
+    Match.orElse((): ReadonlyArray<World> => [World.Rest()]),
   );
 };
 
@@ -148,7 +145,7 @@ const matching = (
 ): ReadonlyArray<string> => {
   const keys = Arr.map(node.cases, (c) => c.key.normalize("NFC"));
   const has = (key: string) => (Arr.contains(keys, key) ? [key] : []);
-  return Match.valueTags(world, {
+  return World.$match(world, {
     Rest: () => [],
     Category: ({ category }) => has(category),
     Equals: ({ key }) => {
@@ -220,9 +217,9 @@ const encodePattern = Schema.encodeSync(
 
 /** A tree as a string, for telling equal subtrees apart. */
 const fingerprint = (tree: Tree): string =>
-  Match.valueTags(tree, {
+  Tree.$match(tree, {
     Unit: ({ body }) =>
-      Match.valueTags(body, {
+      Body.$match(body, {
         Text: ({ pattern }) => `T${encodePattern(pattern)}`,
         Plural: ({ selector, categories }) =>
           `P${selector.name}(${Arr.join(
@@ -235,7 +232,7 @@ const fingerprint = (tree: Tree): string =>
         Arr.map(
           branches,
           ({ world, tree: sub }) =>
-            `${Match.valueTags(world, {
+            `${World.$match(world, {
               Equals: ({ key }) => `=${key}`,
               Category: ({ category }) => `:${category}`,
               Rest: () => "*",
@@ -246,13 +243,14 @@ const fingerprint = (tree: Tree): string =>
   });
 
 const allSame = (trees: ReadonlyArray<Tree>): boolean =>
-  Arr.every(trees, (t) => fingerprint(t) === fingerprint(trees[0] ?? t));
+  Option.match(Arr.head(trees), {
+    onNone: () => true,
+    onSome: (first) => Arr.every(trees, (t) => fingerprint(t) === fingerprint(first)),
+  });
 
 /** The resource string for a plan without selectors. */
-const text = (plan: Option.Option<Plan.Plan>): Tree => ({
-  _tag: "Unit",
-  body: { _tag: "Text", pattern: patternOf(plan) },
-});
+const text = (plan: Option.Option<Plan.Plan>): Tree =>
+  Tree.Unit({ body: Body.Text({ pattern: patternOf(plan) }) });
 
 /** The resource string for a plan whose only selector left is `resource`. */
 const unitFor = (
@@ -266,29 +264,35 @@ const unitFor = (
   const worlds = worldsOf(whole, selector, locale);
   if (Arr.isReadonlyArrayEmpty(keysOf(whole, selector.name))) return text(plan);
   const categories = Arr.flatMap(worlds, (w) =>
-    P.isTagged(w, "Category")
+    World.$is("Category")(w)
       ? [{ category: w.category, pattern: patternOf(specialize(whole, selector, w, locale)) }]
       : [],
   );
-  const plural: Tree = Arr.every(
-    categories,
-    (c) => encodePattern(c.pattern) === encodePattern(categories[0]?.pattern ?? []),
+  const first = Arr.head(categories);
+  const plural: Tree = Arr.every(categories, (c) =>
+    Option.exists(first, (f) => encodePattern(f.pattern) === encodePattern(c.pattern)),
   )
-    ? { _tag: "Unit", body: { _tag: "Text", pattern: categories[0]?.pattern ?? [] } }
-    : { _tag: "Unit", body: { _tag: "Plural", selector, categories } };
-  const exact = Arr.filter(worlds, (w) => P.isTagged(w, "Equals"));
+    ? Tree.Unit({
+        body: Body.Text({
+          pattern: Option.getOrElse(
+            Option.map(first, (f) => f.pattern),
+            (): DataModel.Pattern => [],
+          ),
+        }),
+      })
+    : Tree.Unit({ body: Body.Plural({ selector, categories }) });
+  const exact = Arr.filter(worlds, World.$is("Equals"));
   if (Arr.isReadonlyArrayEmpty(exact)) return plural;
-  return {
-    _tag: "Branch",
+  return Tree.Branch({
     selector,
     branches: [
       ...Arr.map(exact, (world) => ({
         world,
         tree: text(specialize(whole, selector, world, locale)),
       })),
-      { world: { _tag: "Rest" }, tree: plural },
+      { world: World.Rest(), tree: plural },
     ],
-  };
+  });
 };
 
 const build = (
@@ -308,7 +312,7 @@ const build = (
   if (Arr.isReadonlyArrayEmpty(branches) || allSame(trees)) {
     return Option.getOrElse(Arr.head(trees), () => unitFor(plan, resource, locale));
   }
-  return { _tag: "Branch", selector, branches };
+  return Tree.Branch({ selector, branches });
 };
 
 /** A lowered message's tree in one locale. */
@@ -334,7 +338,7 @@ export const treeOf = (lowered: Lowering.Lowered, infoOf: (name: string) => Sele
 
 /** A world's part of a resource key. */
 export const segmentOf = (selector: Selector, world: World): string =>
-  Match.valueTags(world, {
+  World.$match(world, {
     Equals: (w) => `${selector.name}=${w.key}`,
     Category: (w) => `${selector.name}:${w.category}`,
     Rest: () => `${selector.name}=*`,

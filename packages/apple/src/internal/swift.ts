@@ -2,23 +2,16 @@
 // becomes a call into the support enum, with its options resolved here, at
 // build time, through `Intl` as the reference resolves them.
 import * as Arr from "effect/Array";
+import * as Data from "effect/Data";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
-import type { Dispatch, Resource } from "./resources";
-import type { Selector } from "./tree";
-import {
-  isNumeric,
-  isTemporal,
-  type OptionValue,
-  passedOn,
-  type SwiftType,
-  type Value,
-} from "./values";
+import { Dispatch, type Resource, ResourceBody } from "./dispatch";
+import { type Selector, World } from "./tree";
+import { isNumeric, isTemporal, OptionValue, passedOn, type SwiftType, Value } from "./values";
 
 /** A Swift string literal. */
 export const swiftString = (text: string): string =>
@@ -81,7 +74,7 @@ const literalOf = (
   name: string,
 ): Option.Option<string> =>
   Option.flatMap(R.get(options, name), (option) =>
-    P.isTagged(option, "Literal") ? Option.some(option.value) : Option.none(),
+    OptionValue.$is("Literal")(option) ? Option.some(option.value) : Option.none(),
   );
 
 /** An option's literal value, or `fallback`. */
@@ -93,7 +86,7 @@ const literalOr = (
 
 /** A value's number, before any function's rounding for display. */
 const numberCode = (scope: Scope, value: Value): string =>
-  Match.valueTags(value, {
+  Value.$match(value, {
     Literal: (v) => numberLiteral(v.text),
     Fallback: () => "Double.nan",
     Param: (v) =>
@@ -120,13 +113,13 @@ const numberCode = (scope: Scope, value: Value): string =>
 
 /** A selector's number: what plural rules and exact keys compare. */
 const selectionCode = (scope: Scope, value: Value): string =>
-  P.isTagged(value, "Call") && value.fn === "percent"
+  Value.$is("Call")(value) && value.fn === "percent"
     ? `(${numberCode(scope, value)} * 100)`
     : numberCode(scope, value);
 
 /** A value as `:string` reads it: its raw value as text. */
 const stringCode = (scope: Scope, value: Value): string =>
-  Match.valueTags(value, {
+  Value.$match(value, {
     Literal: (v) => swiftString(v.text),
     Fallback: () => '""',
     Param: (v) =>
@@ -145,7 +138,7 @@ const stringCode = (scope: Scope, value: Value): string =>
   });
 
 const dateCode = (scope: Scope, value: Value): string =>
-  Match.valueTags(value, {
+  Value.$match(value, {
     Literal: (v) => `${scope.support}.date(literal: ${swiftString(v.text)})`,
     Fallback: () => "Date(timeIntervalSince1970: 0)",
     Param: (v) =>
@@ -217,7 +210,7 @@ const digitOptions = [
  * The `Intl.NumberFormat` options the reference uses for a numeric call;
  * none when `Intl` would reject them.
  */
-const intlOptions = (value: Extract<Value, { _tag: "Call" }>) => {
+const intlOptions = (value: Data.TaggedEnum.Value<Value, "Call">) => {
   const own = value.fn === "offset" ? passedOn(value) : value.options;
   const lit = (name: string) => literalOf(own, name);
   const int = (name: string) => Option.map(lit(name), Number);
@@ -231,7 +224,7 @@ const intlOptions = (value: Extract<Value, { _tag: "Call" }>) => {
   const integral =
     value.fn === "integer" ||
     (value.fn === "offset" &&
-      Option.exists(value.operand, (o) => P.isTagged(o, "Call") && o.fn === "integer"));
+      Option.exists(value.operand, (o) => Value.$is("Call")(o) && o.fn === "integer"));
   const digits = int("fractionDigits");
   const specific = Match.value(value.fn).pipe(
     Match.when("percent", () => ({ style: "percent" })),
@@ -328,7 +321,7 @@ const resolvedOf = Option.liftThrowable((options: Intl.NumberFormatOptions) =>
 );
 
 /** The resolved `Intl` options of a numeric call, if `Intl` accepts them. */
-const resolvedFor = (value: Extract<Value, { _tag: "Call" }>) =>
+const resolvedFor = (value: Data.TaggedEnum.Value<Value, "Call">) =>
   Option.flatMap(intlOptions(value), resolvedOf);
 
 /**
@@ -336,7 +329,7 @@ const resolvedFor = (value: Extract<Value, { _tag: "Call" }>) =>
  * reference passes them.
  */
 export const numberOptionsOf = (value: Value): Intl.NumberFormatOptions =>
-  P.isTagged(value, "Call") && isNumeric(value.fn)
+  Value.$is("Call")(value) && isNumeric(value.fn)
     ? Option.getOrElse(intlOptions(value), () => ({}))
     : {};
 
@@ -363,8 +356,8 @@ const pluralResolved = (selector: Selector) => resolvedOf(digitsOptionsOf(select
 /** What a selector's plural rules can't read as the reference does. */
 export const pluralProblems = (selector: Selector, value: Value): ReadonlyArray<string> => {
   const variables =
-    P.isTagged(value, "Call") &&
-    Arr.some(R.values(value.options), (option) => P.isTagged(option, "Variable"));
+    Value.$is("Call")(value) &&
+    Arr.some(R.values(value.options), (option) => OptionValue.$is("Variable")(option));
   return Option.match(pluralResolved(selector), {
     onNone: () => [`plural selection on $${selector.name} with these options`],
     onSome: (resolved) => [
@@ -432,7 +425,7 @@ const fields = (set: string, size: string): string => {
   );
 };
 
-const dateTemplate = (value: Extract<Value, { _tag: "Call" }>): string => {
+const dateTemplate = (value: Data.TaggedEnum.Value<Value, "Call">): string => {
   const lit = (name: string, fallback = "") => literalOr(value.options, name, fallback);
   const hour12 = lit("hour12");
   const time = (precision: string) =>
@@ -454,7 +447,7 @@ const dateTemplate = (value: Extract<Value, { _tag: "Call" }>): string => {
 
 /** Swift that formats a value as the reference would, in `__locale`. */
 const formatCode = (scope: Scope, value: Value): string =>
-  Match.valueTags(value, {
+  Value.$match(value, {
     Literal: (v) => swiftString(v.text),
     Fallback: (v) => swiftString(`{${v.source}}`),
     Param: (v) =>
@@ -476,7 +469,7 @@ const formatCode = (scope: Scope, value: Value): string =>
         const zoneCode =
           zone === undefined
             ? "nil"
-            : P.isTagged(zone, "Literal")
+            : OptionValue.$is("Literal")(zone)
               ? swiftString(zone.value === "input" ? "UTC" : zone.value)
               : stringCode(scope, zone.value);
         const calendar = calendars[literalOr(v.options, "calendar", "")];
@@ -498,11 +491,11 @@ const formatCode = (scope: Scope, value: Value): string =>
           const codeSwift =
             code === undefined
               ? '"XXX"'
-              : P.isTagged(code, "Literal")
+              : OptionValue.$is("Literal")(code)
                 ? swiftString(code.value.toUpperCase())
                 : `${stringCode(scope, code.value)}.uppercased()`;
           const explicit =
-            P.isTagged(code, "Literal") ||
+            OptionValue.$is("Literal")(code) ||
             Arr.some(
               ["fractionDigits", "minimumSignificantDigits", "maximumSignificantDigits"],
               (o) => R.has(v.options, o),
@@ -530,23 +523,23 @@ const formatCode = (scope: Scope, value: Value): string =>
     },
   });
 
-const fallbackSourceOf = (value: Extract<Value, { _tag: "Call" }>): string =>
+const fallbackSourceOf = (value: Data.TaggedEnum.Value<Value, "Call">): string =>
   Option.match(value.operand, {
     onNone: () => `:${value.fn}`,
     onSome: (o) =>
-      P.isTagged(o, "Param")
+      Value.$is("Param")(o)
         ? `$${o.name}`
-        : P.isTagged(o, "Literal")
+        : Value.$is("Literal")(o)
           ? `|${o.text}|`
           : `:${value.fn}`,
   });
 
 /** What a value uses that Apple's formatters can't do as the reference does. */
 export const problemsOf = (value: Value): ReadonlyArray<string> => {
-  if (!P.isTagged(value, "Call")) return [];
+  if (!Value.$is("Call")(value)) return [];
   const nested = Option.match(value.operand, { onNone: () => [], onSome: problemsOf });
   const variables = Arr.flatMap(R.toEntries(value.options), ([name, option]) =>
-    P.isTagged(option, "Variable") && !Arr.contains(["currency", "timeZone"], name)
+    OptionValue.$is("Variable")(option) && !Arr.contains(["currency", "timeZone"], name)
       ? [`:${value.fn} option ${name} set by a variable`]
       : [],
   );
@@ -606,12 +599,12 @@ export const dispatchCode = (
   counters: { next: number },
   numbers: R.ReadonlyRecord<string, string> = {},
 ): string => {
-  if (P.isTagged(dispatch, "Unit")) {
+  if (Dispatch.$is("Unit")(dispatch)) {
     const body = dispatch.resource.body;
     return lookupCode(
       scope,
       dispatch.resource,
-      P.isTagged(body, "Plural")
+      ResourceBody.$is("Plural")(body)
         ? Option.some(
             numbers[body.selector.name] ?? selectionCode(scope, selectorValue(body.selector)),
           )
@@ -624,7 +617,7 @@ export const dispatchCode = (
     dispatchCode(scope, tree, selectorValue, counters, { ...numbers, ...extra });
   if (selector.how === "string") {
     const cases = Arr.map(branches, ({ world, tree }) =>
-      P.isTagged(world, "Equals")
+      World.$is("Equals")(world)
         ? `case ${swiftString(world.key)}:\n${indent(sub(tree))}`
         : `default:\n${indent(sub(tree))}`,
     );
@@ -636,9 +629,9 @@ export const dispatchCode = (
   const ref = declared ?? name;
   const extra = { [selector.name]: ref };
   const equals = Arr.flatMap(branches, ({ world, tree }) =>
-    P.isTagged(world, "Equals") ? [{ key: world.key, tree }] : [],
+    World.$is("Equals")(world) ? [{ key: world.key, tree }] : [],
   );
-  const others = Arr.filter(branches, (b) => !P.isTagged(b.world, "Equals"));
+  const others = Arr.filter(branches, (b) => !World.$is("Equals")(b.world));
   const plural = selector.how === "cardinal" || selector.how === "ordinal";
   // Keys of a selector with digit options match the digits it shows, as text.
   const textual = plural && selector.digits && Arr.isReadonlyArrayNonEmpty(equals);
@@ -650,7 +643,7 @@ export const dispatchCode = (
     ? `let ${digitsName} = ${scope.support}.digits(${ref}, ${pluralStyleCode(selector)})\n`
     : "";
   const categories = Arr.flatMap(others, ({ world, tree }) =>
-    P.isTagged(world, "Category") ? [{ category: world.category, tree }] : [],
+    World.$is("Category")(world) ? [{ category: world.category, tree }] : [],
   );
   const rest =
     plural && categories.length > 1
