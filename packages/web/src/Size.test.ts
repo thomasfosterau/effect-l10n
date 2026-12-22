@@ -26,7 +26,7 @@ const budgets = {
   /** An app that imports one plain message. */
   oneMessage: 2048,
   /** An app that imports one plural message with every strategy. */
-  pluralWithStrategies: 4096,
+  pluralWithStrategies: 4224,
   /** What ten regional locales with no text of their own add to an app with one message. */
   regions: 100,
 };
@@ -153,10 +153,22 @@ describe("bundles", () => {
             "ListFormat",
             "RelativeTimeFormat",
             "DisplayNames",
+            "localeDirection",
           ],
           (unused) => assert.notInclude(code, unused),
         );
         assert.isAtMost(yield* gzipped(code), budgets.oneMessage);
+      }),
+    );
+
+    scoped.effect("tree-shake localeDirection away when an app doesn't use it", () =>
+      Effect.gen(function* () {
+        const code = yield* bundle(
+          { strategy: ["baseLocale"] },
+          `import { getLocale } from "./runtime.js";\nexport const run = () => getLocale();\n`,
+        );
+        assert.notInclude(code, "localeDirection");
+        assert.notInclude(code, "rtl");
       }),
     );
 

@@ -406,6 +406,7 @@ const files = (project: Lowering.Project, options: Options): FileTree => {
   const base = String(project.sourceLocale);
   const fallback: Fallback = { base, chains: chainsOf(locales, base, project.fallbacks) };
   const extension = options.output === "ts" ? "ts" : "js";
+  const rightToLeft = Arr.filter(locales, (locale) => directionOf(locale) === "rtl");
   // Left-to-right is the default, so only other directions are listed.
   const directions = `{ ${Arr.join(
     Arr.filterMap(locales, (l) =>
@@ -448,7 +449,7 @@ const files = (project: Lowering.Project, options: Options): FileTree => {
   )}`;
   const perLocale = options.layout === "perLocale" ? perLocaleFiles(project, options) : [];
   return R.fromEntries([
-    ["runtime.js", runtimeModule(locales, base, negotiationParents(locales), options)],
+    ["runtime.js", runtimeModule(locales, base, negotiationParents(locales), rightToLeft, options)],
     ["runtime.d.ts", runtimeDeclarations(locales, base, options)],
     [
       "internal.js",

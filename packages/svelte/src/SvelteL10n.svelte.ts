@@ -20,6 +20,8 @@ export interface ProvideOptions<L extends string> {
   readonly navigate?: ((href: string) => void) | undefined;
   /** The router's current URL (`() => page.url.href`); the locale follows it. */
   readonly url?: (() => string) | undefined;
+  /** Whether to keep `<html>`'s `lang` and `dir` in step with the locale while the component is mounted; true by default. An app embedded in a page it doesn't own sets it to false. */
+  readonly document?: boolean | undefined;
 }
 
 /**
@@ -56,6 +58,13 @@ export const make = <L extends string>(runtime: Runtime<L>): SvelteL10n<L> => ({
     });
     setContext(key, store);
     onMount(() => store.install());
+    if (options.document !== false)
+      onMount(() =>
+        store.subscribe((locale) => {
+          document.documentElement.lang = locale;
+          document.documentElement.dir = runtime.localeDirection(locale);
+        }),
+      );
     $effect(() => {
       const href = options.url?.();
       if (href !== undefined) store.syncUrl(href);

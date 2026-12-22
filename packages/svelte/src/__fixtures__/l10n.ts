@@ -5,7 +5,7 @@ import * as SvelteL10n from "../SvelteL10n.svelte.js";
 export let runtime = fake().runtime;
 export let l10n = SvelteL10n.make(runtime);
 
-export const reset = (options: { readonly url?: boolean } = {}) => {
+export const reset = (options: Parameters<typeof fake>[0] = {}) => {
   const next = fake(options);
   runtime = next.runtime;
   l10n = SvelteL10n.make(runtime);

@@ -54,6 +54,7 @@ export interface Runtime<L extends string> {
   readonly baseLocale: L;
   readonly isLocale: (value: unknown) => value is L;
   readonly getLocale: () => L;
+  readonly localeDirection: (locale?: L) => "ltr" | "rtl";
   readonly setLocale: (locale: L, options?: { readonly reload?: boolean }) => void;
   readonly overwriteGetLocale: (fn: () => L) => void;
   readonly onLocaleChange: (listener: (locale: L) => void) => () => void;
@@ -73,6 +74,7 @@ export interface Server<L extends string> {
     resolve: (args: {
       readonly request: Request;
       readonly locale: L;
+      readonly dir: "ltr" | "rtl";
     }) => Response | Promise<Response>,
     options?: { readonly redirect?: boolean },
   ) => Promise<Response>;

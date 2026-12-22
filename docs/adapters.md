@@ -28,7 +28,7 @@ import * as runtime from "../generated/l10n/web/runtime.js";
 export const { provide, useLocale } = SvelteL10n.make(runtime);
 ```
 
-`provide(options)`, called in a root component, puts the locale store in context, starting from the locale the server rendered so hydration matches; `useLocale()` reads it. Read it as `$locale` and change it with `locale.set(l)`. `<Message>` from `@thomasfosterau/effect-l10n-svelte/Message.svelte` takes a snippet per markup name the message uses (`{#b}…{/b}`), and the type checker requires exactly those:
+`provide(options)`, called in a root component, puts the locale store in context, starting from the locale the server rendered so hydration matches; `useLocale()` reads it. Read it as `$locale` and change it with `locale.set(l)`. While the calling component is mounted, `provide` also keeps `<html>`'s `lang` and `dir` in step with the locale, so a switch in the browser updates both; pass `document: false` for an app embedded in a page it doesn't own. `<Message>` from `@thomasfosterau/effect-l10n-svelte/Message.svelte` takes a snippet per markup name the message uses (`{#b}…{/b}`), and the type checker requires exactly those:
 
 ```svelte
 <Message message={m.visits} params={{ count: 3 }}>
@@ -36,7 +36,7 @@ export const { provide, useLocale } = SvelteL10n.make(runtime);
 </Message>
 ```
 
-In SvelteKit, the `handle` hook resolves each request's locale from the URL, the cookie or `Accept-Language`, redirects to the URL in that locale, renders the page with that locale current (so `getLocale()` and every message on the server read it) and sets `<html lang="%effect-l10n.lang%">` in `app.html`. The universal `reroute` hook renders a localised path such as `/de/ueber-uns` from its canonical route, `/about`:
+In SvelteKit, the `handle` hook resolves each request's locale from the URL, the cookie or `Accept-Language`, redirects to the URL in that locale, renders the page with that locale current (so `getLocale()` and every message on the server read it) and sets `<html lang="%effect-l10n.lang%" dir="%effect-l10n.dir%">` in `app.html`: `SvelteKit.lang` and `SvelteKit.dir` are the two placeholders, and HTML without them is left unchanged. The universal `reroute` hook renders a localised path such as `/de/ueber-uns` from its canonical route, `/about`:
 
 ```ts
 // src/hooks.server.ts

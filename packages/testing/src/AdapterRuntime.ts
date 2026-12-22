@@ -20,6 +20,7 @@ export interface Runtime {
   readonly baseLocale: Locale;
   readonly isLocale: (value: unknown) => value is Locale;
   readonly getLocale: () => Locale;
+  readonly localeDirection: (locale?: Locale) => "ltr" | "rtl";
   readonly setLocale: (locale: Locale, options?: { readonly reload?: boolean }) => void;
   readonly overwriteGetLocale: (fn: () => Locale) => void;
   readonly onLocaleChange: (listener: (locale: Locale) => void) => () => void;
@@ -37,6 +38,7 @@ export interface Server {
     resolve: (args: {
       readonly request: Request;
       readonly locale: Locale;
+      readonly dir: "ltr" | "rtl";
     }) => Response | Promise<Response>,
     options?: { readonly redirect?: boolean },
   ) => Promise<Response>;
@@ -52,12 +54,18 @@ const split = (url: string): [Locale, string] => {
 };
 
 /**
- * A runtime, with the `url` helpers when `url` is true, and the calls its
- * `setLocale` got.
+ * A runtime, with the `url` helpers when `url` is true, the calls its
+ * `setLocale` got, and each locale's direction from `directions` (`ltr`
+ * where it doesn't list one).
  *
  * @since 0.1.0
  */
-export const fake = (options: { readonly url?: boolean } = {}) => {
+export const fake = (
+  options: {
+    readonly url?: boolean;
+    readonly directions?: Partial<Record<Locale, "ltr" | "rtl">>;
+  } = {},
+) => {
   let current: Locale = "en";
   let getter: (() => Locale) | undefined;
   const listeners = new Set<(locale: Locale) => void>();
@@ -68,6 +76,7 @@ export const fake = (options: { readonly url?: boolean } = {}) => {
     baseLocale: "en",
     isLocale,
     getLocale,
+    localeDirection: (locale) => options.directions?.[locale ?? getLocale()] ?? "ltr",
     setLocale: (locale, opts) => {
       calls.push({ locale, reload: opts?.reload });
       const previous = getLocale();
@@ -101,18 +110,23 @@ export const fake = (options: { readonly url?: boolean } = {}) => {
 };
 
 /**
- * A `server.js` that reads the locale from the path and redirects `/en/...`.
+ * A `server.js` that reads the locale from the path and redirects `/en/...`,
+ * passing each locale's direction from `directions` (`ltr` where it doesn't
+ * list one).
  *
  * @since 0.1.0
  */
-export const server: Server = {
-  middleware: async (request, resolve, options) => {
+export const server = (
+  options: { readonly directions?: Partial<Record<Locale, "ltr" | "rtl">> } = {},
+): Server => ({
+  middleware: async (request, resolve, opts) => {
     const { pathname } = new URL(request.url);
-    if (options?.redirect !== false && pathname.startsWith("/en/"))
+    if (opts?.redirect !== false && pathname.startsWith("/en/"))
       return Response.redirect(new URL(pathname.slice(3), request.url).href, 307);
-    return resolve({ request, locale: split(request.url)[0] });
+    const locale = split(request.url)[0];
+    return resolve({ request, locale, dir: options.directions?.[locale] ?? "ltr" });
   },
-};
+});
 
 /**
  * A message with `{#b}` markup, in each locale.

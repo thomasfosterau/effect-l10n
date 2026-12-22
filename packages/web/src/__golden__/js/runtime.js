@@ -144,3 +144,9 @@ export const extractLocaleFromRequest = (request) => {
   }
   return baseLocale;
 };
+
+const rightToLeft = ["ar"];
+
+/** A locale's text direction, for `dir`: the current locale's by default. */
+export const localeDirection = (locale) =>
+  rightToLeft.includes(locale ?? getLocale()) ? "rtl" : "ltr";

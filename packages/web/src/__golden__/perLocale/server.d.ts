@@ -4,7 +4,9 @@ import type { Locale } from "./runtime.js";
 /** Resolves the request's locale and runs `resolve` with it as the current locale. */
 export declare const middleware: (
   request: Request,
-  resolve: (args: { readonly request: Request; readonly locale: Locale }) => Response | Promise<Response>,
+  resolve: (
+    args: { readonly request: Request; readonly locale: Locale; readonly dir: "ltr" | "rtl" },
+  ) => Response | Promise<Response>,
   options?: { readonly redirect?: boolean },
 ) => Promise<Response>;
 

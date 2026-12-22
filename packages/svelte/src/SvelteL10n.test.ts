@@ -8,6 +8,8 @@ const text = () => document.querySelector("p")?.textContent ?? "";
 
 afterEach(() => {
   document.body.innerHTML = "";
+  document.documentElement.removeAttribute("lang");
+  document.documentElement.removeAttribute("dir");
 });
 
 describe("SvelteL10n", () => {
@@ -25,6 +27,38 @@ describe("SvelteL10n", () => {
     runtime.setLocale("en", { reload: false });
     flushSync();
     expect(text()).toBe("en Hello Ana Bye");
+    void unmount(app);
+  });
+
+  it("keeps the document's lang and dir in step with the locale until unmount", () => {
+    const { runtime } = reset({ directions: { de: "rtl" } });
+    const app = mount(App, { target: document.body, props: {} });
+    flushSync();
+    expect(document.documentElement.lang).toBe("en");
+    expect(document.documentElement.dir).toBe("ltr");
+    document.querySelector("button")?.click();
+    flushSync();
+    expect(document.documentElement.lang).toBe("de");
+    expect(document.documentElement.dir).toBe("rtl");
+    runtime.setLocale("en", { reload: false });
+    flushSync();
+    expect(document.documentElement.lang).toBe("en");
+    expect(document.documentElement.dir).toBe("ltr");
+    void unmount(app);
+    runtime.setLocale("de", { reload: false });
+    flushSync();
+    expect(document.documentElement.lang).toBe("en");
+    expect(document.documentElement.dir).toBe("ltr");
+  });
+
+  it("leaves the document alone with document: false", () => {
+    reset({ directions: { de: "rtl" } });
+    const app = mount(App, { target: document.body, props: { document: false } });
+    flushSync();
+    document.querySelector("button")?.click();
+    flushSync();
+    expect(document.documentElement.lang).toBe("");
+    expect(document.documentElement.dir).toBe("");
     void unmount(app);
   });
 
