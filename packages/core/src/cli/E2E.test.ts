@@ -21,6 +21,7 @@ import * as TestClock from "effect/testing/TestClock";
 
 const here = new URL(".", import.meta.url).pathname;
 const bin = new URL("../../dist/cli/bin.js", import.meta.url).pathname;
+const packageJson = new URL("../../package.json", import.meta.url).pathname;
 const scratch = new URL("../../.e2e/", import.meta.url).pathname;
 
 const platform = NodeChildProcessSpawner.layer.pipe(
@@ -65,6 +66,19 @@ const copy = Effect.fn("copy")(function* (name?: string) {
 
 describe("the effect-l10n binary", () => {
   it.layer(platform)((scoped) => {
+    scoped.effect("prints the package's version for --version", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const root = yield* copy();
+        const { code, stdout } = yield* exec(["--version"], root);
+        const { version } = JSON.parse(yield* fs.readFileString(packageJson)) as {
+          version: string;
+        };
+        assert.strictEqual(code, 0);
+        assert.include(stdout, version);
+      }),
+    );
+
     scoped.effect(
       "compiles the fixture, failing on a missing translation, and validates it as JSON",
       () =>
