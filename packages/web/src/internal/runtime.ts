@@ -204,6 +204,8 @@ const fill = (pattern, groups) => {
 };
 let compiled;
 const routes = () => {
+  if (typeof URLPattern === "undefined")
+    throw new Error("effect-l10n: the url strategy's pattern mode needs the URLPattern global (Node 24 and current browsers), or a polyfill.");
   if (compiled === undefined)
     compiled = patterns.map((route) => ({
       pattern: route.pattern,
