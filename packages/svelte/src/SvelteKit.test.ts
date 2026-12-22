@@ -5,19 +5,20 @@ import * as SvelteKit from "./SvelteKit";
 
 const event = (url: string) => ({ request: new Request(url) });
 
+const render = (url: string, html: string, directions?: { readonly de: "rtl" }) =>
+  SvelteKit.handle(server(directions === undefined ? {} : { directions }))({
+    event: event(url),
+    resolve: async (_, options?: ResolveOptions) =>
+      new Response(
+        await options?.transformPageChunk?.({
+          html,
+          done: true,
+        }),
+      ),
+  });
+
 describe("handle", () => {
   it("renders with the request's locale and direction in the page's lang and dir", async () => {
-    const render = (url: string, html: string, directions?: { readonly de: "rtl" }) =>
-      SvelteKit.handle(server(directions === undefined ? {} : { directions }))({
-        event: event(url),
-        resolve: async (_, options?: ResolveOptions) =>
-          new Response(
-            await options?.transformPageChunk?.({
-              html,
-              done: true,
-            }),
-          ),
-      });
     const page = `<html lang="${SvelteKit.lang}" dir="${SvelteKit.dir}">`;
     const ltr = await render("https://example.com/about", page);
     expect(await ltr.text()).toBe('<html lang="en" dir="ltr">');
