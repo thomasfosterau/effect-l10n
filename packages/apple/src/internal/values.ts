@@ -6,34 +6,37 @@ import type * as Ir from "@thomasfosterau/effect-l10n/compiler/Ir";
 import type * as DataModel from "@thomasfosterau/effect-l10n/messageformat/DataModel";
 import { directionOf, fallbackOf } from "@thomasfosterau/effect-l10n/messageformat/Formatter";
 import * as Arr from "effect/Array";
+import * as Data from "effect/Data";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 
 /** A Swift parameter type. */
 export type SwiftType = "String" | "Int" | "Double" | "Date";
 
 /** An option's value: a literal, or what a variable resolves to. */
-export type OptionValue =
-  | { readonly _tag: "Literal"; readonly value: string }
-  | { readonly _tag: "Variable"; readonly value: Value };
+export type OptionValue = Data.TaggedEnum<{
+  Literal: { readonly value: string };
+  Variable: { readonly value: Value };
+}>;
+export const OptionValue = Data.taggedEnum<OptionValue>();
 
 /** A resolved expression. */
-export type Value =
-  | { readonly _tag: "Literal"; readonly text: string }
-  | { readonly _tag: "Param"; readonly name: string }
-  | { readonly _tag: "Fallback"; readonly source: string }
-  | {
-      readonly _tag: "Call";
-      readonly fn: string;
-      readonly operand: Option.Option<Value>;
-      /** Explicit options merged over what the operand passes on. */
-      readonly options: R.ReadonlyRecord<string, OptionValue>;
-      /** `u:dir`, if set. */
-      readonly dir: Option.Option<string>;
-      /** Whether it can select: not when it was passed a literal-only option. */
-      readonly selects: boolean;
-    };
+export type Value = Data.TaggedEnum<{
+  Literal: { readonly text: string };
+  Param: { readonly name: string };
+  Fallback: { readonly source: string };
+  Call: {
+    readonly fn: string;
+    readonly operand: Option.Option<Value>;
+    /** Explicit options merged over what the operand passes on. */
+    readonly options: R.ReadonlyRecord<string, OptionValue>;
+    /** `u:dir`, if set. */
+    readonly dir: Option.Option<string>;
+    /** Whether it can select: not when it was passed a literal-only option. */
+    readonly selects: boolean;
+  };
+}>;
+export const Value = Data.taggedEnum<Value>();
 
 const numberOptions = [
   "signDisplay",
@@ -130,7 +133,7 @@ export const isTemporal = (fn: string): boolean => Arr.contains(temporal, fn);
 
 /** The options a call passes on to a function that takes it as its operand. */
 export const passedOn = (value: Value): R.ReadonlyRecord<string, OptionValue> => {
-  if (!P.isTagged(value, "Call")) return {};
+  if (!Value.$is("Call")(value)) return {};
   // `:offset` passes on its operand's options, not its own.
   if (value.fn === "offset")
     return Option.match(value.operand, { onNone: () => ({}), onSome: passedOn });
@@ -147,13 +150,11 @@ interface Scope {
 }
 
 const paramOrFallback = (scope: Scope, name: string): Value =>
-  Arr.contains(scope.params, name)
-    ? { _tag: "Param", name }
-    : { _tag: "Fallback", source: `$${name}` };
+  Arr.contains(scope.params, name) ? Value.Param({ name }) : Value.Fallback({ source: `$${name}` });
 
 const resolveVariable = (scope: Scope, name: string): Value => {
   const nfc = name.normalize("NFC");
-  if (Arr.contains(scope.seen, nfc)) return { _tag: "Fallback", source: `$${name}` };
+  if (Arr.contains(scope.seen, nfc)) return Value.Fallback({ source: `$${name}` });
   const inner: Scope = { ...scope, seen: [...scope.seen, nfc] };
   return Option.match(
     Arr.findFirst(scope.declarations, (d) => d.name.normalize("NFC") === nfc),
@@ -169,9 +170,7 @@ const resolveVariable = (scope: Scope, name: string): Value => {
               )
             : resolveWith(inner, d.value, (other) => resolveVariable(inner, other));
         // A variable whose value fell back falls back to its own name.
-        return P.isTagged(resolved, "Fallback")
-          ? { _tag: "Fallback", source: `$${name}` }
-          : resolved;
+        return Value.$is("Fallback")(resolved) ? Value.Fallback({ source: `$${name}` }) : resolved;
       },
     },
   );
@@ -186,23 +185,22 @@ const resolveWith = (
     "arg" in expression
       ? Option.some(
           expression.arg.type === "literal"
-            ? { _tag: "Literal", text: expression.arg.value }
+            ? Value.Literal({ text: expression.arg.value })
             : variable(expression.arg.name),
         )
       : Option.none();
   const fn = expression.function;
   if (fn === undefined) {
-    return Option.getOrElse(operand, (): Value => ({
-      _tag: "Fallback",
-      source: fallbackOf(expression),
-    }));
+    return Option.getOrElse(operand, (): Value =>
+      Value.Fallback({ source: fallbackOf(expression) }),
+    );
   }
   const spec = R.get(functions, fn.name);
   if (
     Option.isNone(spec) ||
-    Option.exists(operand, (o) => P.isTagged(o, "Fallback") && fn.name !== "string")
+    Option.exists(operand, (o) => Value.$is("Fallback")(o) && fn.name !== "string")
   ) {
-    return { _tag: "Fallback", source: fallbackOf(expression) };
+    return Value.Fallback({ source: fallbackOf(expression) });
   }
   const inherit = spec.value.inherit ?? spec.value.options;
   const inherited = Option.match(operand, {
@@ -213,8 +211,8 @@ const resolveWith = (
     R.filter(fn.options, (_, name) => !isUOption(name) && Arr.contains(spec.value.options, name)),
     (option): OptionValue =>
       option.type === "literal"
-        ? { _tag: "Literal", value: option.value }
-        : { _tag: "Variable", value: variable(option.name) },
+        ? OptionValue.Literal({ value: option.value })
+        : OptionValue.Variable({ value: variable(option.name) }),
   );
   const dir = Option.flatMap(Option.fromUndefinedOr(fn.options["u:dir"]), (o) =>
     o.type === "literal" ? Option.some(o.value) : Option.none(),
@@ -223,8 +221,8 @@ const resolveWith = (
   const rejected = R.has(inherited, "select") && !R.has(explicit, "select");
   const options = R.remove({ ...inherited, ...explicit }, rejected ? "select" : "");
   return fails(fn.name, operand, options)
-    ? { _tag: "Fallback", source: fallbackOf(expression) }
-    : { _tag: "Call", fn: fn.name, operand, options, dir, selects: !rejected };
+    ? Value.Fallback({ source: fallbackOf(expression) })
+    : Value.Call({ fn: fn.name, operand, options, dir, selects: !rejected });
 };
 
 const numberLiteral = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][-+]?\d+)?$/;
@@ -239,7 +237,7 @@ const fails = (
 ): boolean => {
   if (fn === "string") return false;
   if (Option.isNone(operand)) return true;
-  const literal = P.isTagged(operand.value, "Literal")
+  const literal = Value.$is("Literal")(operand.value)
     ? Option.some(operand.value.text)
     : Option.none();
   if (isNumeric(fn) && Option.exists(literal, (text) => !numberLiteral.test(text))) return true;
@@ -250,7 +248,7 @@ const fails = (
       deltas.length !== 1 ||
       Arr.some(deltas, (name) => {
         const o = options[name];
-        return !P.isTagged(o, "Literal") || !/^(?:0|[1-9]\d?)$/.test(o.value);
+        return !OptionValue.$is("Literal")(o) || !/^(?:0|[1-9]\d?)$/.test(o.value);
       })
     );
   }
@@ -297,7 +295,7 @@ export interface Placement {
 
 /** Where a value's placeholder sits in bidi text. */
 export const placement = (value: Value, locale: string): Placement => {
-  if (P.isTagged(value, "Call")) {
+  if (Value.$is("Call")(value)) {
     const set = Option.filter(value.dir, (d) => d !== "inherit");
     if (Option.isSome(set)) {
       const d = set.value;
@@ -318,7 +316,7 @@ export const paramPlacement = (type: SwiftType, locale: string): Placement =>
 
 /** The formatting options a number's plural category depends on, through `:offset`. */
 const displayOptions = (value: Value): R.ReadonlyRecord<string, OptionValue> =>
-  !P.isTagged(value, "Call")
+  !Value.$is("Call")(value)
     ? {}
     : value.fn === "offset"
       ? Option.match(value.operand, { onNone: () => ({}), onSome: displayOptions })
@@ -332,7 +330,8 @@ export const selectsOnFractionDigits = (value: Value): boolean => {
   const options = displayOptions(value);
   const minimum = options["minimumFractionDigits"];
   return (
-    (minimum !== undefined && (!P.isTagged(minimum, "Literal") || Number(minimum.value) > 0)) ||
+    (minimum !== undefined &&
+      (!OptionValue.$is("Literal")(minimum) || Number(minimum.value) > 0)) ||
     R.has(options, "minimumSignificantDigits") ||
     R.has(options, "maximumSignificantDigits")
   );

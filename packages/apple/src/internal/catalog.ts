@@ -2,12 +2,11 @@
 // `.strings` and `.stringsdict` per locale, both deterministic: keys and
 // locales sorted, so the files diff cleanly.
 import * as Arr from "effect/Array";
-import * as P from "effect/Predicate";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
-import type { Resource } from "./resources";
+import { type Resource, ResourceBody } from "./dispatch";
 
 /** A message's resources in each locale, with what translators should know. */
 export interface Entry {
@@ -40,7 +39,7 @@ const unit = (state: string, value: string) => ({
 });
 
 const localization = (resource: Resource, state: string): Json =>
-  P.isTagged(resource.body, "Text")
+  ResourceBody.$is("Text")(resource.body)
     ? unit(state, resource.body.format)
     : {
         ...unit(state, `%#@${resource.body.variable}@`),
@@ -129,7 +128,7 @@ export const legacy = (locale: string, entries: ReadonlyArray<Entry>): Legacy =>
   );
   const strings = Arr.join(
     Arr.flatMap(resources, (r) =>
-      P.isTagged(r.resource.body, "Text")
+      ResourceBody.$is("Text")(r.resource.body)
         ? [
             `${Option.match(r.comment, { onNone: () => "", onSome: (c) => `/* ${commentText(c)} */\n` })}"${escapeStrings(r.resource.key)}" = "${escapeStrings(r.resource.body.format)}";\n`,
           ]
@@ -139,7 +138,7 @@ export const legacy = (locale: string, entries: ReadonlyArray<Entry>): Legacy =>
   );
   const plurals = Arr.flatMap(resources, (r) => {
     const body = r.resource.body;
-    if (!P.isTagged(body, "Plural")) return [];
+    if (!ResourceBody.$is("Plural")(body)) return [];
     const categories = Arr.map(
       body.categories,
       (c) => `\t\t\t<key>${c.category}</key>\n\t\t\t<string>${escapeXml(c.format)}</string>\n`,

@@ -6,12 +6,14 @@ import type * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
 import * as DataModel from "@thomasfosterau/effect-l10n/messageformat/DataModel";
 import { directionOf } from "@thomasfosterau/effect-l10n/messageformat/Formatter";
 import * as Arr from "effect/Array";
+import * as Data from "effect/Data";
 import * as Option from "effect/Option";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
+import { type Arg, Dispatch, type Resource, ResourceBody } from "./dispatch";
 import { numberOptionsOf } from "./swift";
-import { type Selector, segmentOf, type Tree, treeOf, type World } from "./tree";
+import { Body, segmentOf, Tree, treeOf } from "./tree";
 import {
   paramPlacement,
   placement,
@@ -19,8 +21,10 @@ import {
   resolveSelector,
   selectsOnFractionDigits,
   type SwiftType,
-  type Value,
+  Value,
 } from "./values";
+
+export type { Dispatch, Resource } from "./dispatch";
 
 /** How markup becomes text: dropped, or Markdown for `AttributedString(markdown:)`. */
 export type MarkupMode = "strip" | "markdown";
@@ -30,38 +34,6 @@ export interface TextOptions {
   readonly bidiIsolation: "default" | "none";
   readonly markup: MarkupMode;
 }
-
-/** A value the accessor formats and passes as a string. */
-export interface Arg {
-  readonly expression: DataModel.Expression;
-  readonly value: Value;
-}
-
-/** One resource string: its key, the strings it reads, and its format. */
-export interface Resource {
-  readonly key: string;
-  readonly args: ReadonlyArray<Arg>;
-  readonly body:
-    | { readonly _tag: "Text"; readonly format: string }
-    | {
-        readonly _tag: "Plural";
-        readonly selector: Selector;
-        /** The substitution's name: the selector's, as an identifier. */
-        readonly variable: string;
-        /** The 1-based position of the integer the plural rule reads, after `args`. */
-        readonly countArg: number;
-        readonly categories: ReadonlyArray<{ readonly category: string; readonly format: string }>;
-      };
-}
-
-/** The accessor's decisions in one locale, down to resources. */
-export type Dispatch =
-  | { readonly _tag: "Unit"; readonly resource: Resource }
-  | {
-      readonly _tag: "Branch";
-      readonly selector: Selector;
-      readonly branches: ReadonlyArray<{ readonly world: World; readonly tree: Dispatch }>;
-    };
 
 const isolates = { ltr: "⁦", rtl: "⁧", auto: "⁨" } as const;
 const pop = "⁩";
@@ -140,8 +112,8 @@ const formatOf = (context: Context, pattern: DataModel.Pattern, args: Array<Arg>
         return markupText(part, pattern.slice(0, at), context.options.markup);
       }
       const value = resolve(context.declarations, R.keys(context.types), part);
-      if (P.isTagged(value, "Literal")) return isolate("auto", false, escapeFormat(value.text));
-      if (P.isTagged(value, "Fallback"))
+      if (Value.$is("Literal")(value)) return isolate("auto", false, escapeFormat(value.text));
+      if (Value.$is("Fallback")(value))
         return isolate("auto", false, escapeFormat(`{${value.source}}`));
       // Values that resolve alike format alike, so they share an argument.
       const key = canonical(value);
@@ -150,7 +122,7 @@ const formatOf = (context: Context, pattern: DataModel.Pattern, args: Array<Arg>
         args.push({ expression: part, value });
         return args.length - 1;
       });
-      const where = P.isTagged(value, "Param")
+      const where = Value.$is("Param")(value)
         ? paramPlacement(context.types[value.name] ?? "String", context.locale)
         : placement(value, context.locale);
       return isolate(where.dir, where.isolate, `%${index + 1}$@`);
@@ -162,13 +134,13 @@ const formatOf = (context: Context, pattern: DataModel.Pattern, args: Array<Arg>
 const resourceOf = (
   context: Context,
   key: string,
-  tree: Extract<Tree, { _tag: "Unit" }>,
+  tree: Data.TaggedEnum.Value<Tree, "Unit">,
 ): Resource => {
   const args: Array<Arg> = [];
   const body = tree.body;
-  if (P.isTagged(body, "Text")) {
+  if (Body.$is("Text")(body)) {
     const format = formatOf(context, body.pattern, args);
-    return { key, args, body: { _tag: "Text", format } };
+    return { key, args, body: ResourceBody.Text({ format }) };
   }
   const categories = Arr.map(body.categories, (c) => ({
     category: c.category,
@@ -177,13 +149,12 @@ const resourceOf = (
   return {
     key,
     args,
-    body: {
-      _tag: "Plural",
+    body: ResourceBody.Plural({
       selector: body.selector,
       variable: variableName(body.selector.name),
       countArg: args.length + 1,
       categories,
-    },
+    }),
   };
 };
 
@@ -197,20 +168,19 @@ const dispatchOf = (
   tree: Tree,
   path: ReadonlyArray<string>,
 ): Dispatch =>
-  P.isTagged(tree, "Unit")
-    ? { _tag: "Unit", resource: resourceOf(context, keyOf(id, path), tree) }
-    : {
-        _tag: "Branch",
+  Tree.$is("Unit")(tree)
+    ? Dispatch.Unit({ resource: resourceOf(context, keyOf(id, path), tree) })
+    : Dispatch.Branch({
         selector: tree.selector,
         branches: Arr.map(tree.branches, ({ world, tree: sub }) => ({
           world,
           tree: dispatchOf(context, id, sub, [...path, segmentOf(tree.selector, world)]),
         })),
-      };
+      });
 
 /** Every resource a dispatch reaches. */
 export const resourcesOf = (dispatch: Dispatch): ReadonlyArray<Resource> =>
-  P.isTagged(dispatch, "Unit")
+  Dispatch.$is("Unit")(dispatch)
     ? [dispatch.resource]
     : Arr.flatMap(dispatch.branches, (b) => resourcesOf(b.tree));
 
@@ -230,7 +200,7 @@ export const dispatchFor = (
     treeOf(lowered, (name) => {
       const value = resolveSelector(lowered.declarations, R.keys(types), name);
       return {
-        selects: P.isTagged(value, "Call") && value.selects,
+        selects: Value.$is("Call")(value) && value.selects,
         digits: selectsOnFractionDigits(value),
         options: numberOptionsOf(value),
       };
