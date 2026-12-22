@@ -134,6 +134,23 @@ describe("fallbackChain", () => {
     assert.deepStrictEqual(fallbackChain(locale("zh-CN")), locales("zh-CN", "zh"));
     assert.deepStrictEqual(fallbackChain(locale("sr-RS")), locales("sr-RS", "sr"));
   });
+
+  it("drops a locale's extensions as one step", () => {
+    assert.deepStrictEqual(fallbackChain(locale("en-t-m0-true")), locales("en-t-m0-true", "en"));
+    assert.deepStrictEqual(
+      fallbackChain(locale("de-t-en-us-m0-true")),
+      locales("de-t-en-us-m0-true", "de"),
+    );
+    assert.deepStrictEqual(
+      fallbackChain(locale("en-u-ca-buddhist")),
+      locales("en-u-ca-buddhist", "en"),
+    );
+    assert.deepStrictEqual(
+      fallbackChain(locale("en-AU-u-ca-buddhist")),
+      locales("en-AU-u-ca-buddhist", "en-AU", "en-001", "en"),
+    );
+    assert.deepStrictEqual(fallbackChain(locale("en-x-private")), locales("en-x-private", "en"));
+  });
 });
 
 describe("platform identifiers", () => {

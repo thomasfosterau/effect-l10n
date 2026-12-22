@@ -151,6 +151,9 @@ export const parent = (tag: string): string | undefined => {
   const listed = parents[tag];
   if (listed !== undefined) return listed;
   const locale = new Intl.Locale(tag);
+  // Extensions (-u-, -t-, -x-) are one unit: truncating subtag by subtag
+  // could leave an invalid tag (e.g. `en-t-m0`), so drop them all at once.
+  if (locale.baseName !== tag) return locale.baseName;
   const maximized = locale.maximize();
   const defaultScript = locale.language
     ? new Intl.Locale(locale.language).maximize().script
