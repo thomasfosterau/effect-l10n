@@ -13,7 +13,11 @@ import type { Options } from "./WebTarget";
 interface Server {
   readonly middleware: (
     request: Request,
-    resolve: (args: { request: Request; locale: string }) => Response | Promise<Response>,
+    resolve: (args: {
+      request: Request;
+      locale: string;
+      dir: "ltr" | "rtl";
+    }) => Response | Promise<Response>,
     options?: { readonly redirect?: boolean },
   ) => Promise<Response>;
   readonly withLocale: <A>(locale: string, f: () => A) => A;
@@ -82,6 +86,31 @@ describe("SSR middleware", () => {
           server.withLocale("de", () => hello({ name: "A" }, { bidiIsolation: "none" })),
           "Hallo A",
         );
+      }),
+    );
+
+    scoped.effect("passes the request's locale and its direction to resolve", () =>
+      Effect.gen(function* () {
+        const { server } = yield* app({ strategy: ["cookie", "baseLocale"] });
+        const seen: Array<readonly [string, string]> = [];
+        const handle = (cookie: string) =>
+          send(() =>
+            server.middleware(
+              new Request("https://example.com/", { headers: { cookie } }),
+              ({ locale, dir }) => {
+                seen.push([locale, dir]);
+                return ok();
+              },
+            ),
+          );
+        yield* handle("l10n-locale=ar");
+        yield* handle("l10n-locale=de");
+        yield* handle("");
+        assert.deepStrictEqual(seen, [
+          ["ar", "rtl"],
+          ["de", "ltr"],
+          ["en", "ltr"],
+        ]);
       }),
     );
 

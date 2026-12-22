@@ -17,6 +17,14 @@ import type { Runtime, Server } from "@thomasfosterau/effect-l10n/adapter/Runtim
 export const lang = "%effect-l10n.lang%";
 
 /**
+ * The placeholder `handle` replaces with the page's text direction in `app.html`: `<html dir="%effect-l10n.dir%">`.
+ *
+ * @since 0.0.0
+ * @category constants
+ */
+export const dir = "%effect-l10n.dir%";
+
+/**
  * The server hook (`hooks.server.ts`): resolves the request's locale (or
  * redirects to the URL in it) and renders with it current, so `getLocale()`
  * and every message in a server `load` or a component read it.
@@ -40,8 +48,10 @@ export const handle =
   }): Promise<Response> =>
     server.middleware(
       event.request,
-      ({ locale }) =>
-        resolve(event, { transformPageChunk: ({ html }) => html.replace(lang, locale) }),
+      ({ locale, dir: direction }) =>
+        resolve(event, {
+          transformPageChunk: ({ html }) => html.replace(lang, locale).replace(dir, direction),
+        }),
       options,
     );
 

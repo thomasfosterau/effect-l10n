@@ -30,6 +30,9 @@ export declare const getLocale: () => Locale;
  */
 export declare const localeName: (locale: string, options?: { readonly in?: string }) => string;
 
+/** A locale's text direction, for `dir`: the current locale's by default. */
+export declare const localeDirection: (locale?: Locale) => "ltr" | "rtl";
+
 /** Forgets the resolved locale, so the next `getLocale()` reads the strategies again. */
 export declare const invalidateLocale: () => void;
 

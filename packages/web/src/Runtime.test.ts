@@ -15,6 +15,7 @@ interface Runtime {
   readonly locales: ReadonlyArray<string>;
   readonly getLocale: () => string;
   readonly localeName: (locale: string, options?: { readonly in?: string }) => string;
+  readonly localeDirection: (locale?: string) => "ltr" | "rtl";
   readonly invalidateLocale: () => void;
   readonly setLocale: (locale: string, options?: { readonly reload?: boolean }) => void;
   readonly negotiate: (requested: ReadonlyArray<string>) => string | undefined;
@@ -136,6 +137,19 @@ describe("runtime", () => {
         assert.strictEqual(rt.localeName("en-AU"), "English (Australia)");
         assert.strictEqual(rt.localeName("de", { in: "de" }), "Deutsch");
         assert.strictEqual(rt.localeName("not a tag"), "not a tag");
+      }),
+    );
+
+    scoped.effect("gives a locale's text direction, the current locale's by default", () =>
+      Effect.gen(function* () {
+        const rt = yield* runtime({ strategy: ["globalVariable", "baseLocale"] });
+        assert.strictEqual(rt.localeDirection("ar"), "rtl");
+        assert.strictEqual(rt.localeDirection("de"), "ltr");
+        assert.strictEqual(rt.localeDirection(), "ltr");
+        rt.setLocale("ar", { reload: false });
+        assert.strictEqual(rt.localeDirection(), "rtl");
+        rt.setLocale("de", { reload: false });
+        assert.strictEqual(rt.localeDirection(), "ltr");
       }),
     );
 

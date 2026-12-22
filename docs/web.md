@@ -173,6 +173,7 @@ The client resolves the locale once and keeps it, so formatting a message doesn'
 - `overwriteGetLocale(fn)` and `overwriteSetLocale(fn)`, for a framework that keeps the locale in its own state.
 - `extractLocaleFromRequest(request)`.
 - `localeName(locale, { in })`, a locale's name for a language switcher from `Intl.DisplayNames`: in the current locale by default, so `localeName("en-AU")` is "English (Australia)", or in `in`, so `localeName("de", { in: "de" })` is "Deutsch". A tag it can't name comes back as it is. An app that doesn't import it ships none of it.
+- `localeDirection(locale?)`, a locale's text direction for `dir`: `"rtl"` for the right-to-left locales of the project, `"ltr"` for the rest, the current locale's by default. An app that doesn't import it ships none of it.
 - With `layout: "split"`, `loadLocale(locale)`.
 
 ## URLs
@@ -237,7 +238,7 @@ Without an implementation, formatting with a function the target doesn't know is
 
 ## Server-side rendering
 
-`server.js` exports `middleware(request, resolve, { redirect })`, on the standard `Request` and `Response`, so it fits any server that has them (Node frameworks, Deno, Bun, workers). It resolves the request's locale with `extractLocaleFromRequest` and runs `resolve({ request, locale })` with that locale current: `getLocale()` and every message read it, isolated from concurrent requests. With the `url` strategy, a `GET` whose URL isn't in that locale is redirected (`307`) to the URL that is, unless `redirect` is `false`. `withLocale(locale, f)` does the same for code outside a request.
+`server.js` exports `middleware(request, resolve, { redirect })`, on the standard `Request` and `Response`, so it fits any server that has them (Node frameworks, Deno, Bun, workers). It resolves the request's locale with `extractLocaleFromRequest` and runs `resolve({ request, locale, dir })` with that locale current: `getLocale()` and every message read it, isolated from concurrent requests, and `dir` is the locale's text direction for `<html dir>`. With the `url` strategy, a `GET` whose URL isn't in that locale is redirected (`307`) to the URL that is, unless `redirect` is `false`. `withLocale(locale, f)` does the same for code outside a request.
 
 `server.js` imports only `runtime.js`, so it loads on any runtime. It keeps the current locale across `await` with the first of these it finds:
 
