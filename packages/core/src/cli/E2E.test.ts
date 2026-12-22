@@ -74,7 +74,7 @@ describe("the effect-l10n binary", () => {
         const fs = yield* FileSystem.FileSystem;
         const root = yield* copy();
         const { code, stdout } = yield* exec(["--version"], root);
-        const { version } = yield* Schema.decodeUnknownEffect(PackageJson)(
+        const { version } = yield* Schema.decodeEffect(PackageJson)(
           yield* fs.readFileString(packageJson),
         );
         assert.strictEqual(code, 0);

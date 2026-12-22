@@ -22,7 +22,6 @@
       {
         // Read by the editor's TS6 tsserver and by the patched native `tsc`.
         "name": "@effect/language-service",
-        "ignoreEffectWarningsInTscExitCode": true,
         "diagnosticSeverity": {
           // `@effect/vitest`'s `it` and much of Effect 4 are `@stability unstable`.
           "unstableApiUsage": "suggestion"
