@@ -138,7 +138,7 @@ Until the interchange formats land, other translations are JSON files, one per l
 
 `sourceHash` is the hash of the text the translation was made from: the source message, or for a regional variant or layer the text its chain would otherwise give. Without one, the translation counts as current.
 
-Each translation is checked against its source message: `unknown-variable` and `selector-mismatch` are errors; `missing-variable`, `missing-plural-category` (for the target locale's CLDR categories), `stale-translation` and `extra-translation` are warnings.
+Each translation is checked against its source message: `unknown-variable` and `selector-mismatch` are errors; `missing-variable`, `missing-plural-category` (for the target locale's CLDR categories), `stale-translation` and `extra-translation` are warnings. A file for a locale the config doesn't list in `locales` or `layers` is an `unknown-locale` error, and a second translation of a message in one locale is a `duplicate-translation` warning that names the file used instead.
 
 ### Missing translations fail the build
 

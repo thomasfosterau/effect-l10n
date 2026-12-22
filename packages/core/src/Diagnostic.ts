@@ -196,6 +196,42 @@ export class ExtraTranslation extends Schema.TaggedError<
 }
 
 /**
+ * `unknown-locale`: a file holds translations for a locale the config lists
+ * in neither `locales` nor `layers`, so nothing uses them.
+ *
+ * @category reasons
+ * @since 0.2.0
+ */
+export class UnknownLocale extends Schema.TaggedError<
+  UnknownLocale,
+  { readonly brand: unique symbol }
+>()("UnknownLocale", { configured: ids }) {
+  /** effect-l10n's name for this finding. */
+  readonly code = "unknown-locale";
+  override get message(): string {
+    return `The config doesn't list this locale; it lists ${Arr.join(this.configured, ", ")}`;
+  }
+}
+
+/**
+ * `duplicate-translation`: a message has two translations in one locale.
+ * The first, by file name, is used.
+ *
+ * @category reasons
+ * @since 0.2.0
+ */
+export class DuplicateTranslation extends Schema.TaggedError<
+  DuplicateTranslation,
+  { readonly brand: unique symbol }
+>()("DuplicateTranslation", { used: Schema.String }) {
+  /** effect-l10n's name for this finding. */
+  readonly code = "duplicate-translation";
+  override get message(): string {
+    return `Already translated in ${this.used}, which is used instead`;
+  }
+}
+
+/**
  * `stale-translation`: the source message changed after it was translated.
  *
  * @category reasons
@@ -320,6 +356,8 @@ export const Reason = Schema.Union([
   TypeScriptTranslationsDisabled,
   MissingTranslation,
   ExtraTranslation,
+  UnknownLocale,
+  DuplicateTranslation,
   StaleTranslation,
   TooLong,
   UnsupportedFeature,
@@ -406,6 +444,8 @@ export const Code = Schema.Literals([
   "typescript-translations-disabled",
   "missing-translation",
   "extra-translation",
+  "unknown-locale",
+  "duplicate-translation",
   "stale-translation",
   "too-long",
   "unsupported-feature",

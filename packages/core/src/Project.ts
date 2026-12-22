@@ -21,11 +21,13 @@ import { check as checkIds, entries, type Entry, MessageId } from "./Catalog";
 import { type Config, ConfigError, ProjectConfig } from "./Config";
 import {
   Diagnostic,
+  DuplicateTranslation,
   InvalidMessageId,
   report,
   Severities,
   type Overrides,
   TypeScriptTranslationsDisabled,
+  UnknownLocale,
 } from "./Diagnostic";
 import { optionalKey } from "./internal/optional";
 import { fallbackChain, Locale } from "./Locale";
@@ -206,6 +208,47 @@ const translationsOf = (
     }),
   );
 
+/** Where a translation came from. */
+interface Origin {
+  readonly file: string;
+  readonly locale: string;
+  readonly messageId: string;
+}
+
+const keyOf = (locale: string, messageId: string): string => `${locale}\u0000${messageId}`;
+
+/** Each file's locales that the config doesn't list, once per file. */
+const unknownLocales = (
+  config: Config,
+  origins: ReadonlyArray<Origin>,
+  overrides: Overrides,
+): ReadonlyArray<Diagnostic> => {
+  const configured = [...config.locales, ...config.layers];
+  const unknown = Arr.filter(origins, ({ locale }) => !Arr.some(configured, (l) => l === locale));
+  return Arr.getSomes(
+    Arr.map(
+      Arr.dedupeWith(unknown, (a, b) => a.file === b.file && a.locale === b.locale),
+      ({ file, locale }) =>
+        report(overrides, "error", new UnknownLocale({ configured }), { file, locale }),
+    ),
+  );
+};
+
+/** Each translation of a message its locale already has one of. */
+const duplicateTranslations = (
+  origins: ReadonlyArray<Origin>,
+  overrides: Overrides,
+): ReadonlyArray<Diagnostic> =>
+  Arr.flatMap(
+    R.values(Arr.groupBy(origins, ({ locale, messageId }) => keyOf(locale, messageId))),
+    ([first, ...rest]) =>
+      Arr.getSomes(
+        Arr.map(rest, (origin) =>
+          report(overrides, "warning", new DuplicateTranslation({ used: first.file }), origin),
+        ),
+      ),
+  );
+
 const decodeFile = Schema.decodeUnknownEffect(Schema.fromJsonString(TranslationFile));
 
 const isTranslationFile = Schema.is(TranslationFile);
@@ -289,16 +332,23 @@ const loadTranslations = Effect.fnUntraced(function* (
     },
     { concurrency: 8 },
   );
+  const origins = Arr.flatMap(loaded, ({ file, translations }) =>
+    Arr.map(translations, ({ locale, messageId }): Origin => ({ file, locale, messageId })),
+  );
   return [
     Arr.flatMap(loaded, ({ translations }) => translations),
-    [...disabled, ...Arr.flatMap(loaded, ({ diagnostics }) => diagnostics)],
+    [
+      ...disabled,
+      ...Arr.flatMap(loaded, ({ diagnostics }) => diagnostics),
+      ...unknownLocales(config, origins, overrides),
+      ...duplicateTranslations(origins, overrides),
+    ],
+    // Reversed, so the first file wins here as it does in `Translation.index`.
     R.fromEntries(
-      Arr.flatMap(loaded, ({ file, translations }) =>
-        Arr.map(translations, (t): readonly [string, string] => [
-          `${t.locale}\u0000${t.messageId}`,
-          file,
-        ]),
-      ),
+      Arr.map(Arr.reverse(origins), ({ file, locale, messageId }): readonly [string, string] => [
+        keyOf(locale, messageId),
+        file,
+      ]),
     ),
   ] as const;
 });
@@ -307,7 +357,7 @@ const loadTranslations = Effect.fnUntraced(function* (
 const withFile =
   (files: R.ReadonlyRecord<string, string>) =>
   (diagnostic: Diagnostic): Diagnostic =>
-    Option.match(R.get(files, `${diagnostic.locale ?? ""}\u0000${diagnostic.messageId ?? ""}`), {
+    Option.match(R.get(files, keyOf(diagnostic.locale ?? "", diagnostic.messageId ?? "")), {
       onNone: () => diagnostic,
       onSome: (file) =>
         new Diagnostic({

@@ -42,6 +42,8 @@ The project loader (`Project.load`) reports every finding above for each source 
 | `stale-translation`                | `StaleTranslation`               | warning  | The text a translation was made from changed since (its `sourceHash` differs).                |
 | `too-long`                         | `TooLong`                        | warning  | A translation's longest variant is longer than its message's `maxLength`.                     |
 | `extra-translation`                | `ExtraTranslation`               | warning  | A translation's message is no longer in the source.                                           |
+| `unknown-locale`                   | `UnknownLocale`                  | error    | A file holds translations for a locale the config lists in neither `locales` nor `layers`.    |
+| `duplicate-translation`            | `DuplicateTranslation`           | warning  | A message has two translations in one locale; the first by file name is used.                 |
 | `missing-translation`              | `MissingTranslation`             | error    | No locale in a full locale's chain, the source excepted, has a translation of a message.      |
 | `translator-failed`                | `TranslatorFailed`               | error    | `translate`'s translator couldn't draft a translation (the model's call failed).              |
 
