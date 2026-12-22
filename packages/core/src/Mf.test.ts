@@ -153,6 +153,21 @@ describe("messages", () => {
     expectTypeOf<Message.Params<ReturnType<typeof Mf.message<[]>>>>().toEqualTypeOf<Mf.None>();
   });
 
+  it("needs no other when every key has a case", () => {
+    const greeting = Mf.select(tone, { formal: "Good day", casual: "Hi" });
+    assert.strictEqual(
+      Mf.toSource(greeting),
+      Mf.toSource(Mf.select(tone, { formal: "Good day", other: "Hi" })),
+    );
+    type Every = { readonly formal: "x"; readonly casual: "y" };
+    type Some = { readonly formal: "x" };
+    expectTypeOf<Every>().toExtend<Parameters<typeof Mf.select<typeof tone, Every>>[1]>();
+    expectTypeOf<Some>().not.toExtend<Mf.SelectCases<"formal" | "casual">>();
+    expectTypeOf<Some>().not.toExtend<Mf.SelectCases<string>>();
+    expectTypeOf<Some>().not.toExtend<Mf.SelectCases<`x-${string}`>>();
+    expectTypeOf<Mf.None>().not.toExtend<Mf.SelectCases<never>>();
+  });
+
   it("checks keys and options at compile time", () => {
     expectTypeOf<{ readonly one: "x" }>().not.toExtend<Mf.Cases<Mf.PluralKey>>();
     expectTypeOf<{ readonly one: "x"; readonly 0: "y"; readonly other: "z" }>().toExtend<
