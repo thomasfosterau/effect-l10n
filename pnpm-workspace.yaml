@@ -8,6 +8,14 @@ packages:
 catalogMode: strict
 
 catalog:
+  # alchemy.run.ts only. Each `@alchemy.run/*` peers on the exact `alchemy`, so they move together.
+  "@alchemy.run/cloudflare": 2.0.0-beta.87
+  "@alchemy.run/github": 2.0.0-beta.87
+  # alchemy.run.ts's security settings.
+  "@thomasfosterau/alchemy-github": ^0.1.0
+  alchemy: 2.0.0-beta.87
+  # The alchemy CLI's peer for alchemy.run.ts; moves with `effect`.
+  "@effect/platform-node": 4.1.5
   "@arethetypeswrong/cli": ^0.18.5
   "@changesets/cli": ^3.0.3
   # The editor plugin (TS6 tsserver); the CLI gate gets the same rules from
@@ -73,6 +81,9 @@ catalogs:
     effect: ^4.1.2
 
 overrides:
+  # One copy, at the release `@alchemy.run/github` beta.87 uses. Move it with
+  # alchemy; beta.88 uses the one alchemy-github asks for, so drop it then.
+  "@thomasfosterau/alchemy-github>@distilled.cloud/github": 1.0.0-rc.20
   # `effect` must be a singleton: two copies break Context / Layer / Schema
   # identity.
   effect: "catalog:"
@@ -80,6 +91,8 @@ overrides:
   vitest@*: "catalog:"
 
 allowBuilds:
+  # Under `@alchemy.run/cloudflare`; its binary is an optional dependency.
+  workerd: false
   esbuild: true
   fallow: true
 
@@ -96,6 +109,8 @@ skills:
 
 # Hold new releases for 24 hours; Dependabot's cooldown matches it.
 minimumReleaseAge: 1440
+minimumReleaseAgeExclude:
+  - "@thomasfosterau/alchemy-github"
 # Vite+ selects Node.js (.node-version) and pnpm (packageManager); pnpm
 # must not download or switch to its own.
 runtimeOnFail: ignore

@@ -1,5 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
+  "supportEntry": ["alchemy.run.ts"],
   "entry": [
     "packages/*/src/**/*.test.ts",
     "packages/*/src/**/__fixtures__/**/*.ts",
@@ -115,7 +116,12 @@
     ],
     "coverage": {
       "requireAllFiles": true,
-      "allowUnmatched": ["vite.config.ts", "vite.package.ts", "packages/*/vite.config.ts"]
+      "allowUnmatched": [
+        "alchemy.run.ts",
+        "vite.config.ts",
+        "vite.package.ts",
+        "packages/*/vite.config.ts"
+      ]
     }
   },
   "health": {
