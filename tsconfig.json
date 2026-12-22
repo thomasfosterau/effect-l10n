@@ -2,5 +2,5 @@
   // The root configs only. Each package has its own tsconfig.json, which
   // tsrs (type-aware `vp check`) reads as the nearest one.
   "extends": "./tsconfig.base.json",
-  "include": ["vite.config.ts", "vite.package.ts"]
+  "include": ["alchemy.run.ts", "vite.config.ts", "vite.package.ts"]
 }
