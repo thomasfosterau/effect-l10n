@@ -161,10 +161,13 @@ export class BuildResult extends Schema.Class<BuildResult, { readonly brand: uni
  * - `compile`: a loaded project's output, without writing it.
  * - `check`: loads the project and compiles it, without writing anything.
  * - `build`: loads the project, compiles it, and writes the output.
- * - `watch`: builds, then builds again each time a file under the root
- *   changes (debounced), ignoring the output directory. It runs until
- *   interrupted; a failed build is a failed `Result`, and the next change
- *   builds again. A watcher failure or unexpected end fails the stream.
+ * - `changes`: an element once it is watching, then one after each burst of
+ *   changes under the root (debounced), ignoring the output directory. It
+ *   runs until interrupted; a watcher failure or unexpected end fails it.
+ * - `watch`: builds on each of `changes`, in this process; a failed build is
+ *   a failed `Result`, and the next change builds again. An edited module is
+ *   imported again, but the modules it imports are not, so a build that must
+ *   see those runs in a process of its own, as the CLI's `watch` does.
  * - `locate`: a build's findings, placed in their files for the renderers
  *   of `Report`.
  *
@@ -177,6 +180,7 @@ export class Compiler extends Context.Service<
     readonly compile: (project: Project) => Effect.Effect<BuildResult>;
     readonly check: Effect.Effect<BuildResult, CompileError>;
     readonly build: Effect.Effect<BuildResult, CompileError>;
+    readonly changes: Stream.Stream<undefined, CompileError>;
     readonly watch: Stream.Stream<Result.Result<BuildResult, CompileError>, CompileError>;
     readonly locate: (result: BuildResult) => Effect.Effect<ReadonlyArray<Report.Located>>;
   }
@@ -505,40 +509,38 @@ const make = Effect.fnUntraced(function* (options: {
   };
   const watchError = (details: string) =>
     new CompileError({ reason: new WatchError({ root, details }) });
-  const watch: Stream.Stream<
-    Result.Result<BuildResult, CompileError>,
-    CompileError
-  > = Stream.callback<undefined, CompileError>((queue) =>
-    Effect.gen(function* () {
-      const events = fs
-        .watch(root, {
-          recursive: true,
-          onReady: () => {
-            Queue.offerUnsafe(queue, undefined);
-          },
-        })
-        .pipe(
-          Stream.filter((event) => !ignored(event.path)),
-          Stream.debounce(options.debounce ?? Duration.millis(100)),
-          Stream.map(() => undefined),
-          Stream.mapError((error) => watchError(error.message)),
+  const changes: Stream.Stream<undefined, CompileError> = Stream.callback<undefined, CompileError>(
+    (queue) =>
+      Effect.gen(function* () {
+        const events = fs
+          .watch(root, {
+            recursive: true,
+            onReady: () => {
+              Queue.offerUnsafe(queue, undefined);
+            },
+          })
+          .pipe(
+            Stream.filter((event) => !ignored(event.path)),
+            Stream.debounce(options.debounce ?? Duration.millis(100)),
+            Stream.map(() => undefined),
+            Stream.mapError((error) => watchError(error.message)),
+          );
+        yield* events.pipe(
+          Stream.runForEach((event) => Queue.offer(queue, event)),
+          Effect.onExit((exit) =>
+            Exit.isSuccess(exit)
+              ? Effect.asVoid(Queue.end(queue))
+              : Effect.asVoid(Queue.failCause(queue, exit.cause)),
+          ),
+          Effect.forkScoped,
         );
-      yield* events.pipe(
-        Stream.runForEach((event) => Queue.offer(queue, event)),
-        Effect.onExit((exit) =>
-          Exit.isSuccess(exit)
-            ? Effect.asVoid(Queue.end(queue))
-            : Effect.asVoid(Queue.failCause(queue, exit.cause)),
-        ),
-        Effect.forkScoped,
-      );
-    }),
+      }),
   ).pipe(
-    Stream.mapEffect(() => Effect.result(build)),
     Stream.concat(
       Stream.fail(watchError("Stopped watching; the file watcher ended unexpectedly.")),
     ),
   );
+  const watch = Stream.mapEffect(changes, () => Effect.result(build));
 
   const locate = (result: BuildResult) =>
     Report.locateAll(result.project, result.all, root).pipe(
@@ -546,5 +548,5 @@ const make = Effect.fnUntraced(function* (options: {
       Effect.provideService(Path.Path, path),
     );
 
-  return { compile, check, build, watch, locate };
+  return { compile, check, build, changes, watch, locate };
 });
