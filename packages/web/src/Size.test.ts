@@ -19,6 +19,10 @@ class BundleFailed extends Schema.TaggedError<BundleFailed, { readonly brand: un
   { cause: Schema.Unknown },
 ) {}
 
+const Chunks = Schema.Struct({
+  output: Schema.Array(Schema.Struct({ name: Schema.String, code: Schema.String })),
+});
+
 /** Gzipped size budgets in bytes, which CI enforces through this test. */
 const budgets = {
   /** `runtime.js` with only the `baseLocale` strategy. */
@@ -123,6 +127,34 @@ const bundle = Effect.fn("bundle")(function* (
   return Arr.join(code, "\n");
 });
 
+/** A page that calls one message through the barrel. */
+const pageCalling = (name: string, args: string) =>
+  `import * as m from "./messages.js";\nexport const run = () => m.${name}(${args});\n`;
+
+/** Bundles each page as its own entry, as a router does: every chunk's name and code. */
+const bundlePages = Effect.fn("bundlePages")(function* (pages: R.ReadonlyRecord<string, string>) {
+  const path = yield* Path.Path;
+  const dir = yield* writeTree({ ...(yield* emit(sources)), ...pages });
+  const output = yield* Effect.tryPromise({
+    try: () =>
+      build({
+        root: dir,
+        configFile: false,
+        logLevel: "silent",
+        build: {
+          write: false,
+          minify: false,
+          rolldownOptions: {
+            input: Arr.map(R.keys(pages), (page) => path.join(dir, page)),
+            preserveEntrySignatures: "strict",
+          },
+        },
+      }),
+    catch: (cause) => new BundleFailed({ cause }),
+  });
+  return (yield* Schema.decodeUnknownEffect(Chunks)(output)).output;
+});
+
 /** The gzipped size of `code`, in bytes. */
 const gzipped = (code: string) =>
   Effect.tryPromise({
@@ -208,6 +240,21 @@ describe("bundles", () => {
         assert.include(full, "Artikel");
         assert.notInclude(full, "Besprechung");
         assert.isAtMost(yield* gzipped(full), budgets.pluralWithStrategies);
+      }),
+    );
+
+    scoped.effect("put a message only one page imports in that page's chunk", () =>
+      Effect.gen(function* () {
+        const chunks = yield* bundlePages({
+          "home.js": pageCalling("hello", `{ name: "x" }`),
+          "shop.js": pageCalling("items", "{ count: 2 }"),
+        });
+        const holding = (text: string) =>
+          Arr.filterMap(chunks, (chunk) =>
+            Str.includes(text)(chunk.code) ? Result.succeed(chunk.name) : Result.failVoid,
+          );
+        assert.deepStrictEqual(holding("Hallo "), ["home"]);
+        assert.deepStrictEqual(holding("Artikel"), ["shop"]);
       }),
     );
 
