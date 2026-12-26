@@ -27,6 +27,7 @@ export interface Runtime {
   readonly extractLocaleFromUrl?: (url: string) => Locale | undefined;
   readonly localizeHref?: (href: string, options?: { readonly locale?: Locale }) => string;
   readonly deLocalizeUrl?: (url: string) => URL;
+  readonly loadLocale?: (locale: Locale) => Promise<void>;
 }
 
 /**
@@ -54,15 +55,16 @@ const split = (url: string): [Locale, string] => {
 };
 
 /**
- * A runtime, with the `url` helpers when `url` is true, the calls its
- * `setLocale` got, and each locale's direction from `directions` (`ltr`
- * where it doesn't list one).
+ * A runtime, with the `url` helpers when `url` is true, `loadLocale` when
+ * given one (as the split layout has), the calls its `setLocale` got, and
+ * each locale's direction from `directions` (`ltr` where it doesn't list one).
  *
  * @since 0.1.0
  */
 export const fake = (
   options: {
     readonly url?: boolean;
+    readonly loadLocale?: (locale: Locale) => Promise<void>;
     readonly directions?: Partial<Record<Locale, "ltr" | "rtl">>;
   } = {},
 ) => {
@@ -105,7 +107,9 @@ export const fake = (
       return next;
     },
   };
-  const runtime: Runtime = options.url === true ? { ...base, ...url } : base;
+  const plain: Runtime = options.url === true ? { ...base, ...url } : base;
+  const { loadLocale } = options;
+  const runtime: Runtime = loadLocale === undefined ? plain : { ...plain, loadLocale };
   return { runtime, calls, set: (locale: Locale) => (current = locale) };
 };
 

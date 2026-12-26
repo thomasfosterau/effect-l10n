@@ -6,6 +6,21 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+interface Load {
+  readonly resolve: () => void;
+  readonly reject: (cause: string) => void;
+}
+
+/** A `loadLocale` whose loads the test settles. */
+const loader = () => {
+  const pending: Array<Load> = [];
+  const loadLocale = () =>
+    new Promise<void>((resolve, reject) => {
+      pending.push({ resolve, reject });
+    });
+  return { pending, loadLocale };
+};
+
 describe("LocaleStore", () => {
   it("starts from the runtime's locale, or the one given", () => {
     const { runtime, set } = fake();
@@ -59,6 +74,78 @@ describe("LocaleStore", () => {
     const store = LocaleStore.make(runtime);
     store.syncUrl("https://example.com/de/");
     expect(store.get()).toBe("en");
+  });
+
+  describe("with a runtime that loads locales", () => {
+    it("keeps the locale until the next one has loaded", async () => {
+      const { pending, loadLocale } = loader();
+      const { runtime, calls } = fake({ loadLocale });
+      const store = LocaleStore.make(runtime);
+      const loading: Array<string | undefined> = [];
+      store.loading.subscribe((locale) => loading.push(locale));
+      store.set("de");
+      store.set("de");
+      expect(store.get()).toBe("en");
+      expect(calls).toEqual([]);
+      expect(pending).toHaveLength(1);
+      pending[0]?.resolve();
+      await vi.waitFor(() => expect(store.get()).toBe("de"));
+      expect(calls).toEqual([{ locale: "de", reload: false }]);
+      expect(loading).toEqual([undefined, "de", undefined]);
+    });
+
+    it("waits for a locale the URL names", async () => {
+      const { pending, loadLocale } = loader();
+      const { runtime } = fake({ url: true, loadLocale });
+      const store = LocaleStore.make(runtime);
+      store.syncUrl("/de/about");
+      expect(store.get()).toBe("en");
+      pending[0]?.resolve();
+      await vi.waitFor(() => expect(store.get()).toBe("de"));
+    });
+
+    it("abandons a change when the current locale is set again", async () => {
+      const { pending, loadLocale } = loader();
+      const { runtime, calls } = fake({ loadLocale });
+      const store = LocaleStore.make(runtime);
+      store.set("de");
+      store.set("en");
+      expect(store.loading.get()).toBe(undefined);
+      pending[0]?.resolve();
+      await new Promise((done) => setTimeout(done));
+      expect(store.get()).toBe("en");
+      expect(calls).toEqual([]);
+    });
+
+    it("reports a failed load and keeps the locale, so it can be tried again", async () => {
+      const { pending, loadLocale } = loader();
+      const { runtime } = fake({ loadLocale });
+      const onLoadError = vi.fn<(failure: LocaleStore.LoadFailure<string>) => void>();
+      const store = LocaleStore.make(runtime, { onLoadError });
+      store.set("de");
+      pending[0]?.reject("offline");
+      await vi.waitFor(() =>
+        expect(onLoadError).toHaveBeenCalledWith({ cause: "offline", locale: "de" }),
+      );
+      expect(store.get()).toBe("en");
+      expect(store.loading.get()).toBe(undefined);
+      store.set("de");
+      pending[1]?.resolve();
+      await vi.waitFor(() => expect(store.get()).toBe("de"));
+    });
+
+    it("loads before following the runtime's own setLocale", async () => {
+      vi.stubGlobal("window", {});
+      const { pending, loadLocale } = loader();
+      const { runtime } = fake({ loadLocale });
+      const store = LocaleStore.make(runtime);
+      store.install();
+      runtime.setLocale("de");
+      expect(runtime.getLocale()).toBe("en");
+      pending[0]?.resolve();
+      await vi.waitFor(() => expect(runtime.getLocale()).toBe("de"));
+      expect(pending).toHaveLength(1);
+    });
   });
 
   it("does nothing to the runtime on a server", () => {

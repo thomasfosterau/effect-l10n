@@ -44,7 +44,8 @@ export interface Message<P, M extends string, L extends string> {
 }
 
 /**
- * The generated runtime. The URL helpers exist with the `url` strategy only.
+ * The generated runtime. The URL helpers exist with the `url` strategy only,
+ * and `loadLocale` with `layout: "split"` only.
  *
  * @since 0.1.0
  * @category models
@@ -60,6 +61,7 @@ export interface Runtime<L extends string> {
   readonly onLocaleChange: (listener: (locale: L) => void) => () => void;
   readonly extractLocaleFromUrl?: (url: string) => L | undefined;
   readonly localizeHref?: (href: string, options?: { readonly locale?: L }) => string;
+  readonly loadLocale?: (locale: L) => Promise<void>;
 }
 
 /**

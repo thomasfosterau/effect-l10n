@@ -21,18 +21,42 @@ export interface LocaleStore<L extends string> {
   /**
    * Changes the locale: through `navigate` when the runtime has the `url`
    * strategy and the store has a router, otherwise through the runtime's
-   * `setLocale` without a reload.
+   * `setLocale` without a reload. With `layout: "split"` the change waits for
+   * the runtime's `loadLocale`; the last change asked for wins.
    */
   readonly set: (locale: L) => void;
-  /** Takes the locale from a URL the router has navigated to. */
+  /** Takes the locale from a URL the router has navigated to, once it is loaded. */
   readonly syncUrl: (href: string) => void;
+  /**
+   * The locale being loaded, or `undefined` when none is, under the same
+   * contract as `subscribe`. Only `layout: "split"` loads locales.
+   */
+  readonly loading: {
+    readonly get: () => L | undefined;
+    readonly subscribe: (listener: (locale: L | undefined) => void) => () => void;
+  };
   /**
    * In a browser, makes the runtime read this store's locale and follow its
    * `setLocale` calls, so messages called directly agree with what renders.
    * Returns a function that stops following them. Does nothing on a server,
    * where one store serves one request.
+   *
+   * `getLocale` replaces the store's own `get` as what the runtime reads: a
+   * framework passes a getter whose reads it tracks, so that a message called
+   * in a template follows the locale.
    */
-  readonly install: () => () => void;
+  readonly install: (getLocale?: () => L) => () => void;
+}
+
+/**
+ * A locale the runtime couldn't load, and what its `loadLocale` failed with.
+ *
+ * @since 0.3.0
+ * @category models
+ */
+export interface LoadFailure<L extends string> {
+  readonly locale: L;
+  readonly cause: unknown;
 }
 
 /**
@@ -46,6 +70,11 @@ export interface Options<L extends string> {
   readonly navigate?: ((href: string) => void) | undefined;
   /** The current URL; the page's path, query and hash by default. */
   readonly href?: (() => string) | undefined;
+  /**
+   * Called when a locale fails to load, which leaves the current locale as it
+   * is. Without it the failure is an unhandled rejection.
+   */
+  readonly onLoadError?: ((failure: LoadFailure<L>) => void) | undefined;
 }
 
 // The browser globals it reads, typed here rather than through the DOM library.
@@ -58,6 +87,27 @@ declare const window: object | undefined;
 const currentHref = (): string =>
   typeof location === "undefined" ? "/" : location.pathname + location.search + location.hash;
 
+/** A value and its subscribers. */
+const observable = <A>(initial: A) => {
+  let value = initial;
+  const listeners = new Set<(value: A) => void>();
+  return {
+    get: () => value,
+    set: (next: A): void => {
+      if (next === value) return;
+      value = next;
+      for (const listener of listeners) listener(next);
+    },
+    subscribe: (listener: (value: A) => void) => {
+      listeners.add(listener);
+      listener(value);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+};
+
 /**
  * @since 0.1.0
  * @category constructors
@@ -66,45 +116,71 @@ export const make = <L extends string>(
   runtime: Runtime<L>,
   options: Options<L> = {},
 ): LocaleStore<L> => {
-  let locale = options.initial ?? runtime.getLocale();
-  const listeners = new Set<(locale: L) => void>();
+  const current = observable<L>(options.initial ?? runtime.getLocale());
+  const loading = observable<L | undefined>(undefined);
   const href = options.href ?? currentHref;
-  const publish = (next: L): void => {
-    if (next === locale) return;
-    locale = next;
-    for (const listener of listeners) listener(next);
+  // The loaded locale the runtime is being told of, whose notice needs no load.
+  let applying: L | undefined;
+  const apply = (next: L): void => {
+    applying = next;
+    runtime.setLocale(next, { reload: false });
+    applying = undefined;
+    current.set(next);
   };
-  const store: LocaleStore<L> = {
-    get: () => locale,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      listener(locale);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+  const load = async (next: L, wait: Promise<void>, commit: (next: L) => void): Promise<void> => {
+    loading.set(next);
+    const [result] = await Promise.allSettled([wait]);
+    // Another change was asked for since.
+    if (loading.get() !== next) return;
+    loading.set(undefined);
+    if (result.status === "fulfilled") {
+      commit(next);
+      return;
+    }
+    if (options.onLoadError === undefined) throw result.reason;
+    options.onLoadError({ locale: next, cause: result.reason });
+  };
+  /** Moves to `next` through `commit`, once its messages are loaded. */
+  const change = (next: L, commit: (next: L) => void): void => {
+    if (next === current.get()) {
+      // Abandons a change still loading.
+      loading.set(undefined);
+      return;
+    }
+    if (runtime.loadLocale === undefined) {
+      commit(next);
+      return;
+    }
+    if (next !== loading.get()) void load(next, runtime.loadLocale(next), commit);
+  };
+  return {
+    get: current.get,
+    subscribe: current.subscribe,
+    loading: { get: loading.get, subscribe: loading.subscribe },
     set: (next) => {
-      if (next === locale) return;
-      if (options.navigate !== undefined && runtime.localizeHref !== undefined) {
+      if (
+        next !== current.get() &&
+        options.navigate !== undefined &&
+        runtime.localizeHref !== undefined
+      ) {
         // The router's navigation reports back through `syncUrl`.
         options.navigate(runtime.localizeHref(href(), { locale: next }));
         return;
       }
-      runtime.setLocale(next, { reload: false });
-      publish(next);
+      change(next, apply);
     },
     syncUrl: (url) => {
       const next = runtime.extractLocaleFromUrl?.(url);
-      if (next === undefined || next === locale) return;
-      // Persists it in the other strategies; the URL already names it.
-      runtime.setLocale(next, { reload: false });
-      publish(next);
+      // Applying it persists it in the other strategies; the URL already names it.
+      if (next !== undefined) change(next, apply);
     },
-    install: () => {
+    install: (getLocale = current.get) => {
       if (typeof window === "undefined") return () => {};
-      runtime.overwriteGetLocale(() => locale);
-      return runtime.onLocaleChange(publish);
+      runtime.overwriteGetLocale(getLocale);
+      return runtime.onLocaleChange((next) => {
+        if (next === applying) current.set(next);
+        else change(next, current.set);
+      });
     },
   };
-  return store;
 };

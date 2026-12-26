@@ -48,7 +48,7 @@ A locale only costs bytes for the messages it changes. A message lists a locale 
 import { getLocale, loadLocale } from "./generated/l10n/web/runtime.js";
 
 await loadLocale(getLocale()); // before the first render
-await loadLocale("de"); // before setLocale("de", { reload: false })
+await loadLocale("de"); // before setLocale("de", { reload: false }); the adapters do this
 ```
 
 A lazily loaded chunk that imports more messages calls `loadLocale` again before it renders; locales already loaded resolve at once. On the server, the SSR middleware loads the request's locale before it runs `resolve`; code that calls `withLocale` awaits `loadLocale` itself.

@@ -11,10 +11,10 @@ An adapter sits over the [web target](web.md)'s generated runtime and gives a fr
 What any adapter builds on is in the core library, with no imports, so it runs in the browser:
 
 - `Runtime`: the generated runtime's and `server.js`'s types, as far as an adapter calls them.
-- `LocaleStore.make(runtime, { initial, navigate, href })`: the locale, following the Svelte store contract (`get`, `subscribe`, `set`). `set(l)` navigates to the current page's URL in `l` when the runtime has the `url` strategy and the store has `navigate`, and otherwise calls the runtime's `setLocale` without a reload; `syncUrl(href)` takes the locale from a URL the router reached; `install()` makes the runtime's `getLocale` read the store in a browser, so a message called anywhere renders in the locale on screen.
+- `LocaleStore.make(runtime, { initial, navigate, href })`: the locale, following the Svelte store contract (`get`, `subscribe`, `set`). `set(l)` navigates to the current page's URL in `l` when the runtime has the `url` strategy and the store has `navigate`, and otherwise calls the runtime's `setLocale` without a reload; `syncUrl(href)` takes the locale from a URL the router reached; `install(getLocale?)` makes the runtime's `getLocale` read the store in a browser, so a message called anywhere renders in the locale on screen. An adapter passes a `getLocale` whose reads its framework tracks, so that such a call also updates when the locale changes.
 - `Rich.tree(parts)`: a message's flat parts nested into text and markup elements, which a framework renders as its own nodes; `Rich.render(nodes, { text, markup })` folds that tree.
 
-With `layout: "split"`, await the runtime's `loadLocale(l)` before changing the locale.
+With `layout: "split"` the runtime has a `loadLocale`, and the store waits for it: `set(l)`, `syncUrl(href)` and the runtime's own `setLocale` keep the current locale until `l` has loaded, and the last change asked for wins. `loading` is a second store, of the locale being loaded or `undefined`, for a progress indicator. A failed load keeps the current locale and goes to the `onLoadError({ locale, cause })` option, or is an unhandled rejection without it. The first render has nothing to wait in, so load its locale before mounting or hydrating, and call `loadLocale` again for a lazily loaded page that brings more messages.
 
 ## Svelte and SvelteKit
 
@@ -28,7 +28,14 @@ import * as runtime from "../generated/l10n/web/runtime.js";
 export const { provide, useLocale } = SvelteL10n.make(runtime);
 ```
 
-`provide(options)`, called in a root component, puts the locale store in context, starting from the locale the server rendered so hydration matches; `useLocale()` reads it. Read it as `$locale` and change it with `locale.set(l)`. While the calling component is mounted, `provide` also keeps `<html>`'s `lang` and `dir` in step with the locale, so a switch in the browser updates both; pass `document: false` for an app embedded in a page it doesn't own. `<Message>` from `@thomasfosterau/effect-l10n-svelte/Message.svelte` takes a snippet per markup name the message uses (`{#b}…{/b}`), and the type checker requires exactly those:
+`provide(options)`, called in a root component, puts the locale store in context, starting from the locale the server rendered so hydration matches; `useLocale()` reads it. Read it as `$locale` and change it with `locale.set(l)`. A message or URL helper called in a template follows the locale too, with no option to pass:
+
+```svelte
+<h1>{m.title({ name: "Ana" })}</h1>
+<a href={localizeHref("/about")}>{m.about()}</a>
+```
+
+Pass `{ locale }` to a call only to format in a locale other than the current one. While the calling component is mounted, `provide` also keeps `<html>`'s `lang` and `dir` in step with the locale, so a switch in the browser updates both; pass `document: false` for an app embedded in a page it doesn't own. With `layout: "split"`, `$loading` from `const { loading } = useLocale()` is the locale being loaded, and `provide` takes `onLoadError`. `<Message>` from `@thomasfosterau/effect-l10n-svelte/Message.svelte` takes a snippet per markup name the message uses (`{#b}…{/b}`), and the type checker requires exactly those:
 
 ```svelte
 <Message message={m.visits} params={{ count: 3 }}>
