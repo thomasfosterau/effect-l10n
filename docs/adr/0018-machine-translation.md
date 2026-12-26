@@ -11,9 +11,9 @@ Options considered: a provider package per vendor in this repository, which ties
 
 ## Decision
 
-- `Translator` is a `Context.Service` with one operation, `translate(request)`, returning the drafted text and the `agent` (`provider`, `model`) that wrote it, or a `TranslatorError`. The application wraps whatever client it uses; the config's `translator` holds one for the CLI.
+- `Translator` is a `Context.Service` with one operation, `translate(request)`, returning the drafted text and the `agent` (`provider`, `model`) that wrote it, or a `TranslatorError`. A request holds one message, so that each draft is checked, saved and retried on its own; a translator that wants to group messages can batch behind the service. The application wraps whatever client it uses; the config's `translator` holds one for the CLI.
 - `Translator.gaps` lists what needs a draft: missing translations of served locales, and stale ones still `new`. Translations a person has touched (`translated`, `reviewed`, `final`) and `doNotTranslate` messages are never redrafted.
-- `Translator.fill` drafts the gaps, checks each draft with the same validation as any translation, and returns rejected drafts and translator failures (`translator-failed`) as diagnostics instead of writing them. Drafts are `new`, with the `sourceHash` of the text they came from.
+- `Translator.fill` drafts the gaps, checks each draft with the same validation as any translation, and returns rejected drafts and translator failures (`translator-failed`) as diagnostics instead of writing them. `Translator.fillStream` gives each as it arrives, and the CLI saves it before taking the next, so an interrupted run loses no draft it received. Drafts are `new`, with the `sourceHash` of the text they came from.
 - Each translation may carry an `origin`: the agent and time that drafted it, and `review` (who, when, `reviewed` or `revised`) once `Translation.review` records a person's check. It round-trips through the JSON files.
 - `Translator.translateText` reuses the service for plain text, so content translation records the same agent.
 

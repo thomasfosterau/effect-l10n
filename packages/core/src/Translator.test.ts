@@ -10,13 +10,22 @@ import * as Path from "effect/Path";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
 import { MessageId } from "./Catalog";
 import { Locale } from "./Locale";
 import { Message } from "./Message";
 import { parseResult } from "./messageformat/Parser";
 import { Project, ProjectMessage } from "./Project";
 import { File, hashSource, type Origin, review, type State, Translation } from "./Translation";
-import { fill, gaps, type Request, save, Translator, TranslatorError } from "./Translator";
+import {
+  fill,
+  fillStream,
+  gaps,
+  type Request,
+  save,
+  Translator,
+  TranslatorError,
+} from "./Translator";
 
 const locale = Schema.decodeSync(Locale);
 const id = Schema.decodeSync(MessageId);
@@ -38,7 +47,12 @@ const translation = (
   key: string,
   tag: string,
   source: string,
-  fields: { readonly state?: State; readonly sourceHash?: string; readonly origin?: Origin } = {},
+  fields: {
+    readonly state?: State;
+    readonly sourceHash?: string;
+    readonly origin?: Origin;
+    readonly file?: string;
+  } = {},
 ) =>
   new Translation({
     messageId: id(key),
@@ -117,6 +131,19 @@ describe("gaps", () => {
     );
   });
 
+  it("leaves a stale translation in a TypeScript module alone, since save can't write it", () => {
+    const stale = { state: "new", sourceHash: hashSource("Hi") } as const;
+    const inFile = (file: string) =>
+      gaps(
+        project(
+          [message("greeting", "Hello")],
+          [translation("greeting", "de", "Hallo", { ...stale, file })],
+        ),
+      );
+    assert.lengthOf(inFile("de.json"), 1);
+    assert.lengthOf(inFile("de.ts"), 0);
+  });
+
   it("translates a regional variant's stale override from its parent's text", () => {
     const loaded = project(
       [message("colour", "Color")],
@@ -181,6 +208,72 @@ describe("fill", () => {
           request.messageId === "a"
             ? Effect.fail(new TranslatorError({ details: "quota" }))
             : Effect.succeed({ text: "B!", agent }),
+      }),
+    ),
+  );
+});
+
+describe("requests", () => {
+  it.effect("carry what the project knows about the message", () => {
+    const { requests, translator } = recording(() => "Hallo");
+    const plural =
+      ".input {$count :integer} .match $count one {{{$count} visit}} * {{{$count} visits}}";
+    return Effect.gen(function* () {
+      const loaded = project(
+        [
+          message("visits", plural, { screenshots: ["visits.png"], tags: ["home"] }),
+          message("title", "Welcome"),
+        ],
+        [
+          translation("title", "de", "Willkommen"),
+          translation("title", "de-AT", "Servus", { state: "new", sourceHash: hashSource("Hi") }),
+        ],
+        { "de-AT": "de" },
+      );
+      yield* fill(loaded, {
+        concurrency: 1,
+        instructions: { all: "Keep it short.", locales: { "de-AT": "Use du." } },
+      });
+      assert.sameDeepMembers(requests, [
+        {
+          sourceLocale: "en",
+          targetLocale: "de",
+          text: plural,
+          format: "messageformat",
+          messageId: "visits",
+          screenshots: ["visits.png"],
+          tags: ["home"],
+          plurals: [{ variable: "count", categories: ["one", "other"] }],
+          instructions: "Keep it short.",
+        },
+        {
+          sourceLocale: "en",
+          targetLocale: "de-AT",
+          text: "Willkommen",
+          format: "messageformat",
+          messageId: "title",
+          previous: "Servus",
+          instructions: "Keep it short.\n\nUse du.",
+        },
+      ]);
+    }).pipe(Effect.provideService(Translator, translator));
+  });
+});
+
+describe("fillStream", () => {
+  it.effect("gives each draft as it arrives, whatever is still in flight", () =>
+    Effect.gen(function* () {
+      const first = yield* fillStream(
+        project([message("slow", "Slow"), message("quick", "Quick")], []),
+      ).pipe(Stream.take(1), Stream.runCollect);
+      assert.deepStrictEqual(
+        Arr.flatMap(first, ({ drafts }) => Arr.map(drafts, (d) => d.source)),
+        ["Schnell"],
+      );
+    }).pipe(
+      Effect.provideService(Translator, {
+        translate: (request) =>
+          request.messageId === "slow" ? Effect.never : Effect.succeed({ text: "Schnell", agent }),
       }),
     ),
   );

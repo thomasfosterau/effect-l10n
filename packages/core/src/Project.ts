@@ -162,6 +162,7 @@ const fileEntry = (entry: FileEntry) => (P.isString(entry) ? { source: entry } :
 
 const translationsOf = (
   file: string,
+  name: string,
   decoded: TranslationFile,
   overrides: Overrides,
 ): Effect.Effect<
@@ -196,6 +197,7 @@ const translationsOf = (
                 state: entry.state ?? "translated",
                 ...optionalKey("sourceHash", Option.fromUndefinedOr(entry.sourceHash)),
                 ...optionalKey("origin", Option.fromUndefinedOr(entry.origin)),
+                file: name,
               }),
           ),
           diagnostics,
@@ -319,7 +321,7 @@ const loadTranslations = Effect.fnUntraced(function* (
       > = json ? fromJson(name, file) : fromModule(name);
       return read.pipe(
         Effect.flatMap((decoded) =>
-          Effect.forEach(decoded, (each) => translationsOf(file, each, overrides), {
+          Effect.forEach(decoded, (each) => translationsOf(file, name, each, overrides), {
             concurrency: 1,
           }),
         ),

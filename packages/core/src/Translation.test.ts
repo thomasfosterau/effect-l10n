@@ -18,6 +18,7 @@ import {
   type Checked,
   type Complete,
   type Missing,
+  type WellFormed,
   hashSource,
   index,
   lookup,
@@ -379,6 +380,21 @@ describe("make", () => {
     expectTypeOf<Translator>().not.toExtend<Checked<C, Translator>>();
     type Right = { readonly greeting: "Hallo, {$name}!"; readonly thanks: "Danke" };
     expectTypeOf<Right>().toExtend<Checked<C, Right>>();
+  });
+
+  it("rejects a locale that isn't shaped like a tag", () => {
+    type Tags = "de" | "en-AU" | "zh-Hant-TW" | "es-419" | "sl-rozaj-1994";
+    expectTypeOf<{ readonly [L in Tags]: WellFormed<L> }[Tags]>().toEqualTypeOf<unknown>();
+    expectTypeOf<WellFormed<"de_CH">>().toEqualTypeOf<{
+      readonly "de_CH isn't a BCP 47 language tag": never;
+    }>();
+    type Malformed = "" | "d" | "german-" | "de--CH" | "de-CH " | "1de" | "de-Switzerland";
+    expectTypeOf<
+      { readonly [L in Malformed]: unknown extends WellFormed<L> ? L : never }[Malformed]
+    >().toEqualTypeOf<never>();
+    // A tag known only at run time is the loader's to check.
+    expectTypeOf<WellFormed<string>>().toEqualTypeOf<unknown>();
+    expectTypeOf<WellFormed<Locale>>().toEqualTypeOf<unknown>();
   });
 
   it("marks each translation final", () => {

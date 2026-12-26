@@ -14,9 +14,11 @@ import * as Prompt from "effect/cli/Prompt";
 import * as TerminalCapabilities from "effect/cli/TerminalCapabilities";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as MutableHashSet from "effect/MutableHashSet";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Result from "effect/Result";
+import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import type * as Types from "effect/Types";
 import * as Str from "effect/String";
@@ -183,8 +185,13 @@ const translate = Command.make(
       Flag.withDescription("Ask the translator and check its drafts, but write nothing"),
       Flag.withDefault(false),
     ),
+    concurrency: Flag.Int("concurrency").pipe(
+      Flag.withDescription("The most requests to have in flight at once"),
+      Flag.withSchema(Schema.Int.check(Schema.isGreaterThan(0))),
+      Flag.withDefault(4),
+    ),
   },
-  Effect.fn("Cli.translate")(function* ({ locales, dryRun }) {
+  Effect.fn("Cli.translate")(function* ({ locales, dryRun, concurrency }) {
     const flags = yield* root;
     const path = yield* Path.Path;
     const cwd = path.resolve(flags.cwd);
@@ -200,17 +207,33 @@ const translate = Command.make(
       });
     }
     const project = yield* Project.load(cwd).pipe(Effect.provideService(ProjectConfig, config));
-    const filled = yield* Translator.fill(
-      project,
-      Arr.isReadonlyArrayNonEmpty(locales) ? { locales } : {},
-    ).pipe(Effect.provideService(Translator.Translator, config.translator));
-    const written = dryRun
-      ? []
-      : yield* Translator.save(filled.drafts, path.join(cwd, config.translations.dir));
+    const options: Types.Mutable<Translator.FillOptions> = { concurrency };
+    if (Arr.isReadonlyArrayNonEmpty(locales)) options.locales = locales;
+    if (config.instructions !== undefined) options.instructions = config.instructions;
+    const dir = path.join(cwd, config.translations.dir);
+    const written = MutableHashSet.empty<string>();
+    // Each draft is saved as it arrives, whole, so stopping loses none that was received.
+    const filled = yield* Translator.fillStream(project, options).pipe(
+      Stream.tap(({ drafts }) =>
+        dryRun
+          ? Effect.void
+          : Translator.save(drafts, dir).pipe(
+              Effect.map(Arr.forEach((name) => MutableHashSet.add(written, name))),
+              Effect.uninterruptible,
+            ),
+      ),
+      Stream.runCollect,
+      Effect.map((results) => ({
+        drafts: Arr.flatMap(results, (r) => r.drafts),
+        diagnostics: Arr.flatMap(results, (r) => r.diagnostics),
+      })),
+      Effect.provideService(Translator.Translator, config.translator),
+    );
+    const files = MutableHashSet.size(written);
     yield* Output.print(flags.format, yield* Report.locateAll(project, filled.diagnostics, cwd));
     const errors = Arr.filter(filled.diagnostics, (d) => d.severity === "error").length;
     const summary = `Drafted ${filled.drafts.length} translation${filled.drafts.length === 1 ? "" : "s"}${
-      dryRun ? " (dry run)" : `, ${written.length} file${written.length === 1 ? "" : "s"} written`
+      dryRun ? " (dry run)" : `, ${files} file${files === 1 ? "" : "s"} written`
     }; ${errors} rejected or failed.`;
     yield* errors > 0 ? Effect.logWarning(summary) : Effect.logInfo(summary);
     return yield* errors > 0
