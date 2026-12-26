@@ -8,6 +8,7 @@ import * as Option from "effect/Option";
 import { ProjectConfig } from "./Config";
 import { ModuleLoader, ModuleLoadError } from "./ModuleLoader";
 import { load } from "./Project";
+import { validate } from "./Translation";
 
 const root = new URL("__fixtures__/web/", import.meta.url).pathname;
 
@@ -52,6 +53,54 @@ describe("load", () => {
         const loaded = yield* load(root);
         const broken = Arr.findFirst(loaded.diagnostics, (d) => d.messageId === "checkout.broken");
         assert.isTrue(Option.isSome(broken) && "span" in broken.value.reason);
+      }),
+    );
+  });
+
+  it.layer(
+    Layer.mergeAll(
+      ProjectConfig.layerTest({
+        sourceLocale: "en",
+        locales: ["en", "de", "pl"],
+        pseudoLocales: ["en-XA", "ar-XB"],
+        catalogs: ["src/l10n/**/*.messages.ts"],
+        translations: { format: "json", dir: "translations", modules: true },
+      }),
+      loader,
+      platform,
+    ),
+  )((scoped) => {
+    scoped.effect("serves pseudo-locales whose translations are valid", () =>
+      Effect.gen(function* () {
+        const loaded = yield* load(root);
+        assert.strictEqual(Arr.join(loaded.locales, " "), "en de pl en-XA ar-XB");
+        assert.strictEqual(Arr.join(loaded.fallbacks["ar-XB"] ?? [], " "), "ar-XB en");
+        const translatable = Arr.filter(
+          loaded.messages,
+          (m) => m.model !== undefined && m.message.doNotTranslate !== true,
+        );
+        const findings = Arr.map(["en-XA", "ar-XB"], (locale) => {
+          const pseudo = Arr.filter(loaded.translations, (t) => t.locale === locale);
+          assert.deepStrictEqual(
+            Arr.map(pseudo, (t) => t.messageId),
+            Arr.map(translatable, (m) => m.id),
+          );
+          return Arr.flatMap(Arr.zip(translatable, pseudo), ([source, translation]) =>
+            source.model === undefined
+              ? []
+              : validate(
+                  {
+                    id: source.id,
+                    source: source.message.source,
+                    message: source.model,
+                    doNotTranslate: false,
+                  },
+                  translation,
+                ),
+          );
+        });
+        assert.isFalse(Arr.some(Arr.flatten(findings), (d) => d.severity === "error"));
+        assert.isFalse(Arr.some(loaded.diagnostics, (d) => d.locale === "en-XA"));
       }),
     );
   });

@@ -16,6 +16,7 @@ import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as SchemaIssue from "effect/SchemaIssue";
 import { Code, type Overrides, Severity } from "./Diagnostic";
+import { PseudoLocale } from "./internal/pseudo";
 import { Locale } from "./Locale";
 import type { MessageFunction } from "./messageformat/MessageFunction";
 import { type Exports, ModuleLoader } from "./ModuleLoader";
@@ -97,8 +98,8 @@ const Translations = Schema.Struct({
 
 /**
  * The config schema. Decoding canonicalises locales and fills defaults:
- * no layers, variants, fallbacks, functions, targets or severity overrides, JSON
- * translations in `translations/`, and output in `generated/l10n/`, one
+ * no layers, variants, fallbacks, pseudo-locales, functions, targets or severity
+ * overrides, JSON translations in `translations/`, and output in `generated/l10n/`, one
  * directory per target.
  *
  * @category schemas
@@ -114,6 +115,7 @@ export const Config = Schema.Struct({
   fallbacks: Schema.Record(Schema.String, Schema.Array(Locale)).pipe(
     Schema.withDecodingDefaultKey(Effect.succeed({})),
   ),
+  pseudoLocales: Schema.Array(PseudoLocale).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
   catalogs: Schema.NonEmptyArray(Schema.String),
   outDir: Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed("generated/l10n"))),
   translations: Translations.pipe(
@@ -168,6 +170,23 @@ export const Config = Schema.Struct({
       identifier: "LayersNotServed",
       title: "layers not served",
       description: "no layer is one of locales",
+    },
+  ),
+  Schema.makeFilter(
+    (config) =>
+      Option.match(
+        Arr.findFirst(config.pseudoLocales, (pseudo) =>
+          Arr.some([...config.locales, ...config.layers], (locale) => locale === pseudo),
+        ),
+        {
+          onNone: () => true,
+          onSome: (pseudo) => `pseudoLocales has ${pseudo}, which is in locales or layers`,
+        },
+      ),
+    {
+      identifier: "PseudoLocalesGenerated",
+      title: "pseudo-locales generated",
+      description: "no pseudo-locale is one of locales or layers",
     },
   ),
   Schema.makeFilter((config) => Option.getOrElse(variantProblem(config), () => true), {
@@ -238,6 +257,13 @@ export interface Input<L extends string, Y extends string = never> {
    */
   readonly variants?: { readonly [K in NoInfer<L | Y>]?: NoInfer<L | Y> };
   readonly fallbacks?: { readonly [K in NoInfer<L>]?: ReadonlyArray<NoInfer<L | Y>> };
+  /**
+   * Pseudo-locales to generate from the source and serve beside `locales`:
+   * `en-XA` is accented, about 30% longer and in brackets, and `ar-XB` is
+   * mirrored right to left. They are for development, so leave them out of a
+   * release build.
+   */
+  readonly pseudoLocales?: ReadonlyArray<PseudoLocale>;
   readonly catalogs: readonly [string, ...Array<string>];
   readonly outDir?: string;
   readonly translations?: typeof Translations.Encoded;

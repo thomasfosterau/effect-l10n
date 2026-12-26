@@ -30,7 +30,8 @@ import {
   UnknownLocale,
 } from "./Diagnostic";
 import { optionalKey } from "./internal/optional";
-import { fallbackChain, Locale } from "./Locale";
+import { pseudoTranslations } from "./internal/pseudo";
+import { fallbackChain, fromString, Locale } from "./Locale";
 import { Message } from "./Message";
 import * as DataModel from "./messageformat/DataModel";
 import { parseResult } from "./messageformat/Parser";
@@ -70,7 +71,7 @@ export class Project extends Schema.Class<Project, { readonly brand: unique symb
   "@thomasfosterau/effect-l10n/Project",
 )({
   sourceLocale: Locale,
-  /** The locales the project serves. */
+  /** The locales the project serves, the config's pseudo-locales last. */
   locales: Schema.Array(Locale),
   /** Locales that hold shared translations for their variants but aren't served. */
   layers: Schema.Array(Locale),
@@ -434,14 +435,26 @@ export const load = Effect.fn("Project.load")(function* (root = ".") {
     chains,
     partial: [...R.keys(config.variants), ...config.layers],
   };
+  // Generated after validation: what a translator would be told is no use here.
+  const pseudo = Arr.getSuccesses(
+    Arr.map(Arr.dedupe(config.pseudoLocales), (tag) =>
+      Result.map(fromString(tag), (locale) => ({
+        locale,
+        translations: pseudoTranslations(validated, locale, tag),
+      })),
+    ),
+  );
   return new Project({
     sourceLocale: config.sourceLocale,
-    locales: config.locales,
+    locales: [...config.locales, ...Arr.map(pseudo, ({ locale }) => locale)],
     layers: config.layers,
     variants: config.variants,
-    fallbacks: R.fromEntries(Arr.map(config.locales, (locale) => [locale, chainOf(locale)])),
+    fallbacks: R.fromEntries([
+      ...Arr.map(config.locales, (locale) => [locale, chainOf(locale)] as const),
+      ...Arr.map(pseudo, ({ locale }) => [locale, [locale, config.sourceLocale]] as const),
+    ]),
     messages: Arr.map(messages, ({ message }) => message),
-    translations,
+    translations: [...translations, ...Arr.flatMap(pseudo, (each) => each.translations)],
     diagnostics: [
       ...checkIds(all, overrides),
       ...Arr.flatMap(messages, ({ diagnostics }) => diagnostics),
