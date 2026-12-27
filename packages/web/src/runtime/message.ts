@@ -1,4 +1,4 @@
-import type { Locale } from "./generated";
+import type { Locale, PartType } from "./generated";
 
 /** How a message is formatted. */
 export interface MessageOptions {
@@ -21,7 +21,7 @@ export type Part<M extends string = string> =
   | { readonly type: "fallback"; readonly source: string }
   | { readonly type: "bidiIsolation"; readonly value: "\u2066" | "\u2067" | "\u2068" | "\u2069" }
   | {
-      readonly type: "string" | "number" | "datetime";
+      readonly type: PartType;
       readonly value: string;
       readonly parts: ReadonlyArray<{ readonly type: string; readonly value: string }>;
       readonly locale: string;

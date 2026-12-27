@@ -153,6 +153,62 @@ describe("custom functions", () => {
     );
   });
 
+  it.layer(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer))((scoped) => {
+    scoped.effect(
+      "give parts of types the declarations list",
+      () =>
+        Effect.gen(function* () {
+          const path = yield* Path.Path;
+          const dir = yield* writeTree({
+            ...(yield* emit(
+              [{ id: "m", locales: { en: "{$names :l10n:list} {$w :shout} {#b}!{/b}" } }],
+              { functions: { ...webFunctions, shout: webFunctions["x:shout"] } },
+            )),
+            "use.ts": `import type { Part } from "./runtime.js";
+export const show = (part: Part<"b">): string => {
+  switch (part.type) {
+    case "text":
+    case "bidiIsolation":
+    case "string":
+    case "number":
+    case "datetime":
+    case "l10n:list":
+    case "l10n:relativeTime":
+    case "x:gender":
+    case "x:shout":
+    case "shout":
+      return part.value;
+    case "markup":
+      return part.name;
+    case "fallback":
+      return part.source;
+  }
+};
+// @ts-expect-error a type no function here gives
+export const other = (part: Part): boolean => part.type === "x:other";
+`,
+          });
+          const program = ts.createProgram([path.join(dir, "use.ts")], {
+            strict: true,
+            noEmit: true,
+            target: ts.ScriptTarget.ES2022,
+            module: ts.ModuleKind.ESNext,
+            moduleResolution: ts.ModuleResolutionKind.Bundler,
+            allowImportingTsExtensions: true,
+            lib: ["lib.es2022.d.ts", "lib.dom.d.ts"],
+            types: [],
+          });
+          assert.deepStrictEqual(
+            Arr.map(ts.getPreEmitDiagnostics(program), (d) =>
+              ts.flattenDiagnosticMessageText(d.messageText, "\n"),
+            ),
+            [],
+          );
+        }),
+      30_000,
+    );
+  });
+
   it("decode only a string of source per function", () => {
     assert.isTrue(
       Exit.isFailure(Schema.decodeUnknownExit(Options)({ functions: { "x:f": () => 1 } })),
