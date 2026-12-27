@@ -14,6 +14,7 @@
     "@types/node": "catalog:",
     "@typescript/native": "catalog:",
     "effect": "catalog:",
+    "typescript": "catalog:",
     "vite-plus": "catalog:",
     "webpack": "catalog:"
   }
