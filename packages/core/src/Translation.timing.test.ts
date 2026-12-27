@@ -51,7 +51,8 @@ const project = (messages: number, locales: number) => {
 
 describe("validateAll", () => {
   // Well under a second on a laptop; the ceiling leaves room for slow CI
-  // runners while still catching a lookup that scans every translation.
+  // runners while still catching a lookup that scans every translation. The
+  // test's own timeout is longer, since building the project isn't timed.
   it("validates 5,000 messages in 40 locales in linear time", () => {
     const { sources, translations, targets } = project(5_000, 40);
     const start = performance.now();
@@ -64,5 +65,5 @@ describe("validateAll", () => {
     const elapsed = performance.now() - start;
     assert.strictEqual(diagnostics.length, 500 * 40);
     assert.isBelow(elapsed, 5_000, `took ${Math.round(elapsed)} ms`);
-  });
+  }, 30_000);
 });
