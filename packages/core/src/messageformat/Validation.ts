@@ -25,7 +25,7 @@ import {
   UnusedLocal,
   VariantKeyMismatch,
 } from "./MessageFormatError";
-import { functionOf } from "./internal/declarations";
+import { functionOf, selectionKind } from "./internal/declarations";
 import * as PluralRules from "./internal/pluralRules";
 
 /**
@@ -174,13 +174,11 @@ const pluralCategories = (
   locale: string,
 ): Option.Option<ReadonlyArray<string>> =>
   Option.flatMap(functionOf(message, selector.name), (fn) => {
-    if (fn.name !== "number" && fn.name !== "integer") return Option.none();
-    const select = fn.options["select"];
-    const type = select?.type === "literal" ? select.value : "plural";
-    if (type !== "plural" && type !== "ordinal") return Option.none();
+    const kind = selectionKind(fn);
+    if (kind !== "plural" && kind !== "ordinal") return Option.none();
     // An unknown locale makes `Intl` throw; the check is then skipped.
     return Result.getSuccess(
-      Result.try(() => PluralRules.categories(locale, type === "plural" ? "cardinal" : "ordinal")),
+      Result.try(() => PluralRules.categories(locale, kind === "plural" ? "cardinal" : "ordinal")),
     );
   });
 

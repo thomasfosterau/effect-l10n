@@ -23,6 +23,27 @@
 /* The guests, abbreviated */
 "guests.short" = "⁨%1$@⁩";
 
+/* How much of the photo library is backed up */
+"photos.saved#part:few" = "حُفظت نسبة ⁧%1$@⁩ من الصور";
+
+/* How much of the photo library is backed up */
+"photos.saved#part:many" = "حُفظت نسبة ⁧%1$@⁩ من الصور";
+
+/* How much of the photo library is backed up */
+"photos.saved#part:one" = "حُفظت نسبة ⁧%1$@⁩ من الصور";
+
+/* How much of the photo library is backed up */
+"photos.saved#part:other" = "حُفظت نسبة ⁧%1$@⁩ من الصور";
+
+/* How much of the photo library is backed up */
+"photos.saved#part:two" = "حُفظت نسبة ⁧%1$@⁩ من الصور";
+
+/* How much of the photo library is backed up */
+"photos.saved#part:zero" = "حُفظت نسبة ⁧%1$@⁩ من الصور";
+
+/* How much of the photo library is backed up */
+"photos.saved#part=0" = "لم تُحفظ أي صور";
+
 /* Where the runner finished */
 "race.place" = "حللت في المركز ⁧%1$@⁩";
 

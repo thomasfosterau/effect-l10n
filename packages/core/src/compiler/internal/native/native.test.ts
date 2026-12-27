@@ -287,6 +287,27 @@ describe("native resources", () => {
       );
     }),
   );
+
+  it.effect("keep the literal key `*` apart from the catch-all", () =>
+    Effect.gen(function* () {
+      const { message } = yield* lower({
+        en: ".input {$s :string} .match $s |*| {{star}} * {{other}}",
+      });
+      const resources = Arr.flatMap(
+        R.values(
+          dispatchesOf(
+            message,
+            options(() => false),
+          ),
+        ),
+        resourcesOf,
+      );
+      assert.deepStrictEqual(
+        Arr.map(resources, (r) => r.key),
+        ["m#s=|*|", "m#s=*"],
+      );
+    }),
+  );
 });
 
 describe("check", () => {
@@ -344,6 +365,16 @@ describe("namesOf", () => {
       assert.deepStrictEqual(
         namesOf(message, (name) => name.replaceAll(/[^a-z]/g, "")),
         { "a-b": "ab", "a.b": "ab2", c: "c" },
+      );
+    }),
+  );
+
+  it.effect("keeps a parameter apart from a name the accessor uses", () =>
+    Effect.gen(function* () {
+      const { message } = yield* lower({ en: "{$res} {$res2}" });
+      assert.deepStrictEqual(
+        namesOf(message, (name) => name, ["res"]),
+        { res: "res2", res2: "res22" },
       );
     }),
   );

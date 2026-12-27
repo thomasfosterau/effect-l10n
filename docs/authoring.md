@@ -109,7 +109,7 @@ export default defineConfig({
 });
 ```
 
-It is an IANA zone name. An app can set another zone at run time, such as each reader's own: see [the web target](web.md#the-time-zone) and [the Apple target](apple.md#the-time-zone). A date/time literal without an offset (`2026-01-02T15:04:06`) is a time on that zone's clock. `timeZone=input` ignores the setting: it shows a value in the zone the value was written in. See [ADR 0020](adr/0020-time-zone.md).
+It is an IANA zone name. An app can set another zone at run time, such as each reader's own: see [the web target](web.md#the-time-zone), [the Apple target](apple.md#the-time-zone) and [the Android target](android.md#the-time-zone). A date/time literal without an offset (`2026-01-02T15:04:06`) is a time on that zone's clock. `timeZone=input` ignores the setting: it shows a value in the zone the value was written in. See [ADR 0020](adr/0020-time-zone.md).
 
 ## Translations
 
@@ -212,7 +212,7 @@ export default defineConfig({
 });
 ```
 
-A message is used when the code names it as one of the config's targets does: `basket_items` for the web, `Basket.items` or the key `"basket.items"` for Apple. This is a search of the text, not of the program:
+A message is used when the code names it as one of the config's targets does: `basket_items` for the web, `Basket.items` or the key `"basket.items"` for Apple, `Basket.items` or `R.plurals.basket_items` for Android. This is a search of the text, not of the program:
 
 - A name in a comment, or one that means something else, also counts, so a short ID such as `title` is seldom reported.
 - A name built at run time, such as ``m[`status_${state}`]``, or a Swift enum behind a `typealias`, isn't seen. Its messages are reported though they are used; naming them in a comment there is enough to stop that.

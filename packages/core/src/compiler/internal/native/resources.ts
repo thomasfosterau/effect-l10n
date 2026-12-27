@@ -49,8 +49,19 @@ const pop = "\u2069";
 
 const canonical = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
 
+/** A value without how it selects, which its text and its number don't show. */
+const withoutSelection = (value: Value): Value =>
+  Value.$is("Call")(value)
+    ? Value.Call({
+        ...value,
+        operand: Option.map(value.operand, withoutSelection),
+        options: R.remove(value.options, "select"),
+        selects: true,
+      })
+    : value;
+
 /** A value as text, equal for values that format alike. */
-export const keyOfValue = (value: Value): string => canonical(value);
+export const keyOfValue = (value: Value): string => canonical(withoutSelection(value));
 
 /** An open tag's option of a markup's close, or of itself. */
 export const markupOption = (

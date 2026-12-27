@@ -1,0 +1,170 @@
+{
+  "sourceLocale": "en",
+  "messages": [
+    {
+      "id": "greeting",
+      "description": "The home screen's heading",
+      "locales": {
+        "en": "Hello, {$name}!",
+        "de": "Hallo, {$name}!",
+        "ar": "مرحبًا، {$name}!",
+        "pl": "Cześć, {$name}!",
+        "ja": "こんにちは、{$name}さん!",
+        "en-AU": "G'day, {$name}!"
+      }
+    },
+    {
+      "id": "basket.items",
+      "description": "How many items are in the basket",
+      "locales": {
+        "en": ".input {$count :integer} .match $count 0 {{Your basket is empty}} one {{{$count} item in your basket}} * {{{$count} items in your basket}}",
+        "de": ".input {$count :integer} .match $count 0 {{Dein Warenkorb ist leer}} * {{{$count} Artikel in deinem Warenkorb}}",
+        "ar": ".input {$count :integer} .match $count 0 {{سلتك فارغة}} one {{عنصر واحد في سلتك}} two {{عنصران في سلتك}} few {{{$count} عناصر في سلتك}} many {{{$count} عنصرًا في سلتك}} * {{{$count} عنصر في سلتك}}",
+        "pl": ".input {$count :integer} .match $count 0 {{Twój koszyk jest pusty}} one {{{$count} produkt w koszyku}} few {{{$count} produkty w koszyku}} many {{{$count} produktów w koszyku}} * {{{$count} produktu w koszyku}}",
+        "ja": ".input {$count :integer} .match $count 0 {{カートは空です}} * {{カートに{$count}個の商品があります}}"
+      }
+    },
+    {
+      "id": "basket.total",
+      "description": "The basket's total and the day it was last changed",
+      "locales": {
+        "en": "{#b}Total:{/b} {$amount :currency currency=EUR} on {$when :date length=long}",
+        "de": "{#b}Summe:{/b} {$amount :currency currency=EUR} am {$when :date length=long}",
+        "ar": "{#b}الإجمالي:{/b} {$amount :currency currency=EUR} في {$when :date fields=month-day length=long}",
+        "pl": "{#b}Razem:{/b} {$amount :currency currency=EUR}, {$when :date length=long}",
+        "ja": "{#b}合計:{/b} {$when :date length=long}に{$amount :currency currency=EUR}"
+      }
+    },
+    {
+      "id": "party.invite",
+      "description": "Who invited how many guests",
+      "locales": {
+        "en": ".input {$gender :string} .input {$guests :integer} .match $gender $guests female one {{{$host} invited one guest to her party}} female * {{{$host} invited {$guests} guests to her party}} male one {{{$host} invited one guest to his party}} male * {{{$host} invited {$guests} guests to his party}} * one {{{$host} invited one guest to their party}} * * {{{$host} invited {$guests} guests to their party}}",
+        "de": ".input {$gender :string} .input {$guests :integer} .match $gender $guests female one {{{$host} hat einen Gast zu ihrer Party eingeladen}} female * {{{$host} hat {$guests} Gäste zu ihrer Party eingeladen}} male one {{{$host} hat einen Gast zu seiner Party eingeladen}} male * {{{$host} hat {$guests} Gäste zu seiner Party eingeladen}} * one {{{$host} hat einen Gast eingeladen}} * * {{{$host} hat {$guests} Gäste eingeladen}}",
+        "ar": ".input {$guests :integer} .match $guests one {{دعا {$host} ضيفًا واحدًا}} two {{دعا {$host} ضيفين}} few {{دعا {$host} {$guests} ضيوف}} many {{دعا {$host} {$guests} ضيفًا}} * {{دعا {$host} {$guests} ضيف}}",
+        "pl": ".input {$gender :string} .input {$guests :integer} .match $gender $guests female one {{{$host} zaprosiła jednego gościa}} female * {{{$host} zaprosiła gości: {$guests}}} male one {{{$host} zaprosił jednego gościa}} male * {{{$host} zaprosił gości: {$guests}}} * one {{{$host} zaprasza jednego gościa}} * * {{{$host} zaprasza gości: {$guests}}}",
+        "ja": ".input {$guests :integer} {{{$host}さんが{$guests}人のゲストを招待しました}}"
+      }
+    },
+    {
+      "id": "download.progress",
+      "locales": {
+        "en": "{$done :percent} complete",
+        "de": "{$done :percent} erledigt",
+        "ar": "اكتمل {$done :percent}",
+        "pl": "Ukończono {$done :percent}",
+        "ja": "{$done :percent}完了"
+      }
+    },
+    {
+      "id": "photos.saved",
+      "description": "How much of the photo library is backed up",
+      "locales": {
+        "en": ".input {$part :percent} .match $part 0 {{No photos are saved}} one {{{$part} of photos is saved}} * {{{$part} of photos are saved}}",
+        "de": ".input {$part :percent} .match $part 0 {{Keine Fotos sind gesichert}} one {{{$part} der Fotos ist gesichert}} * {{{$part} der Fotos sind gesichert}}",
+        "ar": ".input {$part :percent} .match $part 0 {{لم تُحفظ أي صور}} * {{حُفظت نسبة {$part} من الصور}}",
+        "pl": ".input {$part :percent} .match $part 0 {{Brak zapisanych zdjęć}} one {{Zapisany jest {$part} zdjęć}} few {{Zapisane są {$part} zdjęć}} * {{Zapisanych jest {$part} zdjęć}}",
+        "ja": ".input {$part :percent} .match $part 0 {{保存済みの写真はありません}} * {{写真の{$part}を保存済み}}"
+      }
+    },
+    {
+      "id": "race.place",
+      "description": "Where the runner finished",
+      "locales": {
+        "en": ".input {$place :integer select=ordinal} .match $place one {{You finished {$place}st}} two {{You finished {$place}nd}} few {{You finished {$place}rd}} * {{You finished {$place}th}}",
+        "de": "Du bist {$place :integer}. geworden",
+        "ar": "حللت في المركز {$place :integer}",
+        "pl": "Zajmujesz {$place :integer}. miejsce",
+        "ja": "{$place :integer}位でした"
+      }
+    },
+    {
+      "id": "trip.distance",
+      "description": "How far the trip was, to one decimal place",
+      "locales": {
+        "en": ".input {$km :number minimumFractionDigits=1 maximumFractionDigits=1} .match $km one {{{$km} kilometre}} * {{{$km} kilometres}}",
+        "de": ".input {$km :number minimumFractionDigits=1 maximumFractionDigits=1} {{{$km} Kilometer}}",
+        "ar": ".input {$km :number minimumFractionDigits=1 maximumFractionDigits=1} .match $km zero {{{$km} كيلومتر}} one {{كيلومتر واحد}} two {{كيلومتران}} few {{{$km} كيلومترات}} many {{{$km} كيلومترًا}} * {{{$km} كيلومتر}}",
+        "pl": ".input {$km :number minimumFractionDigits=1 maximumFractionDigits=1} .match $km one {{{$km} kilometr}} few {{{$km} kilometry}} many {{{$km} kilometrów}} * {{{$km} kilometra}}",
+        "ja": "{$km :number minimumFractionDigits=1 maximumFractionDigits=1} km"
+      }
+    },
+    {
+      "id": "guests.coming",
+      "description": "Who is coming",
+      "locales": {
+        "en": "{$names :l10n:list} coming",
+        "de": "{$names :l10n:list} kommen",
+        "ar": "سيحضر {$names :l10n:list}",
+        "pl": "Przyjdą: {$names :l10n:list}",
+        "ja": "{$names :l10n:list}が来ます"
+      }
+    },
+    {
+      "id": "guests.either",
+      "description": "One of these guests",
+      "locales": {
+        "en": "{$names :l10n:list type=disjunction}",
+        "de": "{$names :l10n:list type=disjunction}",
+        "ar": "{$names :l10n:list type=disjunction}",
+        "pl": "{$names :l10n:list type=disjunction}",
+        "ja": "{$names :l10n:list type=disjunction}"
+      }
+    },
+    {
+      "id": "guests.short",
+      "description": "The guests, abbreviated",
+      "locales": {
+        "en": "{$names :l10n:list style=short}",
+        "de": "{$names :l10n:list style=short}",
+        "ar": "{$names :l10n:list style=short}",
+        "pl": "{$names :l10n:list style=short}",
+        "ja": "{$names :l10n:list style=short}"
+      }
+    },
+    {
+      "id": "guests.narrow",
+      "description": "The guests, in the least space",
+      "locales": {
+        "en": "{$names :l10n:list style=narrow}",
+        "de": "{$names :l10n:list style=narrow}",
+        "ar": "{$names :l10n:list style=narrow}",
+        "pl": "{$names :l10n:list style=narrow}",
+        "ja": "{$names :l10n:list style=narrow}"
+      }
+    },
+    {
+      "id": "reminder.due",
+      "description": "When a reminder is due, in days from now",
+      "locales": {
+        "en": "Due {$n :l10n:relativeTime unit=day numeric=auto}",
+        "de": "Fällig {$n :l10n:relativeTime unit=day numeric=auto}",
+        "ar": "الاستحقاق {$n :l10n:relativeTime unit=day numeric=auto}",
+        "pl": "Termin: {$n :l10n:relativeTime unit=day numeric=auto}",
+        "ja": "期限: {$n :l10n:relativeTime unit=day numeric=auto}"
+      }
+    },
+    {
+      "id": "reminder.weeks",
+      "description": "Weeks from now, abbreviated",
+      "locales": {
+        "en": "{$n :l10n:relativeTime unit=week style=short}",
+        "de": "{$n :l10n:relativeTime unit=week style=short}",
+        "ar": "{$n :l10n:relativeTime unit=week style=short}",
+        "pl": "{$n :l10n:relativeTime unit=week style=short}",
+        "ja": "{$n :l10n:relativeTime unit=week style=short}"
+      }
+    },
+    {
+      "id": "reminder.quarter",
+      "description": "Quarters from now",
+      "locales": {
+        "en": "{$n :l10n:relativeTime unit=quarter}",
+        "de": "{$n :l10n:relativeTime unit=quarter}",
+        "ar": "{$n :l10n:relativeTime unit=quarter}",
+        "pl": "{$n :l10n:relativeTime unit=quarter}",
+        "ja": "{$n :l10n:relativeTime unit=quarter}"
+      }
+    }
+  ]
+}

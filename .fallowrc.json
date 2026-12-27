@@ -73,6 +73,10 @@
         "patterns": ["packages/apple/**"]
       },
       {
+        "name": "android",
+        "patterns": ["packages/android/**"]
+      },
+      {
         "name": "svelte",
         "patterns": ["packages/svelte/**"]
       },
@@ -116,6 +120,10 @@
       },
       {
         "from": "apple",
+        "allow": ["messageformat", "core", "compiler", "testing"]
+      },
+      {
+        "from": "android",
         "allow": ["messageformat", "core", "compiler", "testing"]
       },
       {

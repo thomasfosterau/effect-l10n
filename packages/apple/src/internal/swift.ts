@@ -2,28 +2,33 @@
 // becomes a call into the support enum, with its options resolved here, at
 // build time, through `Intl` as the reference resolves them.
 import * as Arr from "effect/Array";
-import * as Data from "effect/Data";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as R from "effect/Record";
-import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import {
+  type Call,
+  camelCase,
   dateSkeleton,
   Dispatch,
+  fallbackSourceOf,
+  hasKnownDigits,
   isTemporal,
-  ListPatterns,
-  literalOf,
+  type ListPatterns,
+  listPatternsOf,
   literalOr,
+  offsetOf,
   OptionValue,
   type ParamType,
   pluralResolved,
-  RelativeTime,
+  type RelativeTime,
+  relativeTimeOf,
   resolvedFor,
   resolvedOf,
   type Resource,
   ResourceBody,
   type Selector,
+  splitBranches,
   Value,
   World,
 } from "@thomasfosterau/effect-l10n/compiler/internal/native";
@@ -52,15 +57,7 @@ const keywords = Str.split(
 
 /** A Swift identifier for a name: `lowerCamelCase`, or `UpperCamelCase` for types. */
 export const swiftIdentifier = (name: string, upper = false): string => {
-  const words = Arr.filter(name.split(/[^\p{L}\p{N}]+/u), Str.isNonEmpty);
-  const joined = Arr.join(
-    Arr.map(words, (w, i) =>
-      i === 0 && !upper
-        ? `${w.charAt(0).toLowerCase()}${w.slice(1)}`
-        : `${w.charAt(0).toUpperCase()}${w.slice(1)}`,
-    ),
-    "",
-  );
+  const joined = camelCase(name, upper);
   const safe = joined === "" ? "_" : /^\p{N}/u.test(joined) ? `_${joined}` : joined;
   return Arr.contains(keywords, safe) ? `\`${safe}\`` : safe;
 };
@@ -115,19 +112,18 @@ const numberCode = (scope: Scope, value: Value): string =>
         onSome: (o) => numberCode(scope, o),
       });
       if (v.fn === "integer") return `${operand}.rounded(.towardZero)`;
-      if (v.fn === "offset") {
-        const delta = (name: string) =>
-          Option.getOrElse(Option.map(literalOf(v.options, name), Number), () => 0);
-        return `(${operand} + ${String(delta("add") - delta("subtract"))})`;
-      }
+      if (v.fn === "offset") return `(${operand} + ${String(offsetOf(v))})`;
       return operand;
     },
   });
 
-/** A selector's number: what plural rules and exact keys compare. */
+/**
+ * A selector's number: what plural rules and exact keys compare. A
+ * percentage is its value times 100, to the 15 digits the reference keeps.
+ */
 const selectionCode = (scope: Scope, value: Value): string =>
   Value.$is("Call")(value) && value.fn === "percent"
-    ? `(${numberCode(scope, value)} * 100)`
+    ? `(Double(String(format: "%.15g", ${numberCode(scope, value)} * 100)) ?? Double.nan)`
     : numberCode(scope, value);
 
 /** A value as `:string` reads it: its raw value as text. */
@@ -277,22 +273,8 @@ const styleCode = (resolved: Intl.ResolvedNumberFormatOptions, withFraction: boo
   )})`;
 };
 
-type Call = Data.TaggedEnum.Value<Value, "Call">;
-
 const isListParam = (scope: Scope, operand: Option.Option<Value>): boolean =>
   Option.exists(operand, (o) => Value.$is("Param")(o) && typeOf(scope, o.name) === "list");
-
-/** A literal option's value if `schema` has it; `Intl`'s default otherwise, as the reference. */
-const choice = <A extends string>(
-  value: Call,
-  name: string,
-  schema: Schema.Codec<A>,
-  fallback: A,
-): A =>
-  Option.getOrElse(
-    Option.filter(literalOf(value.options, name), Schema.is(schema)),
-    () => fallback,
-  );
 
 /** A list's strings: its parameter, through any call that passes it on. */
 const itemsCode = (scope: Scope, value: Value): string =>
@@ -305,11 +287,7 @@ const itemsCode = (scope: Scope, value: Value): string =>
   });
 
 const listCode = (scope: Scope, value: Call): string => {
-  const patterns = ListPatterns.listPatterns(
-    scope.locale,
-    choice(value, "type", ListPatterns.Type, "conjunction"),
-    choice(value, "style", ListPatterns.Style, "long"),
-  );
+  const patterns = listPatternsOf(value, scope.locale);
   const last = ([before, after]: ListPatterns.Last) =>
     `(${swiftString(before)}, ${swiftString(after)})`;
   const special = Arr.map(
@@ -336,12 +314,7 @@ const dictionary = (entries: ReadonlyArray<readonly [string, string]>): string =
       )}]`;
 
 const relativeTimeCode = (scope: Scope, value: Call): string => {
-  const { past, future, named } = RelativeTime.relativeTime(
-    scope.locale,
-    choice(value, "unit", RelativeTime.Unit, "day"),
-    choice(value, "style", RelativeTime.Style, "long"),
-    choice(value, "numeric", Schema.Literals(["always", "auto"]), "always"),
-  );
+  const { past, future, named } = relativeTimeOf(value, scope.locale);
   const patterns = (each: RelativeTime.Patterns) =>
     dictionary(Arr.map(R.toEntries(each), ([key, text]) => [swiftString(key), text] as const));
   const names = dictionary(Arr.map(named, ([n, text]) => [String(n), text] as const));
@@ -405,18 +378,12 @@ const formatCode = (scope: Scope, value: Value): string =>
               : OptionValue.$is("Literal")(code)
                 ? swiftString(code.value.toUpperCase())
                 : `${stringCode(scope, code.value)}.uppercased()`;
-          const explicit =
-            OptionValue.$is("Literal")(code) ||
-            Arr.some(
-              ["fractionDigits", "minimumSignificantDigits", "maximumSignificantDigits"],
-              (o) => R.has(v.options, o),
-            );
           const display = literalOr(v.options, "currencyDisplay", "symbol");
           return `${scope.support}.currency(${number}, code: ${codeSwift}, presentation: ${
             presentations[display] ?? ".standard"
           }, hidden: ${display === "never"}, accounting: ${
             literalOr(v.options, "currencySign", "") === "accounting"
-          }, ${style(explicit)}, __locale)`;
+          }, ${style(hasKnownDigits(v))}, __locale)`;
         }),
         Match.when("unit", () => {
           const width = Match.value(literalOr(v.options, "unitDisplay", "short")).pipe(
@@ -432,17 +399,6 @@ const formatCode = (scope: Scope, value: Value): string =>
         Match.orElse(() => `${scope.support}.decimal(${number}, ${style(true)}, __locale)`),
       );
     },
-  });
-
-const fallbackSourceOf = (value: Data.TaggedEnum.Value<Value, "Call">): string =>
-  Option.match(value.operand, {
-    onNone: () => `:${value.fn}`,
-    onSome: (o) =>
-      Value.$is("Param")(o)
-        ? `$${o.name}`
-        : Value.$is("Literal")(o)
-          ? `|${o.text}|`
-          : `:${value.fn}`,
   });
 
 /** Swift that returns a resource's text, or the resource, its values formatted first. */
@@ -510,10 +466,7 @@ export const dispatchCode = (
   const binding = declared === undefined ? `let ${name} = ${selectionCode(scope, value)}\n` : "";
   const ref = declared ?? name;
   const extra = { [selector.name]: ref };
-  const equals = Arr.flatMap(branches, ({ world, tree }) =>
-    World.$is("Equals")(world) ? [{ key: world.key, tree }] : [],
-  );
-  const others = Arr.filter(branches, (b) => !World.$is("Equals")(b.world));
+  const { equals, others } = splitBranches(branches);
   const plural = selector.how === "cardinal" || selector.how === "ordinal";
   // Keys of a selector with digit options match the digits it shows, as text.
   const textual = plural && selector.digits && Arr.isReadonlyArrayNonEmpty(equals);

@@ -2,6 +2,7 @@
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as R from "effect/Record";
+import * as Str from "effect/String";
 import type * as Lowering from "../../Lowering";
 
 /** What a message tells its translators and callers: its description, then its context. */
@@ -13,14 +14,29 @@ export const commentOf = (message: Lowering.Message): Option.Option<string> => {
   return Arr.isReadonlyArrayEmpty(parts) ? Option.none() : Option.some(Arr.join(parts, "\n\n"));
 };
 
-/** Distinct names for a message's parameters, by NFC parameter name, each `identifier`'s unless one before it has that. */
+/**
+ * A name in `lowerCamelCase`, or `UpperCamelCase` for a type; empty when it
+ * has no letter or digit.
+ */
+export const camelCase = (name: string, upper = false): string =>
+  Arr.join(
+    Arr.map(Arr.filter(name.split(/[^\p{L}\p{N}]+/u), Str.isNonEmpty), (word, i) =>
+      i === 0 && !upper
+        ? `${word.charAt(0).toLowerCase()}${word.slice(1)}`
+        : `${word.charAt(0).toUpperCase()}${word.slice(1)}`,
+    ),
+    "",
+  );
+
+/** Distinct names for a message's parameters, by NFC parameter name, each `identifier`'s unless it is reserved or one before it has that. */
 export const namesOf = (
   message: Lowering.Message,
   identifier: (name: string) => string,
+  reserved: ReadonlyArray<string> = [],
 ): R.ReadonlyRecord<string, string> =>
   Arr.reduce(message.params, R.empty<string, string>(), (names, p) => {
     const base = identifier(p.name);
-    const taken = R.values(names);
+    const taken = [...reserved, ...R.values(names)];
     const free = (name: string) => !Arr.contains(taken, name);
     const name = free(base)
       ? base

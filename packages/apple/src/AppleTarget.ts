@@ -14,7 +14,9 @@ import {
   commentOf,
   type Limits,
   dispatchesOf,
+  type Nested,
   namesOf,
+  nest,
   resolveSelector,
   resourcesOf,
   type Shared,
@@ -207,37 +209,16 @@ const functionOf = (
 };
 
 /** An accessor and where it goes: its enclosing enums and its name. */
-interface Accessor {
-  readonly path: ReadonlyArray<string>;
+interface Accessor extends Nested {
   readonly key: string;
   readonly id: string;
-  readonly code: string;
 }
 
-const helperNames = ["localization", "withLocalization", "withTimeZone"];
+/** The accessors in the enums their IDs name. */
+const namespaces = (accessors: ReadonlyArray<Accessor>, access: string): string =>
+  nest(accessors, (name, inside) => `${access} enum ${name} {\n${indent(inside, 1)}\n}`);
 
-/** The accessors under `prefix`, then each nested enum, in first-seen order. */
-const renderNamespace = (
-  accessors: ReadonlyArray<Accessor>,
-  prefix: ReadonlyArray<string>,
-  access: string,
-): string => {
-  const depth = prefix.length;
-  const inside = Arr.filter(accessors, (a) => Arr.every(prefix, (name, i) => a.path[i] === name));
-  const here = Arr.filter(inside, (a) => a.path.length === depth);
-  const children = Arr.dedupe(Arr.flatMap(inside, (a) => Option.toArray(Arr.get(a.path, depth))));
-  return Arr.join(
-    [
-      ...Arr.map(here, (a) => a.code),
-      ...Arr.map(
-        children,
-        (name) =>
-          `${access} enum ${name} {\n${indent(renderNamespace(inside, [...prefix, name], access), 1)}\n}`,
-      ),
-    ],
-    "\n\n",
-  );
-};
+const helperNames = ["localization", "withLocalization", "withTimeZone"];
 
 /** The enums a message's accessor is in, and its name. */
 const pathOf = (id: string): readonly [ReadonlyArray<string>, string] => {
@@ -322,7 +303,7 @@ ${swift.access} static func withTimeZone<T>(_ timeZone: TimeZone, operation: () 
 
 /// The localization messages are in.
 ${swift.access} static var localization: String { ${support}.localization() }`;
-  const body = renderNamespace(accessors, [], swift.access);
+  const body = namespaces(accessors, swift.access);
   return `${header}import Foundation
 
 ${swift.access} enum ${swift.name} {
@@ -338,7 +319,7 @@ const resourcesSource = (accessors: ReadonlyArray<Accessor>, swift: SwiftOptions
 /// \`${swift.name}\`'s messages as resources, resolved when they are shown. The values in one,
 /// and the choices made from them, are those of the localization it was made in.
 ${swift.access} enum ${swift.name}Resources {
-${indent(renderNamespace(accessors, [], swift.access), 1)}
+${indent(namespaces(accessors, swift.access), 1)}
 }
 `;
 

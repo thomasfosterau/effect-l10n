@@ -103,6 +103,15 @@ describe("lint warnings", () => {
     assert.deepStrictEqual(codes(source, "warning", "not a locale!"), []);
   });
 
+  it("checks every function that selects by plural rules", () => {
+    const percent = ".input {$n :percent} .match $n two {{}} 1 {{}} * {{}}";
+    assert.deepStrictEqual(codes(percent, "warning", "en"), ["unreachable-variant"]);
+    assert.deepStrictEqual(codes(percent, "warning", "cy"), []);
+    const offset =
+      ".input {$n :integer} .local $m = {$n :offset subtract=1} .match $m two {{}} * {{}}";
+    assert.deepStrictEqual(codes(offset, "warning", "en"), ["unreachable-variant"]);
+  });
+
   it("uses ordinal categories for select=ordinal and skips exact", () => {
     const ordinal = ".input {$n :number select=ordinal} .match $n two {{}} * {{}}";
     assert.deepStrictEqual(codes(ordinal, "warning", "en"), []);

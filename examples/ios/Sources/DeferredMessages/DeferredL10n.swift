@@ -72,6 +72,75 @@ public enum DeferredL10n {
     }
   }
 
+  public enum Photos {
+    /// How much of the photo library is backed up
+    public static func saved(part: Double) -> String {
+      let __localization = DeferredL10nSupport.localization()
+      let __locale = Locale(identifier: __localization)
+      switch __localization {
+      case "ar":
+        let __s0 = (Double(String(format: "%.15g", part * 100)) ?? Double.nan)
+        let __d1 = DeferredL10nSupport.digits(__s0, .init(integer: 1, fraction: 0...0, grouping: false, rounding: .toNearestOrAwayFromZero))
+        if __d1 == "0" {
+          return DeferredL10nSupport.string("photos.saved#part=0", [DeferredL10nSupport.percent(part, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+        } else {
+          switch DeferredL10nSupport.category(__d1, ordinal: false, __localization) {
+          case "zero":
+            return DeferredL10nSupport.string("photos.saved#part:zero", [DeferredL10nSupport.percent(part, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          case "one":
+            return DeferredL10nSupport.string("photos.saved#part:one", [DeferredL10nSupport.percent(part, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          case "two":
+            return DeferredL10nSupport.string("photos.saved#part:two", [DeferredL10nSupport.percent(part, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          case "few":
+            return DeferredL10nSupport.string("photos.saved#part:few", [DeferredL10nSupport.percent(part, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          case "many":
+            return DeferredL10nSupport.string("photos.saved#part:many", [DeferredL10nSupport.percent(part, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          default:
+            return DeferredL10nSupport.string("photos.saved#part:other", [DeferredL10nSupport.percent(part, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          }
+        }
+      case "pl":
+        let __s0 = (Double(String(format: "%.15g", part * 100)) ?? Double.nan)
+        let __d1 = DeferredL10nSupport.digits(__s0, .init(integer: 1, fraction: 0...0, grouping: false, rounding: .toNearestOrAwayFromZero))
+        if __d1 == "0" {
+          return DeferredL10nSupport.string("photos.saved#part=0", [DeferredL10nSupport.percent(part, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+        } else {
+          switch DeferredL10nSupport.category(__d1, ordinal: false, __localization) {
+          case "one":
+            return DeferredL10nSupport.string("photos.saved#part:one", [DeferredL10nSupport.percent(part, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          case "few":
+            return DeferredL10nSupport.string("photos.saved#part:few", [DeferredL10nSupport.percent(part, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          case "many":
+            return DeferredL10nSupport.string("photos.saved#part:many", [DeferredL10nSupport.percent(part, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          default:
+            return DeferredL10nSupport.string("photos.saved#part:other", [DeferredL10nSupport.percent(part, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          }
+        }
+      case "ja":
+        let __s0 = (Double(String(format: "%.15g", part * 100)) ?? Double.nan)
+        let __d1 = DeferredL10nSupport.digits(__s0, .init(integer: 1, fraction: 0...0, grouping: false, rounding: .toNearestOrAwayFromZero))
+        if __d1 == "0" {
+          return DeferredL10nSupport.string("photos.saved#part=0", [DeferredL10nSupport.percent(part, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+        } else {
+          return DeferredL10nSupport.string("photos.saved#part:other", [DeferredL10nSupport.percent(part, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+        }
+      default:
+        let __s0 = (Double(String(format: "%.15g", part * 100)) ?? Double.nan)
+        let __d1 = DeferredL10nSupport.digits(__s0, .init(integer: 1, fraction: 0...0, grouping: false, rounding: .toNearestOrAwayFromZero))
+        if __d1 == "0" {
+          return DeferredL10nSupport.string("photos.saved#part=0", [DeferredL10nSupport.percent(part, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+        } else {
+          switch DeferredL10nSupport.category(__d1, ordinal: false, __localization) {
+          case "one":
+            return DeferredL10nSupport.string("photos.saved#part:one", [DeferredL10nSupport.percent(part, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          default:
+            return DeferredL10nSupport.string("photos.saved#part:other", [DeferredL10nSupport.percent(part, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          }
+        }
+      }
+    }
+  }
+
   public enum Race {
     /// Where the runner finished
     public static func place(place: Int) -> String {
@@ -79,18 +148,18 @@ public enum DeferredL10n {
       let __locale = Locale(identifier: __localization)
       switch __localization {
       case "de", "ar", "pl", "ja":
-        return DeferredL10nSupport.string("race.place", [DeferredL10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale), DeferredL10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+        return DeferredL10nSupport.string("race.place", [DeferredL10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
       default:
         let __s0 = Double(place).rounded(.towardZero)
         switch DeferredL10nSupport.category(DeferredL10nSupport.digits(__s0, .init(integer: 1, fraction: 0...0, grouping: false, rounding: .toNearestOrAwayFromZero)), ordinal: true, __localization) {
         case "one":
-          return DeferredL10nSupport.string("race.place#place:one", [DeferredL10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale), DeferredL10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          return DeferredL10nSupport.string("race.place#place:one", [DeferredL10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
         case "two":
-          return DeferredL10nSupport.string("race.place#place:two", [DeferredL10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale), DeferredL10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          return DeferredL10nSupport.string("race.place#place:two", [DeferredL10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
         case "few":
-          return DeferredL10nSupport.string("race.place#place:few", [DeferredL10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale), DeferredL10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          return DeferredL10nSupport.string("race.place#place:few", [DeferredL10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
         default:
-          return DeferredL10nSupport.string("race.place#place:other", [DeferredL10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale), DeferredL10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          return DeferredL10nSupport.string("race.place#place:other", [DeferredL10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
         }
       }
     }

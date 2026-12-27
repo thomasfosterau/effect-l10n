@@ -29,7 +29,7 @@ export const SelectionKind = Schema.Literals(["plural", "ordinal", "exact", "oth
 
 export type SelectionKind = typeof SelectionKind.Type;
 
-const pluralFunctions: ReadonlyArray<string> = ["number", "integer", "offset"];
+const pluralFunctions: ReadonlyArray<string> = ["number", "integer", "offset", "percent"];
 
 /**
  * `plural` and `ordinal` match CLDR plural categories (and exact numbers),
@@ -37,6 +37,8 @@ const pluralFunctions: ReadonlyArray<string> = ["number", "integer", "offset"];
  */
 export const selectionKind = (fn: DataModel.FunctionRef): SelectionKind => {
   if (!Arr.contains(pluralFunctions, fn.name)) return "other";
+  // `:percent` has no `select` option.
+  if (fn.name === "percent") return "plural";
   return Option.match(R.get(fn.options, "select"), {
     onNone: (): SelectionKind => "plural",
     onSome: (operand): SelectionKind =>

@@ -104,7 +104,10 @@ const selectorsOf = (plan: Plan.Plan): ReadonlyArray<Selector> =>
   );
 
 /** The locale's plural categories of a type, in CLDR order. */
-const categoriesOf = (locale: string, type: "cardinal" | "ordinal"): ReadonlyArray<string> => {
+export const categoriesOf = (
+  locale: string,
+  type: "cardinal" | "ordinal",
+): ReadonlyArray<string> => {
   const found = PluralRules.categories(locale, type);
   return Arr.filter(cldr, (c) => Arr.contains(found, c));
 };
@@ -343,10 +346,10 @@ export const treeOf = (
   return build(Option.some(lowered.plan), accessor, resource, lowered.locale);
 };
 
-/** A world's part of a resource key. */
+/** A world's part of a resource key; a key that is a literal `*` is quoted. */
 export const segmentOf = (selector: Selector, world: World): string =>
   World.$match(world, {
-    Equals: (w) => `${selector.name}=${w.key}`,
+    Equals: (w) => `${selector.name}=${w.key === "*" ? "|*|" : w.key}`,
     Category: (w) => `${selector.name}:${w.category}`,
     Rest: () => `${selector.name}=*`,
   });

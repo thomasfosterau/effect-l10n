@@ -1,0 +1,73 @@
+name: Android
+
+# The Android target's output on Android's own tools: aapt2 compiles the
+# resources, and the example app builds and lints without warnings in its
+# Kotlin and matches the reference formatter on Robolectric.
+on:
+  pull_request:
+    branches: [trunk]
+    paths:
+      - "packages/android/**"
+      - "packages/core/src/compiler/internal/native/**"
+      - "examples/android/**"
+      - ".github/workflows/android.yml"
+  push:
+    branches: [trunk]
+    paths:
+      - "packages/android/**"
+      - "packages/core/src/compiler/internal/native/**"
+      - "examples/android/**"
+      - ".github/workflows/android.yml"
+  # The runner image changes without a commit here.
+  schedule:
+    - cron: "47 18 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/trunk' }}
+
+permissions: {}
+
+jobs:
+  android:
+    name: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: examples/android
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Use the runner's Java 21, which Robolectric needs
+        run: |
+          "$JAVA_HOME_21_X64/bin/java" -version
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+      - name: Restore Gradle's and Robolectric's downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: android-${{ runner.os }}-${{ hashFiles('examples/android/gradle/**', 'examples/android/**/*.gradle.kts') }}
+          restore-keys: android-${{ runner.os }}-
+      - name: Compile the resources with aapt2
+        run: |
+          aapt2="$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -1)"
+          "$aapt2" version
+          for res in app/src/main/l10n/res app/src/debug/*/res ../../packages/android/src/__golden__/*/res; do
+            echo "$res"
+            "$aapt2" compile --dir "$res" -o "$(mktemp -u "$RUNNER_TEMP/res-XXXX").zip"
+          done
+      - name: Build the app, and test the accessors in every language
+        run: ./gradlew --continue :app:assembleDebug :app:lintRelease :app:testDebugUnitTest
+      - name: Keep the reports of a failure
+        if: failure()
+        run: |
+          find app/build -name 'lint-results-release.txt' -exec cat {} +
+          find app/build/test-results -name '*.xml' -exec grep -h -A20 '<failure' {} + || true

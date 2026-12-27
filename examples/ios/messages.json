@@ -57,6 +57,17 @@
       }
     },
     {
+      "id": "photos.saved",
+      "description": "How much of the photo library is backed up",
+      "locales": {
+        "en": ".input {$part :percent} .match $part 0 {{No photos are saved}} one {{{$part} of photos is saved}} * {{{$part} of photos are saved}}",
+        "de": ".input {$part :percent} .match $part 0 {{Keine Fotos sind gesichert}} one {{{$part} der Fotos ist gesichert}} * {{{$part} der Fotos sind gesichert}}",
+        "ar": ".input {$part :percent} .match $part 0 {{لم تُحفظ أي صور}} * {{حُفظت نسبة {$part} من الصور}}",
+        "pl": ".input {$part :percent} .match $part 0 {{Brak zapisanych zdjęć}} one {{Zapisany jest {$part} zdjęć}} few {{Zapisane są {$part} zdjęć}} * {{Zapisanych jest {$part} zdjęć}}",
+        "ja": ".input {$part :percent} .match $part 0 {{保存済みの写真はありません}} * {{写真の{$part}を保存済み}}"
+      }
+    },
+    {
       "id": "race.place",
       "description": "Where the runner finished",
       "locales": {

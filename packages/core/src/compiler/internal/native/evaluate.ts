@@ -85,7 +85,7 @@ const numberOf = (value: Value, params: Inputs): number =>
 /** The number a selector's value selects by. */
 export const selectionOf = (value: Value, params: Inputs): number =>
   Value.$is("Call")(value) && value.fn === "percent"
-    ? numberOf(value, params) * 100
+    ? Number((numberOf(value, params) * 100).toPrecision(15))
     : numberOf(value, params);
 
 const stringOf = (value: Value, params: Inputs): string =>

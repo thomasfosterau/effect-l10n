@@ -347,10 +347,12 @@ const displayOptions = (value: Value): R.ReadonlyRecord<string, OptionValue> =>
       : value.options;
 
 /**
- * Whether a selector's plural category depends on fraction digits its
- * formatting shows, which a platform's plural rules, given an integer, can't read.
+ * Whether a selector's plural category depends on the digits its formatting
+ * shows, which a platform's plural rules, given an integer, can't read; a
+ * percentage rounds to the digits it selects by.
  */
 export const selectsOnFractionDigits = (value: Value): boolean => {
+  if (Value.$is("Call")(value) && value.fn === "percent") return true;
   const options = displayOptions(value);
   const minimum = options["minimumFractionDigits"];
   return (
