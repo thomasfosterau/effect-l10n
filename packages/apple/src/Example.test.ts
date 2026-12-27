@@ -42,9 +42,12 @@ const Messages = Schema.fromJsonString(
 const when = DateTime.toDateUtc(DateTime.makeUnsafe("2026-03-14T12:00:00Z"));
 
 /** Every list and relative time has the same cases, whatever its options. */
-const names = Arr.map([["Ana"], ["Ana", "Ben"], ["Ana", "Ben", "Cy", "Dee"]], (each) => ({
-  names: each,
-}));
+const names = Arr.map(
+  [["Ana"], ["Ana", "Ben"], ["Ana", "Ben", "Cy", "Dee"], ["سارة", "Ana", "نور"], ["12", "نور"]],
+  (each) => ({
+    names: each,
+  }),
+);
 const spans = Arr.map([-1234, -3, -2, -1, 0, 1, 1.5, 2, 5, 11, 21], (n) => ({ n }));
 
 /** The parameters each message is checked with. */
