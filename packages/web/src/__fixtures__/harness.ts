@@ -41,6 +41,11 @@ export interface Source {
   readonly description?: string;
 }
 
+/** Project settings beyond its messages. */
+export interface Settings {
+  readonly timeZone?: string;
+}
+
 /** The IR of a message whose first locale is its source. */
 const irMessage = Effect.fn("irMessage")(function* (source: Source) {
   const models = yield* Effect.all(
@@ -72,6 +77,7 @@ const irMessage = Effect.fn("irMessage")(function* (source: Source) {
 const project = Effect.fn("project")(function* (
   sources: ReadonlyArray<Source>,
   plugin: Target.Target<typeof Options>,
+  settings: Settings = {},
 ) {
   const messages = yield* Effect.forEach(
     sources,
@@ -90,6 +96,7 @@ const project = Effect.fn("project")(function* (
       Arr.map(locales, (l) => [l, fallbackChain(l, { source: sourceLocale })] as const),
     ),
     messages,
+    ...settings,
   });
 });
 
@@ -97,10 +104,11 @@ const project = Effect.fn("project")(function* (
 export const emit = Effect.fn("emit")(function* (
   sources: ReadonlyArray<Source>,
   options: typeof Options.Encoded = {},
+  settings: Settings = {},
 ) {
   const decoded = yield* Schema.decodeEffect(Options)(options);
   const plugin = targetFor(options);
-  return yield* plugin.emit(yield* project(sources, plugin), decoded);
+  return yield* plugin.emit(yield* project(sources, plugin, settings), decoded);
 });
 
 /** Writes a file tree to a fresh temporary directory, returning its path. */
@@ -130,9 +138,10 @@ export const importFrom = <A>(file: string) =>
 export const load = Effect.fn("load")(function* (
   sources: ReadonlyArray<Source>,
   options: typeof Options.Encoded = {},
+  settings: Settings = {},
 ) {
   const path = yield* Path.Path;
-  const dir = yield* writeTree(yield* emit(sources, options));
+  const dir = yield* writeTree(yield* emit(sources, options, settings));
   const messages = yield* importFrom<R.ReadonlyRecord<string, Compiled>>(
     path.join(dir, "messages.js"),
   );

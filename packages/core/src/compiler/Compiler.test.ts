@@ -55,6 +55,14 @@ const perMessage = make({
     ),
 });
 
+/** One file, naming the project's time zone. */
+const zoned = make({
+  name: "zoned",
+  options: Schema.Struct({}),
+  capabilities,
+  emit: (project) => Effect.succeed({ "zone.txt": project.timeZone ?? "none" }),
+});
+
 const failing = make({
   name: "failing",
   options: Schema.Struct({}),
@@ -173,6 +181,21 @@ describe("Compiler", () => {
         );
         const golden = yield* path.fromFileUrl(new URL("__golden__/debug", import.meta.url));
         yield* expectGoldenTree(target.files, golden);
+      }),
+    );
+
+    scoped.effect("gives each target the config's time zone", () =>
+      Effect.gen(function* () {
+        const root = yield* copyFixture();
+        const config = { ...baseConfig("generated"), targets: [zoned({})] };
+        const zoneOf = (input: Input<string>) =>
+          compilerFor(root, input).pipe(
+            Effect.flatMap((compiler) => compiler.check),
+            Effect.flatMap((result) => targetNamed(result, "zoned")),
+            Effect.map((target) => target.files["zone.txt"]),
+          );
+        assert.strictEqual(yield* zoneOf(config), "none");
+        assert.strictEqual(yield* zoneOf({ ...config, timeZone: "Asia/Tokyo" }), "Asia/Tokyo");
       }),
     );
 

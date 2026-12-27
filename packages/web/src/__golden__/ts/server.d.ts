@@ -5,10 +5,23 @@ import type { Locale } from "./runtime.js";
 export declare const middleware: (
   request: Request,
   resolve: (
-    args: { readonly request: Request; readonly locale: Locale; readonly dir: "ltr" | "rtl" },
+    args: {
+      readonly request: Request;
+      readonly locale: Locale;
+      readonly dir: "ltr" | "rtl";
+      /** The time zone dates and times are in; the host's if undefined. */
+      readonly timeZone: string | undefined;
+    },
   ) => Response | Promise<Response>,
-  options?: { readonly redirect?: boolean },
+  options?: {
+    readonly redirect?: boolean;
+    /** The request's time zone; without one that `Intl` knows, the default. */
+    readonly timeZone?: string | ((request: Request) => string | undefined) | undefined;
+  },
 ) => Promise<Response>;
 
 /** Runs `f` with `locale` as the current locale. */
 export declare const withLocale: <A>(locale: Locale, f: () => A) => A;
+
+/** Runs `f` with `timeZone` as the time zone dates and times are in. */
+export declare const withTimeZone: <A>(timeZone: string | undefined, f: () => A) => A;

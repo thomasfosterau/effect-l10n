@@ -22,12 +22,28 @@ const DateTimeOperand = Schema.Union([
   Schema.String.check(Schema.isPattern(dateTimeLiteral, { identifier: "DateTimeLiteral" })),
 ]);
 
-/** The instant an operand names, if it names a real one (not 2006-02-31). */
-const instant = (operand: typeof DateTimeOperand.Type): Option.Option<Date> =>
-  Option.map(
-    DateTime.make(P.isString(operand) && !operand.includes("T") ? `${operand}T00:00:00` : operand),
-    DateTime.toDateUtc,
-  );
+const literalOffset = /(Z|[+-]\d{2}:\d{2})$/;
+
+/**
+ * The instant an operand names, if it names a real one (not 2006-02-31). A
+ * literal without an offset is the time on the clock in `zone`, or on the
+ * host's without one.
+ */
+const instant = (
+  operand: typeof DateTimeOperand.Type,
+  zone: Option.Option<string>,
+): Option.Option<Date> => {
+  if (!P.isString(operand)) return Option.map(DateTime.make(operand), DateTime.toDateUtc);
+  const literal = operand.includes("T") ? operand : `${operand}T00:00:00`;
+  const found: Option.Option<DateTime.DateTime> = literalOffset.test(literal)
+    ? DateTime.make(literal)
+    : Option.match(zone, {
+        onNone: () => DateTime.make(literal),
+        onSome: (timeZone) =>
+          DateTime.makeZoned(`${literal}Z`, { timeZone, adjustForTimeZone: true }),
+      });
+  return Option.map(found, DateTime.toDateUtc);
+};
 
 const fields = Schema.Literals([
   "weekday",
@@ -84,15 +100,24 @@ interface Overrides {
 
 const inputTimeZone = (operand: typeof DateTimeOperand.Type): string => {
   if (!P.isString(operand)) return "UTC";
-  const offset = /(Z|[+-]\d{2}:\d{2})$/.exec(operand)?.[1];
+  const offset = literalOffset.exec(operand)?.[1];
   return offset === undefined || offset === "Z" ? "UTC" : offset;
 };
 
+/** The zone a literal without an offset is in, unless it is the host's. */
+const floatingZone = (
+  context: MessageFunction.FunctionContext,
+  options: Overrides,
+): Option.Option<string> =>
+  options.timeZone === "input" ? Option.some("UTC") : Option.fromUndefinedOr(context.timeZone);
+
 const overrideFormat = (
+  context: MessageFunction.FunctionContext,
   options: Overrides,
   operand: typeof DateTimeOperand.Type,
 ): Intl.DateTimeFormatOptions => ({
-  timeZone: options.timeZone === "input" ? inputTimeZone(operand) : options.timeZone,
+  timeZone:
+    options.timeZone === "input" ? inputTimeZone(operand) : (options.timeZone ?? context.timeZone),
   calendar: options.calendar,
   hour12: options.hour12,
   timeZoneName: options.timeZoneStyle,
@@ -106,7 +131,10 @@ const dateTimeValue = (
   format: Intl.DateTimeFormatOptions,
 ): Result.Result<MessageValue, FunctionError> =>
   Result.flatMap(
-    Result.fromOption(instant(operand), () => new BadOperand({ function: name })),
+    Result.fromOption(
+      instant(operand, floatingZone(context, options)),
+      () => new BadOperand({ function: name }),
+    ),
     (value) => dateTimeFormat(name, context, operand, value, options, format),
   );
 
@@ -122,7 +150,7 @@ const dateTimeFormat = (
     Result.mapError(
       context.intl.dateTimeFormat(context.locale, {
         ...format,
-        ...overrideFormat(options, operand),
+        ...overrideFormat(context, options, operand),
       }),
       // Intl rejects only the free-form time zone and calendar options.
       () => new BadOption({ function: name, option: "timeZone" }),

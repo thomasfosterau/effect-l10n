@@ -110,6 +110,8 @@ export class Project extends Schema.Class<Project, { readonly brand: unique symb
 )({
   target: Schema.String,
   sourceLocale: Locale,
+  /** The time zone dates and times are in by default; the host's without one. */
+  timeZone: Schema.optionalKey(Schema.String),
   locales: Schema.Array(Locale),
   /** Each locale's fallback chain, itself first and the source last. */
   fallbacks: Schema.Record(Schema.String, Schema.NonEmptyArray(Locale)),
@@ -445,6 +447,7 @@ export const project = (
   new Project({
     target,
     sourceLocale: ir.sourceLocale,
+    ...optionalKey("timeZone", Option.fromUndefinedOr(ir.timeZone)),
     locales: ir.locales,
     fallbacks: ir.fallbacks,
     messages,

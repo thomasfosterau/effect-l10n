@@ -2,6 +2,7 @@
 // localization's table, and formatting with Foundation's format styles,
 // set up as the reference formatter sets up `Intl`.
 import * as Arr from "effect/Array";
+import * as Option from "effect/Option";
 import { categorySource } from "./plurals";
 import { indent, swiftString } from "./swift";
 
@@ -12,12 +13,15 @@ export interface SupportOptions {
   readonly table: string;
   readonly locales: ReadonlyArray<string>;
   readonly sourceLocale: string;
+  readonly timeZone: Option.Option<string>;
 }
 
 /** The support enum's Swift source. */
 export const supportSource = (options: SupportOptions): string => `enum ${options.name}Support {
   /** The localization \`${options.name}.withLocalization\` chose for the current task. */
   static let override = TaskLocal<String?>(wrappedValue: nil)
+  /** The time zone \`${options.name}.withTimeZone\` chose for the current task. */
+  static let zoneOverride = TaskLocal<TimeZone?>(wrappedValue: nil)
   static let table = ${swiftString(options.table)}
   static let localizations: [String] = [${Arr.join(Arr.map(options.locales, swiftString), ", ")}]
   static let source = ${swiftString(options.sourceLocale)}
@@ -27,6 +31,17 @@ export const supportSource = (options: SupportOptions): string => `enum ${option
   static func localization() -> String {
     if let chosen = override.get() { return chosen }
     return Bundle.preferredLocalizations(from: localizations).first ?? source
+  }
+
+  /** The time zone dates and times are in: the override, ${Option.match(options.timeZone, {
+    onNone: () => "if any, else the device's",
+    onSome: () => "else the project's",
+  })}. */
+  static func timeZone() -> TimeZone? {
+    zoneOverride.get()${Option.match(options.timeZone, {
+      onNone: () => "",
+      onSome: (zone) => ` ?? TimeZone(identifier: ${swiftString(zone)})`,
+    })}
   }
 
   /** The resource \`key\` in \`localization\`, its arguments filled in. */
@@ -217,15 +232,16 @@ ${indent(categorySource(options.locales), "  ")}
       chosen.locale = locale
       formatter.calendar = chosen
     }
-    if let timeZone, let zone = TimeZone(identifier: timeZone) { formatter.timeZone = zone }
+    if let zone = timeZone.flatMap(TimeZone.init(identifier:)) ?? self.timeZone() { formatter.timeZone = zone }
     formatter.setLocalizedDateFormatFromTemplate(template)
     return formatter.string(from: value)
   }
 
-  /** A MessageFormat date/time literal; without an offset it is local time. */
-  static func date(literal text: String) -> Date {
+  /** A MessageFormat date/time literal; without an offset it is in \`zone\`, the current one by default. */
+  static func date(literal text: String, in zone: TimeZone? = nil) -> Date {
     let parser = DateFormatter()
     parser.locale = Locale(identifier: "en_US_POSIX")
+    if let zone = zone ?? timeZone() { parser.timeZone = zone }
     for format in [
       "yyyy-MM-dd'T'HH:mm:ss.SSSXXXXX", "yyyy-MM-dd'T'HH:mm:ssXXXXX",
       "yyyy-MM-dd'T'HH:mm:ss.SSS", "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd",

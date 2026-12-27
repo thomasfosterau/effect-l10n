@@ -93,6 +93,8 @@ export const newIntlCache = (): IntlCache => ({
  */
 export interface FunctionContext {
   readonly locale: string;
+  /** The zone dates and times are in unless an option names one; the host's if unset. */
+  readonly timeZone?: string;
   readonly intl: IntlCache;
 }
 

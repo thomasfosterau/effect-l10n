@@ -232,7 +232,7 @@ interface Accessor {
   readonly code: string;
 }
 
-const helperNames = ["localization", "withLocalization"];
+const helperNames = ["localization", "withLocalization", "withTimeZone"];
 
 /** The accessors under `prefix`, then each nested enum, in first-seen order. */
 const renderNamespace = (
@@ -300,6 +300,14 @@ ${swift.access} static func withLocalization<T>(_ localization: String, operatio
   try ${support}.override.withValue(localization, operation: operation)
 }
 
+/// Runs \`operation\` with dates and times in \`timeZone\` rather than ${
+    project.timeZone === undefined ? "the device's zone" : project.timeZone
+  }.
+/// A placeholder that names a time zone keeps its own.
+${swift.access} static func withTimeZone<T>(_ timeZone: TimeZone, operation: () throws -> T) rethrows -> T {
+  try ${support}.zoneOverride.withValue(timeZone, operation: operation)
+}
+
 /// The localization messages are in.
 ${swift.access} static var localization: String { ${support}.localization() }`;
   const body = renderNamespace(accessors, [], swift.access);
@@ -347,6 +355,7 @@ const files = Effect.fn("AppleTarget.emit")(function* (
               table: options.table,
               locales,
               sourceLocale: project.sourceLocale,
+              timeZone: Option.fromUndefinedOr(project.timeZone),
             })}`,
           ],
         ];
