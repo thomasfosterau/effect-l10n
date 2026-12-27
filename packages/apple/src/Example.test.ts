@@ -85,126 +85,131 @@ const platform = Layer.mergeAll(NodeFileSystem.layer, NodePath.layer);
 
 describe("the iOS example", () => {
   it.layer(Layer.mergeAll(platform, reference))((scoped) => {
-    scoped.effect("is generated, and its expectations are what its resources give", () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const { messages } = yield* Schema.decodeEffect(Messages)(
-          yield* fs.readFileString(path.join(example, "messages.json")),
-        );
-        const sources = Arr.map(messages, (m): Source => m);
-        const lowered = yield* project(sources, { variants: { "en-AU": "en" } });
-        const emit = (options: typeof Options.Encoded) =>
-          Effect.flatMap(Schema.decodeEffect(Options)(options), (decoded) =>
-            target.emit(lowered, decoded),
+    scoped.effect(
+      "is generated, and its expectations are what its resources give",
+      () =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const { messages } = yield* Schema.decodeEffect(Messages)(
+            yield* fs.readFileString(path.join(example, "messages.json")),
           );
-        const catalog = yield* emit({ swift: { bundle: "module" } });
-        const legacy = yield* emit({
-          formats: ["strings"],
-          swift: { name: "LegacyL10n", bundle: "module" },
-        });
-        const deferred = yield* emit({
-          swift: { name: "DeferredL10n", bundle: "module", resource: true },
-        });
-        const decoded = yield* Schema.decodeEffect(Catalog)(catalog["Localizable.xcstrings"] ?? "");
-        const deferredCatalog = yield* Schema.decodeEffect(Catalog)(
-          deferred["Localizable.xcstrings"] ?? "",
-        );
+          const sources = Arr.map(messages, (m): Source => m);
+          const lowered = yield* project(sources, { variants: { "en-AU": "en" } });
+          const emit = (options: typeof Options.Encoded) =>
+            Effect.flatMap(Schema.decodeEffect(Options)(options), (decoded) =>
+              target.emit(lowered, decoded),
+            );
+          const catalog = yield* emit({ swift: { bundle: "module" } });
+          const legacy = yield* emit({
+            formats: ["strings"],
+            swift: { name: "LegacyL10n", bundle: "module" },
+          });
+          const deferred = yield* emit({
+            swift: { name: "DeferredL10n", bundle: "module", resource: true },
+          });
+          const decoded = yield* Schema.decodeEffect(Catalog)(
+            catalog["Localizable.xcstrings"] ?? "",
+          );
+          const deferredCatalog = yield* Schema.decodeEffect(Catalog)(
+            deferred["Localizable.xcstrings"] ?? "",
+          );
 
-        const expectations = yield* Effect.forEach(
-          Arr.zip(sources, lowered.messages),
-          ([source, message]) =>
-            Effect.forEach(
-              Arr.cartesian(locales, cases[source.id] ?? []),
-              ([locale, params]) =>
-                Effect.gen(function* () {
-                  const coerced = coerceAll(message, params);
-                  const inherited = locale === "en-AU" ? ["en"] : [];
-                  const text = Arr.findFirst([locale, ...inherited], (l) =>
-                    R.get(source.locales, l),
-                  );
-                  const parsed = yield* parse(Option.getOrElse(text, () => ""));
-                  const expected = (yield* formatToString(parsed, { locale, params: coerced }))
-                    .value;
-                  const simulated = yield* simulate(
-                    decoded,
-                    message,
-                    locale,
-                    coerced,
-                    {
-                      bidiIsolation: "default",
-                      markup: "strip",
-                    },
-                    { ancestors: inherited },
-                  );
-                  assert.strictEqual(simulated, expected, `${source.id} in ${locale}`);
-                  // A resource made here and shown here, or in another locale.
-                  const other = locale === "ja" ? "en" : "ja";
-                  // Apple writes Arabic's full dates with a comma that Node's CLDR doesn't have.
-                  const elsewhere = locale === "ar" && source.id === "basket.total" ? [] : [other];
-                  const shown = yield* Effect.forEach(
-                    [locale, ...elsewhere],
-                    (shownIn) =>
-                      Effect.map(
-                        simulate(
-                          deferredCatalog,
-                          message,
-                          locale,
-                          coerced,
-                          { bidiIsolation: "default", markup: "strip" },
-                          { shownIn },
+          const expectations = yield* Effect.forEach(
+            Arr.zip(sources, lowered.messages),
+            ([source, message]) =>
+              Effect.forEach(
+                Arr.cartesian(locales, cases[source.id] ?? []),
+                ([locale, params]) =>
+                  Effect.gen(function* () {
+                    const coerced = coerceAll(message, params);
+                    const inherited = locale === "en-AU" ? ["en"] : [];
+                    const text = Arr.findFirst([locale, ...inherited], (l) =>
+                      R.get(source.locales, l),
+                    );
+                    const parsed = yield* parse(Option.getOrElse(text, () => ""));
+                    const expected = (yield* formatToString(parsed, { locale, params: coerced }))
+                      .value;
+                    const simulated = yield* simulate(
+                      decoded,
+                      message,
+                      locale,
+                      coerced,
+                      {
+                        bidiIsolation: "default",
+                        markup: "strip",
+                      },
+                      { ancestors: inherited },
+                    );
+                    assert.strictEqual(simulated, expected, `${source.id} in ${locale}`);
+                    // A resource made here and shown here, or in another locale.
+                    const other = locale === "ja" ? "en" : "ja";
+                    // Apple writes Arabic's full dates with a comma that Node's CLDR doesn't have.
+                    const elsewhere =
+                      locale === "ar" && source.id === "basket.total" ? [] : [other];
+                    const shown = yield* Effect.forEach(
+                      [locale, ...elsewhere],
+                      (shownIn) =>
+                        Effect.map(
+                          simulate(
+                            deferredCatalog,
+                            message,
+                            locale,
+                            coerced,
+                            { bidiIsolation: "default", markup: "strip" },
+                            { shownIn },
+                          ),
+                          (simulatedText) => ({ shownIn, text: simulatedText }),
                         ),
-                        (simulatedText) => ({ shownIn, text: simulatedText }),
+                      { concurrency: 1 },
+                    );
+                    assert.strictEqual(
+                      shown[0]?.text,
+                      expected,
+                      `${source.id} resource in ${locale}`,
+                    );
+                    const segments = source.id.split(".");
+                    const call = `${Arr.join(
+                      [
+                        ...Arr.map(Arr.dropRight(segments, 1), (s) => swiftIdentifier(s, true)),
+                        swiftIdentifier(segments.at(-1) ?? source.id),
+                      ],
+                      ".",
+                    )}(${Arr.join(
+                      Arr.map(
+                        message.params,
+                        (p) =>
+                          `${swiftIdentifier(p.name)}: ${Option.match(R.get(coerced, p.name), { onNone: () => "", onSome: swiftLiteral })}`,
                       ),
-                    { concurrency: 1 },
-                  );
-                  assert.strictEqual(
-                    shown[0]?.text,
-                    expected,
-                    `${source.id} resource in ${locale}`,
-                  );
-                  const segments = source.id.split(".");
-                  const call = `${Arr.join(
-                    [
-                      ...Arr.map(Arr.dropRight(segments, 1), (s) => swiftIdentifier(s, true)),
-                      swiftIdentifier(segments.at(-1) ?? source.id),
-                    ],
-                    ".",
-                  )}(${Arr.join(
-                    Arr.map(
-                      message.params,
-                      (p) =>
-                        `${swiftIdentifier(p.name)}: ${Option.match(R.get(coerced, p.name), { onNone: () => "", onSome: swiftLiteral })}`,
-                    ),
-                    ", ",
-                  )})`;
-                  return { locale, id: source.id, call, expected, shown };
-                }),
-              { concurrency: 1 },
-            ),
-          { concurrency: 1 },
-        );
-        const all = Arr.flatten(expectations);
-        const list = (l10n: string) =>
-          Arr.join(
-            Arr.map(
-              all,
-              (e) =>
-                `    Expectation(locale: ${swiftString(e.locale)}, message: ${swiftString(e.id)}, expected: ${swiftString(e.expected)}) { ${l10n}.withLocalization(${swiftString(e.locale)}) { ${l10n}.${e.call} } },`,
+                      ", ",
+                    )})`;
+                    return { locale, id: source.id, call, expected, shown };
+                  }),
+                { concurrency: 1 },
+              ),
+            { concurrency: 1 },
+          );
+          const all = Arr.flatten(expectations);
+          const list = (l10n: string) =>
+            Arr.join(
+              Arr.map(
+                all,
+                (e) =>
+                  `    Expectation(locale: ${swiftString(e.locale)}, message: ${swiftString(e.id)}, expected: ${swiftString(e.expected)}) { ${l10n}.withLocalization(${swiftString(e.locale)}) { ${l10n}.${e.call} } },`,
+              ),
+              "\n",
+            );
+          const resources = Arr.join(
+            Arr.flatMap(all, (e) =>
+              Arr.map(
+                e.shown,
+                ({ shownIn, text }) =>
+                  `    ResourceExpectation(locale: ${swiftString(e.locale)}, shownIn: ${swiftString(shownIn)}, message: ${swiftString(e.id)}, expected: ${swiftString(text)}) { DeferredL10n.withLocalization(${swiftString(e.locale)}) { DeferredL10nResources.${e.call} } },`,
+              ),
             ),
             "\n",
           );
-        const resources = Arr.join(
-          Arr.flatMap(all, (e) =>
-            Arr.map(
-              e.shown,
-              ({ shownIn, text }) =>
-                `    ResourceExpectation(locale: ${swiftString(e.locale)}, shownIn: ${swiftString(shownIn)}, message: ${swiftString(e.id)}, expected: ${swiftString(text)}) { DeferredL10n.withLocalization(${swiftString(e.locale)}) { DeferredL10nResources.${e.call} } },`,
-            ),
-          ),
-          "\n",
-        );
-        const swift = `// Generated by the Apple target's tests from the reference formatter. Do not edit.
+          const swift = `// Generated by the Apple target's tests from the reference formatter. Do not edit.
 import DeferredMessages
 import Foundation
 import LegacyMessages
@@ -244,42 +249,44 @@ ${resources}
   ]
 }
 `;
-        // Every parameter is typed as its accessor takes it.
-        assert.deepStrictEqual(
-          Arr.map(lowered.messages, (m) => Arr.map(m.params, (p) => [p.name, swiftType(p)])),
-          [
-            [["name", "String"]],
-            [["count", "Int"]],
+          // Every parameter is typed as its accessor takes it.
+          assert.deepStrictEqual(
+            Arr.map(lowered.messages, (m) => Arr.map(m.params, (p) => [p.name, swiftType(p)])),
             [
-              ["amount", "Double"],
-              ["when", "Date"],
+              [["name", "String"]],
+              [["count", "Int"]],
+              [
+                ["amount", "Double"],
+                ["when", "Date"],
+              ],
+              [
+                ["gender", "String"],
+                ["guests", "Int"],
+                ["host", "String"],
+              ],
+              [["done", "Double"]],
+              [["place", "Int"]],
+              [["km", "Double"]],
+              [["names", "[String]"]],
+              [["names", "[String]"]],
+              [["names", "[String]"]],
+              [["names", "[String]"]],
+              [["n", "Double"]],
+              [["n", "Double"]],
+              [["n", "Double"]],
             ],
-            [
-              ["gender", "String"],
-              ["guests", "Int"],
-              ["host", "String"],
-            ],
-            [["done", "Double"]],
-            [["place", "Int"]],
-            [["km", "Double"]],
-            [["names", "[String]"]],
-            [["names", "[String]"]],
-            [["names", "[String]"]],
-            [["names", "[String]"]],
-            [["n", "Double"]],
-            [["n", "Double"]],
-            [["n", "Double"]],
-          ],
-        );
-        assert.isTrue(Option.isSome(Arr.head(all)));
-        yield* expectGoldenTree(catalog, path.join(example, "Sources", "Messages"));
-        yield* expectGoldenTree(legacy, path.join(example, "Sources", "LegacyMessages"));
-        yield* expectGoldenTree(deferred, path.join(example, "Sources", "DeferredMessages"));
-        yield* expectGoldenTree(
-          { "Expectations.swift": swift },
-          path.join(example, "Tests", "MessagesTests", "Generated"),
-        );
-      }),
+          );
+          assert.isTrue(Option.isSome(Arr.head(all)));
+          yield* expectGoldenTree(catalog, path.join(example, "Sources", "Messages"));
+          yield* expectGoldenTree(legacy, path.join(example, "Sources", "LegacyMessages"));
+          yield* expectGoldenTree(deferred, path.join(example, "Sources", "DeferredMessages"));
+          yield* expectGoldenTree(
+            { "Expectations.swift": swift },
+            path.join(example, "Tests", "MessagesTests", "Generated"),
+          );
+        }),
+      // Three catalogs, each simulated in two locales: about 5 seconds on a CI runner.
+      30_000,
     );
   });
 });
