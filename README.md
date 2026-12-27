@@ -7,14 +7,14 @@ An [Effect](https://effect.website) library and CLI for internationalisation and
 
 ## Packages
 
-| Package                                                 | Contents                                                                                                                                                                                                                      |
-| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`@thomasfosterau/effect-l10n`](packages/core)          | The core: the MessageFormat 2 engine (`/messageformat`), the authoring API (root), the compiler (`/compiler`), the framework adapters' shared core (`/adapter`), its Node layers (`/node`) and the `effect-l10n` CLI (`/cli`) |
-| [`@thomasfosterau/effect-l10n-web`](packages/web)       | The web target: an ES module per message, a locale runtime with strategies, URL helpers and SSR middleware                                                                                                                    |
-| [`@thomasfosterau/effect-l10n-apple`](packages/apple)   | The Apple target: String Catalogs or `.strings` / `.stringsdict`, and typed Swift accessors                                                                                                                                   |
-| [`@thomasfosterau/effect-l10n-svelte`](packages/svelte) | The Svelte adapter, with SvelteKit wiring                                                                                                                                                                                     |
-| [`@thomasfosterau/effect-l10n-vite`](packages/vite)     | The Vite plugin: compiles messages in Vite, with hot updates, to files or virtual modules                                                                                                                                     |
-| `@thomasfosterau/effect-l10n-<name>`                    | Platform targets and bundler plugins, each its own package as its milestone starts                                                                                                                                            |
+| Package                                                 | Contents                                                                                                                                                                                                                                                                      |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`@thomasfosterau/effect-l10n`](packages/core)          | The core: the MessageFormat 2 engine (`/messageformat`), the authoring API (root), the compiler (`/compiler`), conversion from other formats (`/interchange`), the framework adapters' shared core (`/adapter`), its Node layers (`/node`) and the `effect-l10n` CLI (`/cli`) |
+| [`@thomasfosterau/effect-l10n-web`](packages/web)       | The web target: an ES module per message, a locale runtime with strategies, URL helpers and SSR middleware                                                                                                                                                                    |
+| [`@thomasfosterau/effect-l10n-apple`](packages/apple)   | The Apple target: String Catalogs or `.strings` / `.stringsdict`, and typed Swift accessors                                                                                                                                                                                   |
+| [`@thomasfosterau/effect-l10n-svelte`](packages/svelte) | The Svelte adapter, with SvelteKit wiring                                                                                                                                                                                                                                     |
+| [`@thomasfosterau/effect-l10n-vite`](packages/vite)     | The Vite plugin: compiles messages in Vite, with hot updates, to files or virtual modules                                                                                                                                                                                     |
+| `@thomasfosterau/effect-l10n-<name>`                    | Platform targets and bundler plugins, each its own package as its milestone starts                                                                                                                                                                                            |
 
 Install: `vp add @thomasfosterau/effect-l10n effect` (`effect` is a peer).
 
@@ -22,6 +22,7 @@ Install: `vp add @thomasfosterau/effect-l10n effect` (`effect` is a peer).
 
 - [Authoring messages, catalogs and translations](docs/authoring.md)
 - [The compiler](docs/compiler.md), [the CLI](docs/cli.md) and [diagnostics](docs/diagnostics.md)
+- [Converting messages from other formats](docs/interchange.md)
 - [The web target](docs/web.md), its [Vite plugin](docs/vite.md) and [Svelte adapter](docs/adapters.md)
 - [The Apple target](docs/apple.md)
 - [Design decisions (ADRs)](docs/adr/README.md)

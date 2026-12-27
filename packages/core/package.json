@@ -162,6 +162,18 @@
       "types": "./dist/adapter/Testing.d.ts",
       "default": "./dist/adapter/Testing.js"
     },
+    "./interchange": {
+      "types": "./dist/interchange/index.d.ts",
+      "default": "./dist/interchange/index.js"
+    },
+    "./interchange/MessageFormat1": {
+      "types": "./dist/interchange/MessageFormat1.d.ts",
+      "default": "./dist/interchange/MessageFormat1.js"
+    },
+    "./interchange/MessageFormat1Error": {
+      "types": "./dist/interchange/MessageFormat1Error.d.ts",
+      "default": "./dist/interchange/MessageFormat1Error.js"
+    },
     "./compiler": {
       "types": "./dist/compiler/index.d.ts",
       "default": "./dist/compiler/index.js"
@@ -225,6 +237,7 @@
   "devDependencies": {
     "@effect/language-service": "catalog:",
     "@effect/vitest": "catalog:",
+    "@formatjs/intl": "catalog:",
     "@thomasfosterau/effect-l10n-testing": "workspace:*",
     "effect": "catalog:",
     "vite-plus": "catalog:"
