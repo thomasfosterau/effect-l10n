@@ -98,8 +98,9 @@ USAGE
   effect-l10n translate [flags]
 
 FLAGS
-  --locale string    Only this locale; repeat for more (default: every served locale)
-  --dry-run          Ask the translator and check its drafts, but write nothing
+  --locale string          Only this locale; repeat for more (default: every served locale)
+  --dry-run                Ask the translator and check its drafts, but write nothing
+  --concurrency integer    The most requests to have in flight at once
 
 INHERITED FLAGS
   --cwd string           The project root (default: the current directory)

@@ -9,9 +9,11 @@ import { assert, describe, it } from "@effect/vitest";
 import * as Arr from "effect/Array";
 import * as TerminalCapabilities from "effect/cli/TerminalCapabilities";
 import * as DateTime from "effect/DateTime";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Cause from "effect/Cause";
 import * as Exit from "effect/Exit";
+import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -213,6 +215,59 @@ describe("effect-l10n", () => {
             origin: { agent, at: DateTime.makeUnsafe(0) },
           });
           assert.include(stderr, "Drafted 1 translation, 1 file written; 0 rejected or failed.");
+        }),
+      );
+
+      scoped.effect("replaces a stale draft in its own file, and then has nothing to do", () =>
+        Effect.gen(function* () {
+          const agent = { provider: "p", model: "m" };
+          const base = project(
+            { ...config, translator: { translate: () => Effect.succeed({ text: "Neu", agent }) } },
+            messages,
+          );
+          const nested = "/app/translations/app/de.json";
+          const setup = {
+            ...base,
+            files: {
+              ...base.files,
+              [nested]:
+                '{ "locale": "de", "messages": { "farewell": { "source": "Alt", "state": "new", "sourceHash": "0" } } }',
+            },
+          };
+          const { exit, fs } = yield* cli(["translate"], setup);
+          assert.isTrue(Exit.isSuccess(exit));
+          const replaced = yield* readFile(yield* fs.readFileString(nested));
+          assert.deepInclude(replaced.messages["farewell"], { source: "Neu" });
+          const untouched = yield* fs.readFileString("/app/translations/de.json");
+          assert.strictEqual(untouched, base.files["/app/translations/de.json"]);
+          const again = yield* cli(["translate"], { modules: base.modules });
+          assert.include(again.stderr, "Drafted 0 translations, 0 files written");
+        }),
+      );
+
+      scoped.effect("keeps the drafts it has received when it is stopped", () =>
+        Effect.gen(function* () {
+          const agent = { provider: "p", model: "m" };
+          const stuck = yield* Deferred.make<void>();
+          const setup = project(
+            {
+              ...config,
+              translator: {
+                translate: (request) =>
+                  request.messageId === "farewell"
+                    ? Effect.succeed({ text: "Tschüss", agent })
+                    : Effect.andThen(Deferred.succeed(stuck, undefined), Effect.never),
+              },
+            },
+            { ...messages, thanks: Message.make("Thanks") },
+          );
+          const running = yield* Effect.forkChild(cli(["translate", "--concurrency", "1"], setup));
+          yield* Deferred.await(stuck);
+          yield* Fiber.interrupt(running);
+          const fs = yield* FileSystem.FileSystem;
+          const file = yield* readFile(yield* fs.readFileString("/app/translations/de.json"));
+          assert.deepInclude(file.messages["farewell"], { source: "Tschüss" });
+          assert.notProperty(file.messages, "thanks");
         }),
       );
 

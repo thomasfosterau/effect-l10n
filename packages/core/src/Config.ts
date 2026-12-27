@@ -96,6 +96,27 @@ const Translations = Schema.Struct({
 });
 
 /**
+ * Guidance for the translator, such as a glossary, tone or form of address:
+ * for every locale, or `all` for every locale and `locales` for some.
+ *
+ * @category schemas
+ * @since 0.3.0
+ */
+export const Instructions = Schema.Union([
+  Schema.String,
+  Schema.Struct({
+    all: Schema.optionalKey(Schema.String),
+    locales: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+  }),
+]);
+
+/**
+ * @category models
+ * @since 0.3.0
+ */
+export type Instructions = typeof Instructions.Type;
+
+/**
  * The config schema. Decoding canonicalises locales and fills defaults:
  * no layers, variants, fallbacks, functions, targets or severity overrides, JSON
  * translations in `translations/`, and output in `generated/l10n/`, one
@@ -129,7 +150,28 @@ export const Config = Schema.Struct({
   ),
   severities: Severities.pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
   translator: Schema.optionalKey(Schema.declare(isTranslator, { expected: "a Translator" })),
+  instructions: Schema.optionalKey(Instructions),
 }).check(
+  Schema.makeFilter(
+    (config) =>
+      config.instructions === undefined || P.isString(config.instructions)
+        ? true
+        : Option.match(
+            Arr.findFirst(
+              R.keys(config.instructions.locales ?? {}),
+              (key) => !Arr.some(config.locales, (locale) => locale === key),
+            ),
+            {
+              onNone: () => true,
+              onSome: (key) => `instructions.locales has ${key}, which isn't in locales`,
+            },
+          ),
+    {
+      identifier: "InstructionsForLocales",
+      title: "instructions for locales",
+      description: "every instructions.locales key is one of locales",
+    },
+  ),
   Schema.makeFilter(
     (config) =>
       Arr.contains(config.locales, config.sourceLocale) ||
@@ -250,6 +292,13 @@ export interface Input<L extends string, Y extends string = never> {
   readonly severities?: Overrides;
   /** The machine translator `effect-l10n translate` drafts translations with. */
   readonly translator?: TranslatorService;
+  /** Guidance each request to the translator carries: for every locale, or some. */
+  readonly instructions?:
+    | string
+    | {
+        readonly all?: string;
+        readonly locales?: { readonly [K in NoInfer<L>]?: string };
+      };
 }
 
 /**

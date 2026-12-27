@@ -29,9 +29,9 @@ import {
   UnknownVariable,
 } from "./Diagnostic";
 import { optionalKey } from "./internal/optional";
+import { pluralType, selectors } from "./internal/selectors";
 import { Locale } from "./Locale";
 import * as DataModel from "./messageformat/DataModel";
-import { functionOf, selectionKind } from "./messageformat/internal/declarations";
 import * as PluralRules from "./messageformat/internal/pluralRules";
 import type { IsDoNotTranslate, Params } from "./Message";
 import type { MessageFormatError } from "./messageformat/MessageFormatError";
@@ -133,6 +133,8 @@ export class Translation extends Schema.Class<Translation, { readonly brand: uni
   sourceHash: Schema.optionalKey(Schema.String),
   /** The machine that wrote it, for a machine translation. */
   origin: Schema.optionalKey(Origin),
+  /** The file the project loader read it from, relative to the translations directory. */
+  file: Schema.optionalKey(Schema.String),
 }) {}
 
 /**
@@ -281,6 +283,77 @@ export type Missing<C, T> = [Exclude<keyof Translatable<C>, keyof T>] extends [n
  */
 export type Some<C> = { readonly [K in keyof Translatable<C>]?: Value<Translatable<C>[K]> };
 
+type Letter =
+  | "a"
+  | "b"
+  | "c"
+  | "d"
+  | "e"
+  | "f"
+  | "g"
+  | "h"
+  | "i"
+  | "j"
+  | "k"
+  | "l"
+  | "m"
+  | "n"
+  | "o"
+  | "p"
+  | "q"
+  | "r"
+  | "s"
+  | "t"
+  | "u"
+  | "v"
+  | "w"
+  | "x"
+  | "y"
+  | "z";
+type Digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9";
+
+/** How long `S` is, or `never` when it has a character outside `Allowed`. */
+type Length<
+  S extends string,
+  Allowed,
+  Seen extends ReadonlyArray<unknown> = [],
+> = S extends `${infer Head}${infer Rest}`
+  ? Lowercase<Head> extends Allowed
+    ? Length<Rest, Allowed, [...Seen, Head]>
+    : never
+  : Seen["length"];
+
+/** Whether each subtag of `S` is one to eight letters or digits. */
+type Subtags<S extends string> = S extends `${infer Head}-${infer Rest}`
+  ? Subtags<Head> extends true
+    ? Subtags<Rest>
+    : false
+  : [Length<S, Letter | Digit>] extends [1 | 2 | 3 | 4 | 5 | 6 | 7 | 8]
+    ? [Length<S, Letter | Digit>] extends [never]
+      ? false
+      : true
+    : false;
+
+type Language<S extends string> = S extends `${infer Head}-${string}` ? Head : S;
+
+/**
+ * Nothing when the literal `L` has the shape of a BCP 47 tag, or isn't a
+ * literal; otherwise a type that says it hasn't. Whether the project has
+ * the locale is the loader's to report, as `unknown-locale`.
+ *
+ * @category type-level
+ * @since 0.3.0
+ */
+export type WellFormed<L extends string> = string extends L
+  ? unknown
+  : [L] extends [Locale]
+    ? unknown
+    : [Length<Language<L>, Letter>] extends [never]
+      ? Problem<`${L} isn't a BCP 47 language tag`>
+      : [Length<Language<L>, Letter>, Subtags<L>] extends [2 | 3 | 5 | 6 | 7 | 8, true]
+        ? unknown
+        : Problem<`${L} isn't a BCP 47 language tag`>;
+
 /** Each parameter of a source message as a bare variable. */
 const variablesOf = (source: string): R.ReadonlyRecord<string, Mf.AnyVariable> =>
   Result.match(parseResult(source), {
@@ -345,9 +418,13 @@ const fileOf = (
  * @category constructors
  * @since 0.1.0
  */
-export const make = <const C extends R.ReadonlyRecord<string, unknown>, const T extends Some<C>>(
+export const make = <
+  const C extends R.ReadonlyRecord<string, unknown>,
+  const T extends Some<C>,
+  const L extends string = string,
+>(
   catalog: C,
-  locale: string,
+  locale: L & WellFormed<L>,
   messages: T & Checked<C, T> & Missing<C, T>,
 ): File => fileOf(catalog, locale, messages);
 
@@ -359,9 +436,13 @@ export const make = <const C extends R.ReadonlyRecord<string, unknown>, const T 
  * @category constructors
  * @since 0.1.0
  */
-export const partial = <const C extends R.ReadonlyRecord<string, unknown>, const T extends Some<C>>(
+export const partial = <
+  const C extends R.ReadonlyRecord<string, unknown>,
+  const T extends Some<C>,
+  const L extends string = string,
+>(
   catalog: C,
-  locale: string,
+  locale: L & WellFormed<L>,
   messages: T & Checked<C, T>,
 ): File => fileOf(catalog, locale, messages);
 
@@ -430,23 +511,6 @@ const factsOf = (source: Source): Facts => {
   const facts = { variables: variables(source.message), hash: hashSource(source.source) };
   sourceFacts.set(source, facts);
   return facts;
-};
-
-const selectors = (
-  message: DataModel.Message,
-): ReadonlyArray<readonly [name: string, fn: Option.Option<DataModel.FunctionRef>]> =>
-  message.type === "select"
-    ? Arr.map(message.selectors, (selector) => [selector.name, functionOf(message, selector.name)])
-    : [];
-
-/** The plural rule type a selector's function selects with, if any. */
-const pluralType = (fn: DataModel.FunctionRef): Option.Option<Intl.PluralRuleType> => {
-  const kind = selectionKind(fn);
-  return kind === "plural"
-    ? Option.some("cardinal")
-    : kind === "ordinal"
-      ? Option.some("ordinal")
-      : Option.none();
 };
 
 const missingCategories = (
@@ -711,6 +775,7 @@ export const review = (
         messageId: translation.messageId,
         locale: translation.locale,
         ...optionalKey("sourceHash", Option.fromUndefinedOr(translation.sourceHash)),
+        ...optionalKey("file", Option.fromUndefinedOr(translation.file)),
         source: text,
         message,
         state: "reviewed",
