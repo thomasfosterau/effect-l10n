@@ -52,6 +52,24 @@ const written = (files: R.ReadonlyRecord<string, string>, locales: ReadonlyArray
   );
 
 describe("AppleTarget", () => {
+  it.effect("says what Swift can call a message", () =>
+    Effect.gen(function* () {
+      const typed = yield* Schema.decodeEffect(Options)({});
+      const plain = yield* Schema.decodeEffect(Options)({ swift: false });
+      assert.deepStrictEqual(target.accessors?.("basket.items_left", typed), [
+        '"basket.items_left"',
+        "Basket.itemsLeft",
+      ]);
+      assert.deepStrictEqual(target.accessors?.("greeting", typed), ['"greeting"', ".greeting"]);
+      assert.deepStrictEqual(target.accessors?.("theme.default", typed), [
+        '"theme.default"',
+        "Theme.`default`",
+        "Theme.default",
+      ]);
+      assert.deepStrictEqual(target.accessors?.("greeting", plain), ['"greeting"']);
+    }),
+  );
+
   it.effect("decodes its options with defaults", () =>
     Effect.gen(function* () {
       const decoded = yield* Schema.decodeEffect(Options)({});

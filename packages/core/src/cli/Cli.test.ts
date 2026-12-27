@@ -1,6 +1,7 @@
 import { memoryLayer } from "@thomasfosterau/effect-l10n-testing";
 import { defineConfig } from "../Config";
-import { debug } from "../compiler/Debug";
+import { debug, target as debugTarget } from "../compiler/Debug";
+import { make } from "../compiler/Target";
 import * as Message from "../Message";
 import { JsonDiagnostic } from "../Report";
 import { File, hashContext, hashSource } from "../Translation";
@@ -475,6 +476,107 @@ describe("effect-l10n", () => {
           const { exit, stderr } = yield* cli(["compile", "--config", "other.config.ts"], valid);
           assert.deepStrictEqual(failure(exit), Option.some("ConfigError"));
           assert.include(stderr, "error: /app/other.config.ts");
+        }),
+      );
+    });
+
+    describe("validate, with usedIn", () => {
+      const named = make({ ...debugTarget, name: "named", accessors: (id) => [`t_${id}`] });
+      const silent = make({
+        name: "silent",
+        options: debugTarget.options,
+        capabilities: debugTarget.capabilities,
+        emit: debugTarget.emit,
+      });
+      const setup = (
+        config: Partial<Parameters<typeof defineConfig>[0]> = {},
+        files: R.ReadonlyRecord<string, string> = {},
+      ) => {
+        const base = project(
+          {
+            sourceLocale: "en",
+            locales: ["en"],
+            catalogs: ["src/**/*.messages.ts"],
+            targets: [named({}), debug({})],
+            usedIn: ["**/*.ts"],
+            ...config,
+          },
+          { greeting: Message.make("Hello"), farewell: Message.make("Goodbye") },
+        );
+        return {
+          modules: base.modules,
+          files: {
+            "/app/effect-l10n.config.ts": "",
+            "/app/src/app.messages.ts": "t_farewell",
+            "/app/src/main.ts": "t_greeting();",
+            ...files,
+          },
+        };
+      };
+      const unused = Effect.fnUntraced(function* (
+        args: ReadonlyArray<string>,
+        app: ReturnType<typeof setup>,
+      ) {
+        const { exit, stdout } = yield* cli([...args, "--format", "json"], app);
+        assert.isTrue(Exit.isSuccess(exit));
+        return Arr.map(yield* Schema.decodeEffect(Findings)(stdout), (d) => [
+          d.severity,
+          d.code,
+          d.file,
+          d.messageId,
+        ]);
+      });
+
+      scoped.effect("reports a message named only in catalogs, output and declarations", () =>
+        Effect.gen(function* () {
+          const elsewhere = {
+            "/app/generated/l10n/named/messages.ts": "t_farewell",
+            "/app/node_modules/dep/index.ts": "t_farewell",
+            "/app/src/l10n.d.ts": "t_farewell",
+          };
+          assert.deepStrictEqual(yield* unused(["validate"], setup({}, elsewhere)), [
+            ["warning", "unused-message", "src/app.messages.ts", "farewell"],
+          ]);
+        }),
+      );
+
+      scoped.effect("accepts a message once any file names it", () =>
+        Effect.gen(function* () {
+          const used = setup({}, { "/app/src/pages/bye.ts": "t_farewell()" });
+          assert.deepStrictEqual(yield* unused(["validate"], used), []);
+        }),
+      );
+
+      scoped.effect("doesn't look when another target could use it", () =>
+        Effect.gen(function* () {
+          assert.deepStrictEqual(yield* unused(["validate", "--target", "named"], setup()), []);
+        }),
+      );
+
+      scoped.effect("doesn't look when a target can't say what code calls it", () =>
+        Effect.gen(function* () {
+          const app = setup({ targets: [named({}), silent({})] });
+          assert.deepStrictEqual(yield* unused(["validate"], app), []);
+        }),
+      );
+
+      scoped.effect("doesn't look when it is off", () =>
+        Effect.gen(function* () {
+          const off = setup({ severities: { "unused-message": "off" } });
+          assert.deepStrictEqual(yield* unused(["validate"], off), []);
+        }),
+      );
+
+      scoped.effect("leaves compile alone", () =>
+        Effect.gen(function* () {
+          assert.deepStrictEqual(yield* unused(["compile"], setup()), []);
+        }),
+      );
+
+      scoped.effect("fails when usedIn matches nothing", () =>
+        Effect.gen(function* () {
+          const { exit } = yield* cli(["validate"], setup({ usedIn: ["app/**/*.ts"] }));
+          assert.deepStrictEqual(failure(exit), Option.some("CompileError"));
         }),
       );
     });

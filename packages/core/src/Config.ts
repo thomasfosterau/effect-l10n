@@ -137,7 +137,7 @@ export type Instructions = typeof Instructions.Type;
 
 /**
  * The config schema. Decoding canonicalises locales and fills defaults:
- * no layers, variants, fallbacks, pseudo-locales, functions, targets, required
+ * no layers, variants, code to look for unused messages in, fallbacks, pseudo-locales, functions, targets, required
  * review or severity overrides, JSON translations in `translations/`, and output in `generated/l10n/`, one
  * directory per target.
  *
@@ -168,6 +168,7 @@ export const Config = Schema.Struct({
   targets: Schema.Array(Schema.declare(isTarget, { expected: "a target" })).pipe(
     Schema.withDecodingDefaultKey(Effect.succeed([])),
   ),
+  usedIn: Schema.Array(Schema.String).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
   requiresReview: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
   timeZone: Schema.optionalKey(TimeZone),
   severities: Severities.pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
@@ -331,6 +332,12 @@ export interface Input<L extends string, Y extends string = never> {
   readonly translations?: typeof Translations.Encoded;
   readonly functions?: ReadonlyArray<MessageFunction>;
   readonly targets?: ReadonlyArray<Target>;
+  /**
+   * The app's own code, as globs like `catalogs`, such as
+   * `["src/*.{ts,svelte}"]`. `validate` reports a message that nothing in
+   * it names as `unused-message`; without it, nothing looks.
+   */
+  readonly usedIn?: ReadonlyArray<string>;
   /**
    * Whether a person must review every translation before it ships: one that
    * is `new`, `stale`, or has no recorded state is an

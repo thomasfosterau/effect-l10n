@@ -22,7 +22,7 @@ With Effect, provide `NodeCompiler.layer({ cwd })` (or `Compiler.layerFromConfig
 - `build` loads the project, compiles it and writes each target's files to `<outDir>/<target>/` (`outDir` is `generated/l10n` unless the config says otherwise).
 - `watch` builds, then builds again after each burst of changes under the root (debounced, 100 ms by default), ignoring the output directory. A failed build is a failed `Result` in the stream, and the next change builds again.
 - `changes` gives an element once it is watching, then one after each burst of changes, without building.
-- `check` loads the project and compiles it without writing anything.
+- `check` loads the project and compiles it without writing anything, and looks for [unused messages](authoring.md#unused-messages).
 - `compile` compiles a loaded project without writing anything.
 - `locate` places a build's findings in their files, for the renderers in `Report` ([diagnostics](diagnostics.md#rendering)).
 
@@ -40,7 +40,7 @@ Builds are incremental. Each target's lowered messages are cached by their conte
 
 ## Writing a target
 
-A target is a `Target`: a name, an options schema, its capabilities, `emit` and, optionally, `check`. `Target.make` turns it into the function a config calls.
+A target is a `Target`: a name, an options schema, its capabilities, `emit` and, optionally, `check` and `accessors`, which says what an app's code can call a message, so that an unused one can be found. `Target.make` turns it into the function a config calls.
 
 ```ts
 import * as Target from "@thomasfosterau/effect-l10n/compiler/Target";
