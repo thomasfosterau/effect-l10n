@@ -178,6 +178,18 @@ describe("decode", () => {
     }),
   );
 
+  it.effect("checks instructions against locales", () =>
+    Effect.gen(function* () {
+      const base = { sourceLocale: "en", locales: ["en", "de"], catalogs: ["a"] };
+      const instructions = { all: "Be brief.", locales: { de: "Use Sie." } };
+      assert.deepStrictEqual((yield* decode({ ...base, instructions })).instructions, instructions);
+      const error = yield* Effect.flip(
+        decode({ ...base, instructions: { locales: { fr: "Use vous." } } }),
+      );
+      assert.include(error.details, "instructions.locales has fr");
+    }),
+  );
+
   it.effect("rejects an unknown code in severities", () =>
     Effect.gen(function* () {
       const base = { sourceLocale: "en", locales: ["en"], catalogs: ["a"] };

@@ -14,8 +14,9 @@ import * as NodeTerminal from "@effect/platform-node-shared/NodeTerminal";
 import * as TerminalCapabilities from "effect/cli/TerminalCapabilities";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import { ModuleLoader } from "../ModuleLoader";
-import { run } from "./Cli";
+import { Executable, run } from "./Cli";
 import * as Output from "./Output";
 
 const platform = Layer.mergeAll(
@@ -30,6 +31,13 @@ const services = Layer.mergeAll(
   NodeChildProcessSpawner.layer,
   TerminalCapabilities.layer,
   Output.layer,
+  Layer.succeed(
+    Executable,
+    Option.some({
+      command: process.execPath,
+      args: [...process.execArgv, import.meta.filename],
+    }),
+  ),
 ).pipe(Layer.provideMerge(platform));
 
 // oxlint-disable-next-line effecttsgo/strict-effect-provide -- this is the entry point

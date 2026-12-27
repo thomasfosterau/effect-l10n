@@ -14,13 +14,18 @@ import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
+import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
 import { MessageId } from "./Catalog";
 import { type Diagnostic, Reason, report, TranslatorFailed } from "./Diagnostic";
+import type { Instructions } from "./Config";
 import { optionalKey } from "./internal/optional";
+import { pluralCategories } from "./internal/selectors";
 import type { Locale } from "./Locale";
+import type { Message } from "./Message";
 import { parseResult } from "./messageformat/Parser";
 import type { Project } from "./Project";
 import {
@@ -41,8 +46,8 @@ import {
  * What to translate. `format` says whether `text` is a MessageFormat 2
  * message, whose placeholders and markup must survive untouched, or plain
  * text, such as a page's content. The notes are the message's own:
- * `description` and `context` say what it is for, and `maxLength` is the
- * most characters the translation may take.
+ * `description`, `context`, `screenshots` and `tags` say what it is for, and
+ * `maxLength` is the most characters the translation may take.
  *
  * @category models
  * @since 0.1.0
@@ -56,6 +61,18 @@ export interface Request {
   readonly description?: string;
   readonly context?: string;
   readonly maxLength?: number;
+  /** Paths or URLs of screenshots showing the message. */
+  readonly screenshots?: ReadonlyArray<string>;
+  readonly tags?: ReadonlyArray<string>;
+  /** Each variable the message selects a plural by, and the categories the target language needs a variant for. */
+  readonly plurals?: ReadonlyArray<{
+    readonly variable: string;
+    readonly categories: ReadonlyArray<string>;
+  }>;
+  /** The translation being replaced, made from an earlier version of the text. */
+  readonly previous?: string;
+  /** The project's own guidance for the target locale, such as its tone or glossary. */
+  readonly instructions?: string;
 }
 
 /**
@@ -145,10 +162,16 @@ export interface Gap {
   readonly locale: Locale;
   readonly source: Source;
   readonly basis: string;
+  /** The stale translation a draft would replace. */
+  readonly previous?: Translation;
 }
+
+/** Whether a translation is in a TypeScript module, which `save` can't write. */
+const inModule = (translation: Translation): boolean => translation.file?.endsWith(".ts") ?? false;
 
 /** Translations a person has worked on, which a draft never replaces. */
 const isProtected = (translation: Translation): boolean =>
+  inModule(translation) ||
   translation.state === "translated" ||
   translation.state === "reviewed" ||
   translation.state === "final";
@@ -187,8 +210,8 @@ const basisOf = (project: Project, indexed: Index, source: Source, locale: strin
  * Every missing and stale translation in the served locales (all but the
  * source, or only `locales`), as the project's own validation finds them.
  * Messages marked `doNotTranslate` are never missing, and a stale
- * translation a person has worked on (`translated`, `reviewed`, `final`) is
- * left for them.
+ * translation a person has worked on (`translated`, `reviewed`, `final`, or
+ * any in a TypeScript module) is left for them.
  *
  * @category translation
  * @since 0.1.0
@@ -254,6 +277,7 @@ export const gaps = (project: Project, locales?: ReadonlyArray<string>): Readonl
                 locale,
                 source,
                 basis: basisOf(project, indexed, source, locale),
+                ...optionalKey("previous", existing),
               });
         },
       },
@@ -274,76 +298,160 @@ export interface Filled {
 }
 
 /**
+ * Which gaps to fill, and how: only `locales`, with at most `concurrency`
+ * requests in flight (4 by default), each carrying the project's
+ * `instructions` for its locale.
+ *
+ * @category models
+ * @since 0.3.0
+ */
+export interface FillOptions {
+  readonly locales?: ReadonlyArray<string>;
+  readonly concurrency?: number;
+  readonly instructions?: Instructions;
+}
+
+/** The project's instructions for `locale`: those for every locale, then its own. */
+const instructionsFor = (instructions: Instructions, locale: string): Option.Option<string> => {
+  const { all, locales = {} } = P.isString(instructions) ? { all: instructions } : instructions;
+  const parts = Arr.getSomes([Option.fromUndefinedOr(all), R.get(locales, locale)]);
+  return Arr.isReadonlyArrayNonEmpty(parts) ? Option.some(Arr.join(parts, "\n\n")) : Option.none();
+};
+
+const requestOf = (
+  project: Project,
+  gap: Gap,
+  note: Option.Option<Message>,
+  instructions: Option.Option<string>,
+): Request => {
+  return {
+    sourceLocale: project.sourceLocale,
+    targetLocale: gap.locale,
+    text: gap.basis,
+    format: "messageformat",
+    messageId: gap.source.id,
+    ...optionalKey(
+      "description",
+      Option.flatMapNullishOr(note, (m) => m.description),
+    ),
+    ...optionalKey(
+      "context",
+      Option.flatMapNullishOr(note, (m) => m.context),
+    ),
+    ...optionalKey("maxLength", Option.fromUndefinedOr(gap.source.maxLength)),
+    ...optionalKey(
+      "screenshots",
+      Option.filter(
+        Option.flatMapNullishOr(note, (m) => m.screenshots),
+        Arr.isReadonlyArrayNonEmpty,
+      ),
+    ),
+    ...optionalKey(
+      "tags",
+      Option.filter(
+        Option.flatMapNullishOr(note, (m) => m.tags),
+        Arr.isReadonlyArrayNonEmpty,
+      ),
+    ),
+    ...optionalKey(
+      "plurals",
+      Option.liftPredicate(
+        pluralCategories(gap.source.message, gap.locale),
+        Arr.isReadonlyArrayNonEmpty,
+      ),
+    ),
+    ...optionalKey(
+      "previous",
+      Option.map(Option.fromUndefinedOr(gap.previous), (t) => t.source),
+    ),
+    ...optionalKey("instructions", instructions),
+  };
+};
+
+/** Drafts one gap of `project`, or gives the findings that say why it has no draft. */
+const filler = (translator: Translator["Service"], project: Project, options: FillOptions) => {
+  const notes = R.fromEntries(Arr.map(project.messages, (m) => [m.id, m.message] as const));
+  const instructions = Option.fromUndefinedOr(options.instructions);
+  return (gap: Gap): Effect.Effect<Filled> =>
+    Effect.zipWith(
+      translator.translate(
+        requestOf(
+          project,
+          gap,
+          R.get(notes, gap.source.id),
+          Option.flatMap(instructions, (each) => instructionsFor(each, gap.locale)),
+        ),
+      ),
+      Clock.currentTimeMillis,
+      (reply, now) => draftOf(gap, reply, now),
+    ).pipe(
+      Effect.catchTag("TranslatorError", (error) =>
+        Effect.succeed({
+          drafts: [],
+          diagnostics: Option.toArray(
+            report({}, "error", new TranslatorFailed({ details: error.details }), {
+              messageId: gap.source.id,
+              locale: gap.locale,
+            }),
+          ),
+        }),
+      ),
+    );
+};
+
+/**
  * Asks the translator for every {@link gaps} entry and checks each reply
  * like any translation: a reply that isn't valid MessageFormat 2, or reads
  * a variable or selector its source doesn't, is dropped with its findings.
  * The rest are drafts in state `new`, with their basis's `sourceHash` and
- * their origin: the agent and the time. `concurrency` bounds the requests
- * in flight, 4 by default.
+ * their origin: the agent and the time.
  *
  * @category translation
  * @since 0.1.0
  */
 export const fill = Effect.fn("Translator.fill")(function* (
   project: Project,
-  options: { readonly locales?: ReadonlyArray<string>; readonly concurrency?: number } = {},
+  options: FillOptions = {},
 ) {
   const translator = yield* Translator;
-  const notes = R.fromEntries(Arr.map(project.messages, (m) => [m.id, m.message] as const));
   const results = yield* Effect.forEach(
     gaps(project, options.locales),
-    (gap) => {
-      const location = { messageId: gap.source.id, locale: gap.locale };
-      const note = R.get(notes, gap.source.id);
-      const request: Request = {
-        sourceLocale: project.sourceLocale,
-        targetLocale: gap.locale,
-        text: gap.basis,
-        format: "messageformat",
-        messageId: gap.source.id,
-        ...optionalKey(
-          "description",
-          Option.flatMapNullishOr(note, (m) => m.description),
-        ),
-        ...optionalKey(
-          "context",
-          Option.flatMapNullishOr(note, (m) => m.context),
-        ),
-        ...optionalKey("maxLength", Option.fromUndefinedOr(gap.source.maxLength)),
-      };
-      return Effect.zipWith(translator.translate(request), Clock.currentTimeMillis, (reply, now) =>
-        draftOf(gap, reply, now),
-      ).pipe(
-        Effect.catchTag("TranslatorError", (error) =>
-          Effect.succeed({
-            draft: Option.none<Translation>(),
-            diagnostics: Option.toArray(
-              report({}, "error", new TranslatorFailed({ details: error.details }), location),
-            ),
-          }),
-        ),
-      );
-    },
+    filler(translator, project, options),
     { concurrency: options.concurrency ?? 4 },
   );
   return {
-    drafts: Arr.getSomes(Arr.map(results, (r) => r.draft)),
+    drafts: Arr.flatMap(results, (r) => r.drafts),
     diagnostics: Arr.flatMap(results, (r) => r.diagnostics),
   } satisfies Filled;
 });
 
-const draftOf = (
-  gap: Gap,
-  reply: Reply,
-  now: number,
-): {
-  readonly draft: Option.Option<Translation>;
-  readonly diagnostics: ReadonlyArray<Diagnostic>;
-} => {
+/**
+ * As {@link fill}, one gap at a time as each reply arrives, so that a run
+ * that stops part-way keeps what it has: `save` each before the next.
+ *
+ * @category translation
+ * @since 0.3.0
+ */
+export const fillStream = (
+  project: Project,
+  options: FillOptions = {},
+): Stream.Stream<Filled, never, Translator> =>
+  Stream.unwrap(
+    Translator.useSync((translator) =>
+      Stream.fromIterable(gaps(project, options.locales)).pipe(
+        Stream.mapEffect(filler(translator, project, options), {
+          concurrency: options.concurrency ?? 4,
+          unordered: true,
+        }),
+      ),
+    ),
+  );
+
+const draftOf = (gap: Gap, reply: Reply, now: number): Filled => {
   const location = { messageId: gap.source.id, locale: gap.locale };
   return Result.match(parseResult(reply.text), {
     onFailure: (error) => ({
-      draft: Option.none(),
+      drafts: [],
       diagnostics: Option.toArray(report({}, "error", error.reason, location)),
     }),
     onSuccess: (message) => {
@@ -355,10 +463,11 @@ const draftOf = (
         state: "new",
         sourceHash: hashSource(gap.basis),
         origin: { agent: reply.agent, at: DateTime.makeUnsafe(now) },
+        ...optionalKey("file", Option.fromUndefinedOr(gap.previous?.file)),
       });
       const diagnostics = validate(gap.source, draft, {}, gap.basis);
       const rejected = Arr.some(diagnostics, (d) => d.severity === "error");
-      return { draft: rejected ? Option.none() : Option.some(draft), diagnostics };
+      return { drafts: rejected ? [] : [draft], diagnostics };
     },
   });
 };
@@ -393,8 +502,9 @@ export class SaveError extends Schema.TaggedError<SaveError, { readonly brand: u
 
 /**
  * Writes translations, such as {@link fill}'s drafts or reviewed ones, into
- * `<dir>/<locale>.json`, keeping the file's other messages and replacing
- * those it is given. Returns the files written.
+ * the JSON file under `dir` each was read from, or `<dir>/<locale>.json` for
+ * a new one, keeping the file's other messages and replacing those it is
+ * given. Returns the files written.
  *
  * @category files
  * @since 0.1.0
@@ -405,28 +515,31 @@ export const save = Effect.fn("Translator.save")(function* (
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const byLocale = Arr.groupBy(translations, (t) => t.locale);
+  const byFile = Arr.groupBy(translations, (t) =>
+    t.file === undefined || inModule(t) ? `${t.locale}.json` : t.file,
+  );
   return yield* Effect.forEach(
-    Arr.sort(R.keys(byLocale), Order.String),
-    (locale) => {
-      const file = path.join(dir, `${locale}.json`);
+    Arr.sort(
+      R.toEntries(byFile),
+      Order.mapInput(Order.String, ([name]: readonly [string, unknown]) => name),
+    ),
+    ([name, group]) => {
+      const file = path.join(dir, name);
       const failed = (error: { readonly message: string }) =>
         new SaveError({ file, details: error.message });
       return Effect.gen(function* () {
         const existing = (yield* fs.exists(file))
           ? (yield* decodeFile(yield* fs.readFileString(file))).messages
           : {};
-        const added = R.fromEntries(
-          Arr.map(byLocale[locale] ?? [], (t) => [t.messageId, entryOf(t)] as const),
-        );
+        const added = R.fromEntries(Arr.map(group, (t) => [t.messageId, entryOf(t)] as const));
         const messages = R.fromEntries(
           Arr.sort(
             R.toEntries({ ...existing, ...added }),
             Order.mapInput(Order.String, ([id]: readonly [string, unknown]) => id),
           ),
         );
-        const json = yield* encodeFile({ locale, messages });
-        yield* fs.makeDirectory(dir, { recursive: true });
+        const json = yield* encodeFile({ locale: Arr.headNonEmpty(group).locale, messages });
+        yield* fs.makeDirectory(path.dirname(file), { recursive: true });
         yield* fs.writeFileString(file, `${json}\n`);
         return file;
       }).pipe(Effect.mapError(failed));

@@ -113,7 +113,7 @@ export default defineConfig({
 });
 ```
 
-`Translation.make(catalog, locale, messages)` takes one translation for every message of `catalog` that isn't `doNotTranslate`, keyed by message ID. A missing message, a key the catalog doesn't have, and a translation that reads a variable its source doesn't are type errors:
+`Translation.make(catalog, locale, messages)` takes one translation for every message of `catalog` that isn't `doNotTranslate`, keyed by message ID. A missing message, a key the catalog doesn't have, a translation that reads a variable its source doesn't, and a locale that isn't shaped like a language tag (`de_CH`) are type errors:
 
 ```ts
 // translations/de.ts
@@ -174,7 +174,7 @@ export default defineConfig({
 
 ## Machine translation
 
-A config's `translator` drafts translations with a model. It is a `Translator` service: one function from a request (source and target locale, the text, and the message's description, context and `maxLength`) to the drafted text and the `agent` (`provider` and `model`) that wrote it. Wrap any model client in one:
+A config's `translator` drafts translations with a model. It is a `Translator` service: one function from a request to the drafted text and the `agent` (`provider` and `model`) that wrote it. Wrap any model client in one:
 
 ```ts
 import { defineConfig } from "@thomasfosterau/effect-l10n";
@@ -189,7 +189,20 @@ export default defineConfig({
 });
 ```
 
-`effect-l10n translate` (or `Translator.fill`) drafts every missing translation, and every stale one that is still `new`, for the served locales; it leaves `translated`, `reviewed` and `final` translations and `doNotTranslate` messages alone. A regional variant's draft starts from its parent's text. Each draft is checked against its source like any translation, and one with an error is reported, not written. A draft is written with state `new`, the `sourceHash` of the text it was made from, and an `origin`:
+A request has the source and target locale and the text, and, where the project has them:
+
+- the message's `description`, `context`, `maxLength`, `screenshots` and `tags`;
+- `plurals`: each variable the message selects a plural by, with the categories the target language needs a variant for;
+- `previous`: the stale translation being replaced;
+- `instructions`: the config's own guidance, such as a glossary, tone or form of address.
+
+`instructions` in the config is one text for every locale, or `all` for every locale with `locales` for some, which follows it:
+
+```ts
+instructions: { all: "Keep product names in English.", locales: { de: "Address the reader as Sie." } },
+```
+
+`effect-l10n translate` (or `Translator.fill`) drafts every missing translation, and every stale one that is still `new`, for the served locales; it leaves `translated`, `reviewed` and `final` translations, any in a TypeScript module, and `doNotTranslate` messages alone. A regional variant's draft starts from its parent's text. Each draft is checked against its source like any translation, and one with an error is reported, not written. A draft replaces a stale translation in the JSON file it is in, and otherwise goes to `<dir>/<locale>.json`. The command saves each draft as it arrives, so one stopped part-way keeps what it has and the next run continues from there; `Translator.fillStream` does the same from code. A draft is written with state `new`, the `sourceHash` of the text it was made from, and an `origin`:
 
 ```json
 "checkout.total": {

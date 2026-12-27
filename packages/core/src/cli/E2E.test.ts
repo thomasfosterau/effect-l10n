@@ -15,6 +15,7 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Str from "effect/String";
@@ -66,6 +67,10 @@ const copy = Effect.fn("copy")(function* (name?: string) {
   }
   return root;
 });
+
+/** A catalog whose one message reads `variable`. */
+const catalogReading = (variable: string) =>
+  `import * as Message from "@thomasfosterau/effect-l10n/Message";\n\nexport const greeting = Message.make("Hello, {$${variable}}!");\n`;
 
 describe("the effect-l10n binary", () => {
   it.layer(platform)((scoped) => {
@@ -185,6 +190,72 @@ describe("the effect-l10n binary", () => {
             yield* fs.readFileString(`${root}/generated/l10n/debug/ir.json`),
             '"id": "bye"',
           );
+        }).pipe(TestClock.withLive),
+      60_000,
+    );
+
+    scoped.effect(
+      "sees an edit to a module that a translation or the config imports while watching",
+      () =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+          const root = yield* copy("app");
+          const write = (file: string, contents: string) =>
+            fs.writeFileString(`${root}/${file}`, contents);
+          yield* write("src/app.messages.ts", catalogReading("name"));
+          yield* fs.remove(`${root}/translations/de.json`);
+          yield* write("locales.ts", 'export const locales = ["en", "de"];\n');
+          yield* write(
+            "effect-l10n.config.ts",
+            `import { debug } from "@thomasfosterau/effect-l10n/compiler/Debug";
+import { locales } from "./locales.ts";
+
+export default {
+  sourceLocale: "en",
+  locales,
+  catalogs: ["src/**/*.messages.ts"],
+  translations: { format: "json", dir: "translations", modules: true },
+  targets: [debug({})],
+};
+`,
+          );
+          // It reads whatever variable the catalog it imported has, so with a
+          // stale catalog its variable would be unknown to the source.
+          yield* write(
+            "translations/de.ts",
+            `import * as Mf from "@thomasfosterau/effect-l10n/Mf";
+import * as Translation from "@thomasfosterau/effect-l10n/Translation";
+import * as catalog from "../src/app.messages.ts";
+
+export default Translation.make(catalog, "de", {
+  greeting: (variables) => Mf.t\`Hallo, \${Object.values(variables)[0]}!\`,
+});
+`,
+          );
+          const handle = yield* spawner.spawn(command(["watch"], root));
+          const builds = yield* Queue.unbounded<string>();
+          yield* handle.stderr.pipe(
+            Stream.decodeText(),
+            Stream.splitLines,
+            Stream.filter(Str.includes("Compiled")),
+            Stream.runForEach((line) => Queue.offer(builds, line)),
+            Effect.forkScoped,
+          );
+          // Creating the output directory can build once more, so each step
+          // waits for the build that shows its edit.
+          const until = (seen: (summary: string, ir: string) => boolean) =>
+            Effect.all(
+              [Queue.take(builds), fs.readFileString(`${root}/generated/l10n/debug/ir.json`)],
+              { concurrency: 1 },
+            ).pipe(Effect.repeat({ until: ([summary, ir]) => seen(summary, ir) }));
+          yield* until((summary) => summary.includes("in 2 locales for debug: no problems."));
+          yield* write("src/app.messages.ts", catalogReading("first"));
+          yield* until(
+            (summary, ir) => summary.includes("no problems.") && ir.includes('"name": "first"'),
+          );
+          yield* write("locales.ts", 'export const locales = ["en", "de", "fr"];\n');
+          yield* until((summary) => summary.includes("in 3 locales for debug: 1 error."));
         }).pipe(TestClock.withLive),
       60_000,
     );

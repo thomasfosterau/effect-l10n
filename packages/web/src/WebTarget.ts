@@ -400,6 +400,18 @@ const perLocaleFiles = (
   });
 };
 
+/**
+ * The output's own `package.json`: its modules are ES modules, and none does
+ * anything when it is imported, so a bundler can move each message into the
+ * chunks of the pages that use it. A split message registers its loader when
+ * its module runs, and one left out of the first chunk would miss a
+ * `loadLocale` already awaited, so that layout makes no such promise.
+ */
+const manifest = (options: Options): string =>
+  options.layout === "split"
+    ? `{ "type": "module" }\n`
+    : `{ "type": "module", "sideEffects": false }\n`;
+
 /** Every emitted file of a lowered project. */
 const files = (project: Lowering.Project, options: Options): FileTree => {
   const locales = Arr.map(project.locales, String);
@@ -449,6 +461,7 @@ const files = (project: Lowering.Project, options: Options): FileTree => {
   )}`;
   const perLocale = options.layout === "perLocale" ? perLocaleFiles(project, options) : [];
   return R.fromEntries([
+    ["package.json", manifest(options)],
     ["runtime.js", runtimeModule(locales, base, negotiationParents(locales), rightToLeft, options)],
     ["runtime.d.ts", runtimeDeclarations(locales, base, options)],
     [
