@@ -1,7 +1,7 @@
 /**
  * The `effect-l10n` command line, built on `effect/cli`: `init`, `compile`,
- * `watch` and `validate`, over the compiler, and `translate`, over the
- * config's translator. `run` needs the platform's
+ * `watch` and `validate`, over the compiler, `translate`, over the config's
+ * translator, and `review`. `run` needs the platform's
  * services and a `ModuleLoader`; `bin.ts` provides Node's.
  *
  * @since 0.1.0
@@ -27,6 +27,7 @@ import type * as Types from "effect/Types";
 import * as Str from "effect/String";
 import { Compiler, type ProjectOptions } from "../compiler/Compiler";
 import { ConfigError, ProjectConfig } from "../Config";
+import { optionalKey } from "../internal/optional";
 import * as Project from "../Project";
 import * as Report from "../Report";
 import * as Translator from "../Translator";
@@ -306,6 +307,122 @@ const translate = Command.make(
   ]),
 );
 
+/**
+ * `review` was asked for nothing in particular, or for something no JSON
+ * translation is.
+ */
+class NothingToReview extends Schema.TaggedError<
+  NothingToReview,
+  { readonly brand: unique symbol }
+>()("NothingToReview", { details: Schema.String }) {
+  override get message(): string {
+    return this.details;
+  }
+}
+
+/** A repeatable flag's values, if it was given. */
+const given = (values: ReadonlyArray<string>) =>
+  Option.liftPredicate(values, Arr.isReadonlyArrayNonEmpty);
+
+const review = Command.make(
+  "review",
+  {
+    by: Flag.String("by").pipe(
+      Flag.withDescription("Who reviewed them, as the project names people"),
+      Flag.withSchema(Schema.String.check(Schema.isNonEmpty())),
+    ),
+    messageIds: Flag.String("message").pipe(
+      Flag.withAlias("m"),
+      Flag.withDescription("Only this message, by ID; repeat for more"),
+      Flag.atLeast(0),
+    ),
+    locales: Flag.String("locale").pipe(
+      Flag.withDescription("Only this locale; repeat for more"),
+      Flag.atLeast(0),
+    ),
+    files: Flag.String("file").pipe(
+      Flag.withDescription(
+        "Only this translation file, relative to the translations directory; repeat for more",
+      ),
+      Flag.atLeast(0),
+    ),
+    all: Flag.Boolean("all").pipe(
+      Flag.withDescription("Every translation in the project, when nothing narrows it"),
+      Flag.withDefault(false),
+    ),
+  },
+  Effect.fn("Cli.review")(function* ({ by, messageIds, locales, files, all }) {
+    if (!all && Arr.every([messageIds, locales, files], Arr.isReadonlyArrayEmpty)) {
+      return yield* new NothingToReview({
+        details: "say what was reviewed with --message, --locale or --file, or pass --all",
+      });
+    }
+    const flags = yield* root;
+    const path = yield* Path.Path;
+    const cwd = path.resolve(flags.cwd);
+    const config = yield* ProjectConfig.load(
+      path.resolve(
+        cwd,
+        Option.getOrElse(flags.config, () => "effect-l10n.config.ts"),
+      ),
+    );
+    const project = yield* Project.load(cwd).pipe(Effect.provideService(ProjectConfig, config));
+    const { matched, reviewed, diagnostics } = yield* Translator.review(project, {
+      by,
+      ...optionalKey("messageIds", given(messageIds)),
+      ...optionalKey("locales", given(locales)),
+      ...optionalKey("files", given(files)),
+    });
+    const unmatched = [
+      ...Arr.map(
+        Arr.difference(
+          messageIds,
+          Arr.map(matched, (t) => t.messageId),
+        ),
+        (id) => `--message ${id}`,
+      ),
+      ...Arr.map(
+        Arr.difference(
+          locales,
+          Arr.map(matched, (t) => t.locale),
+        ),
+        (locale) => `--locale ${locale}`,
+      ),
+      ...Arr.map(
+        Arr.difference(
+          files,
+          Arr.getSomes(Arr.map(matched, (t) => Option.fromUndefinedOr(t.file))),
+        ),
+        (file) => `--file ${file}`,
+      ),
+    ];
+    if (Arr.isReadonlyArrayNonEmpty(unmatched)) {
+      return yield* new NothingToReview({
+        details: `no JSON translation matches ${Arr.join(unmatched, ", ")}`,
+      });
+    }
+    const written = yield* Translator.save(reviewed, path.join(cwd, config.translations.dir));
+    yield* Output.print(flags.format, yield* Report.locateAll(project, diagnostics, cwd));
+    const errors = diagnostics.length;
+    const summary = `Recorded ${by}'s review of ${reviewed.length} translation${reviewed.length === 1 ? "" : "s"}, ${written.length} file${written.length === 1 ? "" : "s"} written; ${errors} error${errors === 1 ? "" : "s"}.`;
+    yield* errors > 0 ? Effect.logWarning(summary) : Effect.logInfo(summary);
+    return yield* errors > 0
+      ? Effect.fail(new Output.ProblemsFound({ errors, warnings: 0 }))
+      : Effect.void;
+  }),
+).pipe(
+  Command.withDescription(
+    "Record that a person has reviewed translations as they are, so that they can ship",
+  ),
+  Command.withExamples([
+    {
+      command: "effect-l10n review --by ana --locale de --message checkout.terms",
+      description: "Record the review of one message in German",
+    },
+    { command: "effect-l10n review --by ana --file de.json", description: "Of a whole file" },
+  ]),
+);
+
 const localesFlag = Flag.String("locales").pipe(
   Flag.withAlias("l"),
   Flag.withDescription("Every locale, comma-separated (default: the source locale)"),
@@ -435,7 +552,7 @@ const ask = (detected: Init.Options) =>
  * @since 0.1.0
  */
 export const command = root.pipe(
-  Command.withSubcommands([init, compile, watch, validate, translate]),
+  Command.withSubcommands([init, compile, watch, validate, translate, review]),
 );
 
 /**

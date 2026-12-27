@@ -24,6 +24,7 @@ Each record states one decision: the context that forced it, the decision, and i
 | [0018](0018-machine-translation.md)       | Machine translation through a translator seam, with provenance    | Accepted                                                  |
 | [0019](0019-pseudo-locales.md)            | Pseudo-locales are generated when the project loads               | Proposed                                                  |
 | [0021](0021-source-hashes.md)             | Source hashes are versioned, and made from the parsed message     | Accepted                                                  |
+| [0023](0023-required-review.md)           | A project or message can require a person's review                | Accepted                                                  |
 
 ## Writing a new one
 

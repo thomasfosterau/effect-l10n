@@ -46,6 +46,11 @@ export class Message extends Schema.Class<Message, { readonly brand: unique symb
     Schema.optionalKey,
     Schema.withConstructorDefault(Effect.succeed(false)),
   ),
+  /**
+   * Whether a person must review each translation before it ships, such as
+   * for legal or safety text. Absent means the config's `requiresReview`.
+   */
+  requiresReview: Schema.optionalKey(Schema.Boolean),
   /** Labels for grouping and filtering. */
   tags: strings.pipe(Schema.optionalKey, Schema.withConstructorDefault(Effect.succeed([]))),
 }) {
@@ -130,6 +135,7 @@ export interface Options<P> {
   readonly maxLength?: number;
   readonly screenshots?: ReadonlyArray<string>;
   readonly doNotTranslate?: boolean;
+  readonly requiresReview?: boolean;
   readonly tags?: ReadonlyArray<string>;
 }
 
@@ -216,6 +222,7 @@ export const annotate: {
         "context",
         "maxLength",
         "doNotTranslate",
+        "requiresReview",
       ]),
       ...annotations,
       screenshots: [...(self.screenshots ?? []), ...(annotations.screenshots ?? [])],

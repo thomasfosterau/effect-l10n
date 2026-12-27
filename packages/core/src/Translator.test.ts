@@ -30,6 +30,7 @@ import {
   fillStream,
   gaps,
   type Request,
+  review as reviewProject,
   save,
   Translator,
   TranslatorError,
@@ -168,6 +169,40 @@ describe("gaps", () => {
     assert.strictEqual(gap?.kind, "stale");
     assert.strictEqual(gap?.basis, "Farbe");
   });
+});
+
+describe("review of a project", () => {
+  const old = hashSource("Colr");
+  const loaded = project(
+    [message("colour", "Color")],
+    [
+      translation("colour", "de", "Farbe", {
+        state: "final",
+        sourceHash: hashSource("Color"),
+        contextHash: hashContext(),
+        file: "de.json",
+      }),
+      translation("colour", "de-AT", "Färbe", {
+        state: "reviewed",
+        sourceHash: old,
+        file: "de-AT.json",
+      }),
+      translation("colour", "de-CH", "Farb", { state: "new", file: "de-CH.ts" }),
+      translation("gone", "de", "Weg", { state: "new", file: "de.json" }),
+    ],
+    { "de-AT": "de", "de-CH": "de" },
+  );
+
+  it.effect("makes a stale one current, and leaves settled, TypeScript and orphaned ones", () =>
+    Effect.gen(function* () {
+      const { reviewed, diagnostics } = yield* reviewProject(loaded, { by: "ada" });
+      assert.deepStrictEqual(diagnostics, []);
+      assert.deepStrictEqual(
+        Arr.map(reviewed, (each) => [each.locale, each.state, each.sourceHash]),
+        [["de-AT", "reviewed", hashSource("Farbe")]],
+      );
+    }),
+  );
 });
 
 describe("fill", () => {

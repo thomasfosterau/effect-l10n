@@ -68,6 +68,10 @@ const project = (
 
 const valid = project(undefined, { greeting: Message.make("Hello, {$name}!") });
 
+/** An unreviewed machine draft, as a translation file's entry. */
+const draft = (text: string) =>
+  `{ "source": "${text}", "state": "new", "sourceHash": "0", "origin": { "agent": { "provider": "p", "model": "m" }, "at": "2026-01-01T00:00:00.000Z" } }`;
+
 const loader = (modules: R.ReadonlyRecord<string, Exports>) =>
   ModuleLoader.of({
     load: (file) =>
@@ -163,7 +167,7 @@ describe("effect-l10n", () => {
   it.layer(services, { buildPerTest: true })((scoped) => {
     scoped.effect("documents every command in --help", (context) =>
       Effect.forEach(
-        [[], ["init"], ["compile"], ["watch"], ["validate"], ["translate"]],
+        [[], ["init"], ["compile"], ["watch"], ["validate"], ["translate"], ["review"]],
         (command) =>
           Effect.gen(function* () {
             const before = (yield* TestConsole.logLines).length;
@@ -276,6 +280,103 @@ describe("effect-l10n", () => {
         Effect.gen(function* () {
           const { exit } = yield* cli(["translate"], project(config, messages));
           assert.deepStrictEqual(failure(exit), Option.some("ConfigError"));
+        }),
+      );
+    });
+
+    describe("review", () => {
+      const agent = { provider: "p", model: "m" };
+      const base = project(
+        {
+          sourceLocale: "en",
+          locales: ["en", "de"],
+          catalogs: ["src/**/*.messages.ts"],
+          targets: [debug({})],
+          requiresReview: true,
+        },
+        { greeting: Message.make("Hello, {$name}!"), farewell: Message.make("Goodbye") },
+      );
+      const setup = (farewell = draft("Tschüss")) => ({
+        ...base,
+        files: {
+          ...base.files,
+          "/app/translations/de.json": `{ "locale": "de", "messages": { "greeting": "Hallo, {$name}!", "farewell": ${farewell} } }`,
+        },
+      });
+      const readFile = Schema.decodeUnknownEffect(Schema.fromJsonString(File));
+
+      scoped.effect("lets a project that requires review pass validate, once recorded", () =>
+        Effect.gen(function* () {
+          const before = yield* cli(["validate"], setup());
+          assert.deepStrictEqual(failure(before.exit), Option.some("ProblemsFound"));
+          assert.include(before.stdout, "error[unreviewed-translation]");
+          const { exit, stderr, fs } = yield* cli(["review", "--by", "ana", "--locale", "de"], {
+            modules: base.modules,
+          });
+          assert.isTrue(Exit.isSuccess(exit));
+          assert.include(stderr, "Recorded ana's review of 2 translations, 1 file written");
+          const file = yield* readFile(yield* fs.readFileString("/app/translations/de.json"));
+          assert.deepStrictEqual(file.messages, {
+            farewell: {
+              source: "Tschüss",
+              state: "reviewed",
+              sourceHash: hashSource("Goodbye"),
+              contextHash: hashContext(),
+              origin: {
+                agent,
+                at: DateTime.makeUnsafe("2026-01-01T00:00:00.000Z"),
+                review: { outcome: "reviewed", by: "ana", at: DateTime.makeUnsafe(0) },
+              },
+            },
+            greeting: {
+              source: "Hallo, {$name}!",
+              state: "reviewed",
+              sourceHash: hashSource("Hello, {$name}!"),
+              contextHash: hashContext(),
+            },
+          });
+          const after = yield* cli(["validate"], { modules: base.modules });
+          assert.isTrue(Exit.isSuccess(after.exit));
+          const again = yield* cli(["review", "--by", "bo", "--all"], { modules: base.modules });
+          assert.include(again.stderr, "Recorded bo's review of 0 translations, 0 files written");
+        }),
+      );
+
+      scoped.effect("reviews only the message it is given", () =>
+        Effect.gen(function* () {
+          const args = ["review", "--by", "ana", "--message", "farewell", "--file", "de.json"];
+          const { fs } = yield* cli(args, setup());
+          const file = yield* readFile(yield* fs.readFileString("/app/translations/de.json"));
+          assert.strictEqual(file.messages["greeting"], "Hallo, {$name}!");
+          assert.deepInclude(file.messages["farewell"], { state: "reviewed" });
+        }),
+      );
+
+      scoped.effect("doesn't review a translation with an error", () =>
+        Effect.gen(function* () {
+          const broken = setup(draft("Tschüss, {$who}"));
+          const { exit, stdout, fs } = yield* cli(["review", "--by", "ana", "--all"], broken);
+          assert.deepStrictEqual(failure(exit), Option.some("ProblemsFound"));
+          assert.include(stdout, "error[unknown-variable]");
+          const file = yield* readFile(yield* fs.readFileString("/app/translations/de.json"));
+          assert.deepInclude(file.messages["farewell"], { state: "new" });
+          assert.deepInclude(file.messages["greeting"], { state: "reviewed" });
+        }),
+      );
+
+      scoped.effect("writes nothing unless it is told what was reviewed, and finds it", () =>
+        Effect.gen(function* () {
+          const given = setup();
+          const vague = yield* cli(["review", "--by", "ana"], given);
+          assert.deepStrictEqual(failure(vague.exit), Option.some("NothingToReview"));
+          const args = ["review", "--by", "ana", "--message", "farewell", "--message", "fairwell"];
+          const mistyped = yield* cli(args, given);
+          assert.deepStrictEqual(failure(mistyped.exit), Option.some("NothingToReview"));
+          assert.include(mistyped.stderr, "--message fairwell");
+          assert.strictEqual(
+            yield* mistyped.fs.readFileString("/app/translations/de.json"),
+            given.files["/app/translations/de.json"],
+          );
         }),
       );
     });

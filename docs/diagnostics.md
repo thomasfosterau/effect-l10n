@@ -40,6 +40,7 @@ The project loader (`Project.load`) reports every finding above for each source 
 | `missing-plural-category`          | `MissingPluralCategory`          | warning  | A plural selector has no variant for some of the target locale's CLDR plural categories.             |
 | `typescript-translations-disabled` | `TypeScriptTranslationsDisabled` | warning  | A TypeScript translation module was skipped; set `translations.modules` to `true` to load it.        |
 | `stale-translation`                | `StaleTranslation`               | warning  | The text a translation was made from, or the message's context, changed since. `changed` says which. |
+| `unreviewed-translation`           | `UnreviewedTranslation`          | error    | Nobody has reviewed a translation whose message, or the config, has `requiresReview`.                |
 | `too-long`                         | `TooLong`                        | warning  | A translation's longest variant is longer than its message's `maxLength`.                            |
 | `extra-translation`                | `ExtraTranslation`               | warning  | A translation's message is no longer in the source.                                                  |
 | `unknown-locale`                   | `UnknownLocale`                  | error    | A file holds translations for a locale the config lists in neither `locales` nor `layers`.           |

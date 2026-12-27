@@ -119,8 +119,8 @@ export type Instructions = typeof Instructions.Type;
 
 /**
  * The config schema. Decoding canonicalises locales and fills defaults:
- * no layers, variants, fallbacks, pseudo-locales, functions, targets or severity
- * overrides, JSON translations in `translations/`, and output in `generated/l10n/`, one
+ * no layers, variants, fallbacks, pseudo-locales, functions, targets, required
+ * review or severity overrides, JSON translations in `translations/`, and output in `generated/l10n/`, one
  * directory per target.
  *
  * @category schemas
@@ -150,6 +150,7 @@ export const Config = Schema.Struct({
   targets: Schema.Array(Schema.declare(isTarget, { expected: "a target" })).pipe(
     Schema.withDecodingDefaultKey(Effect.succeed([])),
   ),
+  requiresReview: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
   severities: Severities.pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
   translator: Schema.optionalKey(Schema.declare(isTranslator, { expected: "a Translator" })),
   instructions: Schema.optionalKey(Instructions),
@@ -311,6 +312,12 @@ export interface Input<L extends string, Y extends string = never> {
   readonly translations?: typeof Translations.Encoded;
   readonly functions?: ReadonlyArray<MessageFunction>;
   readonly targets?: ReadonlyArray<Target>;
+  /**
+   * Whether a person must review every translation before it ships: one that
+   * is `new`, `stale`, or has no recorded state is an
+   * `unreviewed-translation` error. A message's own `requiresReview` wins.
+   */
+  readonly requiresReview?: boolean;
   /**
    * Severity overrides by code, such as `{ "missing-translation": "warning" }`;
    * an unknown code is an error.
