@@ -33,6 +33,7 @@
   },
   "files": [
     "dist",
+    "schema",
     "README.md",
     "LICENSE.md"
   ],
@@ -52,6 +53,10 @@
     "./Config": {
       "types": "./dist/Config.d.ts",
       "default": "./dist/Config.js"
+    },
+    "./Coverage": {
+      "types": "./dist/Coverage.d.ts",
+      "default": "./dist/Coverage.js"
     },
     "./Diagnostic": {
       "types": "./dist/Diagnostic.d.ts",
@@ -204,7 +209,8 @@
     "./node/NodeCompiler": {
       "types": "./dist/node/NodeCompiler.d.ts",
       "default": "./dist/node/NodeCompiler.js"
-    }
+    },
+    "./schema/translations.json": "./schema/translations.json"
   },
   "publishConfig": {
     "access": "public"

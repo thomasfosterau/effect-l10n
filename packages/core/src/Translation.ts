@@ -175,13 +175,21 @@ export const hashContext = (context = ""): string => hashText(context);
 export const FileEntry = Schema.Union([
   Schema.String,
   Schema.Struct({
-    source: Schema.String,
-    state: Schema.optionalKey(State),
-    sourceHash: Schema.optionalKey(Schema.String),
-    contextHash: Schema.optionalKey(Schema.String),
-    origin: Schema.optionalKey(Origin),
+    source: Schema.String.annotate({ description: "The translation, in MessageFormat 2." }),
+    state: Schema.optionalKey(
+      State.annotate({ description: "Where it is in its workflow. Without one, translated." }),
+    ),
+    sourceHash: Schema.optionalKey(
+      Schema.String.annotate({ description: "The hash of the text it was translated from." }),
+    ),
+    contextHash: Schema.optionalKey(
+      Schema.String.annotate({ description: "The hash of the message's context at the time." }),
+    ),
+    origin: Schema.optionalKey(
+      Origin.annotate({ description: "The machine that drafted it, and who reviewed it." }),
+    ),
   }),
-]);
+]).annotate({ description: "A translation: its MessageFormat 2 text, alone or with its state." });
 
 /**
  * @category files
@@ -190,14 +198,21 @@ export const FileEntry = Schema.Union([
 export type FileEntry = typeof FileEntry.Type;
 
 /**
- * The JSON translation file: a locale and its messages by ID.
+ * The JSON translation file: a locale and its messages by ID. The package
+ * publishes its JSON Schema as `schema/translations.json`, which a file can
+ * name in `$schema` for editors to check it.
  *
  * @category files
  * @since 0.1.0
  */
 export const File = Schema.Struct({
-  locale: Schema.String,
-  messages: Schema.Record(Schema.String, FileEntry),
+  $schema: Schema.optionalKey(
+    Schema.String.annotate({ description: "Where to find this schema, for editors." }),
+  ),
+  locale: Schema.String.annotate({ description: "The locale's BCP 47 tag, such as de-AT." }),
+  messages: Schema.Record(Schema.String, FileEntry).annotate({
+    description: "Each message's translation, by the message's ID.",
+  }),
 });
 
 /**

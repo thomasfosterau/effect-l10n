@@ -20,6 +20,7 @@ effect-l10n compile
 | `validate`  | Loads and compiles the project without writing anything; for CI                                                     |
 | `translate` | Asks the config's `translator` to draft every missing or stale translation, and writes the drafts                   |
 | `review`    | Records that a person has reviewed translations as they are                                                         |
+| `status`    | Counts each locale's translations: current, new, stale and missing                                                  |
 
 `compile`, `watch` and `validate` take `--target <name>` (`-t`), repeatable, to build only some of the config's targets. `compile` and `watch` take `--out-dir <dir>` to write somewhere other than the config's `outDir`. `watch` runs each build as a new `compile` process, so an edit to any module counts, the config and the modules a catalog, translation or config imports included.
 
@@ -29,7 +30,16 @@ effect-l10n compile
 
 `review` needs `--by <name>`, and at least one of `--message <id>`, `--locale <code>` and `--file <path>` (relative to the translations directory), each repeatable; together they narrow. `--all` reviews everything. A translation with an error, such as an unknown variable, isn't reviewed and the command fails; the others are still recorded. It fails without writing anything if a flag matches no JSON translation. See [requiring review](authoring.md#requiring-review).
 
-Interchange (`export`, `import`), translation sync (`sync`, `status`) and `migrate` come with their milestone.
+`status` prints a table, or a JSON array with `--format json`, of what each locale shows for the messages it can translate:
+
+- **Translated**: a current translation. A regional variant that inherits its parent's counts by that one, and one that shows the source text by design, as `en-AU` does in an `en` project, is translated.
+- **New**: a current translation still in state `new`, such as a draft nobody has reviewed.
+- **Stale**: the source changed after it was translated.
+- **Missing**: no translation.
+
+**Coverage** is the share that is translated or new, rounded down. `--locale <code>`, repeatable, shows only some locales, and `--threshold <percent>` exits with 1 when any shown is below it, so CI can fail on it. `Coverage.make` gives the same numbers from code.
+
+Interchange (`export`, `import`), translation sync (`sync`) and `migrate` come with their milestone.
 
 ## Flags
 
@@ -48,11 +58,11 @@ Every command takes:
 
 Diagnostics go to stdout, in the chosen format and nothing else, so `--format json` can be piped. Progress, the summary and failures go to stderr. Colour is on in a terminal, unless `NO_COLOR` is set; `FORCE_COLOR` turns it on elsewhere.
 
-| Exit code | When                                                                                              |
-| --------- | ------------------------------------------------------------------------------------------------- |
-| `0`       | The build has no errors (it may have warnings)                                                    |
-| `1`       | A finding is an error, the config or a file couldn't be loaded or written, or the flags are wrong |
-| `130`     | `watch` was interrupted                                                                           |
+| Exit code | When                                                                                                                                      |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`       | The build has no errors (it may have warnings)                                                                                            |
+| `1`       | A finding is an error, a locale is below `status --threshold`, the config or a file couldn't be loaded or written, or the flags are wrong |
+| `130`     | `watch` was interrupted                                                                                                                   |
 
 In CI:
 

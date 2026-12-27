@@ -16,6 +16,10 @@ on:
       - "packages/apple/**"
       - "examples/ios/**"
       - ".github/workflows/apple.yml"
+  # The runner image changes without a commit here.
+  schedule:
+    - cron: "17 18 * * 1"
+  workflow_dispatch:
 
 concurrency:
   group: apple-${{ github.ref }}
@@ -28,6 +32,10 @@ jobs:
     name: apple (macOS)
     runs-on: macos-15
     timeout-minutes: 30
+    env:
+      # The lowest Xcode supported. When it moves, so does examples/ios/README.md.
+      XCODE_VERSION: "16.4"
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
     permissions:
       contents: read
     defaults:
@@ -37,7 +45,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: xcodebuild -version && swift --version
+      - name: Check that the pinned Xcode is the one in use
+        run: |
+          if ! test -d "$DEVELOPER_DIR"; then
+            echo "::error title=Xcode $XCODE_VERSION is missing::The runner image has no $DEVELOPER_DIR; pin a version it has."
+            ls -d /Applications/Xcode*
+            exit 1
+          fi
+          xcodebuild -version && swift --version
+          xcodebuild -version | grep -xF "Xcode $XCODE_VERSION"
       - name: Compile the String Catalog
         run: xcrun xcstringstool compile Sources/Messages/Localizable.xcstrings --output-directory "$RUNNER_TEMP/xcstrings"
       - name: Lint the legacy tables

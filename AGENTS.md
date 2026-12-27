@@ -14,6 +14,7 @@ Read [README.md](README.md) and [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) fir
 - **`effect-tsgo patch` is version-locked.** `@effect/tsgo`, `@typescript/native` and `vite-plus` move together, or `vp install` fails; read the catalog comments first.
 - **TypeScript 6 and 7 side by side.** `typescript` is TS6 (bin `tsc6`) for JS-API consumers; `@typescript/native` is TS7 (bin `tsc`), which the `check` tasks run.
 - **`dist/` is the product.** Siblings resolve each other through `exports`, i.e. `dist/`; go through `vp run`, whose tasks build dependencies first.
+- **Swift is tested only on macOS**, by the `Apple` workflow ([apple.yml](.github/workflows/apple.yml)), on one pinned Xcode. On Linux, regenerate `examples/ios` with `vp test run -u src/Example.test.ts` in `packages/apple` and let that workflow build it.
 - **`sideEffects: false`**: no top-level statements with effects in `src/`.
 - **Publish only through the Release workflow** (`vp run release`; there is no publish script). Release-path registry calls go through `vp pm`, never `npm` / `pnpm` directly; rely on `vp pm publish -r` skipping published and private packages.
 

@@ -14,7 +14,7 @@ cd packages/apple
 vp test run -u src/Example.test.ts
 ```
 
-On a Mac, with Xcode 16 or later:
+On a Mac, with Xcode 16.4 or later (CI tests 16.4):
 
 ```sh
 cd examples/ios

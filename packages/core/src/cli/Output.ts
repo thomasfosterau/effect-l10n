@@ -19,6 +19,7 @@ import * as P from "effect/Predicate";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import type { BuildResult } from "../compiler/Compiler";
+import type { Coverage } from "../Coverage";
 import * as Report from "../Report";
 
 /**
@@ -201,6 +202,73 @@ export const present = Effect.fn("Output.present")(function* (
     ? Effect.logError(summary)
     : Effect.logInfo(canColor ? style.green(summary) : summary);
   return yield* errors > 0 ? Effect.fail(new ProblemsFound({ errors, warnings })) : Effect.void;
+});
+
+const CoverageJson = Schema.fromJsonString(
+  Schema.Array(
+    Schema.Struct({
+      locale: Schema.String,
+      percent: Schema.Finite,
+      total: Schema.Int,
+      translated: Schema.Int,
+      new: Schema.Int,
+      stale: Schema.Int,
+      missing: Schema.Int,
+    }),
+  ),
+  { space: 2 },
+);
+
+/** Rounded down, so that only a locale with nothing left to do reads as 100%. */
+const wholePercent = (coverage: Coverage) => Math.floor(coverage.percent);
+
+/**
+ * Prints each locale's coverage to stdout: a JSON array for `json`, and a
+ * table otherwise.
+ *
+ * @category rendering
+ * @since 0.3.0
+ */
+export const printCoverage = Effect.fn("Output.printCoverage")(function* (
+  format: Format,
+  coverage: ReadonlyArray<Coverage>,
+) {
+  if (format === "json") {
+    const rows = Arr.map(coverage, (each) => ({
+      locale: each.locale,
+      percent: wholePercent(each),
+      total: each.total,
+      translated: each.translated,
+      new: each.new,
+      stale: each.stale,
+      missing: each.missing,
+    }));
+    return yield* Console.log(yield* Schema.encodeEffect(CoverageJson)(rows).pipe(Effect.orDie));
+  }
+  const header = ["Locale", "Coverage", "Translated", "New", "Stale", "Missing"];
+  const rows = Arr.map(coverage, (each) => [
+    each.locale,
+    `${wholePercent(each)}%`,
+    `${each.translated}`,
+    `${each.new}`,
+    `${each.stale}`,
+    `${each.missing}`,
+  ]);
+  const widths = Arr.map(header, (title, column) =>
+    Arr.reduce(rows, title.length, (width, row) => Math.max(width, row[column]?.length ?? 0)),
+  );
+  const line = (cells: ReadonlyArray<string>) =>
+    Arr.join(
+      Arr.map(Arr.zip(cells, widths), ([cell, width], column) =>
+        column === 0 ? Str.padEnd(width)(cell) : Str.padStart(width)(cell),
+      ),
+      "  ",
+    );
+  const { canColor } = yield* TerminalCapabilities.TerminalCapabilities;
+  const title = line(header);
+  return yield* Console.log(
+    Arr.join([canColor ? style.bold(title) : title, ...Arr.map(rows, line)], "\n"),
+  );
 });
 
 /**

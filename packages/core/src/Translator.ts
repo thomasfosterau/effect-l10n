@@ -25,6 +25,7 @@ import { MessageId } from "./Catalog";
 import { type Diagnostic, Reason, report, TranslatorFailed } from "./Diagnostic";
 import type { Instructions } from "./Config";
 import { optionalKey } from "./internal/optional";
+import { sourcesOf } from "./internal/projectSources";
 import { pluralCategories } from "./internal/selectors";
 import type { Locale } from "./Locale";
 import type { Message } from "./Message";
@@ -180,20 +181,6 @@ const isProtected = (translation: Translation): boolean =>
   translation.state === "translated" ||
   translation.state === "reviewed" ||
   translation.state === "final";
-
-const sourcesOf = (project: Project): ReadonlyArray<Source> =>
-  Arr.filterMap(project.messages, (message) =>
-    message.model === undefined
-      ? Result.failVoid
-      : Result.succeed({
-          id: message.id,
-          source: message.message.source,
-          message: message.model,
-          doNotTranslate: message.message.doNotTranslate ?? false,
-          ...optionalKey("maxLength", Option.fromUndefinedOr(message.message.maxLength)),
-          ...optionalKey("context", Option.fromUndefinedOr(message.message.context)),
-        }),
-  );
 
 /** The text `locale`'s translation of `source` is made from. */
 const basisOf = (project: Project, indexed: Index, source: Source, locale: string): string => {
@@ -640,16 +627,20 @@ export const save = Effect.fn("Translator.save")(function* (
         new SaveError({ file, details: error.message });
       return Effect.gen(function* () {
         const existing = (yield* fs.exists(file))
-          ? (yield* decodeFile(yield* fs.readFileString(file))).messages
-          : {};
+          ? yield* decodeFile(yield* fs.readFileString(file))
+          : { messages: {} };
         const added = R.fromEntries(Arr.map(group, (t) => [t.messageId, entryOf(t)] as const));
         const messages = R.fromEntries(
           Arr.sort(
-            R.toEntries({ ...existing, ...added }),
+            R.toEntries({ ...existing.messages, ...added }),
             Order.mapInput(Order.String, ([id]: readonly [string, unknown]) => id),
           ),
         );
-        const json = yield* encodeFile({ locale: Arr.headNonEmpty(group).locale, messages });
+        const json = yield* encodeFile({
+          ...existing,
+          locale: Arr.headNonEmpty(group).locale,
+          messages,
+        });
         yield* fs.makeDirectory(path.dirname(file), { recursive: true });
         yield* fs.writeFileString(file, `${json}\n`);
         return file;

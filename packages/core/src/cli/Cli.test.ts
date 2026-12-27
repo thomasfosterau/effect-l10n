@@ -167,7 +167,7 @@ describe("effect-l10n", () => {
   it.layer(services, { buildPerTest: true })((scoped) => {
     scoped.effect("documents every command in --help", (context) =>
       Effect.forEach(
-        [[], ["init"], ["compile"], ["watch"], ["validate"], ["translate"], ["review"]],
+        [[], ["init"], ["compile"], ["watch"], ["validate"], ["translate"], ["review"], ["status"]],
         (command) =>
           Effect.gen(function* () {
             const before = (yield* TestConsole.logLines).length;
@@ -377,6 +377,39 @@ describe("effect-l10n", () => {
             yield* mistyped.fs.readFileString("/app/translations/de.json"),
             given.files["/app/translations/de.json"],
           );
+        }),
+      );
+    });
+
+    describe("status", () => {
+      const partly = project(undefined, {
+        greeting: Message.make("Hello, {$name}!"),
+        farewell: Message.make("Goodbye"),
+        title: Message.make("Welcome"),
+      });
+
+      scoped.effect("prints each locale's coverage, and fails below a threshold", () =>
+        Effect.gen(function* () {
+          const { exit, stdout } = yield* cli(["status"], partly);
+          assert.isTrue(Exit.isSuccess(exit));
+          assert.include(stdout, "de           33%           1    0      0        2");
+          const passing = yield* cli(["status", "--threshold", "33"], partly);
+          assert.isTrue(Exit.isSuccess(passing.exit));
+          const failing = yield* cli(["status", "--threshold", "34"], partly);
+          assert.deepStrictEqual(failure(failing.exit), Option.some("BelowThreshold"));
+          assert.include(failing.stderr, "Below 34% coverage: de.");
+        }),
+      );
+
+      scoped.effect("prints JSON, and rejects a locale the project doesn't serve", () =>
+        Effect.gen(function* () {
+          const { stdout } = yield* cli(["--format", "json", "status"], partly);
+          assert.deepStrictEqual(
+            yield* Schema.decodeEffect(Schema.fromJsonString(Schema.Json))(stdout),
+            [{ locale: "de", percent: 33, total: 3, translated: 1, new: 0, stale: 0, missing: 2 }],
+          );
+          const unknown = yield* cli(["status", "--locale", "fr"], partly);
+          assert.deepStrictEqual(failure(unknown.exit), Option.some("ConfigError"));
         }),
       );
     });

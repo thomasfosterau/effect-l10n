@@ -1,5 +1,8 @@
 import { assert, describe, it } from "@effect/vitest";
+import { expectGoldenTree, layer as files } from "@thomasfosterau/effect-l10n-testing";
 import * as Arr from "effect/Array";
+import * as Effect from "effect/Effect";
+import * as JsonSchema from "effect/JsonSchema";
 import * as Option from "effect/Option";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
@@ -20,6 +23,7 @@ import {
   type Complete,
   type Missing,
   type WellFormed,
+  File,
   hashContext,
   hashSource,
   index,
@@ -328,6 +332,27 @@ describe("requiresReview", () => {
     );
     assert.deepStrictEqual(Arr.flatMap(vouchedFor, check), []);
     assert.deepStrictEqual(validate(source("legal", "Terms"), inState("new")), []);
+  });
+});
+
+const directory = new URL("../schema/", import.meta.url).pathname;
+const Json = Schema.fromJsonString(Schema.Json, { space: 2 });
+
+describe("File", () => {
+  it.layer(files)((scoped) => {
+    scoped.effect("has the JSON Schema the package publishes", () => {
+      const { schema } = JsonSchema.toDocumentDraft07(
+        Schema.toJsonSchemaDocument(File, { onExcessProperty: "error" }),
+      );
+      const document = {
+        $schema: JsonSchema.META_SCHEMA_URI_DRAFT_07,
+        title: "effect-l10n translations",
+        ...schema,
+      };
+      return Effect.flatMap(Schema.encodeUnknownEffect(Json)(document), (json) =>
+        expectGoldenTree({ "translations.json": `${json}\n` }, directory),
+      );
+    });
   });
 });
 
