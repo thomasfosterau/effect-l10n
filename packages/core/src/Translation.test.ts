@@ -8,7 +8,7 @@ import * as Schema from "effect/Schema";
 import { expectTypeOf } from "vite-plus/test";
 import * as Catalog from "./Catalog";
 import { MessageId } from "./Catalog";
-import type { Diagnostic } from "./Diagnostic";
+import { type Diagnostic, Reason } from "./Diagnostic";
 import { optionalKey } from "./internal/optional";
 import { Locale } from "./Locale";
 import * as Message from "./Message";
@@ -19,6 +19,7 @@ import {
   type Complete,
   type Missing,
   type WellFormed,
+  hashContext,
   hashSource,
   index,
   lookup,
@@ -27,6 +28,7 @@ import {
   resolve,
   type Source,
   Translation,
+  updateHashes,
   validate,
   validateAll,
 } from "./Translation";
@@ -296,6 +298,81 @@ describe("validateAll with regional variants", () => {
     const { sourceHash: _, ...fields } = translation(colour, "en-AU", "Colour");
     const au = new Translation(fields);
     assert.deepStrictEqual(validate(colour, au, {}, "Colour (changed)"), []);
+  });
+});
+
+const isStale = Reason.guards.StaleTranslation;
+
+/** What each stale finding says changed. */
+const changes = (diagnostics: ReadonlyArray<Diagnostic>) =>
+  Arr.filterMap(diagnostics, ({ reason }) =>
+    isStale(reason) ? Result.succeed(reason.changed) : Result.failVoid,
+  );
+
+describe("staleness", () => {
+  const text = ".input {$n :number minimumFractionDigits=1 style=percent} {{Up {$n}}}";
+  const up = source("up", text);
+  // What 0.2.0 wrote for this text and for "Colour", kept as literals so that a
+  // change in Effect's hash fails here and not in a project's files.
+  const legacy = "c5c91c44";
+  const legacyColour = "3d8421ed";
+  const locales = {
+    sourceLocale: "en",
+    chains: { de: ["de", "en"], "en-001": ["en-001", "en"], "en-AU": ["en-AU", "en-001", "en"] },
+    partial: ["en-001", "en-AU"],
+  };
+  it("ignores how the same message is written", () => {
+    const de = translation(up, "de", text);
+    const same = [
+      ".input  { $n  :number  minimumFractionDigits=|1|  style=percent }  {{Up {$n}}}",
+      ".input {$n :number style=percent minimumFractionDigits=1}\n{{Up {$n}}}",
+    ];
+    const different = [text.replace("Up", "Up "), text.replace("=1", "=2")];
+    const check = (written: string) => changes(validate(source("up", written), de));
+    assert.deepStrictEqual(Arr.map(same, check), [[], []]);
+    assert.deepStrictEqual(Arr.map(different, check), [[["text"]], [["text"]]]);
+  });
+
+  it("hashes in the documented format", () => {
+    // FNV-1a's published 64-bit vectors, then "Hi" worked out from ADR 0021.
+    assert.strictEqual(hashContext(), "1:cbf29ce484222325");
+    assert.strictEqual(hashContext("a"), "1:af63dc4c8601ec8c");
+    assert.strictEqual(hashContext("foobar"), "1:85944171f73967e8");
+    assert.strictEqual(hashSource("Hi"), "1:289105773a0f71de");
+  });
+
+  it("reads an unversioned hash by the text it was made from", () => {
+    const de = translation(up, "de", text, legacy);
+    assert.deepStrictEqual(changes(validate(up, de)), []);
+    assert.deepStrictEqual(changes(validate(source("up", `${text} `), de)), [["text"]]);
+  });
+
+  it("updates an unversioned hash that is current, and no other", () => {
+    const colour = source("colour", "Color");
+    const translations = [
+      translation(up, "de", text, legacy),
+      translation(colour, "de", "Farbe", "00000000"),
+      translation(colour, "en-001", "Colour"),
+      translation(colour, "en-AU", "Colour, mate", legacyColour),
+    ];
+    assert.deepStrictEqual(
+      Arr.map(updateHashes([up, colour], translations, locales), (t) => t.sourceHash),
+      [hashSource(text), "00000000", hashSource("Color"), hashSource("Colour")],
+    );
+  });
+
+  it("says whether the text, the context or both changed", () => {
+    const now = { ...up, context: "On a chart" };
+    const { contextHash: _, ...fields } = translation(up, "de", text);
+    const made = (context: string, sourceHash = hashSource(text)) =>
+      new Translation({ ...fields, sourceHash, contextHash: hashContext(context) });
+    const check = (translated: Translation) => changes(validate(now, translated));
+    assert.deepStrictEqual(check(made("On a chart")), []);
+    assert.deepStrictEqual(check(made("In a menu")), [["context"]]);
+    assert.deepStrictEqual(check(made("")), [["context"]]);
+    assert.deepStrictEqual(check(made("In a menu", hashSource("Up"))), [["text", "context"]]);
+    // Never recorded, so current.
+    assert.deepStrictEqual(check(translation(up, "de", text)), []);
   });
 });
 
