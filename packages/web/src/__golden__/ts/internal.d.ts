@@ -94,7 +94,7 @@ export declare const $sw: (v: Value, keys: ReadonlyArray<string>, cases: Readonl
 /** The first plan that matches. */
 export declare const $ch: (plans: ReadonlyArray<() => string | undefined>) => string | undefined;
 /** A message with every locale's implementation inlined. */
-export declare const $message: <P, M extends string>(impls: Readonly<Record<string, Impl>>) => Message<P, M>;
+export declare const $message: <P, M extends string>(impls: Readonly<Record<string, Impl>>, formats?: Readonly<Record<string, string>>) => Message<P, M>;
 export declare const $number: Def;
 export declare const $integer: Def;
 export declare const $offset: Def;
