@@ -159,3 +159,6 @@ packages/core/.e2e/
 
 # Alchemy's local cache (alchemy.run.ts).
 .alchemy/
+
+# The Vite plugin tests' scratch projects
+packages/vite/.e2e/

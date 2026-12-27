@@ -35,6 +35,7 @@ export default defineConfig({
           "@thomasfosterau/effect-l10n-web#check",
           "@thomasfosterau/effect-l10n-apple#check",
           "@thomasfosterau/effect-l10n-svelte#check",
+          "@thomasfosterau/effect-l10n-vite#check",
         ],
         cache: { input: cacheInputs, output: [] },
       },
@@ -216,6 +217,7 @@ export default defineConfig({
       "**/__golden__/**",
       "examples/**",
       "packages/core/.e2e/**",
+      "packages/vite/.e2e/**",
     ],
     options: {
       typeAware: true,

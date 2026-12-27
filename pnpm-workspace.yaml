@@ -75,6 +75,8 @@ catalogs:
     effect: ^4.0.0
     "@sveltejs/kit": ^3.0.0
     svelte: ^5.0.0
+    # The first Vite on Rolldown, and the only major the plugin is tested on.
+    vite: ^8.0.0
   # The core and testing packages: @effect/platform-node-shared 4.1.2 requires
   # `effect: ^4.1.2`.
   platform-node-peers:

@@ -23,6 +23,7 @@ Each record states one decision: the context that forced it, the decision, and i
 | [0017](0017-strict-translations.md)       | Typed translations, and missing ones fail the build               | Accepted                                                  |
 | [0018](0018-machine-translation.md)       | Machine translation through a translator seam, with provenance    | Accepted                                                  |
 | [0019](0019-pseudo-locales.md)            | Pseudo-locales are generated when the project loads               | Proposed                                                  |
+| [0022](0022-vite-plugin.md)               | The Vite plugin: files on disk or virtual modules                 | Accepted                                                  |
 
 ## Writing a new one
 

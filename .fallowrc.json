@@ -70,6 +70,10 @@
       {
         "name": "svelte",
         "patterns": ["packages/svelte/**"]
+      },
+      {
+        "name": "vite",
+        "patterns": ["packages/vite/**"]
       }
     ],
     "rules": [
@@ -112,6 +116,10 @@
       {
         "from": "svelte",
         "allow": ["adapter", "testing"]
+      },
+      {
+        "from": "vite",
+        "allow": ["messageformat", "core", "compiler", "web", "testing"]
       }
     ],
     "coverage": {
