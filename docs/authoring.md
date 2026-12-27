@@ -98,6 +98,19 @@ export default defineConfig({
 
 Only literal text changes: variables, functions, markup and selectors stay as they are. `doNotTranslate` messages keep the source text. The generated translations aren't validated or drafted, so a longer text raises no `too-long`. Neither tag may also be in `locales` or `layers`. Keep them out of a release, where a visitor who asks for Arabic would get `ar-XB` if the app has no Arabic. See [ADR 0019](adr/0019-pseudo-locales.md).
 
+### The time zone
+
+A date or time placeholder formats in the zone its `timeZone` option names, and otherwise in the host's. `timeZone` in the config sets the zone for those without the option, so that a server and a browser render the same text:
+
+```ts
+export default defineConfig({
+  // ...
+  timeZone: "Australia/Melbourne",
+});
+```
+
+It is an IANA zone name. An app can set another zone at run time, such as each reader's own: see [the web target](web.md#the-time-zone) and [the Apple target](apple.md#the-time-zone). A date/time literal without an offset (`2026-01-02T15:04:06`) is a time on that zone's clock. `timeZone=input` ignores the setting: it shows a value in the zone the value was written in. See [ADR 0020](adr/0020-time-zone.md).
+
 ## Translations
 
 Translations live in `translations.dir`: JSON files, which suit tools and translators, and TypeScript modules the type checker checks against the catalog. JSON files are always loaded. TypeScript modules are opt-in because loading one executes it: set `translations.modules` to `true` to enable them. Both formats can be used, even for one locale. While modules are disabled, each `.ts` file is skipped with a `typescript-translations-disabled` warning; declaration files are ignored.

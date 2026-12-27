@@ -6,7 +6,11 @@
  * @since 0.0.0
  */
 import type { Reroute, ResolveOptions } from "@sveltejs/kit/hooks";
-import type { Runtime, Server } from "@thomasfosterau/effect-l10n/adapter/Runtime";
+import type {
+  MiddlewareOptions,
+  Runtime,
+  Server,
+} from "@thomasfosterau/effect-l10n/adapter/Runtime";
 
 /**
  * The placeholder `handle` replaces with the locale in `app.html`: `<html lang="%effect-l10n.lang%">`.
@@ -27,7 +31,8 @@ export const dir = "%effect-l10n.dir%";
 /**
  * The server hook (`hooks.server.ts`): resolves the request's locale (or
  * redirects to the URL in it) and renders with it current, so `getLocale()`
- * and every message in a server `load` or a component read it.
+ * and every message in a server `load` or a component read it. `timeZone`
+ * sets the zone the request's dates and times are in.
  *
  * @example
  * ```ts
@@ -38,7 +43,7 @@ export const dir = "%effect-l10n.dir%";
  * @category hooks
  */
 export const handle =
-  <L extends string>(server: Server<L>, options?: { readonly redirect?: boolean }) =>
+  <L extends string>(server: Server<L>, options?: MiddlewareOptions) =>
   <E extends { readonly request: Request }>({
     event,
     resolve,

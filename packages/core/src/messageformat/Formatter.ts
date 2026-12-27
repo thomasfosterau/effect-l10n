@@ -12,6 +12,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as P from "effect/Predicate";
+import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import type * as DataModel from "./DataModel";
 import { DraftFunctions, FunctionRegistry, lookup } from "./FunctionRegistry";
@@ -29,7 +30,7 @@ import {
   type State,
 } from "./internal/interpreter";
 import type { Reason } from "./MessageFormatError";
-import { newIntlCache } from "./MessageFunction";
+import { type IntlCache, newIntlCache } from "./MessageFunction";
 import type { Direction, FormattedPart, ResolvedOptions } from "./MessageValue";
 import { check } from "./Validation";
 
@@ -116,6 +117,11 @@ export interface FormatOptions {
   readonly bidiIsolation?: "default" | "none";
   /** The message's direction; defaults to the locale's. */
   readonly dir?: Direction;
+  /**
+   * The time zone dates and times without a `timeZone` option are in;
+   * defaults to the host's, as does one that `Intl` doesn't know.
+   */
+  readonly timeZone?: string;
 }
 
 /**
@@ -128,6 +134,12 @@ export interface Formatted<A> {
   readonly value: A;
   readonly errors: ReadonlyArray<Reason>;
 }
+
+/** The option's time zone, if it has one `Intl` knows. */
+const knownZone = (intl: IntlCache, timeZone: FormatOptions["timeZone"]): Option.Option<string> =>
+  Option.filter(Option.fromUndefinedOr(timeZone), (zone) =>
+    Result.isSuccess(intl.dateTimeFormat("en", { timeZone: zone })),
+  );
 
 /**
  * The formatter service.
@@ -160,7 +172,11 @@ export class Formatter extends Context.Service<
       const intl = newIntlCache();
       const formatToParts = (message: DataModel.Message, options: FormatOptions) =>
         partsOf(message, options, {
-          context: { locale: options.locale, intl },
+          context: {
+            locale: options.locale,
+            intl,
+            ...R.getSomes({ timeZone: knownZone(intl, options.timeZone) }),
+          },
           lookup: (name) => lookup(registry, name, drafts),
           params: options.params ?? {},
           errors: [],

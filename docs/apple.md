@@ -108,11 +108,18 @@ L10n.greeting(name: "Ana")                  // the user's preferred localization
 L10n.withLocalization("de") {               // a chosen one, for this task
   L10n.Basket.total(amount: 12.5, when: .now)
 }
+L10n.withTimeZone(TimeZone(identifier: "Asia/Tokyo")!) {  // dates and times there
+  L10n.Basket.total(amount: 12.5, when: .now)
+}
 ```
 
 A message ID becomes nested enums and a function: `basket.items` is `L10n.Basket.items(count:)`. Parameters are typed from the functions the source reads them through: `Date` for `:date`, `:time` and `:datetime`; `Int` when only `:integer` or `:offset` reads it; `Double` for other numbers; `String` otherwise. A message's description and context become its doc comment and the catalog's comment for translators.
 
 The accessors are `Sendable`-safe and build without warnings in Swift 6 language mode. The localization is the task-local override, else the first of `Bundle.preferredLocalizations(from:)` among the project's locales.
+
+### The time zone
+
+A `:date`, `:time` or `:datetime` placeholder with a `timeZone` option uses that zone. Any other uses the one `withTimeZone` set for the current task, then the config's [`timeZone`](authoring.md#the-time-zone), then the device's. With `timeZone` in the config, every device shows the project's zone, so leave it out of an app that should show each person their own time, or wrap its calls in `withTimeZone(.current)`.
 
 ## Output
 

@@ -7,6 +7,12 @@ public enum LegacyL10n {
     try LegacyL10nSupport.override.withValue(localization, operation: operation)
   }
 
+  /// Runs `operation` with dates and times in `timeZone` rather than the device's zone.
+  /// A placeholder that names a time zone keeps its own.
+  public static func withTimeZone<T>(_ timeZone: TimeZone, operation: () throws -> T) rethrows -> T {
+    try LegacyL10nSupport.zoneOverride.withValue(timeZone, operation: operation)
+  }
+
   /// The localization messages are in.
   public static var localization: String { LegacyL10nSupport.localization() }
 

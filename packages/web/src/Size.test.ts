@@ -29,8 +29,8 @@ const budgets = {
   runtime: 2048,
   /** An app that imports one plain message. */
   oneMessage: 2048,
-  /** An app that imports one plural message with every strategy. */
-  pluralWithStrategies: 4224,
+  /** An app that imports one plural message and all of `runtime.js`, with every strategy. */
+  pluralWithStrategies: 4288,
   /** What ten regional locales with no text of their own add to an app with one message. */
   regions: 100,
 };
