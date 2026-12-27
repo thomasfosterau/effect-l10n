@@ -10,6 +10,7 @@ import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 import { Dispatch, type Resource, ResourceBody } from "./dispatch";
+import * as ListPatterns from "./listPatterns";
 import * as RelativeTime from "./relativeTime";
 import { type Selector, World } from "./tree";
 import { isNumeric, isTemporal, OptionValue, passedOn, type SwiftType, Value } from "./values";
@@ -472,10 +473,6 @@ const choice = <A extends string>(
     () => fallback,
   );
 
-const listWidths = { long: ".standard", short: ".short", narrow: ".narrow" };
-
-const ListType = Schema.Literals(["conjunction", "disjunction", "unit"]);
-
 /** A list's strings: its parameter, through any call that passes it on. */
 const itemsCode = (scope: Scope, value: Value): string =>
   Value.$match(value, {
@@ -487,9 +484,26 @@ const itemsCode = (scope: Scope, value: Value): string =>
   });
 
 const listCode = (scope: Scope, value: Call): string => {
-  const type = choice(value, "type", ListType, "conjunction") === "disjunction" ? ".or" : ".and";
-  const width = listWidths[choice(value, "style", RelativeTime.Style, "long")];
-  return `${scope.support}.list(${itemsCode(scope, value)}, .list(type: ${type}, width: ${width}).locale(__locale))`;
+  const patterns = ListPatterns.listPatterns(
+    scope.locale,
+    choice(value, "type", ListPatterns.Type, "conjunction"),
+    choice(value, "style", ListPatterns.Style, "long"),
+  );
+  const last = ([before, after]: ListPatterns.Last) =>
+    `(${swiftString(before)}, ${swiftString(after)})`;
+  const special = Arr.map(
+    patterns.special,
+    ({ matches, pair, end }) => `(${swiftString(matches)}, ${last(pair)}, ${last(end)})`,
+  );
+  const args = [
+    itemsCode(scope, value),
+    `pair: ${last(patterns.pair)}`,
+    `start: ${swiftString(patterns.start)}`,
+    `middle: ${swiftString(patterns.middle)}`,
+    `end: ${last(patterns.end)}`,
+    ...(Arr.isReadonlyArrayEmpty(special) ? [] : [`special: [${Arr.join(special, ", ")}]`]),
+  ];
+  return `${scope.support}.list(${Arr.join(args, ", ")})`;
 };
 
 const dictionary = (entries: ReadonlyArray<readonly [string, string]>): string =>
@@ -640,9 +654,6 @@ export const problemsOf = (value: Value): ReadonlyArray<string> => {
     if (value.fn === "unit" && !R.has(units, literalOr(value.options, "unit", ""))) {
       own.push(`:unit unit ${literalOr(value.options, "unit", "(none)")}`);
     }
-  }
-  if (value.fn === "l10n:list" && choice(value, "type", ListType, "conjunction") === "unit") {
-    own.push(":l10n:list type unit");
   }
   if (
     value.fn !== "l10n:list" &&

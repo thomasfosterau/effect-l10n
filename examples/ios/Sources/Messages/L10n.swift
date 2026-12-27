@@ -167,29 +167,75 @@ public enum L10n {
     /// Who is coming
     public static func coming(names: [String]) -> String {
       let __localization = L10nSupport.localization()
-      let __locale = Locale(identifier: __localization)
-      return L10nSupport.string("guests.coming", [L10nSupport.list(names, .list(type: .and, width: .standard).locale(__locale))], __localization)
+      switch __localization {
+      case "de":
+        return L10nSupport.string("guests.coming", [L10nSupport.list(names, pair: (" und ", ""), start: ", ", middle: ", ", end: (" und ", ""))], __localization)
+      case "ar":
+        return L10nSupport.string("guests.coming", [L10nSupport.list(names, pair: (" و", ""), start: " و", middle: " و", end: (" و", ""))], __localization)
+      case "pl":
+        return L10nSupport.string("guests.coming", [L10nSupport.list(names, pair: (" i ", ""), start: ", ", middle: ", ", end: (" i ", ""))], __localization)
+      case "ja":
+        return L10nSupport.string("guests.coming", [L10nSupport.list(names, pair: ("、", ""), start: "、", middle: "、", end: ("、", ""))], __localization)
+      case "en-AU":
+        return L10nSupport.string("guests.coming", [L10nSupport.list(names, pair: (" and ", ""), start: ", ", middle: ", ", end: (" and ", ""))], __localization)
+      default:
+        return L10nSupport.string("guests.coming", [L10nSupport.list(names, pair: (" and ", ""), start: ", ", middle: ", ", end: (", and ", ""))], __localization)
+      }
     }
 
     /// One of these guests
     public static func either(names: [String]) -> String {
       let __localization = L10nSupport.localization()
-      let __locale = Locale(identifier: __localization)
-      return L10nSupport.string("guests.either", [L10nSupport.list(names, .list(type: .or, width: .standard).locale(__locale))], __localization)
+      switch __localization {
+      case "de":
+        return L10nSupport.string("guests.either", [L10nSupport.list(names, pair: (" oder ", ""), start: ", ", middle: ", ", end: (" oder ", ""))], __localization)
+      case "ar":
+        return L10nSupport.string("guests.either", [L10nSupport.list(names, pair: (" أو ", ""), start: " أو ", middle: " أو ", end: (" أو ", ""))], __localization)
+      case "pl":
+        return L10nSupport.string("guests.either", [L10nSupport.list(names, pair: (" lub ", ""), start: ", ", middle: ", ", end: (" lub ", ""))], __localization)
+      case "ja":
+        return L10nSupport.string("guests.either", [L10nSupport.list(names, pair: ("または", ""), start: "、", middle: "、", end: ("、または", ""))], __localization)
+      case "en-AU":
+        return L10nSupport.string("guests.either", [L10nSupport.list(names, pair: (" or ", ""), start: ", ", middle: ", ", end: (" or ", ""))], __localization)
+      default:
+        return L10nSupport.string("guests.either", [L10nSupport.list(names, pair: (" or ", ""), start: ", ", middle: ", ", end: (", or ", ""))], __localization)
+      }
     }
 
     /// The guests, abbreviated
     public static func short(names: [String]) -> String {
       let __localization = L10nSupport.localization()
-      let __locale = Locale(identifier: __localization)
-      return L10nSupport.string("guests.short", [L10nSupport.list(names, .list(type: .and, width: .short).locale(__locale))], __localization)
+      switch __localization {
+      case "de":
+        return L10nSupport.string("guests.short", [L10nSupport.list(names, pair: (" und ", ""), start: ", ", middle: ", ", end: (" und ", ""))], __localization)
+      case "ar":
+        return L10nSupport.string("guests.short", [L10nSupport.list(names, pair: (" و", ""), start: " و", middle: " و", end: (" و", ""))], __localization)
+      case "pl":
+        return L10nSupport.string("guests.short", [L10nSupport.list(names, pair: (" i ", ""), start: ", ", middle: ", ", end: (" i ", ""))], __localization)
+      case "ja":
+        return L10nSupport.string("guests.short", [L10nSupport.list(names, pair: ("、", ""), start: "、", middle: "、", end: ("、", ""))], __localization)
+      case "en-AU":
+        return L10nSupport.string("guests.short", [L10nSupport.list(names, pair: (" and ", ""), start: ", ", middle: ", ", end: (" and ", ""))], __localization)
+      default:
+        return L10nSupport.string("guests.short", [L10nSupport.list(names, pair: (" & ", ""), start: ", ", middle: ", ", end: (", & ", ""))], __localization)
+      }
     }
 
     /// The guests, in the least space
     public static func narrow(names: [String]) -> String {
       let __localization = L10nSupport.localization()
-      let __locale = Locale(identifier: __localization)
-      return L10nSupport.string("guests.narrow", [L10nSupport.list(names, .list(type: .and, width: .narrow).locale(__locale))], __localization)
+      switch __localization {
+      case "de":
+        return L10nSupport.string("guests.narrow", [L10nSupport.list(names, pair: (" und ", ""), start: ", ", middle: ", ", end: (" und ", ""))], __localization)
+      case "ar":
+        return L10nSupport.string("guests.narrow", [L10nSupport.list(names, pair: (" و", ""), start: " و", middle: " و", end: (" و", ""))], __localization)
+      case "pl":
+        return L10nSupport.string("guests.narrow", [L10nSupport.list(names, pair: (" i ", ""), start: ", ", middle: ", ", end: (" i ", ""))], __localization)
+      case "ja":
+        return L10nSupport.string("guests.narrow", [L10nSupport.list(names, pair: ("、", ""), start: "、", middle: "、", end: ("、", ""))], __localization)
+      default:
+        return L10nSupport.string("guests.narrow", [L10nSupport.list(names, pair: (", ", ""), start: ", ", middle: ", ", end: (", ", ""))], __localization)
+      }
     }
   }
 

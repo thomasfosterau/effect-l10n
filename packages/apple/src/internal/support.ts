@@ -193,18 +193,23 @@ ${indent(categorySource(options.locales), "  ")}
     value.formatted(number(style, locale))
   }
 
-  /** Joins a list, without the isolates Foundation puts around items that run against the locale's direction. */
-  static func list(_ items: [String], _ style: ListFormatStyle<StringStyle, [String]>) -> String {
-    let formatted = items.formatted(style)
-    var text = ""
-    var rest = formatted[...]
-    for item in items {
-      guard let range = rest.range(of: "\\u{2068}\\(item)\\u{2069}", options: .literal) else { continue }
-      text += rest[..<range.lowerBound]
-      text += item
-      rest = rest[range.upperBound...]
+  /** Joins a list in its locale's patterns; \`special\` ones apply when the last item matches. */
+  static func list(
+    _ items: [String],
+    pair: (String, String),
+    start: String,
+    middle: String,
+    end: (String, String),
+    special: [(matches: String, pair: (String, String), end: (String, String))] = []
+  ) -> String {
+    guard let last = items.last, items.count > 1 else { return items.first ?? "" }
+    let match = special.first { last.range(of: $0.matches, options: .regularExpression) != nil }
+    let (before, after) = items.count == 2 ? match?.pair ?? pair : match?.end ?? end
+    var text = items[0]
+    for (i, item) in items.dropLast().dropFirst().enumerated() {
+      text += (i == 0 ? start : middle) + item
     }
-    return text + rest
+    return text + before + last + after
   }
 
   /** A number of units from now, in the pattern of its plural category unless it has a name. */
