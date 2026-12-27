@@ -36,6 +36,53 @@ const regional = [
   },
 ];
 
+/** English text served in other locales, a German text identical to it, and regional inheritance. */
+const crossLanguage = [
+  {
+    id: "items",
+    locales: {
+      en: ".input {$count :number} .match $count one {{One item}} * {{{$count} items}}",
+      fr: ".input {$count :number} .match $count one {{One item}} * {{{$count} items}}",
+      lv: ".input {$count :number} .match $count one {{One item}} * {{{$count} items}}",
+      ar: ".input {$count :number} .match $count one {{One item}} * {{{$count} items}}",
+      de: ".input {$count :number} .match $count one {{One item}} * {{{$count} items}}",
+    },
+    from: { fr: "en", lv: "en", ar: "en" },
+  },
+  {
+    id: "when",
+    locales: {
+      en: "{$d :date}",
+      fr: "{$d :date}",
+      "en-001": "{$d :date}",
+      "en-AU": "{$d :date}",
+    },
+    from: { fr: "en", "en-AU": "en-001" },
+  },
+];
+
+/** English fallback text takes English plurals, numbers, dates and direction; own text keeps its locale. */
+const checkCrossLanguage = (
+  items: (locale: string, count: number) => string | undefined,
+  when: (locale: string) => string | undefined,
+  arParts: ReadonlyArray<R.ReadonlyRecord<string, unknown>>,
+) => {
+  assert.strictEqual(items("fr", 0), "0 items");
+  assert.strictEqual(items("fr", 1.5), "1.5 items");
+  assert.strictEqual(items("lv", 21), "21 items");
+  assert.strictEqual(items("ar", 2), "2 items");
+  // A translation identical to its source is still German.
+  assert.strictEqual(items("de", 1.5), "1,5 items");
+  assert.strictEqual(when("fr"), when("en"));
+  // Regional inheritance still formats in the requested locale.
+  assert.notStrictEqual(when("en-AU"), when("en"));
+  assert.isFalse(Arr.some(arParts, (part) => part["type"] === "bidiIsolation"));
+  assert.strictEqual(
+    Option.getOrUndefined(Arr.findFirst(arParts, (part) => part["type"] === "number"))?.["locale"],
+    "en",
+  );
+};
+
 const lineage = (locale: Locale): Array<Locale> =>
   Option.match(parentOf(locale), {
     onNone: () => [locale],
@@ -87,6 +134,58 @@ describe("regional fallback", () => {
           assert.notStrictEqual(dateIn("en-AU"), dateIn("en"));
           assert.notStrictEqual(dateIn("de-AT"), dateIn("de"));
         }),
+    );
+
+    scoped.effect("formats cross-language fallback text in its own locale, in every layout", () =>
+      Effect.gen(function* () {
+        const path = yield* Path.Path;
+        const inline = (yield* load(crossLanguage)).messages;
+        checkCrossLanguage(
+          (locale, count) => inline["items"]?.({ count }, { locale }),
+          (locale) => inline["when"]?.({ d: "2006-01-02" }, { locale, bidiIsolation: "none" }),
+          inline["items"]?.parts({ count: 2 }, { locale: "ar" }) ?? [],
+        );
+
+        const splitDir = yield* writeTree(yield* emit(crossLanguage, { layout: "split" }));
+        const runtime = yield* importFrom<Runtime>(path.join(splitDir, "runtime.js"));
+        const split = yield* importFrom<R.ReadonlyRecord<string, Compiled>>(
+          path.join(splitDir, "messages.js"),
+        );
+        yield* Effect.forEach(
+          ["fr", "lv", "ar", "de", "en-AU"],
+          (locale) =>
+            Effect.tryPromise({
+              try: () => runtime.loadLocale(locale),
+              catch: (cause) => new LoadFailed({ locale, cause }),
+            }),
+          { concurrency: 1 },
+        );
+        checkCrossLanguage(
+          (locale, count) => split["items"]?.({ count }, { locale }),
+          (locale) => split["when"]?.({ d: "2006-01-02" }, { locale, bidiIsolation: "none" }),
+          split["items"]?.parts({ count: 2 }, { locale: "ar" }) ?? [],
+        );
+
+        const perLocaleDir = yield* writeTree(yield* emit(crossLanguage, { layout: "perLocale" }));
+        const tree = (locale: string) =>
+          importFrom<R.ReadonlyRecord<string, Compiled>>(
+            path.join(perLocaleDir, "messages", `${locale}.js`),
+          );
+        const trees: R.ReadonlyRecord<string, R.ReadonlyRecord<string, Compiled>> = {
+          en: yield* tree("en"),
+          fr: yield* tree("fr"),
+          lv: yield* tree("lv"),
+          ar: yield* tree("ar"),
+          de: yield* tree("de"),
+          "en-AU": yield* tree("en-AU"),
+        };
+        checkCrossLanguage(
+          (locale, count) => trees[locale]?.["items"]?.({ count }, { locale }),
+          (locale) =>
+            trees[locale]?.["when"]?.({ d: "2006-01-02" }, { locale, bidiIsolation: "none" }),
+          trees["ar"]?.["items"]?.parts({ count: 2 }, { locale: "ar" }) ?? [],
+        );
+      }),
     );
 
     scoped.effect("loads an inherited locale's module from where it falls back to", () =>
