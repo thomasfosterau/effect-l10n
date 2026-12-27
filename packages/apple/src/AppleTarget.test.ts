@@ -12,7 +12,8 @@ import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import { Options, target } from "./AppleTarget";
 import { emit, project, type Source } from "./__fixtures__/harness";
-import { Catalog } from "./__fixtures__/simulator";
+import { reference } from "./__fixtures__/reference";
+import { Catalog, simulate } from "./__fixtures__/simulator";
 
 const platform = Layer.mergeAll(NodeFileSystem.layer, NodePath.layer);
 
@@ -57,7 +58,7 @@ describe("AppleTarget", () => {
       assert.deepStrictEqual(decoded, {
         formats: ["xcstrings"],
         table: "Localizable",
-        swift: { name: "L10n", bundle: "main", access: "public" },
+        swift: { name: "L10n", bundle: "main", access: "public", resource: false },
         markup: "strip",
         bidiIsolation: "default",
       });
@@ -66,7 +67,7 @@ describe("AppleTarget", () => {
     }),
   );
 
-  it.layer(platform)((scoped) => {
+  it.layer(Layer.merge(platform, reference))((scoped) => {
     scoped.effect("emits the golden tree for the fixture, in each format", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
@@ -95,6 +96,42 @@ describe("AppleTarget", () => {
           "en.lproj/Localizable.stringsdict",
           "fr.lproj/Localizable.strings",
           "fr.lproj/Localizable.stringsdict",
+        ]);
+      }),
+    );
+
+    scoped.effect("gives a resource its own text in whichever locale it is shown", () =>
+      Effect.gen(function* () {
+        const sources: ReadonlyArray<Source> = [
+          {
+            id: "sent",
+            locales: {
+              en: ".input {$g :string} .match $g f {{{$who} sent her {$n :integer} {$what}}} * {{{$who} sent their {$n :integer} {$what}}}",
+              // Its arguments the other way round, a plural of its own, and no gender.
+              fr: ".input {$n :integer} .match $n one {{{$what} de {$who}}} * {{{$n} fois {$what} de {$who}}}",
+            },
+          },
+        ];
+        const options = yield* Schema.decodeEffect(Options)({
+          bidiIsolation: "none",
+          swift: { resource: true },
+        });
+        const files = yield* emit(sources, { bidiIsolation: "none", swift: { resource: true } });
+        const catalog = yield* Schema.decodeUnknownEffect(Catalog)(files["Localizable.xcstrings"]);
+        const lowered = yield* project(sources);
+        const message = yield* Effect.fromOption(Arr.head(lowered.messages));
+        const params = { g: "f", who: "Ana", what: "100%", n: 2 };
+        const shown = yield* Effect.forEach(
+          Arr.cartesian(["en", "fr"], ["en", "fr"]),
+          ([locale, shownIn]) => simulate(catalog, message, locale, params, options, { shownIn }),
+          { concurrency: 1 },
+        );
+        assert.deepStrictEqual(shown, [
+          "Ana sent her 2 100%",
+          "2 fois 100% de Ana",
+          // French doesn't ask for the gender, so English has its default.
+          "Ana sent their 2 100%",
+          "2 fois 100% de Ana",
         ]);
       }),
     );

@@ -8,6 +8,8 @@ import type { Value } from "./values";
 
 /** A value the accessor formats and passes as a string. */
 export interface Arg {
+  /** The declarations `expression` reads. */
+  readonly declarations: ReadonlyArray<DataModel.Declaration>;
   readonly expression: DataModel.Expression;
   readonly value: Value;
 }
@@ -30,6 +32,11 @@ export const ResourceBody = Data.taggedEnum<ResourceBody>();
 export interface Resource {
   readonly key: string;
   readonly args: ReadonlyArray<Arg>;
+  /**
+   * The numbers plural rules read, after `args`, where every locale's
+   * resource is passed the same; otherwise a plural body's own selector.
+   */
+  readonly counts?: ReadonlyArray<Value>;
   readonly body: ResourceBody;
 }
 
