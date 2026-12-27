@@ -3,7 +3,7 @@ import { defineConfig } from "../Config";
 import { debug } from "../compiler/Debug";
 import * as Message from "../Message";
 import { JsonDiagnostic } from "../Report";
-import { File, hashSource } from "../Translation";
+import { File, hashContext, hashSource } from "../Translation";
 import { type Exports, ModuleLoader, ModuleLoadError } from "../ModuleLoader";
 import { assert, describe, it } from "@effect/vitest";
 import * as Arr from "effect/Array";
@@ -212,6 +212,7 @@ describe("effect-l10n", () => {
             source: "Tschüss",
             state: "new",
             sourceHash: hashSource("Goodbye"),
+            contextHash: hashContext(),
             origin: { agent, at: DateTime.makeUnsafe(0) },
           });
           assert.include(stderr, "Drafted 1 translation, 1 file written; 0 rejected or failed.");

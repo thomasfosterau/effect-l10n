@@ -42,6 +42,7 @@ import {
   type FileEntry,
   type Source,
   Translation,
+  updateHashes,
   validateAll,
 } from "./Translation";
 
@@ -199,6 +200,7 @@ const translationsOf = (
                 message,
                 state: entry.state ?? "translated",
                 ...optionalKey("sourceHash", Option.fromUndefinedOr(entry.sourceHash)),
+                ...optionalKey("contextHash", Option.fromUndefinedOr(entry.contextHash)),
                 ...optionalKey("origin", Option.fromUndefinedOr(entry.origin)),
                 file: name,
               }),
@@ -423,6 +425,7 @@ export const load = Effect.fn("Project.load")(function* (root = ".") {
           message: message.model,
           doNotTranslate: message.message.doNotTranslate ?? false,
           ...optionalKey("maxLength", Option.fromUndefinedOr(message.message.maxLength)),
+          ...optionalKey("context", Option.fromUndefinedOr(message.message.context)),
         }),
   );
   const chainOf = (locale: Locale) =>
@@ -459,7 +462,10 @@ export const load = Effect.fn("Project.load")(function* (root = ".") {
       ...Arr.map(pseudo, ({ locale }) => [locale, [locale, config.sourceLocale]] as const),
     ]),
     messages: Arr.map(messages, ({ message }) => message),
-    translations: [...translations, ...Arr.flatMap(pseudo, (each) => each.translations)],
+    translations: [
+      ...updateHashes(validated, translations, checked),
+      ...Arr.flatMap(pseudo, (each) => each.translations),
+    ],
     diagnostics: [
       ...checkIds(all, overrides),
       ...Arr.flatMap(messages, ({ diagnostics }) => diagnostics),
