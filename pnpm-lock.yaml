@@ -586,6 +586,34 @@ importers:
         specifier: 'catalog:'
         version: 5.114.4(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.33)(sharp@0.35.6(@types/node@26.6.6))
 
+  packages/android:
+    dependencies:
+      '@thomasfosterau/effect-l10n':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@effect/language-service':
+        specifier: 'catalog:'
+        version: 0.87.5
+      '@effect/platform-node-shared':
+        specifier: 'catalog:'
+        version: 4.1.5(effect@4.1.5)
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.1.5(@vitest/browser-preview@5.1.1)(@vitest/coverage-istanbul@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@arethetypeswrong/core@0.18.5)(@types/node@26.6.6)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(jiti@2.7.0)(publint@0.3.25)(terser@5.51.4)(yaml@2.9.1))(effect@4.1.5)(vitest@5.1.1)
+      '@thomasfosterau/effect-l10n-testing':
+        specifier: workspace:*
+        version: link:../testing
+      effect:
+        specifier: 4.1.5
+        version: 4.1.5
+      typescript:
+        specifier: 'catalog:'
+        version: '@typescript/typescript6@6.0.2'
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.8.0(@arethetypeswrong/core@0.18.5)(@types/node@26.6.6)(@typescript/typescript6@6.0.2)(@vitest/browser-preview@5.1.1)(@vitest/coverage-istanbul@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@arethetypeswrong/core@0.18.5)(@types/node@26.6.6)(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(jiti@2.7.0)(publint@0.3.25)(terser@5.51.4)(yaml@2.9.1))(esbuild@0.28.2)(happy-dom@21.0.4)(jiti@2.7.0)(playwright@1.65.2)(publint@0.3.25)(svelte@5.60.0)(terser@5.51.4)(vitest@5.1.1)(yaml@2.9.1)
+
   packages/apple:
     dependencies:
       '@thomasfosterau/effect-l10n':
@@ -604,9 +632,6 @@ importers:
       '@thomasfosterau/effect-l10n-testing':
         specifier: workspace:*
         version: link:../testing
-      cldr-core:
-        specifier: 'catalog:'
-        version: 48.0.0
       effect:
         specifier: 4.1.5
         version: 4.1.5
@@ -635,6 +660,9 @@ importers:
       '@thomasfosterau/effect-l10n-testing':
         specifier: workspace:*
         version: link:../testing
+      cldr-core:
+        specifier: 'catalog:'
+        version: 48.0.0
       effect:
         specifier: 4.1.5
         version: 4.1.5

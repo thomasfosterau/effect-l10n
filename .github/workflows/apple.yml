@@ -8,12 +8,14 @@ on:
     branches: [trunk]
     paths:
       - "packages/apple/**"
+      - "packages/core/src/compiler/internal/native/**"
       - "examples/ios/**"
       - ".github/workflows/apple.yml"
   push:
     branches: [trunk]
     paths:
       - "packages/apple/**"
+      - "packages/core/src/compiler/internal/native/**"
       - "examples/ios/**"
       - ".github/workflows/apple.yml"
   # The runner image changes without a commit here.

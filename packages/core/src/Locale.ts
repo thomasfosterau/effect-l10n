@@ -228,15 +228,21 @@ export const appleIdentifier = (locale: Locale): string => {
   );
 };
 
+/** The languages Android's resources know by the codes ISO 639 withdrew. */
+const androidLanguages: R.ReadonlyRecord<string, string> = { he: "iw", id: "in", yi: "ji" };
+
 /**
  * Android's resource qualifier for a locale, after `values-`: `pt-rBR` for
  * a language and two-letter region, the BCP 47 form `b+zh+Hans` otherwise.
+ * Hebrew, Indonesian and Yiddish have the codes Android looks them up by:
+ * `iw`, `in` and `ji`.
  *
  * @category platforms
  * @since 0.1.0
  */
 export const androidQualifier = (locale: Locale): string => {
-  const { language, script, region } = new Intl.Locale(locale);
+  const { language: code, script, region } = new Intl.Locale(locale);
+  const language = Option.getOrElse(R.get(androidLanguages, code), () => code);
   if (script === undefined && region === undefined) return language;
   if (script === undefined && region !== undefined && Str.length(region) === 2) {
     return `${language}-r${region}`;

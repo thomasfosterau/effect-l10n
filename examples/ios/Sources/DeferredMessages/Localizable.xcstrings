@@ -1555,13 +1555,13 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "حللت في المركز ⁧%2$@⁩"
+            "value" : "حللت في المركز ⁧%1$@⁩"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Du bist %2$@. geworden"
+            "value" : "Du bist %1$@. geworden"
           }
         },
         "en" : {
@@ -1579,13 +1579,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%2$@位でした"
+            "value" : "%1$@位でした"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zajmujesz %2$@. miejsce"
+            "value" : "Zajmujesz %1$@. miejsce"
           }
         }
       }
@@ -1597,13 +1597,13 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "حللت في المركز ⁧%2$@⁩"
+            "value" : "حللت في المركز ⁧%1$@⁩"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Du bist %2$@. geworden"
+            "value" : "Du bist %1$@. geworden"
           }
         },
         "en" : {
@@ -1621,13 +1621,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%2$@位でした"
+            "value" : "%1$@位でした"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zajmujesz %2$@. miejsce"
+            "value" : "Zajmujesz %1$@. miejsce"
           }
         }
       }
@@ -1639,13 +1639,13 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "حللت في المركز ⁧%2$@⁩"
+            "value" : "حللت في المركز ⁧%1$@⁩"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Du bist %2$@. geworden"
+            "value" : "Du bist %1$@. geworden"
           }
         },
         "en" : {
@@ -1663,13 +1663,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%2$@位でした"
+            "value" : "%1$@位でした"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zajmujesz %2$@. miejsce"
+            "value" : "Zajmujesz %1$@. miejsce"
           }
         }
       }
@@ -1681,13 +1681,13 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "حللت في المركز ⁧%2$@⁩"
+            "value" : "حللت في المركز ⁧%1$@⁩"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Du bist %2$@. geworden"
+            "value" : "Du bist %1$@. geworden"
           }
         },
         "en" : {
@@ -1705,13 +1705,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%2$@位でした"
+            "value" : "%1$@位でした"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zajmujesz %2$@. miejsce"
+            "value" : "Zajmujesz %1$@. miejsce"
           }
         }
       }
@@ -1723,13 +1723,13 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "حللت في المركز ⁧%2$@⁩"
+            "value" : "حللت في المركز ⁧%1$@⁩"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Du bist %2$@. geworden"
+            "value" : "Du bist %1$@. geworden"
           }
         },
         "en" : {
@@ -1747,13 +1747,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%2$@位でした"
+            "value" : "%1$@位でした"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zajmujesz %2$@. miejsce"
+            "value" : "Zajmujesz %1$@. miejsce"
           }
         }
       }

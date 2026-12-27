@@ -103,7 +103,7 @@ export const detect = Effect.fn("Init.detect")(function* (root: string) {
 /**
  * The targets for the platforms found: the web target for Vite, the Apple
  * target for Xcode and SwiftPM, and the web target when nothing is found.
- * Android has no target yet.
+ * Android's needs a package name, which nothing here can tell.
  *
  * @category detecting
  * @since 0.1.0

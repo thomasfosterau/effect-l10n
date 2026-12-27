@@ -75,7 +75,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "She said \"100%% done\"{ok}\n[docs](https://example.com/a(b%29) & <tags>"
+            "value" : "She said \"100%% done\"{ok}\n[docs](https://example.com/a(b%%29) & <tags>"
           }
         },
         "fr" : {

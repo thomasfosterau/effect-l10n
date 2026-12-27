@@ -733,7 +733,7 @@ describe("effect-l10n", () => {
           assert.isTrue(yield* fs.exists("/app/src/app.messages.ts"));
           assert.isFalse(yield* fs.exists("/app/translations"));
           assert.include(stderr, "Found vite, android.");
-          assert.include(stderr, "warning: The Android target isn't available yet");
+          assert.include(stderr, "warning: `init` can't configure the Android target yet");
         }),
       );
 

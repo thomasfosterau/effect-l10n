@@ -5,7 +5,7 @@ import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as R from "effect/Record";
 import type { Ancestors } from "./inheritance";
-import { categorySource } from "./plurals";
+import { categorySource } from "./categories";
 import { indent, swiftString } from "./swift";
 
 /** What the support code is generated for. */

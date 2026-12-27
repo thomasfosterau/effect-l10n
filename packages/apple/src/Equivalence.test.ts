@@ -1,6 +1,7 @@
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { assert, describe, it } from "@effect/vitest";
+import { coerceAll, type Inputs } from "@thomasfosterau/effect-l10n/compiler/internal/native";
 import { formatToString } from "@thomasfosterau/effect-l10n/messageformat/Formatter";
 import { parseResult } from "@thomasfosterau/effect-l10n/messageformat/Parser";
 import { check as validate } from "@thomasfosterau/effect-l10n/messageformat/Validation";
@@ -18,7 +19,7 @@ import * as Schema from "effect/Schema";
 import { Options, target } from "./AppleTarget";
 import { project, type Source } from "./__fixtures__/harness";
 import { reference } from "./__fixtures__/reference";
-import { Catalog, coerceAll, type Inputs, simulate } from "./__fixtures__/simulator";
+import { Catalog, simulate } from "./__fixtures__/simulator";
 
 const locales = ["en", "fr", "ru", "pl", "ar", "cy", "ja"];
 

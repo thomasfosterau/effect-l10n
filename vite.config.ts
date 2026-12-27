@@ -34,6 +34,7 @@ export default defineConfig({
           "@thomasfosterau/effect-l10n-testing#check",
           "@thomasfosterau/effect-l10n-web#check",
           "@thomasfosterau/effect-l10n-apple#check",
+          "@thomasfosterau/effect-l10n-android#check",
           "@thomasfosterau/effect-l10n-svelte#check",
           "@thomasfosterau/effect-l10n-vite#check",
           "@thomasfosterau/effect-l10n-unplugin#check",

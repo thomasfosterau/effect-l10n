@@ -218,6 +218,10 @@
       "types": "./dist/compiler/Target.d.ts",
       "default": "./dist/compiler/Target.js"
     },
+    "./compiler/internal/native": {
+      "types": "./dist/compiler/internal/native/index.d.ts",
+      "default": "./dist/compiler/internal/native/index.js"
+    },
     "./bundler": {
       "types": "./dist/bundler/index.d.ts",
       "default": "./dist/bundler/index.js"
@@ -275,6 +279,7 @@
     "@effect/vitest": "catalog:",
     "@formatjs/intl": "catalog:",
     "@thomasfosterau/effect-l10n-testing": "workspace:*",
+    "cldr-core": "catalog:",
     "effect": "catalog:",
     "vite-plus": "catalog:"
   },

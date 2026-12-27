@@ -559,7 +559,9 @@ const init = Command.make(
       ? Effect.logInfo("Found no Vite, Xcode, SwiftPM or Android project here.")
       : Effect.logInfo(`Found ${Arr.join(platforms, ", ")}.`);
     if (Arr.contains(platforms, "android")) {
-      yield* Effect.logWarning("The Android target isn't available yet, so it isn't configured.");
+      yield* Effect.logWarning(
+        "`init` can't configure the Android target yet; add it to the config by hand.",
+      );
     }
     const detected: Init.Options = {
       sourceLocale: input.sourceLocale,

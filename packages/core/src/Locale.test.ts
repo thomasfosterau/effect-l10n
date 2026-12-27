@@ -166,5 +166,9 @@ describe("platform identifiers", () => {
       Arr.map(locales("en", "pt-BR", "zh-Hans", "zh-Hant-TW", "es-419"), androidQualifier),
       ["en", "pt-rBR", "b+zh+Hans", "b+zh+Hant+TW", "b+es+419"],
     );
+    assert.deepStrictEqual(
+      Arr.map(locales("he", "iw-IL", "id", "yi", "he-Latn"), androidQualifier),
+      ["iw", "iw-rIL", "in", "ji", "b+iw+Latn"],
+    );
   });
 });

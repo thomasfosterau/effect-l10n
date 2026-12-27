@@ -4,6 +4,12 @@
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { assert, describe, it } from "@effect/vitest";
+import {
+  coerceAll,
+  type Input,
+  type Inputs,
+  paramType,
+} from "@thomasfosterau/effect-l10n/compiler/internal/native";
 import { formatToString } from "@thomasfosterau/effect-l10n/messageformat/Formatter";
 import { parse } from "@thomasfosterau/effect-l10n/messageformat/Parser";
 import { expectGoldenTree } from "@thomasfosterau/effect-l10n-testing";
@@ -20,9 +26,8 @@ import * as Schema from "effect/Schema";
 import { Options, target } from "./AppleTarget";
 import { project, type Source } from "./__fixtures__/harness";
 import { reference } from "./__fixtures__/reference";
-import { Catalog, coerceAll, type Input, type Inputs, simulate } from "./__fixtures__/simulator";
-import { swiftIdentifier, swiftString } from "./internal/swift";
-import { swiftType } from "./internal/values";
+import { Catalog, simulate } from "./__fixtures__/simulator";
+import { swiftIdentifier, swiftString, swiftTypes } from "./internal/swift";
 
 const example = new URL("../../../examples/ios/", import.meta.url).pathname;
 
@@ -258,7 +263,9 @@ ${resources}
 `;
           // Every parameter is typed as its accessor takes it.
           assert.deepStrictEqual(
-            Arr.map(lowered.messages, (m) => Arr.map(m.params, (p) => [p.name, swiftType(p)])),
+            Arr.map(lowered.messages, (m) =>
+              Arr.map(m.params, (p) => [p.name, swiftTypes[paramType(p)]]),
+            ),
             [
               [["name", "String"]],
               [["count", "Int"]],

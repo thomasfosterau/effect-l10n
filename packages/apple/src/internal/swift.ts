@@ -3,18 +3,36 @@
 // build time, through `Intl` as the reference resolves them.
 import { directionOf } from "@thomasfosterau/effect-l10n/messageformat/Formatter";
 import * as Arr from "effect/Array";
-import * as Data from "effect/Data";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as R from "effect/Record";
-import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
-import * as Struct from "effect/Struct";
-import { Dispatch, type Resource, ResourceBody } from "./dispatch";
-import * as ListPatterns from "./listPatterns";
-import * as RelativeTime from "./relativeTime";
-import { type Selector, World } from "./tree";
-import { isNumeric, isTemporal, OptionValue, passedOn, type SwiftType, Value } from "./values";
+import {
+  type Call,
+  camelCase,
+  dateSkeleton,
+  Dispatch,
+  fallbackSourceOf,
+  hasKnownDigits,
+  isTemporal,
+  type ListPatterns,
+  listPatternsOf,
+  literalOr,
+  offsetOf,
+  OptionValue,
+  type ParamType,
+  pluralResolved,
+  type RelativeTime,
+  relativeTimeOf,
+  resolvedFor,
+  resolvedOf,
+  type Resource,
+  ResourceBody,
+  type Selector,
+  splitBranches,
+  Value,
+  World,
+} from "@thomasfosterau/effect-l10n/compiler/internal/native";
 
 /** A Swift string literal. */
 export const swiftString = (text: string): string =>
@@ -40,22 +58,23 @@ const keywords = Str.split(
 
 /** A Swift identifier for a name: `lowerCamelCase`, or `UpperCamelCase` for types. */
 export const swiftIdentifier = (name: string, upper = false): string => {
-  const words = Arr.filter(name.split(/[^\p{L}\p{N}]+/u), Str.isNonEmpty);
-  const joined = Arr.join(
-    Arr.map(words, (w, i) =>
-      i === 0 && !upper
-        ? `${w.charAt(0).toLowerCase()}${w.slice(1)}`
-        : `${w.charAt(0).toUpperCase()}${w.slice(1)}`,
-    ),
-    "",
-  );
+  const joined = camelCase(name, upper);
   const safe = joined === "" ? "_" : /^\p{N}/u.test(joined) ? `_${joined}` : joined;
   return Arr.contains(keywords, safe) ? `\`${safe}\`` : safe;
 };
 
+/** Each parameter type in Swift. */
+export const swiftTypes = {
+  text: "String",
+  integer: "Int",
+  number: "Double",
+  instant: "Date",
+  list: "[String]",
+} satisfies R.ReadonlyRecord<ParamType, string>;
+
 /** What generated code needs to know about a message's parameters. */
 export interface Scope {
-  readonly types: R.ReadonlyRecord<string, SwiftType>;
+  readonly types: R.ReadonlyRecord<string, ParamType>;
   /** Swift names by parameter name. */
   readonly names: R.ReadonlyRecord<string, string>;
   /** The support enum's name. */
@@ -70,28 +89,12 @@ export interface Scope {
 
 const nameOf = (scope: Scope, param: string): string =>
   scope.names[param] ?? swiftIdentifier(param);
-const typeOf = (scope: Scope, param: string): SwiftType => scope.types[param] ?? "String";
+const typeOf = (scope: Scope, param: string): ParamType => scope.types[param] ?? "text";
 
 const numberLiteral = (text: string): string => {
   const n = Number(text);
   return Number.isFinite(n) && text.trim() !== "" ? `Double(${String(n)})` : "Double.nan";
 };
-
-/** An option's value, when it is a literal. */
-const literalOf = (
-  options: R.ReadonlyRecord<string, OptionValue>,
-  name: string,
-): Option.Option<string> =>
-  Option.flatMap(R.get(options, name), (option) =>
-    OptionValue.$is("Literal")(option) ? Option.some(option.value) : Option.none(),
-  );
-
-/** An option's literal value, or `fallback`. */
-const literalOr = (
-  options: R.ReadonlyRecord<string, OptionValue>,
-  name: string,
-  fallback: string,
-): string => Option.getOrElse(literalOf(options, name), () => fallback);
 
 /** A value's number, before any function's rounding for display. */
 const numberCode = (scope: Scope, value: Value): string =>
@@ -100,10 +103,10 @@ const numberCode = (scope: Scope, value: Value): string =>
     Fallback: () => "Double.nan",
     Param: (v) =>
       Match.value(typeOf(scope, v.name)).pipe(
-        Match.when("Double", () => nameOf(scope, v.name)),
-        Match.when("Int", () => `Double(${nameOf(scope, v.name)})`),
-        Match.when("Date", () => `(${nameOf(scope, v.name)}.timeIntervalSince1970 * 1000)`),
-        Match.when("[String]", () => "Double.nan"),
+        Match.when("number", () => nameOf(scope, v.name)),
+        Match.when("integer", () => `Double(${nameOf(scope, v.name)})`),
+        Match.when("instant", () => `(${nameOf(scope, v.name)}.timeIntervalSince1970 * 1000)`),
+        Match.when("list", () => "Double.nan"),
         Match.orElse(() => `(Double(${nameOf(scope, v.name)}) ?? Double.nan)`),
       ),
     Call: (v) => {
@@ -112,11 +115,7 @@ const numberCode = (scope: Scope, value: Value): string =>
         onSome: (o) => numberCode(scope, o),
       });
       if (v.fn === "integer") return `${operand}.rounded(.towardZero)`;
-      if (v.fn === "offset") {
-        const delta = (name: string) =>
-          Option.getOrElse(Option.map(literalOf(v.options, name), Number), () => 0);
-        return `(${operand} + ${String(delta("add") - delta("subtract"))})`;
-      }
+      if (v.fn === "offset") return `(${operand} + ${String(offsetOf(v))})`;
       return operand;
     },
   });
@@ -137,10 +136,10 @@ const stringCode = (scope: Scope, value: Value): string =>
     Fallback: () => '""',
     Param: (v) =>
       Match.value(typeOf(scope, v.name)).pipe(
-        Match.when("String", () => nameOf(scope, v.name)),
-        Match.when("Int", () => `String(${nameOf(scope, v.name)})`),
-        Match.when("Double", () => `${scope.support}.plain(${nameOf(scope, v.name)})`),
-        Match.when("[String]", () => '""'),
+        Match.when("text", () => nameOf(scope, v.name)),
+        Match.when("integer", () => `String(${nameOf(scope, v.name)})`),
+        Match.when("number", () => `${scope.support}.plain(${nameOf(scope, v.name)})`),
+        Match.when("list", () => '""'),
         Match.orElse(() => `${nameOf(scope, v.name)}.description`),
       ),
     Call: (v) =>
@@ -158,12 +157,9 @@ const dateCode = (scope: Scope, value: Value, zone = ""): string =>
     Fallback: () => "Date(timeIntervalSince1970: 0)",
     Param: (v) =>
       Match.value(typeOf(scope, v.name)).pipe(
-        Match.when("Date", () => nameOf(scope, v.name)),
-        Match.when(
-          "String",
-          () => `${scope.support}.date(literal: ${nameOf(scope, v.name)}${zone})`,
-        ),
-        Match.when("[String]", () => "Date(timeIntervalSince1970: 0)"),
+        Match.when("instant", () => nameOf(scope, v.name)),
+        Match.when("text", () => `${scope.support}.date(literal: ${nameOf(scope, v.name)}${zone})`),
+        Match.when("list", () => "Date(timeIntervalSince1970: 0)"),
         Match.orElse(() => `Date(timeIntervalSince1970: Double(${nameOf(scope, v.name)}) / 1000)`),
       ),
     Call: (v) =>
@@ -173,114 +169,8 @@ const dateCode = (scope: Scope, value: Value, zone = ""): string =>
       }),
   });
 
-/** The `Intl.NumberFormat` options a call can set, as `Intl` types them. */
-const IntlNumberOptions = Schema.Struct({
-  style: Schema.optionalKey(Schema.Literals(["decimal", "percent", "currency", "unit"])),
-  signDisplay: Schema.optionalKey(
-    Schema.Literals(["auto", "never", "always", "exceptZero", "negative"]),
-  ),
-  trailingZeroDisplay: Schema.optionalKey(Schema.Literals(["auto", "stripIfInteger"])),
-  roundingPriority: Schema.optionalKey(Schema.Literals(["auto", "morePrecision", "lessPrecision"])),
-  roundingMode: Schema.optionalKey(
-    Schema.Literals([
-      "ceil",
-      "floor",
-      "expand",
-      "trunc",
-      "halfCeil",
-      "halfFloor",
-      "halfExpand",
-      "halfTrunc",
-      "halfEven",
-    ]),
-  ),
-  useGrouping: Schema.optionalKey(
-    Schema.Union([Schema.Boolean, Schema.Literals(["always", "auto", "min2"])]),
-  ),
-  minimumIntegerDigits: Schema.optionalKey(Schema.Finite),
-  minimumFractionDigits: Schema.optionalKey(Schema.Finite),
-  maximumFractionDigits: Schema.optionalKey(Schema.Finite),
-  minimumSignificantDigits: Schema.optionalKey(Schema.Finite),
-  maximumSignificantDigits: Schema.optionalKey(Schema.Finite),
-  roundingIncrement: Schema.optionalKey(
-    Schema.Literals([1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000]),
-  ),
-  currency: Schema.optionalKey(Schema.String),
-  currencyDisplay: Schema.optionalKey(Schema.Literals(["symbol", "narrowSymbol", "code", "name"])),
-  currencySign: Schema.optionalKey(Schema.Literals(["standard", "accounting"])),
-  unit: Schema.optionalKey(Schema.String),
-  unitDisplay: Schema.optionalKey(Schema.Literals(["short", "long", "narrow"])),
-});
-
-const decodeIntlOptions = Schema.decodeUnknownOption(IntlNumberOptions);
-
-const stringOptions = ["signDisplay", "trailingZeroDisplay", "roundingPriority", "roundingMode"];
-
-const digitOptions = [
-  "minimumIntegerDigits",
-  "minimumFractionDigits",
-  "maximumFractionDigits",
-  "minimumSignificantDigits",
-  "maximumSignificantDigits",
-  "roundingIncrement",
-];
-
-/** The fraction digits a percentage shows: none, unless its options say. */
-const percentDigits = (int: (name: string) => Option.Option<number>) => {
-  if (
-    Arr.some(["minimumSignificantDigits", "maximumSignificantDigits"], (n) => Option.isSome(int(n)))
-  ) {
-    return {};
-  }
-  const minimum = Option.getOrElse(int("minimumFractionDigits"), () => 0);
-  return {
-    minimumFractionDigits: minimum,
-    maximumFractionDigits: Option.getOrElse(int("maximumFractionDigits"), () => minimum),
-  };
-};
-
-/**
- * The `Intl.NumberFormat` options the reference uses for a numeric call;
- * none when `Intl` would reject them.
- */
-const intlOptions = (value: Data.TaggedEnum.Value<Value, "Call">) => {
-  const own = value.fn === "offset" ? passedOn(value) : value.options;
-  const lit = (name: string) => literalOf(own, name);
-  const int = (name: string) => Option.map(lit(name), Number);
-  const common = R.getSomes({
-    ...R.fromEntries(Arr.map(stringOptions, (name) => [name, lit(name)] as const)),
-    ...R.fromEntries(Arr.map(digitOptions, (name) => [name, int(name)] as const)),
-    useGrouping: Option.map(lit("useGrouping"), (g): string | boolean =>
-      g === "never" ? false : g,
-    ),
-  });
-  const integral =
-    value.fn === "integer" ||
-    (value.fn === "offset" &&
-      Option.exists(value.operand, (o) => Value.$is("Call")(o) && o.fn === "integer"));
-  const digits = int("fractionDigits");
-  const specific = Match.value(value.fn).pipe(
-    Match.when("percent", () => ({ style: "percent", ...percentDigits(int) })),
-    Match.when("currency", () => ({
-      style: "currency",
-      currency: Option.getOrElse(lit("currency"), () => "XXX"),
-      ...R.getSomes({
-        currencyDisplay: Option.filter(lit("currencyDisplay"), (d) => d !== "never"),
-        currencySign: lit("currencySign"),
-      }),
-      ...R.getSomes({ minimumFractionDigits: digits, maximumFractionDigits: digits }),
-    })),
-    Match.when("unit", () => ({
-      style: "unit",
-      unit: Option.getOrElse(lit("unit"), () => ""),
-      ...R.getSomes({ unitDisplay: lit("unitDisplay") }),
-    })),
-    Match.orElse(() => (integral ? { maximumFractionDigits: 0 } : {})),
-  );
-  return decodeIntlOptions({ ...common, ...specific });
-};
-
-const roundingRules: R.ReadonlyRecord<string, string> = {
+/** Swift's rounding rules for `Intl` rounding modes. */
+export const roundingRules: R.ReadonlyRecord<string, string> = {
   ceil: ".up",
   floor: ".down",
   expand: ".awayFromZero",
@@ -296,8 +186,8 @@ const presentations: R.ReadonlyRecord<string, string> = {
   name: ".fullName",
 };
 
-/** Swift's units for CLDR unit identifiers. */
-const units: R.ReadonlyRecord<string, string> = {
+/** Foundation's units for CLDR unit identifiers. */
+export const units: R.ReadonlyRecord<string, string> = {
   acre: "UnitArea.acres",
   byte: "UnitInformationStorage.bytes",
   celsius: "UnitTemperature.celsius",
@@ -330,7 +220,8 @@ const units: R.ReadonlyRecord<string, string> = {
   yard: "UnitLength.yards",
 };
 
-const calendars: R.ReadonlyRecord<string, string> = {
+/** Foundation's calendars for CLDR calendar identifiers. */
+export const calendars: R.ReadonlyRecord<string, string> = {
   buddhist: ".buddhist",
   chinese: ".chinese",
   coptic: ".coptic",
@@ -347,64 +238,6 @@ const calendars: R.ReadonlyRecord<string, string> = {
   japanese: ".japanese",
   persian: ".persian",
   roc: ".republicOfChina",
-};
-
-const resolvedOf = Option.liftThrowable((options: Intl.NumberFormatOptions) =>
-  new Intl.NumberFormat("en", options).resolvedOptions(),
-);
-
-/** The resolved `Intl` options of a numeric call, if `Intl` accepts them. */
-const resolvedFor = (value: Data.TaggedEnum.Value<Value, "Call">) =>
-  Option.flatMap(intlOptions(value), resolvedOf);
-
-/**
- * The `Intl` number options a selector's plural rules read, as the
- * reference passes them.
- */
-export const numberOptionsOf = (value: Value): Intl.NumberFormatOptions =>
-  Value.$is("Call")(value) && isNumeric(value.fn)
-    ? Option.getOrElse(intlOptions(value), () => ({}))
-    : {};
-
-/**
- * The options a selector's digits are shown with for its plural rules and
- * exact keys: `Intl.PluralRules` ignores the style, so its digits default
- * as a decimal's do.
- */
-export const digitsOptionsOf = (selector: Selector): Intl.NumberFormatOptions => ({
-  ...Struct.omit(selector.options, [
-    "style",
-    "currency",
-    "currencyDisplay",
-    "currencySign",
-    "unit",
-    "unitDisplay",
-  ]),
-  useGrouping: false,
-  signDisplay: "auto",
-});
-
-const pluralResolved = (selector: Selector) => resolvedOf(digitsOptionsOf(selector));
-
-/** What a selector's plural rules can't read as the reference does. */
-export const pluralProblems = (selector: Selector, value: Value): ReadonlyArray<string> => {
-  const variables =
-    Value.$is("Call")(value) &&
-    Arr.some(R.values(value.options), (option) => OptionValue.$is("Variable")(option));
-  return Option.match(pluralResolved(selector), {
-    onNone: () => [`plural selection on $${selector.name} with these options`],
-    onSome: (resolved) => [
-      ...(variables
-        ? [`plural selection on $${selector.name} with an option set by a variable`]
-        : []),
-      ...(resolved.roundingPriority === "auto" && resolved.trailingZeroDisplay === "auto"
-        ? []
-        : [`plural selection on $${selector.name} with roundingPriority or trailingZeroDisplay`]),
-      ...(R.has(roundingRules, resolved.roundingMode ?? "halfExpand")
-        ? []
-        : [`plural selection on $${selector.name} with roundingMode ${resolved.roundingMode}`]),
-    ],
-  });
 };
 
 /** The Swift `NumberStyle` a selector's digits are shown with, for its plural rules. */
@@ -443,57 +276,8 @@ const styleCode = (resolved: Intl.ResolvedNumberFormatOptions, withFraction: boo
   )})`;
 };
 
-/** The skeleton for date fields (`year-month-day`) at a length. */
-const fields = (set: string, size: string): string => {
-  const names = set.split("-");
-  const has = (n: string) => Arr.contains(names, n);
-  return Arr.join(
-    [
-      has("year") ? "y" : "",
-      has("month") ? (size === "short" ? "M" : size === "medium" ? "MMM" : "MMMM") : "",
-      has("day") ? "d" : "",
-      has("weekday") ? (size === "long" ? "EEEE" : "EEE") : "",
-    ],
-    "",
-  );
-};
-
-const dateTemplate = (value: Data.TaggedEnum.Value<Value, "Call">): string => {
-  const lit = (name: string, fallback = "") => literalOr(value.options, name, fallback);
-  const hour12 = lit("hour12");
-  const time = (precision: string) =>
-    `${hour12 === "true" ? "h" : hour12 === "false" ? "H" : "j"}${precision === "hour" ? "" : "mm"}${precision === "second" ? "ss" : ""}`;
-  const zone = Match.value(lit("timeZoneStyle")).pipe(
-    Match.when("long", () => "zzzz"),
-    Match.when("short", () => "z"),
-    Match.orElse(() => ""),
-  );
-  return Match.value(value.fn).pipe(
-    Match.when("date", () => fields(lit("fields", "year-month-day"), lit("length", "medium"))),
-    Match.when("time", () => `${time(lit("precision", "minute"))}${zone}`),
-    Match.orElse(
-      () =>
-        `${fields(lit("dateFields", "year-month-day"), lit("dateLength", "medium"))}${time(lit("timePrecision", "minute"))}${zone}`,
-    ),
-  );
-};
-
-type Call = Data.TaggedEnum.Value<Value, "Call">;
-
 const isListParam = (scope: Scope, operand: Option.Option<Value>): boolean =>
-  Option.exists(operand, (o) => Value.$is("Param")(o) && typeOf(scope, o.name) === "[String]");
-
-/** A literal option's value if `schema` has it; `Intl`'s default otherwise, as the reference. */
-const choice = <A extends string>(
-  value: Call,
-  name: string,
-  schema: Schema.Codec<A>,
-  fallback: A,
-): A =>
-  Option.getOrElse(
-    Option.filter(literalOf(value.options, name), Schema.is(schema)),
-    () => fallback,
-  );
+  Option.exists(operand, (o) => Value.$is("Param")(o) && typeOf(scope, o.name) === "list");
 
 /** A list's strings: its parameter, through any call that passes it on. */
 const itemsCode = (scope: Scope, value: Value): string =>
@@ -506,11 +290,7 @@ const itemsCode = (scope: Scope, value: Value): string =>
   });
 
 const listCode = (scope: Scope, value: Call): string => {
-  const patterns = ListPatterns.listPatterns(
-    scope.locale,
-    choice(value, "type", ListPatterns.Type, "conjunction"),
-    choice(value, "style", ListPatterns.Style, "long"),
-  );
+  const patterns = listPatternsOf(value, scope.locale);
   const last = ([before, after]: ListPatterns.Last) =>
     `(${swiftString(before)}, ${swiftString(after)})`;
   const special = Arr.map(
@@ -539,12 +319,7 @@ const dictionary = (entries: ReadonlyArray<readonly [string, string]>): string =
       )}]`;
 
 const relativeTimeCode = (scope: Scope, value: Call): string => {
-  const { past, future, named } = RelativeTime.relativeTime(
-    scope.locale,
-    choice(value, "unit", RelativeTime.Unit, "day"),
-    choice(value, "style", RelativeTime.Style, "long"),
-    choice(value, "numeric", Schema.Literals(["always", "auto"]), "always"),
-  );
+  const { past, future, named } = relativeTimeOf(value, scope.locale);
   const patterns = (each: RelativeTime.Patterns) =>
     dictionary(Arr.map(R.toEntries(each), ([key, text]) => [swiftString(key), text] as const));
   const names = dictionary(Arr.map(named, ([n, text]) => [String(n), text] as const));
@@ -561,7 +336,7 @@ const temporalCode = (scope: Scope, v: Call): string => {
         ? swiftString(input ? "UTC" : zone.value)
         : stringCode(scope, zone.value);
   const calendar = calendars[literalOr(v.options, "calendar", "")];
-  return `${scope.support}.date(${dateCode(scope, v, input ? ', in: TimeZone(identifier: "UTC")' : "")}, template: ${swiftString(dateTemplate(v))}, timeZone: ${zoneCode}, calendar: ${calendar ?? "nil"}, locale: __locale)`;
+  return `${scope.support}.date(${dateCode(scope, v, input ? ', in: TimeZone(identifier: "UTC")' : "")}, template: ${swiftString(dateSkeleton(v))}, timeZone: ${zoneCode}, calendar: ${calendar ?? "nil"}, locale: __locale)`;
 };
 
 /** Swift that formats a value as the reference would, in `__locale`. */
@@ -571,10 +346,10 @@ const formatCode = (scope: Scope, value: Value): string =>
     Fallback: (v) => swiftString(`{${v.source}}`),
     Param: (v) =>
       Match.value(typeOf(scope, v.name)).pipe(
-        Match.when("String", () => nameOf(scope, v.name)),
-        Match.when("Date", () => `${nameOf(scope, v.name)}.description`),
+        Match.when("text", () => nameOf(scope, v.name)),
+        Match.when("instant", () => `${nameOf(scope, v.name)}.description`),
         // Only `:l10n:list` formats a list.
-        Match.when("[String]", () => swiftString(`{$${v.name}}`)),
+        Match.when("list", () => swiftString(`{$${v.name}}`)),
         Match.orElse(
           () =>
             `${scope.support}.decimal(${numberCode(scope, v)}, ${Option.match(resolvedOf({}), {
@@ -608,18 +383,12 @@ const formatCode = (scope: Scope, value: Value): string =>
               : OptionValue.$is("Literal")(code)
                 ? swiftString(code.value.toUpperCase())
                 : `${stringCode(scope, code.value)}.uppercased()`;
-          const explicit =
-            OptionValue.$is("Literal")(code) ||
-            Arr.some(
-              ["fractionDigits", "minimumSignificantDigits", "maximumSignificantDigits"],
-              (o) => R.has(v.options, o),
-            );
           const display = literalOr(v.options, "currencyDisplay", "symbol");
           return `${scope.support}.currency(${number}, code: ${codeSwift}, presentation: ${
             presentations[display] ?? ".standard"
           }, hidden: ${display === "never"}, accounting: ${
             literalOr(v.options, "currencySign", "") === "accounting"
-          }, ${style(explicit)}, __locale)`;
+          }, ${style(hasKnownDigits(v))}, __locale)`;
         }),
         Match.when("unit", () => {
           const width = Match.value(literalOr(v.options, "unitDisplay", "short")).pipe(
@@ -636,63 +405,6 @@ const formatCode = (scope: Scope, value: Value): string =>
       );
     },
   });
-
-const fallbackSourceOf = (value: Data.TaggedEnum.Value<Value, "Call">): string =>
-  Option.match(value.operand, {
-    onNone: () => `:${value.fn}`,
-    onSome: (o) =>
-      Value.$is("Param")(o)
-        ? `$${o.name}`
-        : Value.$is("Literal")(o)
-          ? `|${o.text}|`
-          : `:${value.fn}`,
-  });
-
-/** What a value uses that Apple's formatters can't do as the reference does. */
-export const problemsOf = (value: Value): ReadonlyArray<string> => {
-  if (!Value.$is("Call")(value)) return [];
-  const nested = Option.match(value.operand, { onNone: () => [], onSome: problemsOf });
-  const variables = Arr.flatMap(R.toEntries(value.options), ([name, option]) =>
-    OptionValue.$is("Variable")(option) && !Arr.contains(["currency", "timeZone"], name)
-      ? [`:${value.fn} option ${name} set by a variable`]
-      : [],
-  );
-  const own: Array<string> = [];
-  if (isNumeric(value.fn)) {
-    Option.match(resolvedFor(value), {
-      onNone: () => {
-        own.push(`:${value.fn} with these options`);
-      },
-      onSome: (resolved) => {
-        if (resolved.roundingPriority !== "auto") own.push(`:${value.fn} option roundingPriority`);
-        if (resolved.trailingZeroDisplay !== "auto")
-          own.push(`:${value.fn} option trailingZeroDisplay`);
-        if (!R.has(roundingRules, resolved.roundingMode ?? "halfExpand")) {
-          own.push(`:${value.fn} roundingMode ${resolved.roundingMode}`);
-        }
-        if (resolved.useGrouping === "always" || resolved.useGrouping === "min2") {
-          own.push(`:${value.fn} useGrouping ${resolved.useGrouping}`);
-        }
-      },
-    });
-    if (value.fn === "unit" && !R.has(units, literalOr(value.options, "unit", ""))) {
-      own.push(`:unit unit ${literalOr(value.options, "unit", "(none)")}`);
-    }
-  }
-  if (
-    value.fn !== "l10n:list" &&
-    Option.exists(value.operand, (o) => Value.$is("Call")(o) && o.fn === "l10n:list")
-  ) {
-    own.push(`:${value.fn} of a list`);
-  }
-  if (isTemporal(value.fn)) {
-    Option.map(
-      Option.filter(literalOf(value.options, "calendar"), (c) => !R.has(calendars, c)),
-      (calendar) => own.push(`:${value.fn} calendar ${calendar}`),
-    );
-  }
-  return [...nested, ...variables, ...own];
-};
 
 /** Swift that returns a resource's text, or the resource, its values formatted first. */
 const lookupCode = (scope: Scope, resource: Resource, counter: Option.Option<string>): string => {
@@ -759,10 +471,7 @@ export const dispatchCode = (
   const binding = declared === undefined ? `let ${name} = ${selectionCode(scope, value)}\n` : "";
   const ref = declared ?? name;
   const extra = { [selector.name]: ref };
-  const equals = Arr.flatMap(branches, ({ world, tree }) =>
-    World.$is("Equals")(world) ? [{ key: world.key, tree }] : [],
-  );
-  const others = Arr.filter(branches, (b) => !World.$is("Equals")(b.world));
+  const { equals, others } = splitBranches(branches);
   const plural = selector.how === "cardinal" || selector.how === "ordinal";
   // Keys of a selector with digit options match the digits it shows, as text.
   const textual = plural && selector.digits && Arr.isReadonlyArrayNonEmpty(equals);

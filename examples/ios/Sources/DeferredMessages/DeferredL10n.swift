@@ -148,18 +148,18 @@ public enum DeferredL10n {
       let __locale = Locale(identifier: __localization)
       switch __localization {
       case "de", "ar", "pl", "ja":
-        return DeferredL10nSupport.string("race.place", [DeferredL10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale), DeferredL10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+        return DeferredL10nSupport.string("race.place", [DeferredL10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
       default:
         let __s0 = Double(place).rounded(.towardZero)
         switch DeferredL10nSupport.category(DeferredL10nSupport.digits(__s0, .init(integer: 1, fraction: 0...0, grouping: false, rounding: .toNearestOrAwayFromZero)), ordinal: true, __localization) {
         case "one":
-          return DeferredL10nSupport.string("race.place#place:one", [DeferredL10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale), DeferredL10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          return DeferredL10nSupport.string("race.place#place:one", [DeferredL10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
         case "two":
-          return DeferredL10nSupport.string("race.place#place:two", [DeferredL10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale), DeferredL10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          return DeferredL10nSupport.string("race.place#place:two", [DeferredL10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
         case "few":
-          return DeferredL10nSupport.string("race.place#place:few", [DeferredL10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale), DeferredL10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          return DeferredL10nSupport.string("race.place#place:few", [DeferredL10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
         default:
-          return DeferredL10nSupport.string("race.place#place:other", [DeferredL10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale), DeferredL10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          return DeferredL10nSupport.string("race.place#place:other", [DeferredL10nSupport.decimal(Double(place).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
         }
       }
     }
