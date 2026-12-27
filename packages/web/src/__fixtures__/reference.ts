@@ -21,16 +21,13 @@ import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
 import type { Compiled } from "./harness";
 
-/** The reference formatter, with the draft functions the web target implements and any others. */
+/** The reference formatter, with the draft functions the web target implements and others. */
 export const referenceWith = (...functions: ReadonlyArray<MessageFunction>) =>
   Formatter.layer.pipe(
     Layer.provide(add(...functions)),
     Layer.provide(FunctionRegistry.layer),
     Layer.provide(Layer.succeed(DraftFunctions, true)),
   );
-
-/** The reference formatter, with the draft functions the web target implements. */
-export const reference = referenceWith();
 
 /** A reference part as the emitted code writes it: `Option` fields set or left out. */
 const plain = (part: Part): R.ReadonlyRecord<string, unknown> => {

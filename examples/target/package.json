@@ -1,0 +1,15 @@
+{
+  "name": "@thomasfosterau/effect-l10n-example-target",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit -p tsconfig.json",
+    "test:unit": "vp test run"
+  },
+  "devDependencies": {
+    "@thomasfosterau/effect-l10n": "workspace:*",
+    "@typescript/native": "catalog:",
+    "effect": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

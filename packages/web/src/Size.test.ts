@@ -1,6 +1,7 @@
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { assert, describe, it } from "@effect/vitest";
+import * as Testing from "@thomasfosterau/effect-l10n/compiler/Testing";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -11,7 +12,7 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import { build } from "vite-plus";
-import { emit, type Source, writeTree } from "./__fixtures__/harness";
+import { emit, writeTree } from "./__fixtures__/harness";
 import type { Options } from "./WebTarget";
 
 class BundleFailed extends Schema.TaggedError<BundleFailed, { readonly brand: unique symbol }>()(
@@ -92,7 +93,7 @@ const withRegions = Arr.map(sources, (source) => ({
 const bundle = Effect.fn("bundle")(function* (
   options: typeof Options.Encoded,
   entry: string,
-  messages: ReadonlyArray<Source> = sources,
+  messages: ReadonlyArray<Testing.Source> = sources,
 ) {
   const path = yield* Path.Path;
   const dir = yield* writeTree({

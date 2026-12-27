@@ -1,6 +1,7 @@
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { assert, describe, it } from "@effect/vitest";
+import * as Testing from "@thomasfosterau/effect-l10n/compiler/Testing";
 import { expectGoldenTree } from "@thomasfosterau/effect-l10n-testing";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -11,8 +12,7 @@ import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import { Options, target } from "./AppleTarget";
-import { emit, project, type Source } from "./__fixtures__/harness";
-import { reference } from "./__fixtures__/reference";
+import { emit, project } from "./__fixtures__/harness";
 import { Catalog, simulate } from "./__fixtures__/simulator";
 
 const platform = Layer.mergeAll(NodeFileSystem.layer, NodePath.layer);
@@ -25,7 +25,7 @@ const findings = (source: string) =>
     return Arr.map(target.check?.(message, options) ?? [], (u) => u.feature);
   });
 
-const fixture: ReadonlyArray<Source> = [
+const fixture: ReadonlyArray<Testing.Source> = [
   {
     id: "notes.quoted",
     description: 'Quotes, "escapes" and */ in a comment',
@@ -85,7 +85,7 @@ describe("AppleTarget", () => {
     }),
   );
 
-  it.layer(Layer.merge(platform, reference))((scoped) => {
+  it.layer(Layer.merge(platform, Testing.reference))((scoped) => {
     scoped.effect("emits the golden tree for the fixture, in each format", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
@@ -120,7 +120,7 @@ describe("AppleTarget", () => {
 
     scoped.effect("gives a resource its own text in whichever locale it is shown", () =>
       Effect.gen(function* () {
-        const sources: ReadonlyArray<Source> = [
+        const sources: ReadonlyArray<Testing.Source> = [
           {
             id: "sent",
             locales: {
@@ -156,7 +156,7 @@ describe("AppleTarget", () => {
 
     scoped.effect("writes only what a regional variant overrides", () =>
       Effect.gen(function* () {
-        const sources: ReadonlyArray<Source> = [
+        const sources: ReadonlyArray<Testing.Source> = [
           { id: "colour", locales: { en: "Color", "en-001": "Colour" } },
           { id: "hello", locales: { en: "Hello", "en-AU": "G'day" } },
           {

@@ -1,6 +1,7 @@
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { afterEach, assert, describe, it, vi } from "@effect/vitest";
+import * as Testing from "@thomasfosterau/effect-l10n/compiler/Testing";
 import { formatToString } from "@thomasfosterau/effect-l10n/messageformat/Formatter";
 import { parse } from "@thomasfosterau/effect-l10n/messageformat/Parser";
 import * as Arr from "effect/Array";
@@ -10,8 +11,7 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
-import { type Compiled, importFrom, load, type Settings } from "./__fixtures__/harness";
-import { reference } from "./__fixtures__/reference";
+import { type Compiled, importFrom, load } from "./__fixtures__/harness";
 import type { Options } from "./WebTarget";
 
 interface Runtime {
@@ -45,7 +45,7 @@ const sources = {
 };
 
 const app = Effect.fn("app")(function* (
-  settings: Settings = {},
+  settings: Testing.Settings = {},
   options: typeof Options.Encoded = {},
 ) {
   const path = yield* Path.Path;
@@ -96,7 +96,7 @@ const literals = [
   "0050-01-01T00:00:00",
 ];
 
-const platform = Layer.mergeAll(NodeFileSystem.layer, NodePath.layer, reference);
+const platform = Layer.mergeAll(NodeFileSystem.layer, NodePath.layer, Testing.reference);
 
 /** Runs with the host's own zone set, as a server or a browser elsewhere has it. */
 const inHost = <A>(zone: string, f: () => A): A => {

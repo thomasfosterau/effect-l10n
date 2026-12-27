@@ -4,7 +4,7 @@ import type { Inputs } from "@thomasfosterau/effect-l10n/compiler/internal/nativ
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as R from "effect/Record";
-import type { Source } from "./harness";
+import type { Source } from "@thomasfosterau/effect-l10n/compiler/Testing";
 
 /** A message, and the parameters it is checked with. */
 export interface Sample extends Source {

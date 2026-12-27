@@ -1,0 +1,7 @@
+{
+  "cart.items_one": "{{count, number(maximumFractionDigits: 0)}} produkt",
+  "cart.items_few": "{{count, number(maximumFractionDigits: 0)}} produkty",
+  "cart.items_many": "{{count, number(maximumFractionDigits: 0)}} produktów",
+  "cart.items_other": "{{count, number(maximumFractionDigits: 0)}} produktu",
+  "greeting": "Cześć, {{name}}!"
+}

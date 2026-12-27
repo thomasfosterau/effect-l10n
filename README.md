@@ -28,6 +28,7 @@ Install: `vp add @thomasfosterau/effect-l10n effect` (`effect` is a peer).
 - [The web target](docs/web.md), its [Vite plugin](docs/vite.md), [plugins for other bundlers](docs/bundlers.md) and [Svelte adapter](docs/adapters.md)
 - [The Apple target](docs/apple.md)
 - [The Android target](docs/android.md)
+- [Building a target](docs/targets.md)
 - [Design decisions (ADRs)](docs/adr/README.md)
 - [Contributing](docs/CONTRIBUTING.md) and [publishing](docs/PUBLISHING.md)
 - License: [MIT](LICENSE.md)

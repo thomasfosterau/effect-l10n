@@ -1,6 +1,7 @@
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { assert, describe, it } from "@effect/vitest";
+import * as Testing from "@thomasfosterau/effect-l10n/compiler/Testing";
 import { parse } from "@thomasfosterau/effect-l10n/messageformat/Parser";
 import { expectGoldenTree } from "@thomasfosterau/effect-l10n-testing";
 import * as Arr from "effect/Array";
@@ -13,7 +14,7 @@ import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
 import ts from "typescript";
 import { emit, importFrom, load, writeTree } from "./__fixtures__/harness";
-import { compare, reference } from "./__fixtures__/reference";
+import { compare } from "./__fixtures__/reference";
 import { CookieOptions, identifierOf, Options } from "./WebTarget";
 
 class LoadFailed extends Schema.TaggedError<LoadFailed, { readonly brand: unique symbol }>()(
@@ -165,7 +166,7 @@ describe("WebTarget", () => {
     Arr.forEach(invalid, (options) => assert.isTrue(Exit.isFailure(decode(options))));
   });
 
-  it.layer(Layer.mergeAll(platform, reference))((scoped) => {
+  it.layer(Layer.mergeAll(platform, Testing.reference))((scoped) => {
     scoped.effect("formats as the reference does in every locale", () =>
       Effect.gen(function* () {
         const { messages } = yield* load(

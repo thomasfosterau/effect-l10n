@@ -217,7 +217,7 @@ A message is used when the code names it as one of the config's targets does: `b
 - A name in a comment, or one that means something else, also counts, so a short ID such as `title` is seldom reported.
 - A name built at run time, such as ``m[`status_${state}`]``, or a Swift enum behind a `typealias`, isn't seen. Its messages are reported though they are used; naming them in a comment there is enough to stop that.
 
-The catalogs, the output directory, `node_modules` and `.d.ts` files are never searched, whatever the globs match. `validate --target` doesn't look, because the other targets' code may use the message, and neither does a project with a target that has no `accessors` ([the compiler](compiler.md#writing-a-target)). See [ADR 0025](adr/0025-unused-messages.md).
+The catalogs, the output directory, `node_modules` and `.d.ts` files are never searched, whatever the globs match. `validate --target` doesn't look, because the other targets' code may use the message, and neither does a project with a target that has no `accessors` ([building a target](targets.md#the-target)). See [ADR 0025](adr/0025-unused-messages.md).
 
 ## Machine translation
 
