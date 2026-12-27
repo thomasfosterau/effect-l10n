@@ -45,6 +45,10 @@
         "patterns": ["packages/core/src/compiler/**"]
       },
       {
+        "name": "interchange",
+        "patterns": ["packages/core/src/interchange/**"]
+      },
+      {
         "name": "adapter",
         "patterns": ["packages/core/src/adapter/**"]
       },
@@ -93,6 +97,10 @@
       {
         "from": "compiler",
         "allow": ["messageformat", "core", "testing"]
+      },
+      {
+        "from": "interchange",
+        "allow": ["messageformat", "testing"]
       },
       {
         "from": "adapter",

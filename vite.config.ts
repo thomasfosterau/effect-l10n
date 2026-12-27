@@ -147,10 +147,14 @@ export default defineConfig({
         rules: { "unicorn/no-empty-file": "off" },
       },
       // The parser is the engine's hot path: plain loops over a cursor, as
-      // its issue (#20) allows, measured rather than mapped.
+      // its issue (#20) allows, measured rather than mapped. The parser for
+      // MessageFormat 1 is built the same way.
       {
-        files: ["packages/core/src/messageformat/Parser.ts"],
-        rules: { "effect/imperative-loops": "off" },
+        files: [
+          "packages/core/src/messageformat/Parser.ts",
+          "packages/core/src/interchange/internal/icu.ts",
+        ],
+        rules: { "effect/imperative-loops": "off", "effect/yield-in-for-loop": "off" },
       },
       // Locale negotiation is inlined into the web runtime, which never imports
       // `effect` (ADR 0003): plain JavaScript, with `Locale` wrapping it.
