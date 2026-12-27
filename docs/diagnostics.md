@@ -41,12 +41,16 @@ The project loader (`Project.load`) reports every finding above for each source 
 | `typescript-translations-disabled` | `TypeScriptTranslationsDisabled` | warning  | A TypeScript translation module was skipped; set `translations.modules` to `true` to load it.        |
 | `stale-translation`                | `StaleTranslation`               | warning  | The text a translation was made from, or the message's context, changed since. `changed` says which. |
 | `unreviewed-translation`           | `UnreviewedTranslation`          | error    | Nobody has reviewed a translation whose message, or the config, has `requiresReview`.                |
+| `markup-mismatch`                  | `MarkupMismatch`                 | warning  | A translation leaves out markup its message has (`missing`), or has markup it doesn't (`unknown`).   |
+| `untranslated`                     | `Untranslated`                   | warning  | A translation into another language is the source text word for word, and nobody has vouched for it. |
 | `too-long`                         | `TooLong`                        | warning  | A translation's longest variant is longer than its message's `maxLength`.                            |
 | `extra-translation`                | `ExtraTranslation`               | warning  | A translation's message is no longer in the source.                                                  |
 | `unknown-locale`                   | `UnknownLocale`                  | error    | A file holds translations for a locale the config lists in neither `locales` nor `layers`.           |
 | `duplicate-translation`            | `DuplicateTranslation`           | warning  | A message has two translations in one locale; the first by file name is used.                        |
 | `missing-translation`              | `MissingTranslation`             | error    | No locale in a full locale's chain, the source excepted, has a translation of a message.             |
 | `translator-failed`                | `TranslatorFailed`               | error    | `translate`'s translator couldn't draft a translation (the model's call failed).                     |
+
+`untranslated` skips a translation that `requiresReview` would accept (`translated`, `reviewed` or `final`), a `doNotTranslate` message, text with no letters outside its placeholders, and a locale with the source's language and script. Where a word is the same in both languages, such as "Status" in German, record it with `effect-l10n review` or set the entry's `state`.
 
 `too-long` counts text by grapheme cluster, so an accented letter or an emoji sequence is one character; each placeholder by the length of its source, so `{$name}` counts 7; and markup not at all.
 

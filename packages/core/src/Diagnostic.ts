@@ -285,6 +285,59 @@ export class UnreviewedTranslation extends Schema.TaggedError<
   }
 }
 
+const tags = (names: ReadonlyArray<string>) =>
+  Arr.join(
+    Arr.map(names, (name) => `{#${name}}`),
+    ", ",
+  );
+
+/**
+ * `markup-mismatch`: a translation leaves out markup its message has
+ * (`missing`), or has markup its message doesn't (`unknown`).
+ *
+ * @category reasons
+ * @since 0.3.0
+ */
+export class MarkupMismatch extends Schema.TaggedError<
+  MarkupMismatch,
+  { readonly brand: unique symbol }
+>()("MarkupMismatch", {
+  missing: Schema.Array(Schema.String),
+  unknown: Schema.Array(Schema.String),
+}) {
+  /** effect-l10n's name for this finding. */
+  readonly code = "markup-mismatch";
+  override get message(): string {
+    return Arr.join(
+      [
+        ...(Arr.isReadonlyArrayEmpty(this.missing) ? [] : [`leaves out ${tags(this.missing)}`]),
+        ...(Arr.isReadonlyArrayEmpty(this.unknown)
+          ? []
+          : [`has ${tags(this.unknown)}, which the source doesn't`]),
+      ],
+      " and ",
+    );
+  }
+}
+
+/**
+ * `untranslated`: a translation into another language is the source text word
+ * for word, and nobody has vouched for it.
+ *
+ * @category reasons
+ * @since 0.3.0
+ */
+export class Untranslated extends Schema.TaggedError<
+  Untranslated,
+  { readonly brand: unique symbol }
+>()("Untranslated", {}) {
+  /** effect-l10n's name for this finding. */
+  readonly code = "untranslated";
+  override get message(): string {
+    return "This is the source text; translate it, or record a review if it should stay the same";
+  }
+}
+
 /**
  * `too-long`: a translation, in its longest variant, is longer than its
  * message's `maxLength`. Text counts by grapheme cluster and each
@@ -397,6 +450,8 @@ export const Reason = Schema.Union([
   DuplicateTranslation,
   StaleTranslation,
   UnreviewedTranslation,
+  MarkupMismatch,
+  Untranslated,
   TooLong,
   UnsupportedFeature,
   UnknownTarget,
@@ -486,6 +541,8 @@ export const Code = Schema.Literals([
   "duplicate-translation",
   "stale-translation",
   "unreviewed-translation",
+  "markup-mismatch",
+  "untranslated",
   "too-long",
   "unsupported-feature",
   "unknown-target",

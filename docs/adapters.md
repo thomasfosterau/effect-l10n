@@ -68,6 +68,29 @@ A root `+layout.server.ts` returns `{ locale: getLocale() }`, and `+layout.svelt
 
 Set `trailingSlash: "ignore"` in the root layout: the runtime's URL for a locale's root is `/de/`, which SvelteKit would otherwise redirect.
 
+## Testing components
+
+`inLocale(runtime, locale, component)` gives a component that renders in a locale, in place of the root layout that calls `provide`, and takes the same props. The locale is only the test's: nothing is written to a cookie or the URL, `setLocale` changes it without a reload, and unmounting restores the runtime's own, so tests in one file can use different locales.
+
+```ts
+import { withoutIsolates } from "@thomasfosterau/effect-l10n/adapter/Testing";
+import { inLocale } from "@thomasfosterau/effect-l10n-svelte/Testing";
+import { mount } from "svelte";
+import * as runtime from "./generated/l10n/web/runtime.js";
+import Page from "./src/routes/+page.svelte";
+
+mount(inLocale(runtime, "de", Page), { target: document.body });
+expect(withoutIsolates(document.querySelector("h1")?.textContent ?? "")).toBe("Willkommen, Ana");
+```
+
+Testing Library's `render` takes it too. The helpers behind it are in the core library, for tests without a component or with another framework:
+
+- `withLocale(runtime, locale, f)` runs `f`, which may be asynchronous, in a locale and restores the one before.
+- `overwriteLocale(runtime, locale)` does the same between a test runner's hooks: it returns the function that restores.
+- `withoutIsolates(text)` removes the Unicode isolates a message puts around its placeholders, to compare with a plain string. To have none in the first place, set the web target's [`bidiIsolation`](web.md) to `none`.
+
+With `layout: "split"`, `await loadLocale(locale)` before rendering in it.
+
 ## The example
 
 [`examples/sveltekit`](../examples/sveltekit) compiles its messages with the `url` strategy and a localised `/about`, builds with SvelteKit's Node adapter, and runs an end-to-end suite against its production server in `test:unit`: each locale renders on the server, rich text renders, links are localised, and a request in the wrong locale's URL redirects.

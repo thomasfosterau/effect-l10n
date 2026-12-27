@@ -31,6 +31,7 @@ export default packageConfig(
     "adapter/LocaleStore": "src/adapter/LocaleStore.ts",
     "adapter/Rich": "src/adapter/Rich.ts",
     "adapter/Runtime": "src/adapter/Runtime.ts",
+    "adapter/Testing": "src/adapter/Testing.ts",
     "compiler/index": "src/compiler/index.ts",
     "compiler/Compiler": "src/compiler/Compiler.ts",
     "compiler/Debug": "src/compiler/Debug.ts",

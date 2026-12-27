@@ -12,7 +12,7 @@ import * as Struct from "effect/Struct";
 import { expectTypeOf } from "vite-plus/test";
 import * as Catalog from "./Catalog";
 import { MessageId } from "./Catalog";
-import { type Diagnostic, Reason } from "./Diagnostic";
+import { type Diagnostic, MarkupMismatch, Reason } from "./Diagnostic";
 import { optionalKey } from "./internal/optional";
 import { Locale } from "./Locale";
 import * as Message from "./Message";
@@ -186,14 +186,14 @@ describe("validate", () => {
   });
 
   it("measures the longest variant, by grapheme, with placeholders at their source length", () => {
-    const greeting = source("greeting", "Hi {$name}", false, 10);
+    const greeting = source("greeting", "{#b}Hi {$name}{/b}", false, 10);
     // 👋🏽 is one grapheme of four code units; {$name} counts 7; markup counts nothing.
     assert.deepStrictEqual(
       validate(greeting, translation(greeting, "de", "{#b}👋🏽 {$name}{/b}")),
       [],
     );
     assert.deepStrictEqual(
-      codes(validate(greeting, translation(greeting, "de", "Hallo {$name}"))),
+      codes(validate(greeting, translation(greeting, "de", "{#b}Hallo {$name}{/b}"))),
       ["too-long"],
     );
     const counted = source(
@@ -246,6 +246,64 @@ const where = (diagnostics: ReadonlyArray<Diagnostic>) =>
 
 const stale = (diagnostics: ReadonlyArray<Diagnostic>) =>
   where(Arr.filter(diagnostics, (d) => d.code === "stale-translation"));
+
+describe("markup", () => {
+  const terms = source("terms", "Read our {#link}terms{/link}{#br /}");
+  const mismatch = (text: string) =>
+    Arr.map(validate(terms, translation(terms, "de", text)), (d) => d.reason);
+
+  it("must be the source's, in any order and number", () => {
+    assert.deepStrictEqual(mismatch("{#br /}{#link}AGB{/link}{#br /} lesen"), []);
+    assert.deepStrictEqual(mismatch("{#lnk}AGB{/lnk} lesen{#br /}"), [
+      new MarkupMismatch({ missing: ["link"], unknown: ["lnk"] }),
+    ]);
+    assert.deepStrictEqual(mismatch("AGB lesen"), [
+      new MarkupMismatch({ missing: ["link", "br"], unknown: [] }),
+    ]);
+  });
+});
+
+describe("untranslated", () => {
+  const save = source("save", "Save");
+  const locales = {
+    sourceLocale: "en",
+    chains: { de: ["de", "en"], "sr-Latn": ["sr-Latn", "en"], "en-AU": ["en-AU", "en"] },
+    partial: ["en-AU"],
+  };
+  const check = (
+    of: Source,
+    locale: string,
+    state: Translation["state"] = "new",
+    assumedState = false,
+  ) =>
+    where(
+      validateAll(
+        [of],
+        [
+          new Translation(
+            Struct.assign(translation(of, locale, of.source), { state, assumedState }),
+          ),
+        ],
+        locales,
+        { "missing-translation": "off" },
+      ),
+    );
+
+  it("reports the source text in another language until someone vouches for it", () => {
+    assert.deepStrictEqual(check(save, "de"), [["untranslated", "save", "de"]]);
+    assert.deepStrictEqual(check(save, "sr-Latn", "translated", true), [
+      ["untranslated", "save", "sr-Latn"],
+    ]);
+    assert.deepStrictEqual(check(save, "de", "reviewed"), []);
+    assert.deepStrictEqual(check(save, "de", "translated"), []);
+  });
+
+  it("allows it in the source's own language, and where there is nothing to translate", () => {
+    assert.deepStrictEqual(check(save, "en-AU"), []);
+    assert.deepStrictEqual(check(source("brand", "Acme", true), "de"), []);
+    assert.deepStrictEqual(check(source("ratio", "{$done :number} / {$total :number}"), "de"), []);
+  });
+});
 
 describe("validateAll with regional variants", () => {
   const colour = source("colour", "Color");

@@ -171,7 +171,7 @@ The client resolves the locale once and keeps it, so formatting a message doesn'
 - `locales`, `baseLocale`, `strategy`, `isLocale(value)` and `negotiate(requested)`.
 - `getLocale()`, `invalidateLocale()`, and `setLocale(locale, { reload })`, which writes every strategy that keeps a locale and reloads the page unless `reload` is `false` (with `url`, it navigates instead).
 - `onLocaleChange(listener)`, which returns a function that removes the listener.
-- `overwriteGetLocale(fn)` and `overwriteSetLocale(fn)`, for a framework that keeps the locale in its own state.
+- `overwriteGetLocale(fn)` and `overwriteSetLocale(fn)`, for a framework that keeps the locale in its own state. Each returns a function that puts back what it replaced.
 - `extractLocaleFromRequest(request)`.
 - `localeName(locale, { in })`, a locale's name for a language switcher from `Intl.DisplayNames`: in the current locale by default, so `localeName("en-AU")` is "English (Australia)", or in `in`, so `localeName("de", { in: "de" })` is "Deutsch". A tag it can't name comes back as it is. An app that doesn't import it ships none of it.
 - `localeDirection(locale?)`, a locale's text direction for `dir`: `"rtl"` for the right-to-left locales of the project, `"ltr"` for the rest, the current locale's by default. An app that doesn't import it ships none of it.

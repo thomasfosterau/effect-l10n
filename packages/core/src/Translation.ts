@@ -18,6 +18,7 @@ import { MessageId } from "./Catalog";
 import {
   type Diagnostic,
   ExtraTranslation,
+  MarkupMismatch,
   MissingPluralCategory,
   MissingTranslation,
   MissingVariable,
@@ -28,6 +29,7 @@ import {
   TooLong,
   UnknownVariable,
   UnreviewedTranslation,
+  Untranslated,
 } from "./Diagnostic";
 import { optionalKey } from "./internal/optional";
 import { hashModel, hashSource as hashSourceText, hashText, isHashOf } from "./internal/sourceHash";
@@ -547,6 +549,22 @@ const once = <A>(f: (source: Source) => A): ((source: Source) => A) => {
   };
 };
 
+const patternsOf = (message: DataModel.Message): ReadonlyArray<DataModel.Pattern> =>
+  message.type === "select"
+    ? Arr.map(message.variants, (variant) => variant.value)
+    : [message.pattern];
+
+/** The names of a message's markup, in any variant. */
+const markupNames = (message: DataModel.Message): ReadonlyArray<string> =>
+  Arr.dedupe(
+    Arr.flatMap(patternsOf(message), (pattern) =>
+      Arr.filterMap(pattern, (part) =>
+        !P.isString(part) && part.type === "markup" ? Result.succeed(part.name) : Result.failVoid,
+      ),
+    ),
+  );
+
+const sourceMarkup = /* @__PURE__ */ once((source) => markupNames(source.message));
 const sourceVariables = /* @__PURE__ */ once((source) => variables(source.message));
 const hashOf = /* @__PURE__ */ once((source) => hashModel(source.message));
 const contextHashOf = /* @__PURE__ */ once((source) => hashContext(source.context));
@@ -605,6 +623,19 @@ const selectorDiagnostics = (
         )
       : Result.failVoid;
   });
+};
+
+const markupDiagnostic = (
+  source: Source,
+  translation: Translation,
+): Option.Option<MarkupMismatch> => {
+  const expected = sourceMarkup(source);
+  const actual = markupNames(translation.message);
+  const missing = Arr.difference(expected, actual);
+  const unknown = Arr.difference(actual, expected);
+  return Arr.isReadonlyArrayEmpty(missing) && Arr.isReadonlyArrayEmpty(unknown)
+    ? Option.none()
+    : Option.some(new MarkupMismatch({ missing, unknown }));
 };
 
 const segmenter = /* @__PURE__ */ new Intl.Segmenter(undefined, { granularity: "grapheme" });
@@ -674,7 +705,7 @@ export const isUnreviewed = (translation: Translation): boolean =>
 /**
  * Every finding about one translation of a source message: variables it
  * reads that the source doesn't, or never reads; selectors read through
- * another function; a review it needs and hasn't had; the target locale's
+ * another function; markup it leaves out or adds; a review it needs and hasn't had; the target locale's
  * plural categories it has no variant for; text longer than the source's
  * `maxLength`; and a `basis` or context that changed since it was translated.
  * The basis is the text it was made from: the source message unless given.
@@ -709,6 +740,9 @@ export const validate = (
       (variable) => report(overrides, "warning", new MissingVariable({ variable }), location),
     ),
     ...Arr.map(pluralDiagnostics(translation), (reason) =>
+      report(overrides, "warning", reason, location),
+    ),
+    Option.flatMap(markupDiagnostic(source, translation), (reason) =>
       report(overrides, "warning", reason, location),
     ),
     Option.flatMap(lengthDiagnostic(source, translation), (reason) =>
@@ -798,10 +832,31 @@ export const updateHashes = (
   });
 };
 
+/** What a locale is written in: its language and likely script. */
+const writtenIn = (locale: string): string => {
+  const { language, script } = new Intl.Locale(locale).maximize();
+  return `${language}-${script}`;
+};
+
+const letter = /\p{L}/u;
+
+const hasWords = (message: DataModel.Message): boolean =>
+  Arr.some(patternsOf(message), (pattern) =>
+    Arr.some(pattern, (part) => P.isString(part) && letter.test(part)),
+  );
+
+/** Whether a translation nobody has vouched for is still the source text. */
+const isUntranslated = (source: Source, translation: Translation, sourceLocale: string): boolean =>
+  translation.source === source.source &&
+  !source.doNotTranslate &&
+  isUnreviewed(translation) &&
+  hasWords(source.message) &&
+  writtenIn(translation.locale) !== writtenIn(sourceLocale);
+
 /**
  * Every finding about a project's translations: each one's {@link validate}
- * findings, translations of removed messages, and messages a locale's whole
- * chain has no translation of, unless the locale is partial or the message
+ * findings, translations of removed messages, translations that are still the
+ * source text, and messages a locale's whole chain has no translation of, unless the locale is partial or the message
  * is marked do-not-translate. A missing translation is an error unless
  * `overrides` says otherwise.
  *
@@ -818,6 +873,7 @@ export const validateAll = (
   const indexed = index(translations);
   // One reason serves every finding: a reason is an error, slow to make.
   const missingTranslation = new MissingTranslation({});
+  const untranslated = new Untranslated({});
   const isPartial = (locale: string) => Arr.contains(locales.partial, locale);
   const checked = Arr.flatMap(translations, (translation) =>
     Option.match(R.get(byId, translation.messageId), {
@@ -828,8 +884,17 @@ export const validateAll = (
             locale: translation.locale,
           }),
         ),
-      onSome: (source) =>
-        validate(source, translation, overrides, basisOf(source, translation, indexed, locales)),
+      onSome: (source) => [
+        ...validate(source, translation, overrides, basisOf(source, translation, indexed, locales)),
+        ...(isUntranslated(source, translation, locales.sourceLocale)
+          ? Option.toArray(
+              report(overrides, "warning", untranslated, {
+                messageId: translation.messageId,
+                locale: translation.locale,
+              }),
+            )
+          : []),
+      ],
     }),
   );
   const checkedLocales = Arr.filter(
