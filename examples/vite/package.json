@@ -1,0 +1,20 @@
+{
+  "name": "@thomasfosterau/effect-l10n-example-vite",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build && tsc --noEmit -p tsconfig.json",
+    "test:unit": "vp test run"
+  },
+  "devDependencies": {
+    "@thomasfosterau/effect-l10n": "workspace:*",
+    "@thomasfosterau/effect-l10n-vite": "workspace:*",
+    "@thomasfosterau/effect-l10n-web": "workspace:*",
+    "@typescript/native": "catalog:",
+    "effect": "catalog:",
+    "playwright": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}
