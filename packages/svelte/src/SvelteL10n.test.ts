@@ -6,6 +6,13 @@ import { reset } from "./__fixtures__/l10n";
 
 const text = () => document.querySelector("p")?.textContent ?? "";
 
+/** What `Direct.svelte` renders from calls that read the runtime's locale. */
+const direct = () => [
+  document.querySelector("h1")?.textContent,
+  document.querySelector("a")?.textContent,
+  document.querySelector("a")?.getAttribute("href"),
+];
+
 afterEach(() => {
   document.body.innerHTML = "";
   document.documentElement.removeAttribute("lang");
@@ -59,6 +66,37 @@ describe("SvelteL10n", () => {
     flushSync();
     expect(document.documentElement.lang).toBe("");
     expect(document.documentElement.dir).toBe("");
+    void unmount(app);
+  });
+
+  it("re-renders calls that read the runtime's locale", () => {
+    const { runtime } = reset({ url: true });
+    const app = mount(App, { target: document.body, props: {} });
+    flushSync();
+    expect(direct()).toEqual(["Hello", "Hello", "/about"]);
+    document.querySelector("button")?.click();
+    flushSync();
+    expect(direct()).toEqual(["Hallo", "Hallo", "/de/about"]);
+    runtime.setLocale("en", { reload: false });
+    flushSync();
+    expect(direct()).toEqual(["Hello", "Hello", "/about"]);
+    void unmount(app);
+  });
+
+  it("renders those calls in the initial locale from the first render", () => {
+    reset();
+    const app = mount(App, { target: document.body, props: { initial: "de" } });
+    expect(document.querySelector("h1")?.textContent).toBe("Hallo");
+    void unmount(app);
+  });
+
+  it("keeps a locale set while the URL stays the same", () => {
+    reset({ url: true });
+    const app = mount(App, { target: document.body, props: { url: () => "/about" } });
+    flushSync();
+    document.querySelector("button")?.click();
+    flushSync();
+    expect(document.querySelector("h1")?.textContent).toBe("Hallo");
     void unmount(app);
   });
 

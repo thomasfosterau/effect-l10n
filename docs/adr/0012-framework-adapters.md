@@ -22,5 +22,5 @@ The generated runtime is per project, typed by its own locales and messages, so 
 
 - A new framework is a package that wraps the store and walks the tree; the rules for when the locale changes live in one place, tested once.
 - The core library gains a subpath with no `effect` import, which its lint and boundary rules have to keep that way.
-- An adapter doesn't load a locale for `layout: "split"` yet: an app awaits `loadLocale` before a locale change.
+- With `layout: "split"`, the store awaits `loadLocale` before it publishes a locale; an app awaits it only before its first render.
 - A meta-framework's request API moves between versions, so each example's end-to-end test is what keeps its adapter honest.
