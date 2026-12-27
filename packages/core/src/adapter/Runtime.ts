@@ -68,7 +68,7 @@ export interface Runtime<L extends string> {
  * The generated middleware's options: whether a `GET` is redirected to the
  * URL in the request's locale, and the request's time zone.
  *
- * @since 0.2.0
+ * @since 0.3.0
  * @category models
  */
 export interface MiddlewareOptions {
