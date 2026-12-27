@@ -21,3 +21,8 @@ export * as Rich from "./Rich";
  * @since 0.1.0
  */
 export type * as Runtime from "./Runtime";
+
+/**
+ * @since 0.3.0
+ */
+export * as Testing from "./Testing";

@@ -54,11 +54,11 @@ export declare const invalidateLocale: () => void;
 /** Sets the locale in every strategy that keeps one, then reloads unless `reload` is false. */
 export declare const setLocale: (locale: Locale, options?: { readonly reload?: boolean }) => void;
 
-/** Replaces how the current locale is found. */
-export declare const overwriteGetLocale: (fn: () => Locale) => void;
+/** Replaces how the current locale is found; returns a function that puts back what it replaced. */
+export declare const overwriteGetLocale: (fn: () => Locale) => () => void;
 
-/** Replaces how the locale is set. */
-export declare const overwriteSetLocale: (fn: (locale: Locale) => void) => void;
+/** Replaces how the locale is set; returns a function that puts back what it replaced. */
+export declare const overwriteSetLocale: (fn: (locale: Locale) => void) => () => void;
 
 /** Calls `listener` with each new locale; returns a function that stops it. */
 export declare const onLocaleChange: (listener: (locale: Locale) => void) => () => void;

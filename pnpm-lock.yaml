@@ -387,6 +387,9 @@ importers:
       effect:
         specifier: 4.1.5
         version: 4.1.5
+      happy-dom:
+        specifier: 'catalog:'
+        version: 21.0.4
       typescript:
         specifier: 'catalog:'
         version: '@typescript/typescript6@6.0.2'

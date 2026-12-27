@@ -531,15 +531,19 @@ let getter;
 let setter;
 const listeners = /* @__PURE__ */ new Set();
 
-/** Replaces how the current locale is found, as the SSR middleware does. */
+/** Replaces how the current locale is found, as the SSR middleware does; returns a function that undoes it. */
 export const overwriteGetLocale = (fn) => {
+  const previous = getter;
   getter = fn;
   resolved = undefined;
+  return () => void overwriteGetLocale(previous);
 };
 
-/** Replaces how the locale is set, for a framework that keeps it in its own state. */
+/** Replaces how the locale is set, for a framework that keeps it in its own state; returns a function that undoes it. */
 export const overwriteSetLocale = (fn) => {
+  const previous = setter;
   setter = fn;
+  return () => void overwriteSetLocale(previous);
 };
 
 /** Calls \`listener\` with each new locale; returns a function that stops it. */
@@ -703,11 +707,11 @@ export declare const invalidateLocale: () => void;
 /** Sets the locale in every strategy that keeps one, then reloads unless \`reload\` is false. */
 export declare const setLocale: (locale: Locale, options?: { readonly reload?: boolean }) => void;
 
-/** Replaces how the current locale is found. */
-export declare const overwriteGetLocale: (fn: () => Locale) => void;
+/** Replaces how the current locale is found; returns a function that puts back what it replaced. */
+export declare const overwriteGetLocale: (fn: () => Locale) => () => void;
 
-/** Replaces how the locale is set. */
-export declare const overwriteSetLocale: (fn: (locale: Locale) => void) => void;
+/** Replaces how the locale is set; returns a function that puts back what it replaced. */
+export declare const overwriteSetLocale: (fn: (locale: Locale) => void) => () => void;
 
 /** Calls \`listener\` with each new locale; returns a function that stops it. */
 export declare const onLocaleChange: (listener: (locale: Locale) => void) => () => void;

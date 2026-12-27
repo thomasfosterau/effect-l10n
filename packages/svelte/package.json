@@ -50,6 +50,11 @@
       "types": "./dist/SvelteL10n.svelte.d.ts",
       "svelte": "./dist/SvelteL10n.svelte.js",
       "default": "./dist/SvelteL10n.svelte.js"
+    },
+    "./Testing": {
+      "types": "./dist/Testing.d.ts",
+      "svelte": "./dist/Testing.js",
+      "default": "./dist/Testing.js"
     }
   },
   "publishConfig": {

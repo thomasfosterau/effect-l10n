@@ -147,15 +147,19 @@ let getter;
 let setter;
 const listeners = /* @__PURE__ */ new Set();
 
-/** Replaces how the current locale is found, as the SSR middleware does. */
+/** Replaces how the current locale is found, as the SSR middleware does; returns a function that undoes it. */
 export const overwriteGetLocale = (fn) => {
+  const previous = getter;
   getter = fn;
   resolved = undefined;
+  return () => void overwriteGetLocale(previous);
 };
 
-/** Replaces how the locale is set, for a framework that keeps it in its own state. */
+/** Replaces how the locale is set, for a framework that keeps it in its own state; returns a function that undoes it. */
 export const overwriteSetLocale = (fn) => {
+  const previous = setter;
   setter = fn;
+  return () => void overwriteSetLocale(previous);
 };
 
 /** Calls `listener` with each new locale; returns a function that stops it. */

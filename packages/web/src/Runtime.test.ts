@@ -19,8 +19,8 @@ interface Runtime {
   readonly invalidateLocale: () => void;
   readonly setLocale: (locale: string, options?: { readonly reload?: boolean }) => void;
   readonly negotiate: (requested: ReadonlyArray<string>) => string | undefined;
-  readonly overwriteGetLocale: (fn: () => string) => void;
-  readonly overwriteSetLocale: (fn: (locale: string) => void) => void;
+  readonly overwriteGetLocale: (fn: () => string) => () => void;
+  readonly overwriteSetLocale: (fn: (locale: string) => void) => () => void;
   readonly onLocaleChange: (listener: (locale: string) => void) => () => void;
   readonly extractLocaleFromRequest: (request: Request) => string;
   readonly extractLocaleFromUrl: (url: string) => string | undefined;
@@ -258,6 +258,26 @@ describe("runtime", () => {
         assert.strictEqual(rt.getLocale(), "ar");
         rt.setLocale("de");
         assert.deepStrictEqual(set, ["de"]);
+      }),
+    );
+
+    scoped.effect("puts back what an override replaced", () =>
+      Effect.gen(function* () {
+        const rt = yield* runtime({ strategy: ["globalVariable", "baseLocale"] });
+        const set: Array<string> = [];
+        rt.overwriteSetLocale((l) => set.push(`outer ${l}`));
+        const restoreOuter = rt.overwriteGetLocale(() => "ar");
+        const restoreGet = rt.overwriteGetLocale(() => "de");
+        const restoreSet = rt.overwriteSetLocale((l) => set.push(`inner ${l}`));
+        assert.strictEqual(rt.getLocale(), "de");
+        rt.setLocale("en");
+        restoreGet();
+        restoreSet();
+        assert.strictEqual(rt.getLocale(), "ar");
+        rt.setLocale("en");
+        assert.deepStrictEqual(set, ["inner en", "outer en"]);
+        restoreOuter();
+        assert.strictEqual(rt.getLocale(), "en");
       }),
     );
 

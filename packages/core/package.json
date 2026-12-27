@@ -158,6 +158,10 @@
       "types": "./dist/adapter/Runtime.d.ts",
       "default": "./dist/adapter/Runtime.js"
     },
+    "./adapter/Testing": {
+      "types": "./dist/adapter/Testing.d.ts",
+      "default": "./dist/adapter/Testing.js"
+    },
     "./compiler": {
       "types": "./dist/compiler/index.d.ts",
       "default": "./dist/compiler/index.js"
