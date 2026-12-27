@@ -56,6 +56,10 @@ const cases: R.ReadonlyRecord<string, ReadonlyArray<Inputs>> = {
     Arr.map([1, 2, 5, 22], (guests) => ({ host: "Sam", gender, guests })),
   ),
   "download.progress": [{ done: 0.25 }],
+  // 1.49% shows and selects as 1, 1.5% as 2; 100.5% is 100.49999999999999 before rounding.
+  "photos.saved": Arr.map([0, 0.01, 0.0149, 0.015, 0.02, 0.05, 0.07, 0.22, 1, 1.005], (part) => ({
+    part,
+  })),
   "race.place": Arr.map([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101, 111], (place) => ({ place })),
   "guests.coming": names,
   "guests.either": names,
@@ -265,6 +269,7 @@ ${resources}
                 ["host", "String"],
               ],
               [["done", "Double"]],
+              [["part", "Double"]],
               [["place", "Int"]],
               [["km", "Double"]],
               [["names", "[String]"]],

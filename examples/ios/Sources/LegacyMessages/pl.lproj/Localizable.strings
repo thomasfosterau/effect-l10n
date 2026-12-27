@@ -23,6 +23,21 @@
 /* The guests, abbreviated */
 "guests.short" = "⁨%1$@⁩";
 
+/* How much of the photo library is backed up */
+"photos.saved#part:few" = "Zapisane są %1$@ zdjęć";
+
+/* How much of the photo library is backed up */
+"photos.saved#part:many" = "Zapisanych jest %1$@ zdjęć";
+
+/* How much of the photo library is backed up */
+"photos.saved#part:one" = "Zapisany jest %1$@ zdjęć";
+
+/* How much of the photo library is backed up */
+"photos.saved#part:other" = "Zapisanych jest %1$@ zdjęć";
+
+/* How much of the photo library is backed up */
+"photos.saved#part=0" = "Brak zapisanych zdjęć";
+
 /* Where the runner finished */
 "race.place" = "Zajmujesz %1$@. miejsce";
 

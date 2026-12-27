@@ -124,7 +124,7 @@ const numberOf = (value: Value, params: Inputs): number =>
 
 const selectionOf = (value: Value, params: Inputs): number =>
   P.isTagged(value, "Call") && value.fn === "percent"
-    ? numberOf(value, params) * 100
+    ? Number((numberOf(value, params) * 100).toPrecision(15))
     : numberOf(value, params);
 
 const stringOf = (value: Value, params: Inputs): string =>

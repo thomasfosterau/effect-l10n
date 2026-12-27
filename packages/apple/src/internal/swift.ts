@@ -118,10 +118,13 @@ const numberCode = (scope: Scope, value: Value): string =>
     },
   });
 
-/** A selector's number: what plural rules and exact keys compare. */
+/**
+ * A selector's number: what plural rules and exact keys compare. A
+ * percentage is its value times 100, to the 15 digits the reference keeps.
+ */
 const selectionCode = (scope: Scope, value: Value): string =>
   Value.$is("Call")(value) && value.fn === "percent"
-    ? `(${numberCode(scope, value)} * 100)`
+    ? `(Double(String(format: "%.15g", ${numberCode(scope, value)} * 100)) ?? Double.nan)`
     : numberCode(scope, value);
 
 /** A value as `:string` reads it: its raw value as text. */
@@ -219,6 +222,20 @@ const digitOptions = [
   "roundingIncrement",
 ];
 
+/** The fraction digits a percentage shows: none, unless its options say. */
+const percentDigits = (int: (name: string) => Option.Option<number>) => {
+  if (
+    Arr.some(["minimumSignificantDigits", "maximumSignificantDigits"], (n) => Option.isSome(int(n)))
+  ) {
+    return {};
+  }
+  const minimum = Option.getOrElse(int("minimumFractionDigits"), () => 0);
+  return {
+    minimumFractionDigits: minimum,
+    maximumFractionDigits: Option.getOrElse(int("maximumFractionDigits"), () => minimum),
+  };
+};
+
 /**
  * The `Intl.NumberFormat` options the reference uses for a numeric call;
  * none when `Intl` would reject them.
@@ -240,7 +257,7 @@ const intlOptions = (value: Data.TaggedEnum.Value<Value, "Call">) => {
       Option.exists(value.operand, (o) => Value.$is("Call")(o) && o.fn === "integer"));
   const digits = int("fractionDigits");
   const specific = Match.value(value.fn).pipe(
-    Match.when("percent", () => ({ style: "percent" })),
+    Match.when("percent", () => ({ style: "percent", ...percentDigits(int) })),
     Match.when("currency", () => ({
       style: "currency",
       currency: Option.getOrElse(lit("currency"), () => "XXX"),
