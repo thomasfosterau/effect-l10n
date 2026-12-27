@@ -162,4 +162,90 @@ public enum L10n {
       }
     }
   }
+
+  public enum Guests {
+    /// Who is coming
+    public static func coming(names: [String]) -> String {
+      let __localization = L10nSupport.localization()
+      let __locale = Locale(identifier: __localization)
+      return L10nSupport.string("guests.coming", [names.formatted(.list(type: .and, width: .standard).locale(__locale))], __localization)
+    }
+
+    /// One of these guests
+    public static func either(names: [String]) -> String {
+      let __localization = L10nSupport.localization()
+      let __locale = Locale(identifier: __localization)
+      return L10nSupport.string("guests.either", [names.formatted(.list(type: .or, width: .standard).locale(__locale))], __localization)
+    }
+
+    /// The guests, abbreviated
+    public static func short(names: [String]) -> String {
+      let __localization = L10nSupport.localization()
+      let __locale = Locale(identifier: __localization)
+      return L10nSupport.string("guests.short", [names.formatted(.list(type: .and, width: .short).locale(__locale))], __localization)
+    }
+
+    /// The guests, in the least space
+    public static func narrow(names: [String]) -> String {
+      let __localization = L10nSupport.localization()
+      let __locale = Locale(identifier: __localization)
+      return L10nSupport.string("guests.narrow", [names.formatted(.list(type: .and, width: .narrow).locale(__locale))], __localization)
+    }
+  }
+
+  public enum Reminder {
+    /// When a reminder is due, in days from now
+    public static func due(n: Double) -> String {
+      let __localization = L10nSupport.localization()
+      let __locale = Locale(identifier: __localization)
+      switch __localization {
+      case "de":
+        return L10nSupport.string("reminder.due", [L10nSupport.relativeTime(n, past: ["one": "vor {0} Tag", "other": "vor {0} Tagen"], future: ["one": "in {0} Tag", "other": "in {0} Tagen"], named: [-2: "vorgestern", -1: "gestern", 0: "heute", 1: "morgen", 2: "übermorgen"], __localization, __locale)], __localization)
+      case "ar":
+        return L10nSupport.string("reminder.due", [L10nSupport.relativeTime(n, past: ["one": "قبل يوم واحد", "two": "قبل يومين", "few": "قبل {0} أيام", "many": "قبل {0} يومًا", "other": "قبل {0} يوم"], future: ["one": "خلال يوم واحد", "two": "خلال يومين", "few": "خلال {0} أيام", "many": "خلال {0} يومًا", "other": "خلال {0} يوم"], named: [-2: "أول أمس", -1: "أمس", 0: "اليوم", 1: "غدًا", 2: "بعد الغد"], __localization, __locale)], __localization)
+      case "pl":
+        return L10nSupport.string("reminder.due", [L10nSupport.relativeTime(n, past: ["one": "{0} dzień temu", "few": "{0} dni temu", "many": "{0} dni temu", "other": "{0} dnia temu"], future: ["one": "za {0} dzień", "few": "za {0} dni", "many": "za {0} dni", "other": "za {0} dnia"], named: [-2: "przedwczoraj", -1: "wczoraj", 0: "dzisiaj", 1: "jutro", 2: "pojutrze"], __localization, __locale)], __localization)
+      case "ja":
+        return L10nSupport.string("reminder.due", [L10nSupport.relativeTime(n, past: ["other": "{0} 日前"], future: ["other": "{0} 日後"], named: [-2: "一昨日", -1: "昨日", 0: "今日", 1: "明日", 2: "明後日"], __localization, __locale)], __localization)
+      default:
+        return L10nSupport.string("reminder.due", [L10nSupport.relativeTime(n, past: ["one": "{0} day ago", "other": "{0} days ago"], future: ["one": "in {0} day", "other": "in {0} days"], named: [-1: "yesterday", 0: "today", 1: "tomorrow"], __localization, __locale)], __localization)
+      }
+    }
+
+    /// Weeks from now, abbreviated
+    public static func weeks(n: Double) -> String {
+      let __localization = L10nSupport.localization()
+      let __locale = Locale(identifier: __localization)
+      switch __localization {
+      case "de":
+        return L10nSupport.string("reminder.weeks", [L10nSupport.relativeTime(n, past: ["one": "vor {0} Woche", "other": "vor {0} Wochen"], future: ["one": "in {0} Woche", "other": "in {0} Wochen"], named: [:], __localization, __locale)], __localization)
+      case "ar":
+        return L10nSupport.string("reminder.weeks", [L10nSupport.relativeTime(n, past: ["one": "قبل أسبوع واحد", "two": "قبل أسبوعين", "few": "قبل {0} أسابيع", "many": "قبل {0} أسبوعًا", "other": "قبل {0} أسبوع"], future: ["one": "خلال أسبوع واحد", "two": "خلال {0} أسبوعين", "few": "خلال {0} أسابيع", "many": "خلال {0} أسبوعًا", "other": "خلال {0} أسبوع"], named: [:], __localization, __locale)], __localization)
+      case "pl":
+        return L10nSupport.string("reminder.weeks", [L10nSupport.relativeTime(n, past: ["one": "{0} tydz. temu", "other": "{0} tyg. temu"], future: ["one": "za {0} tydz.", "other": "za {0} tyg."], named: [:], __localization, __locale)], __localization)
+      case "ja":
+        return L10nSupport.string("reminder.weeks", [L10nSupport.relativeTime(n, past: ["other": "{0} 週間前"], future: ["other": "{0} 週間後"], named: [:], __localization, __locale)], __localization)
+      default:
+        return L10nSupport.string("reminder.weeks", [L10nSupport.relativeTime(n, past: ["other": "{0} wk. ago"], future: ["other": "in {0} wk."], named: [:], __localization, __locale)], __localization)
+      }
+    }
+
+    /// Quarters from now
+    public static func quarter(n: Double) -> String {
+      let __localization = L10nSupport.localization()
+      let __locale = Locale(identifier: __localization)
+      switch __localization {
+      case "de":
+        return L10nSupport.string("reminder.quarter", [L10nSupport.relativeTime(n, past: ["one": "vor {0} Quartal", "other": "vor {0} Quartalen"], future: ["one": "in {0} Quartal", "other": "in {0} Quartalen"], named: [:], __localization, __locale)], __localization)
+      case "ar":
+        return L10nSupport.string("reminder.quarter", [L10nSupport.relativeTime(n, past: ["one": "قبل ربع سنة واحد", "two": "قبل ربعي سنة", "few": "قبل {0} أرباع سنة", "other": "قبل {0} ربع سنة"], future: ["one": "خلال ربع سنة واحد", "two": "خلال ربعي سنة", "few": "خلال {0} أرباع سنة", "other": "خلال {0} ربع سنة"], named: [:], __localization, __locale)], __localization)
+      case "pl":
+        return L10nSupport.string("reminder.quarter", [L10nSupport.relativeTime(n, past: ["one": "{0} kwartał temu", "few": "{0} kwartały temu", "many": "{0} kwartałów temu", "other": "{0} kwartału temu"], future: ["one": "za {0} kwartał", "few": "za {0} kwartały", "many": "za {0} kwartałów", "other": "za {0} kwartału"], named: [:], __localization, __locale)], __localization)
+      case "ja":
+        return L10nSupport.string("reminder.quarter", [L10nSupport.relativeTime(n, past: ["other": "{0} 四半期前"], future: ["other": "{0} 四半期後"], named: [:], __localization, __locale)], __localization)
+      default:
+        return L10nSupport.string("reminder.quarter", [L10nSupport.relativeTime(n, past: ["one": "{0} quarter ago", "other": "{0} quarters ago"], future: ["one": "in {0} quarter", "other": "in {0} quarters"], named: [:], __localization, __locale)], __localization)
+      }
+    }
+  }
 }

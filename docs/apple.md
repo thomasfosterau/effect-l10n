@@ -113,7 +113,7 @@ L10n.withTimeZone(TimeZone(identifier: "Asia/Tokyo")!) {  // dates and times the
 }
 ```
 
-A message ID becomes nested enums and a function: `basket.items` is `L10n.Basket.items(count:)`. Parameters are typed from the functions the source reads them through: `Date` for `:date`, `:time` and `:datetime`; `Int` when only `:integer` or `:offset` reads it; `Double` for other numbers; `String` otherwise. A message's description and context become its doc comment and the catalog's comment for translators.
+A message ID becomes nested enums and a function: `basket.items` is `L10n.Basket.items(count:)`. Parameters are typed from the functions the source reads them through: `Date` for `:date`, `:time` and `:datetime`; `Int` when only `:integer` or `:offset` reads it; `Double` for other numbers; `[String]` for `:l10n:list`; `String` otherwise. A message's description and context become its doc comment and the catalog's comment for translators.
 
 The accessors are `Sendable`-safe and build without warnings in Swift 6 language mode. The localization is the task-local override, else the first of `Bundle.preferredLocalizations(from:)` among the project's locales.
 
@@ -138,6 +138,8 @@ Resources are keyed by message ID. A translation's state is `translated` when th
 - **Every other selector** (`:string`, a second plural, `select=ordinal`, `select=exact`) is decided in Swift, which picks between resources named after the keys (`<id>#gender=female`, `<id>#place:few`). So is a plural selector whose category depends on the fraction digits it shows (`minimumFractionDigits`, or significant digits), which Apple's plural rules can't read.
 - **Plural categories the accessor decides** come from CLDR's rules, generated into `<name>Support.swift` for the project's locales (`category(_:ordinal:_:)`). They read the number's digits as its options show them, as `Intl.PluralRules` does: with `minimumFractionDigits=1`, `1` shows as `1.0` and is `other` in English, and an exact key `1.0` matches it. The rules are CLDR's as Node's ICU ships them, so they agree with the reference formatter.
 - **Placeholders** are formatted in Swift with Foundation's format styles and `DateFormatter`, set up as the reference formatter sets up `Intl`, and passed to the resource as `%1$@`. Literal text and fallbacks are written into the resource. Locales whose code differs get a `switch` on the localization.
+- **Lists** (`:l10n:list`) are `[String]` parameters, joined by `ListFormatStyle`.
+- **Relative times** (`:l10n:relativeTime`) use CLDR's patterns, as Node's ICU ships them, written into the accessor for each locale; the number in them is formatted by Foundation. `RelativeDateTimeFormatter` would do for whole numbers of most units, but it has no quarters and no fractions.
 
 Linux CI checks the resources against the reference formatter, over the MessageFormat 2 conformance suite and plural-heavy messages (cardinal, ordinal and fractional) in seven locales; macOS CI compiles the catalog with `xcstringstool`, lints the tables with `plutil`, and runs `examples/ios`'s tests, which compare each accessor's Foundation output with the reference's in English, German, Arabic, Polish and Japanese.
 
@@ -149,7 +151,8 @@ Foundation can't do everything `Intl` does. The compiler reports each case as an
 - `roundingPriority`, `trailingZeroDisplay`, the `halfCeil`, `halfFloor` and `halfTrunc` rounding modes, and `useGrouping` of `always` or `min2`;
 - units and calendars Foundation has no equivalent for;
 - options other than `currency` and `timeZone` set by a variable;
-- `:l10n:list` and `:l10n:relativeTime`, which Foundation could format with `ListFormatStyle` and `RelativeDateTimeFormatter` but the accessors don't yet, and any project's own function.
+- `:l10n:list` with `type=unit`, and a list passed on to another function;
+- any project's own function.
 
 The first cardinal selector stays in the resource, where Apple's plural rules read an integer count: a fractional value of a plain `:number` selector, such as `1.5`, selects as `1`. Give the selector `minimumFractionDigits` to have the accessor decide it by its digits instead.
 

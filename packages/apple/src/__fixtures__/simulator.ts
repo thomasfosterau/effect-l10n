@@ -59,7 +59,7 @@ export const Catalog = Schema.fromJsonString(
 export type Catalog = typeof Catalog.Type;
 
 /** A parameter's value, as a test passes it. */
-export type Input = string | number | boolean | Date;
+export type Input = string | number | boolean | Date | ReadonlyArray<string>;
 
 /** Parameters by name. */
 export type Inputs = R.ReadonlyRecord<string, Input>;
@@ -70,6 +70,7 @@ const toNumber = (value: Input): number =>
 /** A parameter as the Swift accessor's type would carry it, if it can. */
 export const coerce = (value: Input, type: SwiftType): Option.Option<Input> =>
   Match.value(type).pipe(
+    Match.when("[String]", () => (Arr.isArray(value) ? Option.some(value) : Option.none())),
     Match.when("String", () =>
       Option.some(value instanceof Date ? value.toString() : String(value)),
     ),

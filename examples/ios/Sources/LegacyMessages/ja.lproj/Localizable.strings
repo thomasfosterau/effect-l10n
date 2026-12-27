@@ -14,11 +14,32 @@
 /* The home screen's heading */
 "greeting" = "こんにちは、⁨%1$@⁩さん!";
 
+/* Who is coming */
+"guests.coming" = "⁨%1$@⁩が来ます";
+
+/* One of these guests */
+"guests.either" = "⁨%1$@⁩";
+
+/* The guests, in the least space */
+"guests.narrow" = "⁨%1$@⁩";
+
+/* The guests, abbreviated */
+"guests.short" = "⁨%1$@⁩";
+
 /* Who invited how many guests */
 "party.invite" = "⁨%1$@⁩さんが%2$@人のゲストを招待しました";
 
 /* Where the runner finished */
 "race.place" = "%1$@位でした";
+
+/* When a reminder is due, in days from now */
+"reminder.due" = "期限: %1$@";
+
+/* Quarters from now */
+"reminder.quarter" = "%1$@";
+
+/* Weeks from now, abbreviated */
+"reminder.weeks" = "%1$@";
 
 /* How far the trip was, to one decimal place */
 "trip.distance" = "%1$@ km";
