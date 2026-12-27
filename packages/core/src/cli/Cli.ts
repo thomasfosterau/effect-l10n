@@ -1,7 +1,7 @@
 /**
  * The `effect-l10n` command line, built on `effect/cli`: `init`, `compile`,
  * `watch` and `validate`, over the compiler, and `translate`, over the
- * config's translator. `run` needs the platform's
+ * config's translator, and `status`, which counts translations. `run` needs the platform's
  * services and a `ModuleLoader`; `bin.ts` provides Node's.
  *
  * @since 0.1.0
@@ -27,6 +27,7 @@ import type * as Types from "effect/Types";
 import * as Str from "effect/String";
 import { Compiler, type ProjectOptions } from "../compiler/Compiler";
 import { ConfigError, ProjectConfig } from "../Config";
+import * as Coverage from "../Coverage";
 import * as Project from "../Project";
 import * as Report from "../Report";
 import * as Translator from "../Translator";
@@ -306,6 +307,75 @@ const translate = Command.make(
   ]),
 );
 
+/**
+ * `status --threshold` found locales with less coverage than it asks for.
+ *
+ * @category errors
+ * @since 0.3.0
+ */
+export class BelowThreshold extends Schema.TaggedError<
+  BelowThreshold,
+  { readonly brand: unique symbol }
+>()("BelowThreshold", { threshold: Schema.Finite, locales: Schema.Array(Schema.String) }) {
+  override get message(): string {
+    return `Below ${this.threshold}% coverage: ${Arr.join(this.locales, ", ")}.`;
+  }
+}
+
+const status = Command.make(
+  "status",
+  {
+    locales: Flag.String("locale").pipe(
+      Flag.withDescription("Only this locale; repeat for more (default: every served locale)"),
+      Flag.atLeast(0),
+    ),
+    threshold: Flag.Finite("threshold").pipe(
+      Flag.withDescription("Exit with 1 if a locale's coverage is below this percentage"),
+      Flag.withSchema(Schema.Finite.check(Schema.isBetween({ minimum: 0, maximum: 100 }))),
+      Flag.withDefault(0),
+    ),
+  },
+  Effect.fn("Cli.status")(function* ({ locales, threshold }) {
+    const flags = yield* root;
+    const path = yield* Path.Path;
+    const cwd = path.resolve(flags.cwd);
+    const file = path.resolve(
+      cwd,
+      Option.getOrElse(flags.config, () => "effect-l10n.config.ts"),
+    );
+    const config = yield* ProjectConfig.load(file);
+    const served = Arr.filter(config.locales, (locale) => locale !== config.sourceLocale);
+    const unknown = Arr.filter(locales, (locale) => !Arr.some(served, (each) => each === locale));
+    if (Arr.isReadonlyArrayNonEmpty(unknown)) {
+      return yield* new ConfigError({
+        file,
+        details: `locales doesn't have ${Arr.join(unknown, ", ")} to translate into`,
+      });
+    }
+    const project = yield* Project.load(cwd).pipe(Effect.provideService(ProjectConfig, config));
+    const coverage = Coverage.make(
+      project,
+      Arr.isReadonlyArrayNonEmpty(locales) ? locales : served,
+    );
+    yield* Output.printCoverage(flags.format, coverage);
+    const below = Arr.filter(coverage, (each) => each.percent < threshold);
+    return yield* Arr.isReadonlyArrayNonEmpty(below)
+      ? Effect.fail(
+          new BelowThreshold({ threshold, locales: Arr.map(below, (each) => each.locale) }),
+        )
+      : Effect.void;
+  }),
+).pipe(
+  Command.withDescription("Count each locale's translations: current, new, stale and missing"),
+  Command.withExamples([
+    { command: "effect-l10n status", description: "Show every locale's coverage" },
+    {
+      command: "effect-l10n status --locale de --threshold 95",
+      description: "Fail in CI when German falls below 95%",
+    },
+  ]),
+);
+
 const localesFlag = Flag.String("locales").pipe(
   Flag.withAlias("l"),
   Flag.withDescription("Every locale, comma-separated (default: the source locale)"),
@@ -435,7 +505,7 @@ const ask = (detected: Init.Options) =>
  * @since 0.1.0
  */
 export const command = root.pipe(
-  Command.withSubcommands([init, compile, watch, validate, translate]),
+  Command.withSubcommands([init, compile, watch, validate, translate, status]),
 );
 
 /**

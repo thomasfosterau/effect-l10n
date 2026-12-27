@@ -53,6 +53,10 @@
       "types": "./dist/Config.d.ts",
       "default": "./dist/Config.js"
     },
+    "./Coverage": {
+      "types": "./dist/Coverage.d.ts",
+      "default": "./dist/Coverage.js"
+    },
     "./Diagnostic": {
       "types": "./dist/Diagnostic.d.ts",
       "default": "./dist/Diagnostic.js"

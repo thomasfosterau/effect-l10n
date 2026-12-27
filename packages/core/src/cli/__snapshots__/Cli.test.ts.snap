@@ -24,7 +24,8 @@ SUBCOMMANDS
   compile      Build the project once and write each target's files
   watch        Build, then build again whenever a catalog or translation changes, until interrupted
   validate     Check the project without writing anything; exits with 1 if any finding is an error
-  translate    Draft every missing or stale translation with the config's translator, as state new for review"
+  translate    Draft every missing or stale translation with the config's translator, as state new for review
+  status       Count each locale's translations: current, new, stale and missing"
 `;
 
 exports[`effect-l10n > documents every command in --help > effect-l10n compile 1`] = `
@@ -88,6 +89,37 @@ GLOBAL FLAGS
 EXAMPLES
   # Scaffold a project in English, German and French without asking
   effect-l10n init --source-locale en --locales en,de,fr --yes"
+`;
+
+exports[`effect-l10n > documents every command in --help > effect-l10n status 1`] = `
+"DESCRIPTION
+  Count each locale's translations: current, new, stale and missing
+
+USAGE
+  effect-l10n status [flags]
+
+FLAGS
+  --locale string       Only this locale; repeat for more (default: every served locale)
+  --threshold number    Exit with 1 if a locale's coverage is below this percentage
+
+INHERITED FLAGS
+  --cwd string           The project root (default: the current directory)
+  --config, -c string    The config file, relative to --cwd (default: effect-l10n.config.ts)
+  --format choice        How to print diagnostics: pretty code frames, a JSON array, or GitHub Actions annotations (choices: pretty, json, github)
+
+GLOBAL FLAGS
+  --help, -h                                                          Show help information
+  --version, -v                                                       Show version information
+  --wizard                                                            Start wizard mode for a command
+  --completions <bash|zsh|fish|powershell|sh|pwsh>                    Print shell completion script (choices: bash, zsh, fish, powershell, sh, pwsh)
+  --log-level <all|trace|debug|info|warn|warning|error|fatal|none>    Sets the minimum log level (choices: all, trace, debug, info, warn, warning, error, fatal, none)
+
+EXAMPLES
+  # Show every locale's coverage
+  effect-l10n status
+
+  # Fail in CI when German falls below 95%
+  effect-l10n status --locale de --threshold 95"
 `;
 
 exports[`effect-l10n > documents every command in --help > effect-l10n translate 1`] = `

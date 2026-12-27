@@ -17,6 +17,11 @@ export * as Catalog from "./Catalog";
 export * as Config from "./Config";
 
 /**
+ * @since 0.3.0
+ */
+export * as Coverage from "./Coverage";
+
+/**
  * @since 0.1.0
  */
 export * as Diagnostic from "./Diagnostic";

@@ -23,6 +23,7 @@ import { MessageId } from "./Catalog";
 import { type Diagnostic, Reason, report, TranslatorFailed } from "./Diagnostic";
 import type { Instructions } from "./Config";
 import { optionalKey } from "./internal/optional";
+import { sourcesOf } from "./internal/projectSources";
 import { pluralCategories } from "./internal/selectors";
 import type { Locale } from "./Locale";
 import type { Message } from "./Message";
@@ -176,20 +177,6 @@ const isProtected = (translation: Translation): boolean =>
   translation.state === "translated" ||
   translation.state === "reviewed" ||
   translation.state === "final";
-
-const sourcesOf = (project: Project): ReadonlyArray<Source> =>
-  Arr.filterMap(project.messages, (message) =>
-    message.model === undefined
-      ? Result.failVoid
-      : Result.succeed({
-          id: message.id,
-          source: message.message.source,
-          message: message.model,
-          doNotTranslate: message.message.doNotTranslate ?? false,
-          ...optionalKey("maxLength", Option.fromUndefinedOr(message.message.maxLength)),
-          ...optionalKey("context", Option.fromUndefinedOr(message.message.context)),
-        }),
-  );
 
 /** The text `locale`'s translation of `source` is made from. */
 const basisOf = (project: Project, indexed: Index, source: Source, locale: string): string => {
