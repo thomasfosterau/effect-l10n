@@ -91,6 +91,75 @@ public enum L10n {
     }
   }
 
+  public enum Photos {
+    /// How much of the photo library is backed up
+    public static func saved(part: Double) -> String {
+      let __localization = L10nSupport.localization()
+      let __locale = Locale(identifier: __localization)
+      switch __localization {
+      case "ar":
+        let __s0 = (Double(String(format: "%.15g", part * 100)) ?? Double.nan)
+        let __d1 = L10nSupport.digits(__s0, .init(integer: 1, fraction: 0...0, grouping: false, rounding: .toNearestOrAwayFromZero))
+        if __d1 == "0" {
+          return L10nSupport.string("photos.saved#part=0", [], __localization)
+        } else {
+          switch L10nSupport.category(__d1, ordinal: false, __localization) {
+          case "zero":
+            return L10nSupport.string("photos.saved#part:zero", [L10nSupport.percent(part, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          case "one":
+            return L10nSupport.string("photos.saved#part:one", [L10nSupport.percent(part, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          case "two":
+            return L10nSupport.string("photos.saved#part:two", [L10nSupport.percent(part, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          case "few":
+            return L10nSupport.string("photos.saved#part:few", [L10nSupport.percent(part, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          case "many":
+            return L10nSupport.string("photos.saved#part:many", [L10nSupport.percent(part, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          default:
+            return L10nSupport.string("photos.saved#part:other", [L10nSupport.percent(part, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          }
+        }
+      case "pl":
+        let __s0 = (Double(String(format: "%.15g", part * 100)) ?? Double.nan)
+        let __d1 = L10nSupport.digits(__s0, .init(integer: 1, fraction: 0...0, grouping: false, rounding: .toNearestOrAwayFromZero))
+        if __d1 == "0" {
+          return L10nSupport.string("photos.saved#part=0", [], __localization)
+        } else {
+          switch L10nSupport.category(__d1, ordinal: false, __localization) {
+          case "one":
+            return L10nSupport.string("photos.saved#part:one", [L10nSupport.percent(part, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          case "few":
+            return L10nSupport.string("photos.saved#part:few", [L10nSupport.percent(part, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          case "many":
+            return L10nSupport.string("photos.saved#part:many", [L10nSupport.percent(part, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          default:
+            return L10nSupport.string("photos.saved#part:other", [L10nSupport.percent(part, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          }
+        }
+      case "ja":
+        let __s0 = (Double(String(format: "%.15g", part * 100)) ?? Double.nan)
+        let __d1 = L10nSupport.digits(__s0, .init(integer: 1, fraction: 0...0, grouping: false, rounding: .toNearestOrAwayFromZero))
+        if __d1 == "0" {
+          return L10nSupport.string("photos.saved#part=0", [], __localization)
+        } else {
+          return L10nSupport.string("photos.saved#part:other", [L10nSupport.percent(part, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+        }
+      default:
+        let __s0 = (Double(String(format: "%.15g", part * 100)) ?? Double.nan)
+        let __d1 = L10nSupport.digits(__s0, .init(integer: 1, fraction: 0...0, grouping: false, rounding: .toNearestOrAwayFromZero))
+        if __d1 == "0" {
+          return L10nSupport.string("photos.saved#part=0", [], __localization)
+        } else {
+          switch L10nSupport.category(__d1, ordinal: false, __localization) {
+          case "one":
+            return L10nSupport.string("photos.saved#part:one", [L10nSupport.percent(part, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          default:
+            return L10nSupport.string("photos.saved#part:other", [L10nSupport.percent(part, .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale)], __localization)
+          }
+        }
+      }
+    }
+  }
+
   public enum Race {
     /// Where the runner finished
     public static func place(place: Int) -> String {

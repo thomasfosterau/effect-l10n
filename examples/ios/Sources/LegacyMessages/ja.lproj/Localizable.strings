@@ -29,6 +29,12 @@
 /* Who invited how many guests */
 "party.invite" = "⁨%1$@⁩さんが%2$@人のゲストを招待しました";
 
+/* How much of the photo library is backed up */
+"photos.saved#part:other" = "写真の%1$@を保存済み";
+
+/* How much of the photo library is backed up */
+"photos.saved#part=0" = "保存済みの写真はありません";
+
 /* Where the runner finished */
 "race.place" = "%1$@位でした";
 

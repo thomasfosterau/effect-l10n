@@ -132,6 +132,18 @@ describe("validate", () => {
     );
   });
 
+  it("counts a percentage's categories, which an option can't change", () => {
+    const progress = source("progress", ".input {$p :percent} .match $p one {{a}} * {{{$p}}}");
+    const pl = translation(progress, "pl", progress.source);
+    assert.deepStrictEqual(codes(validate(progress, pl)), ["missing-plural-category"]);
+    const ordinal = translation(
+      progress,
+      "pl",
+      ".input {$p :percent select=ordinal} .match $p one {{a}} * {{{$p}}}",
+    );
+    assert.deepStrictEqual(codes(validate(progress, ordinal)), ["missing-plural-category"]);
+  });
+
   it("skips exact selection and counts ordinal categories", () => {
     const exact = source(
       "exact",

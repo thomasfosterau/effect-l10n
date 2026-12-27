@@ -94,6 +94,10 @@ const messages: ReadonlyArray<readonly [string, (n: number) => ResolvedOptions]>
       g: Arr.get(["male", "female", "x"], count % 3).pipe(Option.getOrElse(() => "x")),
     }),
   ],
+  [
+    ".input {$count :percent} .match $count 0 {{none}} one {{one: {$count}}} * {{{$count} of it}}",
+    (count) => ({ count: count / 100 }),
+  ],
   [formatted, (count) => ({ count, d: "2006-01-02", amount: 3.5 })],
   [
     "Hello, {$name}! {#i}You have{/i} {$count :integer} {$count :percent}",

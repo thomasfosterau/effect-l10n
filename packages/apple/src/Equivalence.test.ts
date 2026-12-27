@@ -83,6 +83,23 @@ export const samples: ReadonlyArray<readonly [string, (n: number) => Inputs]> = 
     ".input {$g :string} .input {$n :integer select=ordinal} .match $g $n f one {{she: one}} f * {{she: {$n}}} * two {{two}} * * {{{$n}}}",
     (n) => ({ g: n % 2 === 0 ? "f" : "x", n }),
   ],
+  // Percentages select by the digits they show: 1.49% as 1, 1.5% as 2.
+  [
+    ".input {$p :percent} .match $p 0 {{none}} zero {{zero {$p}}} one {{one {$p}}} two {{two {$p}}} few {{few {$p}}} many {{many {$p}}} * {{{$p} of it}}",
+    (n) => ({ p: n / 100 }),
+  ],
+  [
+    ".input {$p :percent} .match $p one {{one {$p}}} * {{{$p} of it}}",
+    (n) => ({ p: (n + 0.49) / 100 }),
+  ],
+  [
+    ".input {$p :percent maximumFractionDigits=1} .match $p 1.5 {{exactly 1.5}} one {{one {$p}}} few {{few {$p}}} * {{{$p} of it}}",
+    (n) => ({ p: (n + 0.5) / 100 }),
+  ],
+  [
+    ".input {$c :integer} .input {$p :percent} .match $p $c one one {{one of one}} one * {{one of {$c}}} * one {{{$p} of one}} * * {{{$p} of {$c}}}",
+    (n) => ({ c: n, p: (n % 3) / 100 }),
+  ],
 ];
 
 const platform = Layer.mergeAll(NodeFileSystem.layer, NodePath.layer);
