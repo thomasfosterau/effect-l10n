@@ -46,10 +46,13 @@ final class MessagesTests: XCTestCase {
     XCTAssertTrue(try day("Pacific/Kiritimati").contains("March 15, 2026"))
   }
 
-  /// Text without the isolates Foundation puts around a value that the message already isolates.
+  /// Text without the isolates Foundation puts around a value that the message already isolates,
+  /// keeping the ones around a list's items.
   private func singleIsolates(_ text: String) -> String {
     text.replacingOccurrences(
-      of: "([\u{2066}-\u{2068}])[\u{2066}-\u{2068}]([^\u{2066}-\u{2069}]*)\u{2069}\u{2069}",
+      of: "([\u{2066}-\u{2068}])[\u{2066}-\u{2068}]"
+        + "((?:[^\u{2066}-\u{2069}]|[\u{2066}-\u{2068}][^\u{2066}-\u{2069}]*\u{2069})*)"
+        + "\u{2069}\u{2069}",
       with: "$1$2\u{2069}", options: .regularExpression)
   }
 

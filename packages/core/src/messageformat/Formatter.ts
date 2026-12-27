@@ -175,6 +175,7 @@ export class Formatter extends Context.Service<
           context: {
             locale: options.locale,
             intl,
+            bidiIsolation: options.bidiIsolation ?? "default",
             ...R.getSomes({ timeZone: knownZone(intl, options.timeZone) }),
           },
           lookup: (name) => lookup(registry, name, drafts),

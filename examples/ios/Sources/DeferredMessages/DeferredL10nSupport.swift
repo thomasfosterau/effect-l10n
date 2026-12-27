@@ -192,23 +192,41 @@ enum DeferredL10nSupport {
     value.formatted(number(style, locale))
   }
 
-  /** Joins a list in its locale's patterns; `special` ones apply when the last item matches. */
+  /** `item` in an isolate if its first strong character runs the other way from the locale. */
+  private static func isolated(_ item: String, rightToLeft: Bool) -> String {
+    let other =
+      rightToLeft
+      ? #"^[^\p{L}\u061C\u200E\u200F]*(?![\u0590-\u08FF\u200F\uFB1D-\uFDFF\uFE70-\uFEFF\U00010800-\U00010FFF\U0001E800-\U0001EFFF])[\p{L}\u200E]"#
+      : #"^[^\p{L}\u061C\u200E\u200F]*(?=[\u0590-\u08FF\u200F\uFB1D-\uFDFF\uFE70-\uFEFF\U00010800-\U00010FFF\U0001E800-\U0001EFFF])[\p{L}\u061C\u200F]"#
+    if item.range(of: other, options: .regularExpression) == nil { return item }
+    return (rightToLeft ? "\u{2066}" : "\u{2067}") + item + "\u{2069}"
+  }
+
+  /**
+   Joins a list in its locale's patterns; `special` ones apply when the last item matches.
+   Unless `isolating` is false, items that run the other way from the locale are isolated.
+   */
   static func list(
     _ items: [String],
     pair: (String, String),
     start: String,
     middle: String,
     end: (String, String),
-    special: [(matches: String, pair: (String, String), end: (String, String))] = []
+    special: [(matches: String, pair: (String, String), end: (String, String))] = [],
+    rightToLeft: Bool = false,
+    isolating: Bool = true
   ) -> String {
     guard let last = items.last, items.count > 1 else { return items.first ?? "" }
     let match = special.first { last.range(of: $0.matches, options: .regularExpression) != nil }
     let (before, after) = items.count == 2 ? match?.pair ?? pair : match?.end ?? end
-    var text = items[0]
-    for (i, item) in items.dropLast().dropFirst().enumerated() {
+    let shown = isolating ? items.map { isolated($0, rightToLeft: rightToLeft) } : items
+    // Keeps the list right to left when only its isolated items have strong characters.
+    var text = rightToLeft && shown != items ? "\u{200F}" : ""
+    text += shown[0]
+    for (i, item) in shown.dropLast().dropFirst().enumerated() {
       text += (i == 0 ? start : middle) + item
     }
-    return text + before + last + after
+    return text + before + shown[shown.count - 1] + after
   }
 
   /** A number of units from now, in the pattern of its plural category unless it has a name. */

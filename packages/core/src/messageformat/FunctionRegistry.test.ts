@@ -507,6 +507,9 @@ describe("test functions", () => {
   });
 });
 
+const list = (items: ReadonlyArray<string>, locale: string, options = {}): string =>
+  format(apply("l10n:list", items, options, locale));
+
 describe(":l10n:list", () => {
   it("formats a list with Intl.ListFormat", () => {
     assert.strictEqual(format(apply("l10n:list", ["Ana", "Ben", "Cy"])), "Ana, Ben, and Cy");
@@ -519,6 +522,22 @@ describe(":l10n:list", () => {
       "Ana, Ben und Cy",
     );
     assert.strictEqual(format(apply("l10n:list", [])), "");
+  });
+
+  it("isolates only the items that run the other way from the locale", () => {
+    assert.strictEqual(list(["Ana", "سارة"], "ar"), "\u200F\u2066Ana\u2069 وسارة");
+    assert.strictEqual(list(["سارة", "نور"], "ar"), "سارة ونور");
+    assert.strictEqual(list(["Ana", "سارة"], "en"), "Ana and \u2067سارة\u2069");
+    // An item runs the way of its first strong character, and may have none.
+    assert.strictEqual(list(["(Ana נ)", "12", "١٢"], "ar"), "\u200F\u2066(Ana נ)\u2069 و12 و١٢");
+    assert.strictEqual(list(["12", "١٢", "…"], "en"), "12, ١٢, and …");
+    // Hebrew's units have no letters between them that would set the direction.
+    assert.strictEqual(
+      list(["Ana", "Ben"], "he", { type: "unit" }),
+      "\u200F\u2066Ana\u2069, \u2066Ben\u2069",
+    );
+    // The isolate around a placeholder is enough for a list of one.
+    assert.strictEqual(list(["Ana"], "ar"), "Ana");
   });
 
   it("rejects an operand that isn't an array of strings", () => {

@@ -8,7 +8,7 @@ How a project's source messages, catalogs, config and translations fit together.
 
 Besides MessageFormat 2's default functions, messages can call two over `Intl` formatters, in the `l10n:` namespace (the spec reserves `u:` for its own):
 
-- `{$names :l10n:list}` formats an array of strings as "Ana, Ben and Cy" (`Intl.ListFormat`). Options: `type` (`conjunction`, `disjunction` or `unit`) and `style` (`long`, `short` or `narrow`).
+- `{$names :l10n:list}` formats an array of strings as "Ana, Ben and Cy" (`Intl.ListFormat`). Options: `type` (`conjunction`, `disjunction` or `unit`) and `style` (`long`, `short` or `narrow`). An item that runs the other way from the locale, such as a Latin name in Arabic, goes in a bidi isolate of its own, so that the list keeps the locale's order; formatting with `bidiIsolation: "none"` leaves it out.
 - `{$days :l10n:relativeTime unit=day}` formats a number of units from now as "in 3 days" or "3 days ago" (`Intl.RelativeTimeFormat`). `unit` is required (`year`, `quarter`, `month`, `week`, `day`, `hour`, `minute` or `second`); `numeric=auto` allows "tomorrow", and `style` is as for lists.
 
 Neither selects. A parameter read through `:l10n:list` is typed `ReadonlyArray<string>`, and one read through `:l10n:relativeTime` a number.

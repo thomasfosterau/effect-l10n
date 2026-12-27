@@ -1,6 +1,7 @@
 // Swift for the generated accessors: each value the reference would format
 // becomes a call into the support enum, with its options resolved here, at
 // build time, through `Intl` as the reference resolves them.
+import { directionOf } from "@thomasfosterau/effect-l10n/messageformat/Formatter";
 import * as Arr from "effect/Array";
 import * as Data from "effect/Data";
 import * as Match from "effect/Match";
@@ -63,6 +64,8 @@ export interface Scope {
   readonly locale: string;
   /** Whether the code returns text or a `LocalizedStringResource`. */
   readonly returns: "text" | "resource";
+  /** Whether a list isolates the items that run the other way. */
+  readonly bidiIsolation: "default" | "none";
 }
 
 const nameOf = (scope: Scope, param: string): string =>
@@ -504,6 +507,8 @@ const listCode = (scope: Scope, value: Call): string => {
     `middle: ${swiftString(patterns.middle)}`,
     `end: ${last(patterns.end)}`,
     ...(Arr.isReadonlyArrayEmpty(special) ? [] : [`special: [${Arr.join(special, ", ")}]`]),
+    ...(directionOf(scope.locale) === "rtl" ? ["rightToLeft: true"] : []),
+    ...(scope.bidiIsolation === "none" ? ["isolating: false"] : []),
   ];
   return `${scope.support}.list(${Arr.join(args, ", ")})`;
 };
