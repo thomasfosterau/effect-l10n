@@ -120,7 +120,7 @@
       },
       {
         "from": "cli",
-        "allow": ["messageformat", "core", "compiler", "node", "testing"]
+        "allow": ["messageformat", "core", "interchange", "compiler", "node", "testing"]
       },
       {
         "from": "svelte",

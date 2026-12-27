@@ -1,12 +1,13 @@
 /**
  * The `effect-l10n` command line, built on `effect/cli`: `init`, `compile`,
  * `watch` and `validate`, over the compiler, `translate`, over the config's
- * translator, `review`, and `status`, which counts translations. `run` needs the platform's
+ * translator, `review`, `status`, which counts translations, and `migrate`. `run` needs the platform's
  * services and a `ModuleLoader`; `bin.ts` provides Node's.
  *
  * @since 0.1.0
  */
 import * as Arr from "effect/Array";
+import * as Argument from "effect/cli/Argument";
 import * as Command from "effect/cli/Command";
 import * as Context from "effect/Context";
 import * as Flag from "effect/cli/Flag";
@@ -33,6 +34,7 @@ import * as Project from "../Project";
 import * as Report from "../Report";
 import * as Translator from "../Translator";
 import * as Init from "./Init";
+import * as Migrate from "./Migrate";
 import * as Output from "./Output";
 import packageJson from "../../package.json" with { type: "json" };
 
@@ -615,6 +617,92 @@ const ask = (detected: Init.Options) =>
     };
   });
 
+const migrate = Command.make(
+  "migrate",
+  {
+    files: Argument.String("files").pipe(
+      Argument.withDescription(
+        "The files to read, relative to --cwd, with {locale} and optionally {namespace} in the path",
+      ),
+    ),
+    from: Flag.Literals("from", Migrate.Library.literals).pipe(
+      Flag.withDescription("The library the files are for"),
+    ),
+    contexts: Flag.String("context").pipe(
+      Flag.withDescription("A context an i18next app passes, such as male; repeat for more"),
+      Flag.atLeast(0),
+    ),
+    catalog: Flag.String("catalog").pipe(
+      Flag.withDescription(
+        "The catalog to write, relative to --cwd (default: migrated, where the config has its catalogs)",
+      ),
+      Flag.optional,
+    ),
+    force: Flag.Boolean("force").pipe(
+      Flag.withAlias("f"),
+      Flag.withDescription("Replace that catalog, and the translations the project already has"),
+      Flag.withDefault(false),
+    ),
+    dryRun: Flag.Boolean("dry-run").pipe(
+      Flag.withDescription("Say what would be imported, but write nothing"),
+      Flag.withDefault(false),
+    ),
+  },
+  Effect.fn("Cli.migrate")(function* (options) {
+    const flags = yield* root;
+    const path = yield* Path.Path;
+    const cwd = path.resolve(flags.cwd);
+    const config = yield* ProjectConfig.load(
+      path.resolve(
+        cwd,
+        Option.getOrElse(flags.config, () => "effect-l10n.config.ts"),
+      ),
+    );
+    const project = yield* Project.load(cwd).pipe(Effect.provideService(ProjectConfig, config));
+    const { notes, messages, translations, files } = yield* Migrate.run(
+      cwd,
+      config,
+      project,
+      options,
+    );
+    yield* Effect.forEach(
+      notes,
+      ({ severity, file, details }) =>
+        severity === "error"
+          ? Effect.logError(`${file}: ${details}`)
+          : Effect.logWarning(`${file}: ${details}`),
+      { concurrency: 1, discard: true },
+    );
+    yield* Effect.forEach(files, (file) => Effect.logInfo(`Wrote ${file}`), {
+      concurrency: 1,
+      discard: true,
+    });
+    const errors = Arr.filter(notes, ({ severity }) => severity === "error").length;
+    const summary = `Imported ${messages} messages and ${translations} translations${
+      options.dryRun ? " (dry run)" : ""
+    }; ${errors} not imported.`;
+    yield* errors > 0 ? Effect.logWarning(summary) : Effect.logInfo(summary);
+    return yield* errors > 0
+      ? Effect.fail(new Output.ProblemsFound({ errors, warnings: notes.length - errors }))
+      : Effect.void;
+  }),
+).pipe(
+  Command.withDescription(
+    "Import another library's messages: a catalog from the source locale's files, and translations from the others'",
+  ),
+  Command.withExamples([
+    {
+      command: "effect-l10n migrate --from paraglide 'messages/{locale}.json'",
+      description: "Import a Paraglide project's messages",
+    },
+    {
+      command:
+        "effect-l10n migrate --from i18next --context male --context female 'locales/{locale}/{namespace}.json'",
+      description: "Import an i18next project's, a namespace per file",
+    },
+  ]),
+);
+
 /**
  * The `effect-l10n` command, with its subcommands.
  *
@@ -622,7 +710,7 @@ const ask = (detected: Init.Options) =>
  * @since 0.1.0
  */
 export const command = root.pipe(
-  Command.withSubcommands([init, compile, watch, validate, translate, review, status]),
+  Command.withSubcommands([init, compile, watch, validate, translate, review, status, migrate]),
 );
 
 /**

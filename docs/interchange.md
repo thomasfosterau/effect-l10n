@@ -2,6 +2,20 @@
 
 `@thomasfosterau/effect-l10n/interchange` converts messages from other formats, one at a time or a file at a time. It imports only the MessageFormat 2 engine, and reads no files itself.
 
+## Moving a project
+
+[`effect-l10n migrate`](cli.md) reads a formatjs, Paraglide or i18next project's files into an effect-l10n project:
+
+```sh
+effect-l10n init --locales en,de
+effect-l10n migrate --from i18next --context male 'public/locales/{locale}/{namespace}.json'
+effect-l10n validate
+```
+
+`{locale}` stands for each of the config's locales; a file may write `de_AT` for `de-AT`. `{namespace}` stands for any path, which goes in front of the message IDs, except i18next's default namespace, `translation`. The source locale's messages become one TypeScript catalog, nested by the parts of their IDs, and each translation records the hash of its source, except in regional variants and layers.
+
+What it leaves to you: the calls in the app's code, the messages it reports as not converted, and the sample catalog from `init`, which you can delete. Messages whose ID the project already has aren't imported, and neither are translations of a message the source locale lacks.
+
 ## ICU MessageFormat 1
 
 `MessageFormat1.convert` turns an ICU MessageFormat 1 message, as formatjs, Java and many translation tools write it, into a MessageFormat 2 message:
