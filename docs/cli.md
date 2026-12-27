@@ -19,6 +19,7 @@ effect-l10n compile
 | `watch`     | Builds, then builds again after each change under the project root, until interrupted with Ctrl+C                   |
 | `validate`  | Loads and compiles the project without writing anything; for CI                                                     |
 | `translate` | Asks the config's `translator` to draft every missing or stale translation, and writes the drafts                   |
+| `review`    | Records that a person has reviewed translations as they are                                                         |
 | `status`    | Counts each locale's translations: current, new, stale and missing                                                  |
 
 `compile`, `watch` and `validate` take `--target <name>` (`-t`), repeatable, to build only some of the config's targets. `compile` and `watch` take `--out-dir <dir>` to write somewhere other than the config's `outDir`. `watch` runs each build as a new `compile` process, so an edit to any module counts, the config and the modules a catalog, translation or config imports included.
@@ -26,6 +27,8 @@ effect-l10n compile
 `init` looks at the project root: a `vite.config.*` or a `vite` dependency gets the web target, a `Package.swift`, `.xcodeproj` or `.xcworkspace` gets the Apple target, and a project with neither gets the web target. It warns about a Gradle build, since the Android target hasn't landed. `--source-locale` (default `en`), `--locales en,de,fr` and `--target web|apple` override what it would choose. `--translation-modules` opts in to executing TypeScript translation modules by writing `translations.modules: true`; without it, the scaffold is JSON-only. In a terminal it asks for the locale and target options, starting from those; `--yes` (`-y`) doesn't. It won't replace an existing config without `--force`, and never replaces the other files.
 
 `translate` takes `--locale <code>`, repeatable, to draft only some locales, `--concurrency <n>` for how many requests to have in flight (4 by default), and `--dry-run` to report the drafts without writing them. It saves each draft as it arrives, in the file of the stale translation it replaces or in `<dir>/<locale>.json`, with state `new` and an `origin` naming the model, and reports a draft the source's checks reject (an unknown variable, say) or a translator failure (`translator-failed`) instead of writing it. See [machine translation](authoring.md#machine-translation).
+
+`review` needs `--by <name>`, and at least one of `--message <id>`, `--locale <code>` and `--file <path>` (relative to the translations directory), each repeatable; together they narrow. `--all` reviews everything. A translation with an error, such as an unknown variable, isn't reviewed and the command fails; the others are still recorded. It fails without writing anything if a flag matches no JSON translation. See [requiring review](authoring.md#requiring-review).
 
 `status` prints a table, or a JSON array with `--format json`, of what each locale shows for the messages it can translate:
 

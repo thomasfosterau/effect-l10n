@@ -26,6 +26,7 @@ Each record states one decision: the context that forced it, the decision, and i
 | [0020](0020-time-zone.md)                 | A project time zone, which a request or page can override         | Accepted                                                  |
 | [0021](0021-source-hashes.md)             | Source hashes are versioned, and made from the parsed message     | Accepted                                                  |
 | [0022](0022-vite-plugin.md)               | The Vite plugin: files on disk or virtual modules                 | Accepted                                                  |
+| [0023](0023-required-review.md)           | A project or message can require a person's review                | Accepted                                                  |
 
 ## Writing a new one
 

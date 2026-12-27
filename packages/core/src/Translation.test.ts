@@ -8,6 +8,7 @@ import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 import { expectTypeOf } from "vite-plus/test";
 import * as Catalog from "./Catalog";
 import { MessageId } from "./Catalog";
@@ -312,6 +313,27 @@ const changes = (diagnostics: ReadonlyArray<Diagnostic>) =>
   Arr.filterMap(diagnostics, ({ reason }) =>
     isStale(reason) ? Result.succeed(reason.changed) : Result.failVoid,
   );
+
+describe("requiresReview", () => {
+  const legal: Source = { ...source("legal", "Terms"), requiresReview: true };
+  const inState = (state: Translation["state"], assumedState = false) =>
+    new Translation(
+      Struct.assign(translation(legal, "de", "Bedingungen"), { state, assumedState }),
+    );
+
+  const check = (each: Translation) => codes(validate(legal, each));
+
+  it("holds for a translation nobody has vouched for, and only where it is asked for", () => {
+    const unreviewed = [inState("new"), inState("stale"), inState("translated", true)];
+    const vouchedFor = [inState("translated"), inState("reviewed"), inState("final")];
+    assert.deepStrictEqual(
+      Arr.map(unreviewed, check),
+      Arr.map(unreviewed, () => ["unreviewed-translation"]),
+    );
+    assert.deepStrictEqual(Arr.flatMap(vouchedFor, check), []);
+    assert.deepStrictEqual(validate(source("legal", "Terms"), inState("new")), []);
+  });
+});
 
 const directory = new URL("../schema/", import.meta.url).pathname;
 const Json = Schema.fromJsonString(Schema.Json, { space: 2 });

@@ -176,6 +176,18 @@ Until the interchange formats land, other translations are JSON files, one per l
 
 Each translation is checked against its source message: `unknown-variable` and `selector-mismatch` are errors; `missing-variable`, `missing-plural-category` (for the target locale's CLDR categories), `stale-translation` and `extra-translation` are warnings. A file for a locale the config doesn't list in `locales` or `layers` is an `unknown-locale` error, and a second translation of a message in one locale is a `duplicate-translation` warning that names the file used instead.
 
+### Requiring review
+
+By default a draft ships as soon as it is written. To hold it back until a person has checked it, set `requiresReview: true` on a message whose wording matters, such as legal or safety text, or in the config for every message:
+
+```ts
+export const terms = Message.make("By continuing you accept…", { requiresReview: true });
+```
+
+Each translation of such a message that nobody has vouched for is then an `unreviewed-translation` error: one whose state is `new` or `stale`, or that has no recorded state, as a bare string does. `translated`, `reviewed` and `final` pass, so a translator's tool can mark its own work `translated`. A message's `requiresReview: false` exempts it from the config's requirement.
+
+`effect-l10n review` records a review ([the CLI](cli.md)). It sets the state to `reviewed`, updates both hashes, and for a machine draft says in `origin.review` who and when. If the source changes after that, the translation is `stale-translation` but still counts as reviewed; raise that finding to `error` to stop it shipping. See [ADR 0023](adr/0023-required-review.md).
+
 ### Missing translations fail the build
 
 A served locale that isn't partial must translate every message: `missing-translation` is an error, so `compile` and `validate` exit with 1 until every message has a translation somewhere along the locale's chain, the source excepted. A regional variant or layer never misses one. To ship while translations are under way, lower the finding in the config:

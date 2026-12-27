@@ -268,6 +268,24 @@ export class StaleTranslation extends Schema.TaggedError<
 }
 
 /**
+ * `unreviewed-translation`: nobody has reviewed a translation whose message
+ * requires it, through its own `requiresReview` or the config's.
+ *
+ * @category reasons
+ * @since 0.3.0
+ */
+export class UnreviewedTranslation extends Schema.TaggedError<
+  UnreviewedTranslation,
+  { readonly brand: unique symbol }
+>()("UnreviewedTranslation", {}) {
+  /** effect-l10n's name for this finding. */
+  readonly code = "unreviewed-translation";
+  override get message(): string {
+    return "This translation needs a review before it ships, and nobody has recorded one";
+  }
+}
+
+/**
  * `too-long`: a translation, in its longest variant, is longer than its
  * message's `maxLength`. Text counts by grapheme cluster and each
  * placeholder by the length of its source, such as `{$name}`.
@@ -378,6 +396,7 @@ export const Reason = Schema.Union([
   UnknownLocale,
   DuplicateTranslation,
   StaleTranslation,
+  UnreviewedTranslation,
   TooLong,
   UnsupportedFeature,
   UnknownTarget,
@@ -466,6 +485,7 @@ export const Code = Schema.Literals([
   "unknown-locale",
   "duplicate-translation",
   "stale-translation",
+  "unreviewed-translation",
   "too-long",
   "unsupported-feature",
   "unknown-target",

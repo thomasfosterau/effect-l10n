@@ -27,6 +27,7 @@ import {
   StaleTranslation,
   TooLong,
   UnknownVariable,
+  UnreviewedTranslation,
 } from "./Diagnostic";
 import { optionalKey } from "./internal/optional";
 import { hashModel, hashSource as hashSourceText, hashText, isHashOf } from "./internal/sourceHash";
@@ -126,6 +127,8 @@ export class Translation extends Schema.Class<Translation, { readonly brand: uni
   /** The parsed source. */
   message: DataModel.Message,
   state: State,
+  /** Whether its file records no state, so that `state` is only assumed. */
+  assumedState: Schema.optionalKey(Schema.Boolean),
   /**
    * {@link hashSource} of the text it was translated from: the source
    * message, or for a partial locale the text its chain would otherwise
@@ -487,6 +490,8 @@ export interface Source {
   readonly maxLength?: number;
   /** What translators are told about where it is used, from `Message.make`. */
   readonly context?: string;
+  /** Whether each translation needs a person's review; none does by default. */
+  readonly requiresReview?: boolean;
 }
 
 /**
@@ -655,12 +660,24 @@ const staleness = (
 };
 
 /**
+ * Whether nobody has vouched for a translation: it is `new` or `stale`, or
+ * its file records no state for it.
+ *
+ * @category workflow
+ * @since 0.3.0
+ */
+export const isUnreviewed = (translation: Translation): boolean =>
+  translation.state === "new" ||
+  translation.state === "stale" ||
+  (translation.assumedState ?? false);
+
+/**
  * Every finding about one translation of a source message: variables it
  * reads that the source doesn't, or never reads; selectors read through
- * another function; the target locale's plural categories it has no
- * variant for; text longer than the source's `maxLength`; and a `basis` or
- * context that changed since it was translated. The basis is the text it was made
- * from: the source message unless given.
+ * another function; a review it needs and hasn't had; the target locale's
+ * plural categories it has no variant for; text longer than the source's
+ * `maxLength`; and a `basis` or context that changed since it was translated.
+ * The basis is the text it was made from: the source message unless given.
  *
  * @category validation
  * @since 0.1.0
@@ -682,6 +699,9 @@ export const validate = (
     ...Arr.map(selectorDiagnostics(source, translation), (reason) =>
       report(overrides, "error", reason, location),
     ),
+    (source.requiresReview ?? false) && isUnreviewed(translation)
+      ? report(overrides, "error", new UnreviewedTranslation({}), location)
+      : Option.none(),
   ];
   const warnings = [
     ...Arr.map(

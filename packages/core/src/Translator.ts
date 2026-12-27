@@ -1,7 +1,8 @@
 /**
  * Machine translation: a `Translator` seam the host fills with its own
  * provider, `fill` to draft every missing or stale translation through it,
- * and `save` to write drafts into the project's JSON translation files.
+ * `review` to record a person's review of what is there, and `save` to write
+ * either into the project's JSON translation files.
  *
  * @since 0.1.0
  */
@@ -19,6 +20,7 @@ import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
+import * as Struct from "effect/Struct";
 import { MessageId } from "./Catalog";
 import { type Diagnostic, Reason, report, TranslatorFailed } from "./Diagnostic";
 import type { Instructions } from "./Config";
@@ -37,8 +39,10 @@ import {
   hashSource,
   index,
   type Index,
+  isUnreviewed,
   resolve,
   type Source,
+  review as reviewOne,
   Translation,
   validate,
   validateAll,
@@ -461,6 +465,109 @@ const draftOf = (gap: Gap, reply: Reply, now: number): Filled => {
     },
   });
 };
+
+/**
+ * Which translations {@link review} records, all of them unless narrowed, and
+ * who reviewed them.
+ *
+ * @category models
+ * @since 0.3.0
+ */
+export interface ReviewOptions {
+  /** Who reviewed them, as the project names people. */
+  readonly by: string;
+  /** Only these messages, by ID. */
+  readonly messageIds?: ReadonlyArray<string>;
+  /** Only these locales. */
+  readonly locales?: ReadonlyArray<string>;
+  /** Only translations read from these files, relative to the translations directory. */
+  readonly files?: ReadonlyArray<string>;
+}
+
+/**
+ * What {@link review} did: the translations it chose from, those it
+ * reviewed, and the errors that kept others from being reviewed.
+ *
+ * @category models
+ * @since 0.3.0
+ */
+export interface Reviewed {
+  readonly matched: ReadonlyArray<Translation>;
+  readonly reviewed: ReadonlyArray<Translation>;
+  readonly diagnostics: ReadonlyArray<Diagnostic>;
+}
+
+const isAmong = (value: string, wanted: Option.Option<ReadonlyArray<string>>): boolean =>
+  Option.match(wanted, { onNone: () => true, onSome: Arr.contains(value) });
+
+/**
+ * Records a person's review of a project's translations, as they are: each
+ * becomes `reviewed` against the source message and context of today, so one
+ * that was stale is current. One already `reviewed` or `final` and current is
+ * left alone, as is one in a TypeScript module or of a message that is gone.
+ * One with an error, such as an unknown variable, isn't reviewed. {@link save}
+ * writes the result.
+ *
+ * @category workflow
+ * @since 0.3.0
+ */
+export const review = Effect.fn("Translator.review")(function* (
+  project: Project,
+  options: ReviewOptions,
+): Effect.fn.Return<Reviewed> {
+  const at = DateTime.makeUnsafe(yield* Clock.currentTimeMillis);
+  const byId = R.fromEntries(Arr.map(sourcesOf(project), (source) => [source.id, source] as const));
+  const indexed = index(project.translations);
+  const [messageIds, locales, files] = [
+    Option.fromUndefinedOr(options.messageIds),
+    Option.fromUndefinedOr(options.locales),
+    Option.fromUndefinedOr(options.files),
+  ];
+  const matched = Arr.filter(
+    project.translations,
+    (translation) =>
+      translation.file !== undefined &&
+      !inModule(translation) &&
+      isAmong(translation.messageId, messageIds) &&
+      isAmong(translation.locale, locales) &&
+      isAmong(translation.file, files),
+  );
+  const results = Arr.filterMap(matched, (translation) =>
+    Option.match(R.get(byId, translation.messageId), {
+      onNone: () => Result.failVoid,
+      onSome: (source) => {
+        const basis = basisOf(project, indexed, source, translation.locale);
+        const found = validate(source, translation, {}, basis);
+        const errors = Arr.filter(found, (d) => d.severity === "error");
+        const isSettled =
+          !isUnreviewed(translation) &&
+          translation.state !== "translated" &&
+          !Arr.some(found, (d) => Reason.guards.StaleTranslation(d.reason));
+        if (isSettled) return Result.failVoid;
+        return Result.succeed({
+          errors,
+          reviewed: Arr.isReadonlyArrayNonEmpty(errors)
+            ? Option.none()
+            : Option.map(
+                Result.getSuccess(reviewOne(translation, { by: options.by, at })),
+                (each) =>
+                  new Translation(
+                    Struct.assign(each, {
+                      sourceHash: hashSource(basis),
+                      contextHash: hashContext(source.context),
+                    }),
+                  ),
+              ),
+        });
+      },
+    }),
+  );
+  return {
+    matched,
+    reviewed: Arr.getSomes(Arr.map(results, (each) => each.reviewed)),
+    diagnostics: Arr.flatMap(results, (each) => each.errors),
+  };
+});
 
 const FileJson = Schema.fromJsonString(File, { space: 2 });
 const encodeFile = Schema.encodeEffect(FileJson);

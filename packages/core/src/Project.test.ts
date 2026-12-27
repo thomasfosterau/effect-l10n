@@ -1,11 +1,14 @@
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
+import { memoryLayer } from "@thomasfosterau/effect-l10n-testing";
 import { assert, describe, it } from "@effect/vitest";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Path from "effect/Path";
 import { ProjectConfig } from "./Config";
+import * as Message from "./Message";
 import { ModuleLoader, ModuleLoadError } from "./ModuleLoader";
 import { load } from "./Project";
 import { validate } from "./Translation";
@@ -101,6 +104,41 @@ describe("load", () => {
         });
         assert.isFalse(Arr.some(Arr.flatten(findings), (d) => d.severity === "error"));
         assert.isFalse(Arr.some(loaded.diagnostics, (d) => d.locale === "en-XA"));
+      }),
+    );
+  });
+
+  const requiresReview = "/requires-review/";
+  it.layer(
+    Layer.mergeAll(
+      ProjectConfig.layerTest({
+        sourceLocale: "en",
+        locales: ["en", "de"],
+        catalogs: ["src/*.messages.ts"],
+        requiresReview: true,
+      }),
+      Layer.succeed(ModuleLoader, {
+        load: () =>
+          Effect.succeed({
+            terms: Message.make("Terms"),
+            slogan: Message.make("Hi", { requiresReview: false }),
+          }),
+      }),
+      memoryLayer({
+        [`${requiresReview}src/app.messages.ts`]: "",
+        [`${requiresReview}translations/de.json`]:
+          '{ "locale": "de", "messages": { "terms": "AGB", "slogan": "Hallo" } }',
+      }),
+      Path.layer,
+    ),
+  )((scoped) => {
+    scoped.effect("requires review of a bare string, unless its message opts out", () =>
+      Effect.gen(function* () {
+        const { diagnostics } = yield* load(requiresReview);
+        assert.deepStrictEqual(
+          Arr.map(diagnostics, (d) => [d.code, d.severity, d.file, d.messageId]),
+          [["unreviewed-translation", "error", "translations/de.json", "terms"]],
+        );
       }),
     );
   });
