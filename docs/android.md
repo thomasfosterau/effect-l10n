@@ -23,6 +23,8 @@ vp add -D @thomasfosterau/effect-l10n @thomasfosterau/effect-l10n-android effect
 
 ### 2. Configure
 
+`npx effect-l10n init` in the Gradle project's root writes a config, a sample catalog and translation files, with the app module's `namespace` ([`init`](cli.md)). To keep the messages in a folder of their own, as here, run it there with `--target android --android-namespace com.example.app`, and add an `outDir`:
+
 ```ts
 // l10n/effect-l10n.config.ts
 import { defineConfig } from "@thomasfosterau/effect-l10n/Config";

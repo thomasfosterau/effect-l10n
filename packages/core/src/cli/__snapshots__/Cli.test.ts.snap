@@ -130,12 +130,13 @@ USAGE
   effect-l10n init [flags]
 
 FLAGS
-  --source-locale string    The locale messages are written in
-  --locales, -l string      Every locale, comma-separated (default: the source locale)
-  --target, -t choice       A target to configure; repeat for more (default: detected) (choices: web, apple)
-  --force, -f               Overwrite an existing config
-  --translation-modules     Load TypeScript translation modules (default: JSON only)
-  --yes, -y                 Don't ask; take the flags and what was detected
+  --source-locale string        The locale messages are written in
+  --locales, -l string          Every locale, comma-separated (default: the source locale)
+  --target, -t choice           A target to configure; repeat for more (default: detected) (choices: web, apple, android)
+  --force, -f                   Overwrite an existing config
+  --android-namespace string    The Android module's namespace, such as com.example.app (default: from its build.gradle)
+  --translation-modules         Load TypeScript translation modules (default: JSON only)
+  --yes, -y                     Don't ask; take the flags and what was detected
 
 INHERITED FLAGS
   --cwd string           The project root (default: the current directory)

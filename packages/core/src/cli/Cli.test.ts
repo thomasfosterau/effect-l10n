@@ -140,6 +140,10 @@ const failure = (exit: Exit.Exit<unknown, unknown>) =>
       )
     : Option.none();
 
+/** An Android library module's build file. */
+const androidLibrary = (namespace: string) =>
+  `plugins { id 'com.android.library' }\nandroid {\n  namespace '${namespace}'\n}\n`;
+
 const FileJson = Schema.fromJsonString(File);
 const encodeFile = Schema.encodeSync(FileJson);
 const decodeFile = Schema.decodeEffect(FileJson);
@@ -719,21 +723,78 @@ describe("effect-l10n", () => {
         }),
       );
 
-      scoped.effect("configures the web target for a Vite app, and warns about Android", () =>
+      scoped.effect(
+        "configures the web target for a Vite app beside a Gradle build that isn't Android's",
+        () =>
+          Effect.gen(function* () {
+            const { stderr, fs } = yield* cli(["init"], {
+              files: {
+                "/app/package.json": '{ "devDependencies": { "vite": "^8.0.0" } }',
+                "/app/settings.gradle.kts": 'rootProject.name = "server"',
+                "/app/build.gradle.kts": "plugins { java }",
+              },
+            });
+            const config = yield* fs.readFileString("/app/effect-l10n.config.ts");
+            assert.include(config, "targets: [web({})],");
+            assert.include(config, 'locales: ["en"],');
+            assert.isTrue(yield* fs.exists("/app/src/app.messages.ts"));
+            assert.isFalse(yield* fs.exists("/app/translations"));
+            assert.include(stderr, "Found vite.");
+          }),
+      );
+
+      scoped.effect("configures the Android target with the app module's namespace", () =>
         Effect.gen(function* () {
-          const { stderr, fs } = yield* cli(["init"], {
+          const { exit, stderr, fs } = yield* cli(["init"], {
             files: {
-              "/app/package.json": '{ "devDependencies": { "vite": "^8.0.0" } }',
-              "/app/android/src/main/AndroidManifest.xml": "",
+              "/app/build.gradle.kts":
+                "plugins { alias(libs.plugins.android.application) apply false }",
+              "/app/app/build.gradle.kts":
+                'plugins { alias(libs.plugins.android.application) }\n\nandroid {\n    namespace = "com.example.basket"\n}\n',
+              "/app/ui/build.gradle":
+                "plugins { id 'com.android.library' }\n\nandroid {\n    namespace 'com.example.ui'\n}\n",
             },
           });
+          assert.isTrue(Exit.isSuccess(exit), stderr);
           const config = yield* fs.readFileString("/app/effect-l10n.config.ts");
-          assert.include(config, "targets: [web({})],");
-          assert.include(config, 'locales: ["en"],');
-          assert.isTrue(yield* fs.exists("/app/src/app.messages.ts"));
-          assert.isFalse(yield* fs.exists("/app/translations"));
-          assert.include(stderr, "Found vite, android.");
-          assert.include(stderr, "warning: `init` can't configure the Android target yet");
+          assert.include(
+            config,
+            'import { android } from "@thomasfosterau/effect-l10n-android/AndroidTarget";',
+          );
+          assert.include(
+            config,
+            'targets: [android({ kotlin: { package: "com.example.basket.l10n", namespace: "com.example.basket" } })],',
+          );
+          assert.include(stderr, "Found android.");
+        }),
+      );
+
+      scoped.effect("needs an Android namespace it can't read, or can't choose", () =>
+        Effect.gen(function* () {
+          const files = {
+            "/app/one/build.gradle": androidLibrary("com.example.one"),
+            "/app/two/build.gradle": androidLibrary("com.example.two"),
+          };
+          const unknown = yield* cli(["init", "--yes"], { files });
+          assert.deepStrictEqual(failure(unknown.exit), Option.some("AndroidNamespaceUnknown"));
+          assert.include(unknown.stderr, "pass it with --android-namespace");
+          assert.isFalse(yield* unknown.fs.exists("/app/effect-l10n.config.ts"));
+
+          const invalid = yield* cli(["init", "--android-namespace", "com.example-app"]);
+          assert.isTrue(Exit.isFailure(invalid.exit));
+
+          const given = yield* cli([
+            "init",
+            "-t",
+            "android",
+            "--android-namespace",
+            "com.example.two",
+          ]);
+          assert.isTrue(Exit.isSuccess(given.exit), given.stderr);
+          assert.include(
+            yield* given.fs.readFileString("/app/effect-l10n.config.ts"),
+            'namespace: "com.example.two"',
+          );
         }),
       );
 
