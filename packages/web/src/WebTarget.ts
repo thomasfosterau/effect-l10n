@@ -18,7 +18,14 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import { helpersUsed, hoist, implementation, quote } from "./internal/codegen";
-import { type Chains, chainsOf, negotiationParents, ownImplementations } from "./internal/fallback";
+import {
+  type Chains,
+  chainsOf,
+  formatLocaleOf,
+  formatLocalesOf,
+  negotiationParents,
+  ownImplementations,
+} from "./internal/fallback";
 import { formatDeclarations, formatModule, functions } from "./internal/format";
 import {
   runtimeDeclarations,
@@ -213,6 +220,17 @@ interface Fallback {
   readonly chains: Chains;
 }
 
+/** A message's formatting locales, as a second argument, where any locale's text formats in another. */
+const formatsArgument = (message: Lowering.Message): string => {
+  const formats = formatLocalesOf(message.locales);
+  return Arr.isReadonlyArrayEmpty(R.keys(formats))
+    ? ""
+    : `, { ${Arr.join(
+        Arr.map(R.toEntries(formats), ([locale, format]) => `${quote(locale)}: ${quote(format)}`),
+        ", ",
+      )} }`;
+};
+
 /**
  * A message's implementations by locale, for the locales the runtime can't
  * reach one through along their chain.
@@ -258,7 +276,7 @@ ${docComment(message)}export const ${name}${
   } = /* @__PURE__ */ $message({ ${Arr.join(
     Arr.map(R.toEntries(named), ([locale, code]) => `${quote(locale)}: ${constant(code)}`),
     ", ",
-  )} });
+  )} }${formatsArgument(message)});
 `;
   const imports = `import { ${Arr.join(helpersUsed(body), ", ")} } from "../internal.js";\n`;
   const types =
@@ -303,7 +321,7 @@ ${docComment(message)}export const ${name}${
       ([locale, from]) => `${quote(locale)}: () => import(${quote(`./${from}/${message.id}.js`)})`,
     ),
     ", ",
-  )} });
+  )} }${formatsArgument(message)});
 `;
 };
 
@@ -336,12 +354,13 @@ const perLocaleModule = (
     Arr.map(hoisted.sites, (site) => `${site}\n\n`),
     "",
   );
+  const format = formatLocaleOf(locale, String(lowered.from));
   const body = `${sites}${docComment(message)}export const ${identifierOf(message.id)}${
     output === "ts" ? `: ${messageType(message, message.params)}` : ""
-  } = /* @__PURE__ */ $fixed(${quote(locale)}, ${quote(directionOf(locale))}, ${Arr.join(
+  } = /* @__PURE__ */ $fixed(${quote(format)}, ${quote(directionOf(format))}, ${Arr.join(
     hoisted.codes,
     "",
-  )});
+  )}${format === locale ? "" : `, ${quote(locale)}`});
 `;
   const imports = `import { ${Arr.join(helpersUsed(body), ", ")} } from "../../internal.js";\n`;
   const types = output === "ts" ? `import type { Message } from "../../runtime.js";\n` : "";
@@ -419,9 +438,17 @@ const files = (project: Lowering.Project, options: Options): FileTree => {
   const fallback: Fallback = { base, chains: chainsOf(locales, base, project.fallbacks) };
   const extension = options.output === "ts" ? "ts" : "js";
   const rightToLeft = Arr.filter(locales, (locale) => directionOf(locale) === "rtl");
+  // A text can format in a locale the project doesn't serve, when a chain
+  // reaches a translation there, so its direction is listed too.
+  const directionLocales = Arr.dedupe([
+    ...locales,
+    ...Arr.flatMap(project.messages, (message) =>
+      Arr.map(R.values(message.locales), (lowered) => String(lowered.from)),
+    ),
+  ]);
   // Left-to-right is the default, so only other directions are listed.
   const directions = `{ ${Arr.join(
-    Arr.filterMap(locales, (l) =>
+    Arr.filterMap(directionLocales, (l) =>
       directionOf(l) === "ltr"
         ? Result.failVoid
         : Result.succeed(`${quote(l)}: ${quote(directionOf(l))}`),
