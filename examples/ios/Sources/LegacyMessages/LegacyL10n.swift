@@ -225,6 +225,8 @@ public enum LegacyL10n {
         return LegacyL10nSupport.string("reminder.weeks", [LegacyL10nSupport.relativeTime(n, past: ["one": "{0} tydz. temu", "other": "{0} tyg. temu"], future: ["one": "za {0} tydz.", "other": "za {0} tyg."], named: [:], __localization, __locale)], __localization)
       case "ja":
         return LegacyL10nSupport.string("reminder.weeks", [LegacyL10nSupport.relativeTime(n, past: ["other": "{0} 週間前"], future: ["other": "{0} 週間後"], named: [:], __localization, __locale)], __localization)
+      case "en-AU":
+        return LegacyL10nSupport.string("reminder.weeks", [LegacyL10nSupport.relativeTime(n, past: ["one": "{0} wk ago", "other": "{0} wks ago"], future: ["one": "in {0} wk", "other": "in {0} wks"], named: [:], __localization, __locale)], __localization)
       default:
         return LegacyL10nSupport.string("reminder.weeks", [LegacyL10nSupport.relativeTime(n, past: ["other": "{0} wk. ago"], future: ["other": "in {0} wk."], named: [:], __localization, __locale)], __localization)
       }

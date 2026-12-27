@@ -97,7 +97,7 @@ In a Swift package, set `bundle: "module"`, point `outDir` into the target's fol
 
 Build such a package with Xcode 16.4 or later, or its `xcodebuild`: `swift build` copies a String Catalog into the bundle without compiling it. With `formats: ["strings"]`, the legacy tables work with `swift build` too.
 
-[`examples/ios`](../examples/ios) is such a package, with legacy tables beside the catalog, a SwiftUI view, and tests in five locales.
+[`examples/ios`](../examples/ios) is such a package, with legacy tables beside the catalog, a SwiftUI view, and tests in five locales and a regional variant.
 
 ### 6. Call the accessors
 
@@ -132,6 +132,8 @@ A `:date`, `:time` or `:datetime` placeholder with a `timeZone` option uses that
 
 Resources are keyed by message ID. A translation's state is `translated` when the locale has its own text and `needs_review` when it falls back to another locale's.
 
+A [regional variant](authoring.md#regional-variants) (config `variants`), such as `en-AU` over `en`, has only the resources it overrides, plus any it takes from a layer that isn't served; the accessors look the rest up in the localizations it inherits from. Foundation itself doesn't, so read the tables through the accessors. With `swift: false` every locale has the full table.
+
 ## How messages map
 
 - **Plural selection on the first cardinal selector** (`:number`, `:integer`), unless its options set fraction or significant digits, is the resource's plural variation, so translators see one entry with `one`, `few`, `other` and so on. Exact keys (`0`) are separate resources, `<id>#count=0`.
@@ -141,7 +143,7 @@ Resources are keyed by message ID. A translation's state is `translated` when th
 - **Lists** (`:l10n:list`) are `[String]` parameters, joined by `ListFormatStyle`, without the bidi isolates it puts around items that run against the locale's direction.
 - **Relative times** (`:l10n:relativeTime`) use CLDR's patterns, as Node's ICU ships them, written into the accessor for each locale; the number in them is formatted by Foundation. `RelativeDateTimeFormatter` would do for whole numbers of most units, but it has no quarters and no fractions.
 
-Linux CI checks the resources against the reference formatter, over the MessageFormat 2 conformance suite and plural-heavy messages (cardinal, ordinal and fractional) in seven locales; macOS CI compiles the catalog with `xcstringstool`, lints the tables with `plutil`, and runs `examples/ios`'s tests, which compare each accessor's Foundation output with the reference's in English, German, Arabic, Polish and Japanese.
+Linux CI checks the resources against the reference formatter, over the MessageFormat 2 conformance suite and plural-heavy messages (cardinal, ordinal and fractional) in seven locales; macOS CI compiles the catalog with `xcstringstool`, lints the tables with `plutil`, and runs `examples/ios`'s tests, which compare each accessor's Foundation output with the reference's in English (and `en-AU`), German, Arabic, Polish and Japanese.
 
 ## Limitations
 

@@ -12,6 +12,7 @@ import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import { Options, target } from "./AppleTarget";
 import { emit, project, type Source } from "./__fixtures__/harness";
+import { Catalog } from "./__fixtures__/simulator";
 
 const platform = Layer.mergeAll(NodeFileSystem.layer, NodePath.layer);
 
@@ -40,6 +41,14 @@ const fixture: ReadonlyArray<Source> = [
     },
   },
 ];
+
+/** The keys each locale has in the String Catalog. */
+const written = (files: R.ReadonlyRecord<string, string>, locales: ReadonlyArray<string>) =>
+  Effect.map(Schema.decodeUnknownEffect(Catalog)(files["Localizable.xcstrings"]), ({ strings }) =>
+    Arr.map(locales, (locale) =>
+      Arr.filter(R.keys(strings), (key) => R.has(strings[key]?.localizations ?? {}, locale)),
+    ),
+  );
 
 describe("AppleTarget", () => {
   it.effect("decodes its options with defaults", () =>
@@ -87,6 +96,46 @@ describe("AppleTarget", () => {
           "fr.lproj/Localizable.strings",
           "fr.lproj/Localizable.stringsdict",
         ]);
+      }),
+    );
+
+    scoped.effect("writes only what a regional variant overrides", () =>
+      Effect.gen(function* () {
+        const sources: ReadonlyArray<Source> = [
+          { id: "colour", locales: { en: "Color", "en-001": "Colour" } },
+          { id: "hello", locales: { en: "Hello", "en-AU": "G'day" } },
+          {
+            id: "items",
+            locales: { en: ".input {$n :integer} .match $n one {{one item}} * {{{$n} items}}" },
+          },
+        ];
+        const variants = { "en-001": "en", "en-AU": "en-001", "en-GB": "en-001" };
+        const all = ["colour", "hello", "items"];
+
+        const served = yield* emit(sources, {}, { variants });
+        assert.deepStrictEqual(yield* written(served, ["en", "en-001", "en-AU", "en-GB"]), [
+          all,
+          ["colour"],
+          ["hello"],
+          [],
+        ]);
+        assert.include(served["L10nSupport.swift"], '"en-AU": ["en-001", "en"]');
+        assert.notInclude(served["Localizable.xcstrings"], "needs_review");
+
+        // A layer has no table, so each variant carries what it takes from it.
+        const layered = yield* emit(sources, {}, { variants, layers: ["en-001"] });
+        assert.deepStrictEqual(yield* written(layered, ["en", "en-001", "en-AU", "en-GB"]), [
+          all,
+          [],
+          ["colour", "hello"],
+          ["colour"],
+        ]);
+        assert.include(layered["L10nSupport.swift"], '"en-AU": ["en"]');
+        assert.notInclude(layered["Localizable.xcstrings"], "needs_review");
+
+        // Without accessors nothing looks along the chain.
+        const raw = yield* emit(sources, { swift: false }, { variants });
+        assert.deepStrictEqual(yield* written(raw, ["en-AU"]), [all]);
       }),
     );
 

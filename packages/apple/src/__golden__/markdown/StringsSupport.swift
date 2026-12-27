@@ -8,6 +8,8 @@ enum StringsSupport {
   static let zoneOverride = TaskLocal<TimeZone?>(wrappedValue: nil)
   static let table = "Notes"
   static let localizations: [String] = ["en", "fr"]
+  /** The localizations a regional variant inherits from, nearest first. */
+  static let ancestors: [String: [String]] = [:]
   static let source = "en"
   static var bundle: Bundle { Bundle.module }
 
@@ -22,17 +24,28 @@ enum StringsSupport {
     zoneOverride.get()
   }
 
+  /** The format `key` has in `localization`, or in the first one it inherits from that has it. */
+  static func format(_ key: String, _ localization: String) -> String {
+    let missing = "\u{E002}"
+    for name in [localization] + (ancestors[localization] ?? []) {
+      guard let path = bundle.path(forResource: name, ofType: "lproj"), let localized = Bundle(path: path)
+      else { continue }
+      let found = localized.localizedString(forKey: key, value: missing, table: table)
+      if found != missing { return found }
+    }
+    return bundle.localizedString(forKey: key, value: nil, table: table)
+  }
+
   /** The resource `key` in `localization`, its arguments filled in. */
   static func string(_ key: String, _ arguments: [any CVarArg], _ localization: String) -> String {
-    let localized = bundle.path(forResource: localization, ofType: "lproj").flatMap(Bundle.init(path:)) ?? bundle
-    let format = localized.localizedString(forKey: key, value: nil, table: table)
+    let template = format(key, localization)
     // Plural rules need the locale, but with one Foundation also isolates
     // `%@` arguments, which the resource already does as the reference does.
     // The arguments go through as markers, so its isolates can be told from
     // the resource's and dropped, and are put back after formatting.
     let marker = { (i: Int) in "\u{E000}\(i)\u{E001}" }
     let markers = arguments.indices.map { i -> any CVarArg in arguments[i] is String ? marker(i) : arguments[i] }
-    var text = String(format: format, locale: Locale(identifier: localization), arguments: markers)
+    var text = String(format: template, locale: Locale(identifier: localization), arguments: markers)
     let isolates = ["\u{2066}", "\u{2067}", "\u{2068}"]
     for (i, argument) in arguments.enumerated() {
       guard let value = argument as? String else { continue }

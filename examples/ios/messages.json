@@ -9,7 +9,8 @@
         "de": "Hallo, {$name}!",
         "ar": "مرحبًا، {$name}!",
         "pl": "Cześć, {$name}!",
-        "ja": "こんにちは、{$name}さん!"
+        "ja": "こんにちは、{$name}さん!",
+        "en-AU": "G'day, {$name}!"
       }
     },
     {

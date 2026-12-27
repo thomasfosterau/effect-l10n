@@ -1,6 +1,6 @@
 # iOS and macOS with the Apple target
 
-A Swift package whose messages come from [`messages.json`](messages.json), in English, German, Arabic, Polish and Japanese:
+A Swift package whose messages come from [`messages.json`](messages.json), in English, German, Arabic, Polish and Japanese, with `en-AU` as a regional variant that overrides one of them:
 
 - `Sources/Messages`: the String Catalog (`Localizable.xcstrings`) and its typed accessors, `L10n`.
 - `Sources/LegacyMessages`: the same messages as `.strings` and `.stringsdict` tables, with `LegacyL10n`.

@@ -67,7 +67,7 @@ const cases: R.ReadonlyRecord<string, ReadonlyArray<Inputs>> = {
   "trip.distance": Arr.map([0, 0.5, 1, 1.04, 1.5, 2, 5.25, 21], (km) => ({ km })),
 };
 
-const locales = ["en", "de", "ar", "pl", "ja"];
+const locales = ["en", "de", "ar", "pl", "ja", "en-AU"];
 
 const swiftLiteral = (value: Input): string =>
   value instanceof Date
@@ -93,7 +93,7 @@ describe("the iOS example", () => {
           yield* fs.readFileString(path.join(example, "messages.json")),
         );
         const sources = Arr.map(messages, (m): Source => m);
-        const lowered = yield* project(sources);
+        const lowered = yield* project(sources, { variants: { "en-AU": "en" } });
         const emit = (options: typeof Options.Encoded) =>
           Effect.flatMap(Schema.decodeEffect(Options)(options), (decoded) =>
             target.emit(lowered, decoded),
@@ -113,13 +113,24 @@ describe("the iOS example", () => {
               ([locale, params]) =>
                 Effect.gen(function* () {
                   const coerced = coerceAll(message, params);
-                  const parsed = yield* parse(source.locales[locale] ?? "");
+                  const inherited = locale === "en-AU" ? ["en"] : [];
+                  const text = Arr.findFirst([locale, ...inherited], (l) =>
+                    R.get(source.locales, l),
+                  );
+                  const parsed = yield* parse(Option.getOrElse(text, () => ""));
                   const expected = (yield* formatToString(parsed, { locale, params: coerced }))
                     .value;
-                  const simulated = yield* simulate(decoded, message, locale, coerced, {
-                    bidiIsolation: "default",
-                    markup: "strip",
-                  });
+                  const simulated = yield* simulate(
+                    decoded,
+                    message,
+                    locale,
+                    coerced,
+                    {
+                      bidiIsolation: "default",
+                      markup: "strip",
+                    },
+                    inherited,
+                  );
                   assert.strictEqual(simulated, expected, `${source.id} in ${locale}`);
                   const segments = source.id.split(".");
                   const call = `${Arr.join(
