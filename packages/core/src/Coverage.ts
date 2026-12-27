@@ -11,7 +11,7 @@ import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { Reason } from "./Diagnostic";
-import { sourcesOf } from "./internal/projectSources";
+import { chainsOf, partialOf, sourcesOf } from "./internal/projectSources";
 import type { Project } from "./Project";
 import { index, resolve, validateAll } from "./Translation";
 
@@ -64,22 +64,10 @@ export const make = (
   const sources = Arr.filter(sourcesOf(project), (source) => !source.doNotTranslate);
   const indexed = index(project.translations);
   const served = R.toEntries(project.fallbacks);
-  // A layer isn't served, so its chain is what follows it in a chain that passes through it.
-  const layers = Arr.filterMap(project.layers, (layer) =>
-    Result.fromOption(
-      Arr.findFirst(served, ([, chain]) =>
-        Option.map(
-          Arr.findFirstIndex(chain, (locale) => locale === layer),
-          (at) => [layer, Arr.drop(chain, at)] as const,
-        ),
-      ),
-      () => layer,
-    ),
-  );
-  const partial = [...R.keys(project.variants), ...project.layers];
+  const partial = partialOf(project);
   const found = validateAll(sources, project.translations, {
     sourceLocale: project.sourceLocale,
-    chains: { ...project.fallbacks, ...R.fromEntries(layers) },
+    chains: chainsOf(project),
     partial,
   });
   const stale = HashSet.fromIterable(
