@@ -65,8 +65,10 @@ public class ExpectationsTest {
     }
 
     // Newer CLDR data writes a yen or euro amount in Japanese without the
-    // space Android's has: `1ユーロ`, not `1 ユーロ`.
-    private fun comparable(text: String): String = text.replace("\u00A0ユーロ", "ユーロ")
+    // space Android's has: `1ユーロ`, not `1 ユーロ`. Before "PM", Android and
+    // Node write a narrow space or a plain one, depending on their versions.
+    private fun comparable(text: String): String =
+        text.replace("\u00A0ユーロ", "ユーロ").replace(Regex("\u202F(?=[AP]M|[صم])"), " ")
 
     private fun show(text: String): String =
         text.map { if (it.code < 0x20 || it.code in 0x2000..0x20FF || it.code == 0xA0) "\\u%04X".format(it.code) else it }

@@ -59,6 +59,9 @@ const kotlinLiteral = (value: Input, type: ParamType): string => {
     : kotlinString(String(value));
 };
 
+/** Text without the narrow space before "PM", which only some Node versions write. */
+const plainSpaces = (text: string): string => text.replaceAll(/\u202F(?=[AP]M|[صم])/gu, " ");
+
 const platform = Layer.mergeAll(NodeFileSystem.layer, NodePath.layer);
 
 /** A Kotlin file of what each accessor gives for each case, in each locale. */
@@ -106,7 +109,7 @@ const expectationsOf = Effect.fn("expectationsOf")(function* (
                     `${names[p.name] ?? ""} = ${kotlinLiteral(value, paramType(p))}`,
                 }),
               );
-              return `        Expectation(${kotlinString(locale)}, ${kotlinString(sample.id)}, ${kotlinString(expected)}) { ${object}.${name}(${Arr.join(["it", ...args], ", ")}) },\n`;
+              return `        Expectation(${kotlinString(locale)}, ${kotlinString(sample.id)}, ${kotlinString(plainSpaces(expected))}) { ${object}.${name}(${Arr.join(["it", ...args], ", ")}) },\n`;
             }),
           { concurrency: 1 },
         ),

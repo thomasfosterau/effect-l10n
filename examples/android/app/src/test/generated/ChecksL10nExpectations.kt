@@ -1638,8 +1638,8 @@ internal object ChecksL10nExpectations {
     )
 
     private fun message34(): List<Expectation> = listOf(
-        Expectation("en", "time.time0", "Mar 14, 2026, 12:34\u202FPM") { ChecksL10n.Time.time0(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
-        Expectation("en", "time.time0", "Jul 1, 2026, 12:00\u202FAM") { ChecksL10n.Time.time0(it, `when` = Instant.ofEpochMilli(1782864000000L)) },
+        Expectation("en", "time.time0", "Mar 14, 2026, 12:34 PM") { ChecksL10n.Time.time0(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("en", "time.time0", "Jul 1, 2026, 12:00 AM") { ChecksL10n.Time.time0(it, `when` = Instant.ofEpochMilli(1782864000000L)) },
         Expectation("de", "time.time0", "14. März 2026, 12:34") { ChecksL10n.Time.time0(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
         Expectation("de", "time.time0", "1. Juli 2026, 0:00") { ChecksL10n.Time.time0(it, `when` = Instant.ofEpochMilli(1782864000000L)) },
         Expectation("ar", "time.time0", "\u206714 مارس 2026، 12:34 م\u2069") { ChecksL10n.Time.time0(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
@@ -1651,8 +1651,8 @@ internal object ChecksL10nExpectations {
     )
 
     private fun message35(): List<Expectation> = listOf(
-        Expectation("en", "time.time1", "March 14, 2026 at 12:34:56\u202FPM") { ChecksL10n.Time.time1(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
-        Expectation("en", "time.time1", "July 1, 2026 at 12:00:00\u202FAM") { ChecksL10n.Time.time1(it, `when` = Instant.ofEpochMilli(1782864000000L)) },
+        Expectation("en", "time.time1", "March 14, 2026 at 12:34:56 PM") { ChecksL10n.Time.time1(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("en", "time.time1", "July 1, 2026 at 12:00:00 AM") { ChecksL10n.Time.time1(it, `when` = Instant.ofEpochMilli(1782864000000L)) },
         Expectation("de", "time.time1", "14. März 2026 um 12:34:56") { ChecksL10n.Time.time1(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
         Expectation("de", "time.time1", "1. Juli 2026 um 0:00:00") { ChecksL10n.Time.time1(it, `when` = Instant.ofEpochMilli(1782864000000L)) },
         Expectation("ar", "time.time1", "\u206714 مارس 2026 في 12:34:56 م\u2069") { ChecksL10n.Time.time1(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
@@ -1664,8 +1664,8 @@ internal object ChecksL10nExpectations {
     )
 
     private fun message36(): List<Expectation> = listOf(
-        Expectation("en", "time.time2", "Saturday, March 14 at 9:34\u202FPM GMT+9") { ChecksL10n.Time.time2(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
-        Expectation("en", "time.time2", "Wednesday, July 1 at 9:00\u202FAM GMT+9") { ChecksL10n.Time.time2(it, `when` = Instant.ofEpochMilli(1782864000000L)) },
+        Expectation("en", "time.time2", "Saturday, March 14 at 9:34 PM GMT+9") { ChecksL10n.Time.time2(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("en", "time.time2", "Wednesday, July 1 at 9:00 AM GMT+9") { ChecksL10n.Time.time2(it, `when` = Instant.ofEpochMilli(1782864000000L)) },
         Expectation("de", "time.time2", "Samstag, 14. März um 21:34 GMT+9") { ChecksL10n.Time.time2(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
         Expectation("de", "time.time2", "Mittwoch, 1. Juli um 09:00 GMT+9") { ChecksL10n.Time.time2(it, `when` = Instant.ofEpochMilli(1782864000000L)) },
         Expectation("ar", "time.time2", "\u2067السبت، 14 مارس في 9:34 م غرينتش+9\u2069") { ChecksL10n.Time.time2(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
@@ -1729,8 +1729,8 @@ internal object ChecksL10nExpectations {
     )
 
     private fun message41(): List<Expectation> = listOf(
-        Expectation("en", "time.time7", "12:34\u202FPM") { ChecksL10n.Time.time7(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
-        Expectation("en", "time.time7", "12:00\u202FAM") { ChecksL10n.Time.time7(it, `when` = Instant.ofEpochMilli(1782864000000L)) },
+        Expectation("en", "time.time7", "12:34 PM") { ChecksL10n.Time.time7(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("en", "time.time7", "12:00 AM") { ChecksL10n.Time.time7(it, `when` = Instant.ofEpochMilli(1782864000000L)) },
         Expectation("de", "time.time7", "12:34") { ChecksL10n.Time.time7(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
         Expectation("de", "time.time7", "0:00") { ChecksL10n.Time.time7(it, `when` = Instant.ofEpochMilli(1782864000000L)) },
         Expectation("ar", "time.time7", "\u206712:34 م\u2069") { ChecksL10n.Time.time7(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
@@ -1742,12 +1742,12 @@ internal object ChecksL10nExpectations {
     )
 
     private fun message42(): List<Expectation> = listOf(
-        Expectation("en", "time.time8", "12\u202FPM") { ChecksL10n.Time.time8(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
-        Expectation("en", "time.time8", "12\u202FAM") { ChecksL10n.Time.time8(it, `when` = Instant.ofEpochMilli(1782864000000L)) },
+        Expectation("en", "time.time8", "12 PM") { ChecksL10n.Time.time8(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("en", "time.time8", "12 AM") { ChecksL10n.Time.time8(it, `when` = Instant.ofEpochMilli(1782864000000L)) },
         Expectation("de", "time.time8", "12 Uhr") { ChecksL10n.Time.time8(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
         Expectation("de", "time.time8", "00 Uhr") { ChecksL10n.Time.time8(it, `when` = Instant.ofEpochMilli(1782864000000L)) },
-        Expectation("ar", "time.time8", "\u206712\u202Fم\u2069") { ChecksL10n.Time.time8(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
-        Expectation("ar", "time.time8", "\u206712\u202Fص\u2069") { ChecksL10n.Time.time8(it, `when` = Instant.ofEpochMilli(1782864000000L)) },
+        Expectation("ar", "time.time8", "\u206712 م\u2069") { ChecksL10n.Time.time8(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("ar", "time.time8", "\u206712 ص\u2069") { ChecksL10n.Time.time8(it, `when` = Instant.ofEpochMilli(1782864000000L)) },
         Expectation("pl", "time.time8", "12") { ChecksL10n.Time.time8(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
         Expectation("pl", "time.time8", "00") { ChecksL10n.Time.time8(it, `when` = Instant.ofEpochMilli(1782864000000L)) },
         Expectation("ja", "time.time8", "12時") { ChecksL10n.Time.time8(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
@@ -1755,14 +1755,14 @@ internal object ChecksL10nExpectations {
     )
 
     private fun message43(): List<Expectation> = listOf(
-        Expectation("en", "time.time9", "1:34\u202FPM") { ChecksL10n.Time.time9(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
-        Expectation("en", "time.time9", "2:00\u202FAM") { ChecksL10n.Time.time9(it, `when` = Instant.ofEpochMilli(1782864000000L)) },
-        Expectation("de", "time.time9", "1:34\u202FPM") { ChecksL10n.Time.time9(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
-        Expectation("de", "time.time9", "2:00\u202FAM") { ChecksL10n.Time.time9(it, `when` = Instant.ofEpochMilli(1782864000000L)) },
+        Expectation("en", "time.time9", "1:34 PM") { ChecksL10n.Time.time9(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("en", "time.time9", "2:00 AM") { ChecksL10n.Time.time9(it, `when` = Instant.ofEpochMilli(1782864000000L)) },
+        Expectation("de", "time.time9", "1:34 PM") { ChecksL10n.Time.time9(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("de", "time.time9", "2:00 AM") { ChecksL10n.Time.time9(it, `when` = Instant.ofEpochMilli(1782864000000L)) },
         Expectation("ar", "time.time9", "\u20671:34 م\u2069") { ChecksL10n.Time.time9(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
         Expectation("ar", "time.time9", "\u20672:00 ص\u2069") { ChecksL10n.Time.time9(it, `when` = Instant.ofEpochMilli(1782864000000L)) },
-        Expectation("pl", "time.time9", "1:34\u202FPM") { ChecksL10n.Time.time9(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
-        Expectation("pl", "time.time9", "2:00\u202FAM") { ChecksL10n.Time.time9(it, `when` = Instant.ofEpochMilli(1782864000000L)) },
+        Expectation("pl", "time.time9", "1:34 PM") { ChecksL10n.Time.time9(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("pl", "time.time9", "2:00 AM") { ChecksL10n.Time.time9(it, `when` = Instant.ofEpochMilli(1782864000000L)) },
         Expectation("ja", "time.time9", "午後1:34") { ChecksL10n.Time.time9(it, `when` = Instant.ofEpochMilli(1773491696000L)) },
         Expectation("ja", "time.time9", "午前2:00") { ChecksL10n.Time.time9(it, `when` = Instant.ofEpochMilli(1782864000000L)) },
     )
@@ -1781,8 +1781,8 @@ internal object ChecksL10nExpectations {
     )
 
     private fun message45(): List<Expectation> = listOf(
-        Expectation("en", "time.time11", "8:34\u202FAM") { ChecksL10n.Time.time11(it, `when` = Instant.ofEpochMilli(1773491696000L), zone = "America/New_York") },
-        Expectation("en", "time.time11", "5:30\u202FAM") { ChecksL10n.Time.time11(it, `when` = Instant.ofEpochMilli(1782864000000L), zone = "Asia/Kolkata") },
+        Expectation("en", "time.time11", "8:34 AM") { ChecksL10n.Time.time11(it, `when` = Instant.ofEpochMilli(1773491696000L), zone = "America/New_York") },
+        Expectation("en", "time.time11", "5:30 AM") { ChecksL10n.Time.time11(it, `when` = Instant.ofEpochMilli(1782864000000L), zone = "Asia/Kolkata") },
         Expectation("de", "time.time11", "8:34") { ChecksL10n.Time.time11(it, `when` = Instant.ofEpochMilli(1773491696000L), zone = "America/New_York") },
         Expectation("de", "time.time11", "5:30") { ChecksL10n.Time.time11(it, `when` = Instant.ofEpochMilli(1782864000000L), zone = "Asia/Kolkata") },
         Expectation("ar", "time.time11", "\u20678:34 ص\u2069") { ChecksL10n.Time.time11(it, `when` = Instant.ofEpochMilli(1773491696000L), zone = "America/New_York") },
@@ -1794,7 +1794,7 @@ internal object ChecksL10nExpectations {
     )
 
     private fun message46(): List<Expectation> = listOf(
-        Expectation("en", "literal.literal0", "3:04\u202FPM") { ChecksL10n.Literal.literal0(it) },
+        Expectation("en", "literal.literal0", "3:04 PM") { ChecksL10n.Literal.literal0(it) },
         Expectation("de", "literal.literal0", "15:04") { ChecksL10n.Literal.literal0(it) },
         Expectation("ar", "literal.literal0", "\u20673:04 م\u2069") { ChecksL10n.Literal.literal0(it) },
         Expectation("pl", "literal.literal0", "15:04") { ChecksL10n.Literal.literal0(it) },
@@ -1802,7 +1802,7 @@ internal object ChecksL10nExpectations {
     )
 
     private fun message47(): List<Expectation> = listOf(
-        Expectation("en", "literal.literal1", "3:04\u202FPM") { ChecksL10n.Literal.literal1(it) },
+        Expectation("en", "literal.literal1", "3:04 PM") { ChecksL10n.Literal.literal1(it) },
         Expectation("de", "literal.literal1", "15:04") { ChecksL10n.Literal.literal1(it) },
         Expectation("ar", "literal.literal1", "\u20673:04 م\u2069") { ChecksL10n.Literal.literal1(it) },
         Expectation("pl", "literal.literal1", "15:04") { ChecksL10n.Literal.literal1(it) },
@@ -1810,7 +1810,7 @@ internal object ChecksL10nExpectations {
     )
 
     private fun message48(): List<Expectation> = listOf(
-        Expectation("en", "literal.literal2", "Jan 2, 2026, 3:04\u202FPM") { ChecksL10n.Literal.literal2(it) },
+        Expectation("en", "literal.literal2", "Jan 2, 2026, 3:04 PM") { ChecksL10n.Literal.literal2(it) },
         Expectation("de", "literal.literal2", "2. Jan. 2026, 15:04") { ChecksL10n.Literal.literal2(it) },
         Expectation("ar", "literal.literal2", "\u20672 يناير 2026، 3:04 م\u2069") { ChecksL10n.Literal.literal2(it) },
         Expectation("pl", "literal.literal2", "2 sty 2026, 15:04") { ChecksL10n.Literal.literal2(it) },
