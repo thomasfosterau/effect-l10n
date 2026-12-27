@@ -84,26 +84,32 @@ export class ModuleLoader extends Context.Service<
               concurrency: 1,
             }).pipe(
               Effect.mapError((error) => new ModuleLoadError({ file, details: error.message })),
-              Effect.flatMap(([url, v]) =>
-                Effect.tryPromise({
-                  try: (): Promise<Exports> => import(/* @vite-ignore */ `${url.href}${v}`),
-                  catch: (cause) =>
-                    P.hasProperty(cause, "message") && P.isString(cause.message)
-                      ? loadError(
-                          file,
-                          cause.message,
-                          P.hasProperty(cause, "stack") && P.isString(cause.stack)
-                            ? cause.stack
-                            : "",
-                        )
-                      : loadError(file, String(cause), ""),
-                }),
-              ),
+              Effect.flatMap(([url, v]) => importUrl(file, `${url.href}${v}`)),
             ),
         };
       }),
     );
 }
+
+/**
+ * Loads `url`, the module in `file`, with the runtime's `import()`. A URL it
+ * has loaded before gives the same module again; a query makes a new one.
+ *
+ * @category loading
+ * @since 0.3.0
+ */
+export const importUrl = (file: string, url: string): Effect.Effect<Exports, ModuleLoadError> =>
+  Effect.tryPromise({
+    try: (): Promise<Exports> => import(/* @vite-ignore */ url),
+    catch: (cause) =>
+      P.hasProperty(cause, "message") && P.isString(cause.message)
+        ? loadError(
+            file,
+            cause.message,
+            P.hasProperty(cause, "stack") && P.isString(cause.stack) ? cause.stack : "",
+          )
+        : loadError(file, String(cause), ""),
+  });
 
 /** The runtime's error, with the position it gives in `file` if any. */
 const loadError = (file: string, details: string, stack: string): ModuleLoadError => {

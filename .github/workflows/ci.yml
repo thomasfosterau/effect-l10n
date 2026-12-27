@@ -43,7 +43,7 @@ jobs:
           key: vp-task-v1-${{ runner.os }}-${{ matrix.node-version }}-${{ env.RESOLVED_NODE_VERSION }}-${{ github.sha }}
           restore-keys: |
             vp-task-v1-${{ runner.os }}-${{ matrix.node-version }}-${{ env.RESOLVED_NODE_VERSION }}-
-      # The Vite example's test, which only ci:node runs, needs a browser.
+      # The Vite and Next.js examples' tests, which only ci:node runs, need a browser.
       - if: matrix.node-version == 'latest'
         run: vp exec playwright install --only-shell chromium
         working-directory: examples/vite

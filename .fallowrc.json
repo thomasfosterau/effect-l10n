@@ -57,6 +57,10 @@
         "patterns": ["packages/core/src/node/**"]
       },
       {
+        "name": "bundler",
+        "patterns": ["packages/core/src/bundler/**"]
+      },
+      {
         "name": "cli",
         "patterns": ["packages/core/src/cli/**"]
       },
@@ -79,6 +83,10 @@
       {
         "name": "vite",
         "patterns": ["packages/vite/**"]
+      },
+      {
+        "name": "unplugin",
+        "patterns": ["packages/unplugin/**"]
       }
     ],
     "rules": [
@@ -111,6 +119,10 @@
         "allow": ["messageformat", "core", "compiler", "testing"]
       },
       {
+        "from": "bundler",
+        "allow": ["messageformat", "core", "compiler", "testing"]
+      },
+      {
         "from": "web",
         "allow": ["messageformat", "core", "compiler", "testing"]
       },
@@ -128,7 +140,11 @@
       },
       {
         "from": "vite",
-        "allow": ["messageformat", "core", "compiler", "web", "testing"]
+        "allow": ["messageformat", "core", "compiler", "bundler", "web", "testing"]
+      },
+      {
+        "from": "unplugin",
+        "allow": ["messageformat", "core", "compiler", "bundler", "web", "testing"]
       }
     ],
     "coverage": {

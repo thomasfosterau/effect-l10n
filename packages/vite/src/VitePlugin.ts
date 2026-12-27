@@ -6,6 +6,8 @@
  *
  * @since 0.3.0
  */
+import * as Session from "@thomasfosterau/effect-l10n/bundler/Session";
+import * as VirtualModules from "@thomasfosterau/effect-l10n/bundler/VirtualModules";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as ManagedRuntime from "effect/ManagedRuntime";
@@ -21,8 +23,7 @@ import {
   type Plugin,
   type ViteDevServer,
 } from "vite";
-import * as Session from "./internal/session";
-import * as Virtual from "./internal/virtual";
+import { importModule } from "./internal/loader";
 
 const name = "effect-l10n";
 
@@ -106,6 +107,12 @@ const log = (logger: Logger, before: Session.State, after: Session.State): void 
  */
 const overlayDelay = "100 millis";
 
+/** What Vite must be told to watch: the rest is under its root. */
+const watchedPaths = ({ files, translations }: Session.Inputs): ReadonlyArray<string> => [
+  ...files,
+  ...Option.toArray(translations),
+];
+
 interface Change {
   readonly before: Session.State;
   readonly outcome: Session.Outcome;
@@ -168,8 +175,8 @@ export const effectL10n = (options: Options = {}): Plugin => {
   const watchInputs = (server: ViteDevServer) =>
     Effect.map(
       Effect.flatMap(session, (s) => s.inputs),
-      (files) => {
-        server.watcher.add([...files]);
+      (inputs) => {
+        server.watcher.add([...watchedPaths(inputs)]);
       },
     );
 
@@ -197,7 +204,7 @@ export const effectL10n = (options: Options = {}): Plugin => {
       MutableRef.set(isServing, config.command === "serve");
       MutableRef.set(
         current,
-        Option.some(runtime.runSync(Session.make(settingsOf(options, config.root)))),
+        Option.some(runtime.runSync(Session.make(settingsOf(options, config.root), importModule))),
       );
     },
 
@@ -213,7 +220,7 @@ export const effectL10n = (options: Options = {}): Plugin => {
           Effect.all([s.state, s.compile, s.inputs], { concurrency: 1 }),
         ),
       );
-      Arr.forEach(inputs, (file) => {
+      Arr.forEach(watchedPaths(inputs), (file) => {
         this.addWatchFile(file);
       });
       const fails = Option.isSome(state.problem) && !MutableRef.get(isServing);
@@ -228,12 +235,12 @@ export const effectL10n = (options: Options = {}): Plugin => {
 
     resolveId(specifier, importer) {
       return isVirtual
-        ? Option.getOrUndefined(Virtual.resolve(specifier, Option.fromUndefinedOr(importer)))
+        ? Option.getOrUndefined(VirtualModules.resolve(specifier, Option.fromUndefinedOr(importer)))
         : undefined;
     },
 
     async load(id) {
-      const file = Virtual.fileOf(id);
+      const file = VirtualModules.fileOf(id);
       if (!isVirtual || Option.isNone(file)) return undefined;
       const state = await runtime.runPromise(Effect.flatMap(session, (s) => s.ready));
       return Option.match(Option.flatMap(state.files, R.get(file.value)), {
@@ -242,7 +249,7 @@ export const effectL10n = (options: Options = {}): Plugin => {
             Option.match(
               Option.filter(state.problem, () => Option.isNone(state.files)),
               {
-                onNone: () => Virtual.missing(file.value, state.files),
+                onNone: () => VirtualModules.missing(file.value, state.files),
                 onSome: textOf,
               },
             ),
@@ -251,7 +258,7 @@ export const effectL10n = (options: Options = {}): Plugin => {
           code,
           moduleSideEffects: Option.match(state.files, {
             onNone: () => true,
-            onSome: Virtual.hasSideEffects,
+            onSome: VirtualModules.hasSideEffects,
           }),
         }),
       });
@@ -278,7 +285,7 @@ export const effectL10n = (options: Options = {}): Plugin => {
         ...modules,
         ...Arr.getSomes(
           Arr.map(outcome.changed, (changed) =>
-            Option.fromUndefinedOr(graph.getModuleById(Virtual.idOf(changed))),
+            Option.fromUndefinedOr(graph.getModuleById(VirtualModules.idOf(changed))),
           ),
         ),
       ];
