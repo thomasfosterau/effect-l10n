@@ -1,6 +1,7 @@
 // The split layout's message: each locale's implementation is a module that
 // `loadLocale` imports, and formatting in a locale not yet loaded throws.
-import { type Message, registerLoader } from "./generated";
+import { registerLoader } from "./loading";
+import type { Message } from "./message";
 import { type Impl, messageOf, own, resolve } from "./internal";
 
 /** A message whose locales are modules of their own, loaded by 'loadLocale'. */

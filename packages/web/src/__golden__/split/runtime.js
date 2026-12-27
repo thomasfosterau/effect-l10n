@@ -8,193 +8,233 @@ export const baseLocale = "en";
 /** Where the locale is looked for, in order. */
 export const strategy = ["cookie","globalVariable","preferredLanguage","baseLocale"];
 
-/** Whether a value is one of the project's locales. */
-export const isLocale = (value) => typeof value === "string" && locales.includes(value);
-
-const truncate = (tag) => {
-  const subtags = tag.split("-");
-  subtags.pop();
-  while (subtags.length > 0 && subtags[subtags.length - 1].length === 1) subtags.pop();
-  return subtags.length > 0 ? subtags.join("-") : undefined;
-};
-const parentOf = truncate;
-
-/** RFC 4647 lookup along CLDR parents: the first locale a requested tag, or one of its parents, names. */
-export const negotiate = (requested) => {
-  for (const range of requested) {
-    for (let tag = range; tag !== undefined; tag = parentOf(tag)) {
-      const found = locales.find((l) => l.toLowerCase() === tag.toLowerCase());
-      if (found !== undefined) return found;
-    }
-  }
-  return undefined;
-};
-
-const cookieFrom = (header) => {
-  if (!header) return undefined;
-  for (const pair of header.split(";")) {
-    const at = pair.indexOf("=");
-    if (at > 0 && pair.slice(0, at).trim() === "l10n-locale") {
-      try {
-        return decodeURIComponent(pair.slice(at + 1).trim());
-      } catch {
-        return undefined;
-      }
-    }
-  }
-  return undefined;
-};
-
-const loaders = /* @__PURE__ */ new Set();
-
-/** Registers a split message's loader; the message modules call it. */
-export const registerLoader = (load) => {
-  loaders.add(load);
-};
-
-/** Loads the imported messages in `locale`; formatting in it waits for this. */
-export const loadLocale = async (locale) => {
-  if (isLocale(locale)) await Promise.all(Array.from(loaders, (load) => load(locale)));
-};
-
-let current;
-let resolved;
-let getter;
-let setter;
-const listeners = /* @__PURE__ */ new Set();
-
-/** Replaces how the current locale is found, as the SSR middleware does; returns a function that undoes it. */
-export const overwriteGetLocale = (fn) => {
-  const previous = getter;
-  getter = fn;
-  resolved = undefined;
-  return () => void overwriteGetLocale(previous);
-};
-
-/** Replaces how the locale is set, for a framework that keeps it in its own state; returns a function that undoes it. */
-export const overwriteSetLocale = (fn) => {
-  const previous = setter;
-  setter = fn;
-  return () => void overwriteSetLocale(previous);
-};
-
-/** Calls `listener` with each new locale; returns a function that stops it. */
-export const onLocaleChange = (listener) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
-
-const resolveLocale = () => {
-  for (const name of strategy) {
-    let found;
-    switch (name) {
-      case "cookie": found = typeof document === "undefined" ? undefined : cookieFrom(document.cookie); break;
-      case "globalVariable": found = current; break;
-      case "preferredLanguage": found = typeof navigator === "undefined" ? undefined : negotiate(navigator.languages || [navigator.language]); break;
-      case "baseLocale": found = baseLocale; break;
-    }
-    if (isLocale(found)) return found;
-  }
-  return baseLocale;
-};
-
-const displayNames = /* @__PURE__ */ new Map();
-
-/** A locale's name for a language switcher, in the current locale or `options.in`. */
-export const localeName = (locale, options) => {
-  const language = options === undefined || options.in === undefined ? getLocale() : options.in;
-  try {
-    let names = displayNames.get(language);
-    if (names === undefined) {
-      names = new Intl.DisplayNames(language, { type: "language", languageDisplay: "standard" });
-      displayNames.set(language, names);
-    }
-    return names.of(locale) || locale;
-  } catch {
-    return locale;
-  }
-};
-
-/** Forgets the resolved locale, so the next `getLocale()` reads the strategies again. */
-export const invalidateLocale = () => {
-  resolved = undefined;
-};
-
-/** The current locale: the first strategy that names one of the project's locales. */
-export const getLocale = () => {
-  if (getter !== undefined) return getter();
-  if (resolved === undefined) resolved = resolveLocale();
-  return resolved;
-};
-
-/** Sets the locale in every strategy that keeps one, then reloads unless `reload` is false. */
-export const setLocale = (locale, options) => {
-  if (!isLocale(locale)) return;
-  const reload = options === undefined || options.reload !== false;
-  const previous = getLocale();
-  if (setter !== undefined) {
-    setter(locale);
-    resolved = undefined;
-  } else {
-    let navigated = false;
-    if (typeof document !== "undefined")
-      document.cookie = "l10n-locale=" + encodeURIComponent(locale) + "; path=/; max-age=34560000; samesite=lax";
-    current = locale;
-    resolved = undefined;
-    if (reload && !navigated && locale !== previous && typeof location !== "undefined") location.reload();
-  }
-  if (locale !== previous) for (const listener of listeners) listener(locale);
-};
-
-/** A request's locale, from the strategies a server can read. */
-export const extractLocaleFromRequest = (request) => {
-  for (const name of strategy) {
-    let found;
-    switch (name) {
-      case "cookie": found = cookieFrom(request.headers.get("cookie")); break;
-      case "baseLocale": found = baseLocale; break;
-    }
-    if (isLocale(found)) return found;
-  }
-  return baseLocale;
-};
-
-const rightToLeft = ["ar"];
-
-/** A locale's text direction, for `dir`: the current locale's by default. */
-export const localeDirection = (locale) =>
-  rightToLeft.includes(locale ?? getLocale()) ? "rtl" : "ltr";
-
 /** The time zone dates and times are in unless another is set; the host's if undefined. */
 export const defaultTimeZone = undefined;
 
-let zone;
-let zoneGetter;
+const rightToLeft = ["ar"];
+const parents = undefined;
+const usesUrl = false;
+const cookieName = "l10n-locale";
+const cookieAttributes = "; path=/; max-age=34560000; samesite=lax";
 
-/** A time zone as `Intl` names it, or undefined if it doesn't know it. */
-export const knownTimeZone = (value) => {
-  if (typeof value !== "string") return undefined;
-  try {
-    return new Intl.DateTimeFormat("en", { timeZone: value }).resolvedOptions().timeZone;
-  } catch {
-    return undefined;
+const readLocale = (name) => {
+  switch (name) {
+    case "cookie": return readCookie();
+    case "globalVariable": return readGlobal();
+    case "preferredLanguage": return readLanguages();
+    case "baseLocale": return baseLocale;
   }
 };
+const requestLocale = (name, request) => {
+  switch (name) {
+    case "cookie": return requestCookie(request);
+    case "baseLocale": return baseLocale;
+  }
+};
+const writeLocale = (locale, reload) => {
+  writeCookie(locale);
+  writeGlobal(locale);
+  return false;
+};
 
-/** The time zone dates and times are in now: the request's or the page's, else the default. */
+const truncate = (tag) => {
+    const subtags = tag.split("-");
+    subtags.pop();
+    while (subtags.length > 0 && subtags[subtags.length - 1].length === 1)
+        subtags.pop();
+    return subtags.length > 0 ? subtags.join("-") : undefined;
+};
+const parentOf = (tag) => {
+    if (parents === undefined)
+        return truncate(tag);
+    const key = tag.toLowerCase();
+    return Object.prototype.hasOwnProperty.call(parents, key) ? parents[key] : truncate(tag);
+};
+/** RFC 4647 lookup along CLDR parents: the first locale a requested tag, or one of its parents, names. */
+export const negotiate = (requested) => {
+    for (const range of requested) {
+        for (let tag = range; tag !== undefined; tag = parentOf(tag)) {
+            const wanted = tag.toLowerCase();
+            const found = locales.find((l) => l.toLowerCase() === wanted);
+            if (found !== undefined)
+                return found;
+        }
+    }
+    return undefined;
+};
+
+/** Whether a value is one of the project's locales. */
+export const isLocale = (value) => typeof value === "string" && locales.includes(value);
+let resolved;
+let resolvedHref;
+let getter;
+let setter;
+const listeners = /* @__PURE__ */ new Set();
+/** Replaces how the current locale is found, as the SSR middleware does; returns a function that puts back what it replaced. */
+export const overwriteGetLocale = (fn) => {
+    const previous = getter;
+    getter = fn;
+    resolved = undefined;
+    return () => {
+        getter = previous;
+        resolved = undefined;
+    };
+};
+/** Replaces how the locale is set, for a framework that keeps it in its own state; returns a function that puts back what it replaced. */
+export const overwriteSetLocale = (fn) => {
+    const previous = setter;
+    setter = fn;
+    return () => {
+        setter = previous;
+    };
+};
+/** Calls `listener` with each new locale; returns a function that stops it. */
+export const onLocaleChange = (listener) => {
+    listeners.add(listener);
+    return () => {
+        listeners.delete(listener);
+    };
+};
+/** The first of the project's locales that a strategy gives. */
+const firstLocale = (from) => {
+    for (const name of strategy) {
+        const found = from(name);
+        if (isLocale(found))
+            return found;
+    }
+    return baseLocale;
+};
+const displayNames = /* @__PURE__ */ new Map();
+/**
+ * A locale's name for a language switcher, "English (Australia)", in the
+ * current locale or in `options.in`: `localeName("de", { in: "de" })` is
+ * "Deutsch". A locale it can't name is returned as it is.
+ */
+export const localeName = (locale, options) => {
+    const language = options?.in ?? getLocale();
+    try {
+        let names = displayNames.get(language);
+        if (names === undefined) {
+            names = new Intl.DisplayNames(language, { type: "language", languageDisplay: "standard" });
+            displayNames.set(language, names);
+        }
+        return names.of(locale) || locale;
+    }
+    catch {
+        return locale;
+    }
+};
+/** Forgets the resolved locale, so the next `getLocale()` reads the strategies again. */
+export const invalidateLocale = () => {
+    resolved = undefined;
+};
+/** The current locale: the first strategy that names one of the project's locales, kept until it changes. */
+export const getLocale = () => {
+    if (getter !== undefined)
+        return getter();
+    if (usesUrl) {
+        const href = typeof location === "undefined" ? undefined : location.href;
+        if (href !== resolvedHref) {
+            resolvedHref = href;
+            resolved = undefined;
+        }
+    }
+    if (resolved === undefined)
+        resolved = firstLocale(readLocale);
+    return resolved;
+};
+/** Sets the locale in every strategy that keeps one, then reloads unless `reload` is false. */
+export const setLocale = (locale, options) => {
+    if (!isLocale(locale))
+        return;
+    const reload = options === undefined || options.reload !== false;
+    const previous = getLocale();
+    if (setter !== undefined) {
+        setter(locale);
+        resolved = undefined;
+    }
+    else {
+        const navigated = writeLocale(locale, reload);
+        resolved = undefined;
+        if (reload && !navigated && locale !== previous && typeof location !== "undefined")
+            location.reload();
+    }
+    if (locale !== previous)
+        for (const listener of listeners)
+            listener(locale);
+};
+/** A request's locale, from the strategies a server can read. */
+export const extractLocaleFromRequest = (request) => firstLocale((name) => requestLocale(name, request));
+/** A locale's text direction, for `dir`: the current locale's by default. */
+export const localeDirection = (locale) => rightToLeft.includes(locale ?? getLocale()) ? "rtl" : "ltr";
+
+const cookieFrom = (header) => {
+    if (!header)
+        return undefined;
+    for (const pair of header.split(";")) {
+        const at = pair.indexOf("=");
+        if (at > 0 && pair.slice(0, at).trim() === cookieName) {
+            try {
+                return decodeURIComponent(pair.slice(at + 1).trim());
+            }
+            catch {
+                return undefined;
+            }
+        }
+    }
+    return undefined;
+};
+const readCookie = () => typeof document === "undefined" ? undefined : cookieFrom(document.cookie);
+const requestCookie = (request) => cookieFrom(request.headers.get("cookie"));
+const writeCookie = (locale) => {
+    if (typeof document !== "undefined")
+        document.cookie = `${cookieName}=` + encodeURIComponent(locale) + cookieAttributes;
+};
+
+let current;
+const readGlobal = () => current;
+const writeGlobal = (locale) => {
+    current = locale;
+};
+
+const readLanguages = () => typeof navigator === "undefined"
+    ? undefined
+    : negotiate(navigator.languages || [navigator.language]);
+
+const loaders = /* @__PURE__ */ new Set();
+/** Registers a split message's loader; the message modules call it. */
+export const registerLoader = (load) => {
+    loaders.add(load);
+};
+/** Loads the imported messages in `locale`; await it before formatting in that locale. */
+export const loadLocale = async (locale) => {
+    if (isLocale(locale))
+        await Promise.all(Array.from(loaders, async (load) => load(locale)));
+};
+
+let zone;
+let zoneGetter;
+/** A time zone as `Intl` names it, or undefined if it doesn't know it. */
+export const knownTimeZone = (value) => {
+    if (typeof value !== "string")
+        return undefined;
+    try {
+        return new Intl.DateTimeFormat("en", { timeZone: value }).resolvedOptions().timeZone;
+    }
+    catch {
+        return undefined;
+    }
+};
+/** The time zone dates and times are in now: the request's or the page's, else the default; the host's if undefined. */
 export const getTimeZone = () => {
-  const found = zoneGetter && zoneGetter();
-  return found ?? zone ?? defaultTimeZone;
+    const found = zoneGetter && zoneGetter();
+    return found ?? zone ?? defaultTimeZone;
 };
-
 /** Sets the page's time zone; undefined, or one `Intl` doesn't know, goes back to the default. */
-export const setTimeZone = (value) => {
-  zone = knownTimeZone(value);
+export const setTimeZone = (timeZone) => {
+    zone = knownTimeZone(timeZone);
 };
-
-/** Replaces how the time zone is found, as the SSR middleware does. */
+/** Replaces how the time zone is found, as the SSR middleware does; undefined from `fn` leaves the page's or the default. */
 export const overwriteGetTimeZone = (fn) => {
-  zoneGetter = fn;
+    zoneGetter = fn;
 };

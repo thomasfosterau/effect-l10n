@@ -1,19 +1,10 @@
 // `internal.js`: the MessageFormat 2 default functions and the helpers each
 // message module calls, in plain JavaScript (ADR 0003). It mirrors the
 // reference formatter's semantics; the equivalence tests hold the two together.
-// The target emits this file with its types removed, only the `$` names
-// exported, and `generated` filled in.
-import {
-  baseLocale,
-  chains,
-  dirs,
-  getLocale,
-  getTimeZone,
-  isLocale,
-  type Message,
-  type MessageOptions,
-  type Part,
-} from "./generated";
+import { baseLocale, chains, dirs } from "./generated";
+import { getLocale, isLocale } from "./locale";
+import type { Message, MessageOptions, Part } from "./message";
+import { getTimeZone } from "./timeZone";
 
 type Dir = "ltr" | "rtl" | "auto";
 
@@ -97,8 +88,13 @@ type FormattedPart = Part & { readonly type: "number" };
 
 type Mutable<A> = { -readonly [K in keyof A]: A[K] };
 
+/** @internal */
 export const own = (o: object, k: string): boolean => Object.prototype.hasOwnProperty.call(o, k);
-/** What a decoder gives for a value it rejects. */
+/**
+ * What a decoder gives for a value it rejects.
+ *
+ * @internal
+ */
 export const NO = /* @__PURE__ */ Symbol();
 const NONE = {};
 const plain: Record<string, Memo> = Object.create(null);
@@ -443,7 +439,11 @@ export const $ch = (plans: ReadonlyArray<() => string | undefined>): string | un
   return undefined;
 };
 
-/** Formats with one locale's implementation: its string when 's', else its parts. */
+/**
+ * Formats with one locale's implementation: its string when 's', else its parts.
+ *
+ * @internal
+ */
 export const run = (
   impl: Impl,
   l: string,
@@ -464,14 +464,22 @@ export const run = (
   return s ? out : unqueue(c, out);
 };
 
-/** The locale whose implementation serves 'l': itself, else the first along its chain that has one, else the base locale. */
+/**
+ * The locale whose implementation serves 'l': itself, else the first along its chain that has one, else the base locale.
+ *
+ * @internal
+ */
 export const resolve = (impls: object, l: string): string => {
   if (own(impls, l)) return l;
   if (own(chains, l)) for (const f of chains[l]!) if (own(impls, f)) return f;
   return baseLocale;
 };
 
-/** A message over its locales: called for its string, or through '.parts' for its parts. */
+/**
+ * A message over its locales: called for its string, or through '.parts' for its parts.
+ *
+ * @internal
+ */
 export const messageOf = <P, M extends string>(
   locales: object,
   impl: (locale: string) => Impl,

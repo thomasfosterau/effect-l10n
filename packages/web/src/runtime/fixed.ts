@@ -1,6 +1,6 @@
 // The per-locale layout's message: one locale's implementation, for a build
 // that ships only that locale. Asking it for another locale throws.
-import type { Message, MessageOptions } from "./generated";
+import type { Message, MessageOptions } from "./message";
 import { type Impl, type Params, run } from "./internal";
 
 /** A message in one locale, with its direction resolved when it was emitted. */

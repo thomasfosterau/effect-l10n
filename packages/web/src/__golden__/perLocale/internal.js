@@ -5,7 +5,9 @@ const dirs = { "ar": "rtl" };
 const chains = {};
 
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-/** What a decoder gives for a value it rejects. */
+/**
+ * What a decoder gives for a value it rejects.
+ */
 const NO = /* @__PURE__ */ Symbol();
 const NONE = {};
 const plain = Object.create(null);
@@ -313,7 +315,9 @@ export const $ch = (plans) => {
     }
     return undefined;
 };
-/** Formats with one locale's implementation: its string when 's', else its parts. */
+/**
+ * Formats with one locale's implementation: its string when 's', else its parts.
+ */
 const run = (impl, l, d, s, params, options) => {
     const c = {
         l,
@@ -326,7 +330,9 @@ const run = (impl, l, d, s, params, options) => {
     const out = impl(c, params === undefined ? {} : params) || "";
     return s ? out : unqueue(c, out);
 };
-/** The locale whose implementation serves 'l': itself, else the first along its chain that has one, else the base locale. */
+/**
+ * The locale whose implementation serves 'l': itself, else the first along its chain that has one, else the base locale.
+ */
 const resolve = (impls, l) => {
     if (own(impls, l))
         return l;
@@ -336,7 +342,9 @@ const resolve = (impls, l) => {
                 return f;
     return baseLocale;
 };
-/** A message over its locales: called for its string, or through '.parts' for its parts. */
+/**
+ * A message over its locales: called for its string, or through '.parts' for its parts.
+ */
 const messageOf = (locales, impl) => {
     const at = (s, params, options) => {
         const requested = options === undefined || options.locale === undefined ? getLocale() : options.locale;
