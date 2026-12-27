@@ -26,7 +26,8 @@ SUBCOMMANDS
   validate     Check the project without writing anything; exits with 1 if any finding is an error
   translate    Draft every missing or stale translation with the config's translator, as state new for review
   review       Record that a person has reviewed translations as they are, so that they can ship
-  status       Count each locale's translations: current, new, stale and missing"
+  status       Count each locale's translations: current, new, stale and missing
+  migrate      Import another library's messages: a catalog from the source locale's files, and translations from the others'"
 `;
 
 exports[`effect-l10n > documents every command in --help > effect-l10n compile 1`] = `
@@ -90,6 +91,43 @@ GLOBAL FLAGS
 EXAMPLES
   # Scaffold a project in English, German and French without asking
   effect-l10n init --source-locale en --locales en,de,fr --yes"
+`;
+
+exports[`effect-l10n > documents every command in --help > effect-l10n migrate 1`] = `
+"DESCRIPTION
+  Import another library's messages: a catalog from the source locale's files, and translations from the others'
+
+USAGE
+  effect-l10n migrate [flags] <files>
+
+ARGUMENTS
+  files string    The files to read, relative to --cwd, with {locale} and optionally {namespace} in the path
+
+FLAGS
+  --from choice       The library the files are for (choices: formatjs, paraglide, i18next)
+  --context string    A context an i18next app passes, such as male; repeat for more
+  --catalog string    The catalog to write, relative to --cwd (default: migrated, where the config has its catalogs)
+  --force, -f         Replace that catalog, and the translations the project already has
+  --dry-run           Say what would be imported, but write nothing
+
+INHERITED FLAGS
+  --cwd string           The project root (default: the current directory)
+  --config, -c string    The config file, relative to --cwd (default: effect-l10n.config.ts)
+  --format choice        How to print diagnostics: pretty code frames, a JSON array, or GitHub Actions annotations (choices: pretty, json, github)
+
+GLOBAL FLAGS
+  --help, -h                                                          Show help information
+  --version, -v                                                       Show version information
+  --wizard                                                            Start wizard mode for a command
+  --completions <bash|zsh|fish|powershell|sh|pwsh>                    Print shell completion script (choices: bash, zsh, fish, powershell, sh, pwsh)
+  --log-level <all|trace|debug|info|warn|warning|error|fatal|none>    Sets the minimum log level (choices: all, trace, debug, info, warn, warning, error, fatal, none)
+
+EXAMPLES
+  # Import a Paraglide project's messages
+  effect-l10n migrate --from paraglide 'messages/{locale}.json'
+
+  # Import an i18next project's, a namespace per file
+  effect-l10n migrate --from i18next --context male --context female 'locales/{locale}/{namespace}.json'"
 `;
 
 exports[`effect-l10n > documents every command in --help > effect-l10n review 1`] = `

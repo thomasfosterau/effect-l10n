@@ -21,6 +21,7 @@ effect-l10n compile
 | `translate` | Asks the config's `translator` to draft every missing or stale translation, and writes the drafts                   |
 | `review`    | Records that a person has reviewed translations as they are                                                         |
 | `status`    | Counts each locale's translations: current, new, stale and missing                                                  |
+| `migrate`   | Imports another library's message files as a catalog and translations                                               |
 
 `compile`, `watch` and `validate` take `--target <name>` (`-t`), repeatable, to build only some of the config's targets. `compile` and `watch` take `--out-dir <dir>` to write somewhere other than the config's `outDir`. `watch` runs each build as a new `compile` process, so an edit to any module counts, the config and the modules a catalog, translation or config imports included.
 
@@ -39,7 +40,9 @@ effect-l10n compile
 
 **Coverage** is the share that is translated or new, rounded down. `--locale <code>`, repeatable, shows only some locales, and `--threshold <percent>` exits with 1 when any shown is below it, so CI can fail on it. `Coverage.make` gives the same numbers from code.
 
-Interchange (`export`, `import`), translation sync (`sync`) and `migrate` come with their milestone.
+`migrate` imports another library's messages: `--from formatjs`, `paraglide` or `i18next`, then the files to read, such as `'locales/{locale}/{namespace}.json'` (quote it, so that the shell leaves the braces alone). The source locale's messages become a catalog, `--catalog <file>` or `migrated` where the config has its catalogs (`src/migrated.messages.ts`), and the other locales' become translations in `<dir>/<locale>.json`. It prints each message that it can't convert and exits with 1 if there are any, but still writes the rest. `--dry-run` writes nothing. It won't replace the catalog, or a translation the project has, without `--force`. See [moving a project](interchange.md#moving-a-project).
+
+Interchange (`export`, `import`) and translation sync (`sync`) come with their milestone.
 
 ## Flags
 

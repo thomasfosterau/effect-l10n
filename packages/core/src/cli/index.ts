@@ -17,6 +17,11 @@ export * as Cli from "./Cli";
 export * as Init from "./Init";
 
 /**
+ * @since 0.3.0
+ */
+export * as Migrate from "./Migrate";
+
+/**
  * @since 0.1.0
  */
 export * as Output from "./Output";

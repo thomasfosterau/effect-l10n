@@ -6,7 +6,7 @@ import * as Message from "../Message";
 import { JsonDiagnostic } from "../Report";
 import { File, hashContext, hashSource } from "../Translation";
 import { type Exports, ModuleLoader, ModuleLoadError } from "../ModuleLoader";
-import { assert, describe, it } from "@effect/vitest";
+import { assert, describe, expect, it } from "@effect/vitest";
 import * as Arr from "effect/Array";
 import * as TerminalCapabilities from "effect/cli/TerminalCapabilities";
 import * as DateTime from "effect/DateTime";
@@ -64,6 +64,24 @@ const project = (
         '{ "locale": "de", "messages": { "greeting": "Hallo, {$name}!" } }\n',
     },
     modules,
+  };
+};
+
+/** A project without translations yet, in four locales, with other files. */
+const toMigrate = (extra: R.ReadonlyRecord<string, string>, messages: Exports = {}) => {
+  const { files, modules } = project(
+    {
+      sourceLocale: "en",
+      locales: ["en", "de", "de-AT", "fr"],
+      catalogs: ["src/**/*.messages.ts"],
+      targets: [debug({})],
+      variants: { "de-AT": "de" },
+    },
+    messages,
+  );
+  return {
+    modules,
+    files: { ...R.remove(files, "/app/translations/de.json"), ...extra },
   };
 };
 
@@ -168,7 +186,17 @@ describe("effect-l10n", () => {
   it.layer(services, { buildPerTest: true })((scoped) => {
     scoped.effect("documents every command in --help", (context) =>
       Effect.forEach(
-        [[], ["init"], ["compile"], ["watch"], ["validate"], ["translate"], ["review"], ["status"]],
+        [
+          [],
+          ["init"],
+          ["compile"],
+          ["watch"],
+          ["validate"],
+          ["translate"],
+          ["review"],
+          ["status"],
+          ["migrate"],
+        ],
         (command) =>
           Effect.gen(function* () {
             const before = (yield* TestConsole.logLines).length;
@@ -727,6 +755,144 @@ describe("effect-l10n", () => {
             yield* forced.fs.readFileString("/app/src/app.messages.ts"),
             "mine too",
           );
+        }),
+      );
+    });
+
+    describe("migrate", () => {
+      const args = ["migrate", "--from", "i18next"];
+
+      scoped.effect("writes a catalog and the translations of its messages", () =>
+        Effect.gen(function* () {
+          const { exit, stderr, fs } = yield* cli(
+            [...args, "--context", "male", "locales/{locale}/{namespace}.json"],
+            toMigrate({
+              "/app/locales/en/translation.json": Arr.join(
+                [
+                  '{ "nav": "Navigation", "nav.home": "Home `${x}`", "constructor": "C"',
+                  '"item_one": "{{count}} `item`", "item_other": "{{count}} ${items}\\\\"',
+                  '"friend": "Friend", "friend_male": "Boyfriend" }',
+                ],
+                ", ",
+              ),
+              "/app/locales/en/shop-front.json": '{ "pay": "Pay" }',
+              "/app/locales/de/translation.json": '{ "nav": "Navi", "extra": "Extra" }',
+              "/app/locales/de/shop-front.json": '{ "pay": "Zahlen" }',
+              "/app/locales/de_AT/translation.json": '{ "nav": "Navi AT" }',
+            }),
+          );
+          assert.isTrue(Exit.isSuccess(exit), stderr);
+          expect(yield* fs.readFileString("/app/src/migrated.messages.ts")).toMatchInlineSnapshot(`
+            "import * as Catalog from "@thomasfosterau/effect-l10n/Catalog";
+            import * as Message from "@thomasfosterau/effect-l10n/Message";
+
+            export default Catalog.make({
+              shop_front: {
+                pay: Message.make("Pay"),
+              },
+              nav_: Message.make("Navigation", { id: "nav" }),
+              nav: {
+                home: Message.make("Home \`$\\\\{x\\\\}\`"),
+              },
+              constructor: Message.make("C"),
+              item: Message.make(\`.input {$count :number}
+            .match $count
+            one {{{$count} \\\`item\\\`}}
+            * {{{$count} $\\\\{items\\\\}\\\\\\\\}}\`),
+              friend: Message.make(\`.input {$context :string}
+            .match $context
+            male {{Boyfriend}}
+            * {{Friend}}\`),
+            });
+            "
+          `);
+          const de = yield* fs
+            .readFileString("/app/translations/de.json")
+            .pipe(Effect.flatMap(Schema.decodeEffect(Schema.fromJsonString(File))));
+          assert.deepStrictEqual(de.messages, {
+            nav: { source: "Navi", state: "translated", sourceHash: hashSource("Navigation") },
+            "shop_front.pay": {
+              source: "Zahlen",
+              state: "translated",
+              sourceHash: hashSource("Pay"),
+            },
+          });
+          // A variant's hash is of its parent's text, which only a loaded project knows.
+          const at = yield* fs
+            .readFileString("/app/translations/de-AT.json")
+            .pipe(Effect.flatMap(Schema.decodeEffect(Schema.fromJsonString(File))));
+          assert.deepStrictEqual(at.messages, { nav: { source: "Navi AT", state: "translated" } });
+          assert.include(stderr, "found no file for fr");
+          assert.include(stderr, "extra: the source locale lacks it");
+          assert.include(stderr, "Imported 6 messages and 3 translations; 0 not imported.");
+        }),
+      );
+
+      scoped.effect("imports the rest and fails when a message can't be converted", () =>
+        Effect.gen(function* () {
+          const { exit, stderr, fs } = yield* cli(
+            ["migrate", "--from", "formatjs", "lang/{locale}.json"],
+            toMigrate(
+              { "/app/lang/en.json": '{ "bad": "{n", "greeting": "Hi", "0": "{0}" }' },
+              { greeting: Message.make("Hello") },
+            ),
+          );
+          assert.deepStrictEqual(failure(exit), Option.some("ProblemsFound"));
+          assert.include(stderr, "error: lang/en.json: bad: Expected");
+          assert.include(
+            stderr,
+            "greeting: the message ID `greeting` is already in src/app.messages.ts",
+          );
+          assert.include(stderr, "warning: lang/en.json: 0: `0` is now `_0`");
+          assert.include(
+            yield* fs.readFileString("/app/src/migrated.messages.ts"),
+            'm_0: Message.make("{$_0}"),',
+          );
+        }),
+      );
+
+      scoped.effect("keeps what the project has, unless --force", () =>
+        Effect.gen(function* () {
+          const setup = toMigrate({
+            "/app/m/en.json": '{ "a": "A", "b": "B" }',
+            "/app/m/de.json": '{ "a": "neu", "b": "B" }',
+            "/app/translations/de.json": '{ "locale": "de", "messages": { "a": "alt" } }',
+          });
+          const paraglide = ["migrate", "--from", "paraglide", "m/{locale}.json"];
+          const dry = yield* cli([...paraglide, "--dry-run"], setup);
+          assert.isTrue(Exit.isSuccess(dry.exit));
+          assert.isFalse(yield* dry.fs.exists("/app/src/migrated.messages.ts"));
+
+          const first = yield* cli(paraglide, setup);
+          assert.include(first.stderr, "a: the project's translation is kept");
+          const german = first.fs.readFileString("/app/translations/de.json");
+          assert.include(yield* german, "alt");
+
+          const forced = yield* cli([...paraglide, "--force"], {
+            ...setup,
+            modules: {
+              ...setup.modules,
+              "/app/src/migrated.messages.ts": { a: Message.make("Old") },
+            },
+          });
+          assert.isTrue(Exit.isSuccess(forced.exit), forced.stderr);
+          assert.include(yield* german, "neu");
+        }),
+      );
+
+      scoped.effect.each([
+        [["m/en.json"], "needs {locale}"],
+        [["m/{locale}.json"], "found no file for en"],
+        [["l/{locale}.json"], "l/en.json: "],
+        [["l/{locale}.json", "--catalog", "src/app.messages.ts"], "already exists"],
+      ] as const)("fails for %j", ([given, message]) =>
+        Effect.gen(function* () {
+          const { exit, stderr } = yield* cli(
+            [...args, ...given],
+            toMigrate({ "/app/l/en.json": "[]" }),
+          );
+          assert.deepStrictEqual(failure(exit), Option.some("MigrateError"));
+          assert.include(stderr, message);
         }),
       );
     });

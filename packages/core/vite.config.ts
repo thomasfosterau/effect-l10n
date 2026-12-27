@@ -51,6 +51,7 @@ export default packageConfig(
     "cli/index": "src/cli/index.ts",
     "cli/Cli": "src/cli/Cli.ts",
     "cli/Init": "src/cli/Init.ts",
+    "cli/Migrate": "src/cli/Migrate.ts",
     "cli/Output": "src/cli/Output.ts",
     "cli/bin": "src/cli/bin.ts",
   },
