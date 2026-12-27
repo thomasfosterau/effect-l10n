@@ -156,6 +156,7 @@ Until the interchange formats land, other translations are JSON files, one per l
 
 ```json
 {
+  "$schema": "../node_modules/@thomasfosterau/effect-l10n/schema/translations.json",
   "locale": "de",
   "messages": {
     "greeting": "Hallo, {$name}!",
@@ -168,6 +169,8 @@ Until the interchange formats land, other translations are JSON files, one per l
   }
 }
 ```
+
+`$schema` is optional. It names the package's JSON Schema for these files, by its path from this one, so that an editor completes and checks them; `init` writes it, and the commands that write translations keep it.
 
 `sourceHash` is the hash of the text the translation was made from: the source message, or for a regional variant or layer the text its chain would otherwise give. It is of the parsed message, so changing only how a message is written, such as its spacing or quoting, leaves its translations current. `contextHash` is the hash of the message's `context`, so that a change to it marks the translation stale too, and the finding says which changed. Without a hash, that part counts as current. `Translation.hashSource` and `Translation.hashContext` make them; [ADR 0021](adr/0021-source-hashes.md) specifies the format, and how hashes from 0.2.0 and earlier are read.
 

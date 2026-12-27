@@ -144,9 +144,15 @@ const calls: R.ReadonlyRecord<TargetName, string> = {
 };
 
 const Translation = Schema.fromJsonString(
-  Schema.Struct({ locale: Schema.String, messages: Schema.Record(Schema.String, Schema.String) }),
+  Schema.Struct({
+    $schema: Schema.String,
+    locale: Schema.String,
+    messages: Schema.Record(Schema.String, Schema.String),
+  }),
   { space: 2 },
 );
+
+const translationSchema = "../node_modules/@thomasfosterau/effect-l10n/schema/translations.json";
 
 const quote = (text: string) => Schema.encodeSync(Schema.fromJsonString(Schema.String))(text);
 
@@ -208,7 +214,7 @@ const files = (
       Arr.filter(locales, (l) => l !== options.sourceLocale),
       (locale): readonly [string, string] => [
         `translations/${locale}.json`,
-        `${Schema.encodeSync(Translation)({ locale, messages: {} })}\n`,
+        `${Schema.encodeSync(Translation)({ $schema: translationSchema, locale, messages: {} })}\n`,
       ],
     ),
   ]);

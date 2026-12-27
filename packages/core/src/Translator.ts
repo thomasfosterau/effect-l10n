@@ -533,16 +533,20 @@ export const save = Effect.fn("Translator.save")(function* (
         new SaveError({ file, details: error.message });
       return Effect.gen(function* () {
         const existing = (yield* fs.exists(file))
-          ? (yield* decodeFile(yield* fs.readFileString(file))).messages
-          : {};
+          ? yield* decodeFile(yield* fs.readFileString(file))
+          : { messages: {} };
         const added = R.fromEntries(Arr.map(group, (t) => [t.messageId, entryOf(t)] as const));
         const messages = R.fromEntries(
           Arr.sort(
-            R.toEntries({ ...existing, ...added }),
+            R.toEntries({ ...existing.messages, ...added }),
             Order.mapInput(Order.String, ([id]: readonly [string, unknown]) => id),
           ),
         );
-        const json = yield* encodeFile({ locale: Arr.headNonEmpty(group).locale, messages });
+        const json = yield* encodeFile({
+          ...existing,
+          locale: Arr.headNonEmpty(group).locale,
+          messages,
+        });
         yield* fs.makeDirectory(path.dirname(file), { recursive: true });
         yield* fs.writeFileString(file, `${json}\n`);
         return file;

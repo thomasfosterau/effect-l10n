@@ -1,0 +1,118 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "effect-l10n translations",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Where to find this schema, for editors."
+    },
+    "locale": {
+      "type": "string",
+      "description": "The locale's BCP 47 tag, such as de-AT."
+    },
+    "messages": {
+      "type": "object",
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "description": "The translation, in MessageFormat 2."
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "new",
+                  "translated",
+                  "reviewed",
+                  "final",
+                  "stale"
+                ],
+                "description": "Where it is in its workflow. Without one, translated."
+              },
+              "sourceHash": {
+                "type": "string",
+                "description": "The hash of the text it was translated from."
+              },
+              "contextHash": {
+                "type": "string",
+                "description": "The hash of the message's context at the time."
+              },
+              "origin": {
+                "type": "object",
+                "properties": {
+                  "agent": {
+                    "type": "object",
+                    "properties": {
+                      "provider": {
+                        "type": "string"
+                      },
+                      "model": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "provider",
+                      "model"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "at": {
+                    "type": "string"
+                  },
+                  "review": {
+                    "type": "object",
+                    "properties": {
+                      "outcome": {
+                        "type": "string",
+                        "enum": [
+                          "reviewed",
+                          "revised"
+                        ]
+                      },
+                      "by": {
+                        "type": "string"
+                      },
+                      "at": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "outcome",
+                      "by",
+                      "at"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "agent",
+                  "at"
+                ],
+                "additionalProperties": false,
+                "description": "The machine that drafted it, and who reviewed it."
+              }
+            },
+            "required": [
+              "source"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "description": "A translation: its MessageFormat 2 text, alone or with its state."
+      },
+      "description": "Each message's translation, by the message's ID."
+    }
+  },
+  "required": [
+    "locale",
+    "messages"
+  ],
+  "additionalProperties": false
+}
