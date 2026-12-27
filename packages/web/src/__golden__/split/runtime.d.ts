@@ -5,6 +5,9 @@ export type Locale = "en" | "de" | "ar" | "en-AU" | "en-GB";
 /** A strategy the runtime reads the locale from. */
 export type Strategy = "cookie" | "globalVariable" | "preferredLanguage" | "baseLocale";
 
+/** What a formatted placeholder's part can be: a type a default function gives, or one of the project's own functions. */
+export type PartType = "string" | "number" | "datetime" | "l10n:list" | "l10n:relativeTime";
+
 /** The project's locales. */
 export declare const locales: readonly ["en", "de", "ar", "en-AU", "en-GB"];
 
@@ -88,7 +91,7 @@ export type Part<M extends string = string> = {
     readonly type: "bidiIsolation";
     readonly value: "\u2066" | "\u2067" | "\u2068" | "\u2069";
 } | {
-    readonly type: "string" | "number" | "datetime";
+    readonly type: PartType;
     readonly value: string;
     readonly parts: ReadonlyArray<{
         readonly type: string;

@@ -103,6 +103,7 @@ const tag = Schema.decodeSync(Locale);
 
 /** What an app has: its tables by path, and its messages by ID. */
 export interface App {
+  readonly bidiIsolation: Options["bidiIsolation"];
   readonly tables: R.ReadonlyRecord<string, Table>;
   readonly messages: R.ReadonlyRecord<string, Compiled>;
 }
@@ -113,6 +114,7 @@ export const appOf = (
   messages: ReadonlyArray<Lowering.Message>,
   options: Pick<Options, "bidiIsolation" | "markup">,
 ): App => ({
+  bidiIsolation: options.bidiIsolation,
   tables: R.map(
     R.filter(files, (_, path) => path.endsWith("/strings.xml")),
     (xml) => readTable(xml),
@@ -164,5 +166,5 @@ export const simulate = Effect.fn("simulate")(function* (
   const found = yield* Effect.fromOption(Option.fromUndefinedOr(text)).pipe(
     Effect.mapError(missing(`no ${name} in ${locale}`)),
   );
-  return yield* fill(found, yield* formatArgs(resource, locale, params));
+  return yield* fill(found, yield* formatArgs(resource, locale, params, app.bidiIsolation));
 });

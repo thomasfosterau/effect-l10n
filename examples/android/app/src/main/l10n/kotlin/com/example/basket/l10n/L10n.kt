@@ -177,7 +177,7 @@ public object L10n {
                     return L10nSupport.text(res, R.string.guests_coming, L10nSupport.list(names, pair = " und " to "", end = " und " to "", start = ", ", middle = ", "))
                 }
                 "ar" -> {
-                    return L10nSupport.text(res, R.string.guests_coming, L10nSupport.list(names, pair = " و" to "", end = " و" to "", start = " و", middle = " و"))
+                    return L10nSupport.text(res, R.string.guests_coming, L10nSupport.list(names, pair = " و" to "", end = " و" to "", start = " و", middle = " و", rightToLeft = true))
                 }
                 "pl" -> {
                     return L10nSupport.text(res, R.string.guests_coming, L10nSupport.list(names, pair = " i " to "", end = " i " to "", start = ", ", middle = ", "))
@@ -202,7 +202,7 @@ public object L10n {
                     return L10nSupport.text(res, R.string.guests_either, L10nSupport.list(names, pair = " oder " to "", end = " oder " to "", start = ", ", middle = ", "))
                 }
                 "ar" -> {
-                    return L10nSupport.text(res, R.string.guests_either, L10nSupport.list(names, pair = " أو " to "", end = " أو " to "", start = " أو ", middle = " أو "))
+                    return L10nSupport.text(res, R.string.guests_either, L10nSupport.list(names, pair = " أو " to "", end = " أو " to "", start = " أو ", middle = " أو ", rightToLeft = true))
                 }
                 "pl" -> {
                     return L10nSupport.text(res, R.string.guests_either, L10nSupport.list(names, pair = " lub " to "", end = " lub " to "", start = ", ", middle = ", "))
@@ -227,7 +227,7 @@ public object L10n {
                     return L10nSupport.text(res, R.string.guests_short, L10nSupport.list(names, pair = " und " to "", end = " und " to "", start = ", ", middle = ", "))
                 }
                 "ar" -> {
-                    return L10nSupport.text(res, R.string.guests_short, L10nSupport.list(names, pair = " و" to "", end = " و" to "", start = " و", middle = " و"))
+                    return L10nSupport.text(res, R.string.guests_short, L10nSupport.list(names, pair = " و" to "", end = " و" to "", start = " و", middle = " و", rightToLeft = true))
                 }
                 "pl" -> {
                     return L10nSupport.text(res, R.string.guests_short, L10nSupport.list(names, pair = " i " to "", end = " i " to "", start = ", ", middle = ", "))
@@ -252,7 +252,7 @@ public object L10n {
                     return L10nSupport.text(res, R.string.guests_narrow, L10nSupport.list(names, pair = " und " to "", end = " und " to "", start = ", ", middle = ", "))
                 }
                 "ar" -> {
-                    return L10nSupport.text(res, R.string.guests_narrow, L10nSupport.list(names, pair = " و" to "", end = " و" to "", start = " و", middle = " و"))
+                    return L10nSupport.text(res, R.string.guests_narrow, L10nSupport.list(names, pair = " و" to "", end = " و" to "", start = " و", middle = " و", rightToLeft = true))
                 }
                 "pl" -> {
                     return L10nSupport.text(res, R.string.guests_narrow, L10nSupport.list(names, pair = " i " to "", end = " i " to "", start = ", ", middle = ", "))

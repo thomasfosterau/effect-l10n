@@ -221,7 +221,7 @@ public enum DeferredL10n {
       case "de":
         return DeferredL10nSupport.string("guests.coming", [DeferredL10nSupport.list(names, pair: (" und ", ""), start: ", ", middle: ", ", end: (" und ", ""))], __localization)
       case "ar":
-        return DeferredL10nSupport.string("guests.coming", [DeferredL10nSupport.list(names, pair: (" و", ""), start: " و", middle: " و", end: (" و", ""))], __localization)
+        return DeferredL10nSupport.string("guests.coming", [DeferredL10nSupport.list(names, pair: (" و", ""), start: " و", middle: " و", end: (" و", ""), rightToLeft: true)], __localization)
       case "pl":
         return DeferredL10nSupport.string("guests.coming", [DeferredL10nSupport.list(names, pair: (" i ", ""), start: ", ", middle: ", ", end: (" i ", ""))], __localization)
       case "ja":
@@ -240,7 +240,7 @@ public enum DeferredL10n {
       case "de":
         return DeferredL10nSupport.string("guests.either", [DeferredL10nSupport.list(names, pair: (" oder ", ""), start: ", ", middle: ", ", end: (" oder ", ""))], __localization)
       case "ar":
-        return DeferredL10nSupport.string("guests.either", [DeferredL10nSupport.list(names, pair: (" أو ", ""), start: " أو ", middle: " أو ", end: (" أو ", ""))], __localization)
+        return DeferredL10nSupport.string("guests.either", [DeferredL10nSupport.list(names, pair: (" أو ", ""), start: " أو ", middle: " أو ", end: (" أو ", ""), rightToLeft: true)], __localization)
       case "pl":
         return DeferredL10nSupport.string("guests.either", [DeferredL10nSupport.list(names, pair: (" lub ", ""), start: ", ", middle: ", ", end: (" lub ", ""))], __localization)
       case "ja":
@@ -259,7 +259,7 @@ public enum DeferredL10n {
       case "de":
         return DeferredL10nSupport.string("guests.short", [DeferredL10nSupport.list(names, pair: (" und ", ""), start: ", ", middle: ", ", end: (" und ", ""))], __localization)
       case "ar":
-        return DeferredL10nSupport.string("guests.short", [DeferredL10nSupport.list(names, pair: (" و", ""), start: " و", middle: " و", end: (" و", ""))], __localization)
+        return DeferredL10nSupport.string("guests.short", [DeferredL10nSupport.list(names, pair: (" و", ""), start: " و", middle: " و", end: (" و", ""), rightToLeft: true)], __localization)
       case "pl":
         return DeferredL10nSupport.string("guests.short", [DeferredL10nSupport.list(names, pair: (" i ", ""), start: ", ", middle: ", ", end: (" i ", ""))], __localization)
       case "ja":
@@ -278,7 +278,7 @@ public enum DeferredL10n {
       case "de":
         return DeferredL10nSupport.string("guests.narrow", [DeferredL10nSupport.list(names, pair: (" und ", ""), start: ", ", middle: ", ", end: (" und ", ""))], __localization)
       case "ar":
-        return DeferredL10nSupport.string("guests.narrow", [DeferredL10nSupport.list(names, pair: (" و", ""), start: " و", middle: " و", end: (" و", ""))], __localization)
+        return DeferredL10nSupport.string("guests.narrow", [DeferredL10nSupport.list(names, pair: (" و", ""), start: " و", middle: " و", end: (" و", ""), rightToLeft: true)], __localization)
       case "pl":
         return DeferredL10nSupport.string("guests.narrow", [DeferredL10nSupport.list(names, pair: (" i ", ""), start: ", ", middle: ", ", end: (" i ", ""))], __localization)
       case "ja":

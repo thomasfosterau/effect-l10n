@@ -1844,7 +1844,7 @@ internal object ChecksL10nExpectations {
     private fun message52(): List<Expectation> = listOf(
         Expectation("en", "list.r", "\u2068a and b\u2069 \u2068c\u2069 \u2068d\u2069 1") { ChecksL10n.List.r(it, names = listOf("a", "b"), res2 = "c", when2 = "d", n = 1.0) },
         Expectation("de", "list.r", "\u2068a und b\u2069 \u2068c\u2069 \u2068d\u2069 1") { ChecksL10n.List.r(it, names = listOf("a", "b"), res2 = "c", when2 = "d", n = 1.0) },
-        Expectation("ar", "list.r", "\u2068a وb\u2069 \u2068c\u2069 \u2068d\u2069 \u20671\u2069") { ChecksL10n.List.r(it, names = listOf("a", "b"), res2 = "c", when2 = "d", n = 1.0) },
+        Expectation("ar", "list.r", "\u2068\u200F\u2066a\u2069 و\u2066b\u2069\u2069 \u2068c\u2069 \u2068d\u2069 \u20671\u2069") { ChecksL10n.List.r(it, names = listOf("a", "b"), res2 = "c", when2 = "d", n = 1.0) },
         Expectation("pl", "list.r", "\u2068a i b\u2069 \u2068c\u2069 \u2068d\u2069 1") { ChecksL10n.List.r(it, names = listOf("a", "b"), res2 = "c", when2 = "d", n = 1.0) },
         Expectation("ja", "list.r", "\u2068a、b\u2069 \u2068c\u2069 \u2068d\u2069 1") { ChecksL10n.List.r(it, names = listOf("a", "b"), res2 = "c", when2 = "d", n = 1.0) },
     )

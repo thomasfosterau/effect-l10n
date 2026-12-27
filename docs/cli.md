@@ -21,6 +21,9 @@ effect-l10n compile
 | `translate` | Asks the config's `translator` to draft every missing or stale translation, and writes the drafts                   |
 | `review`    | Records that a person has reviewed translations as they are                                                         |
 | `status`    | Counts each locale's translations: current, new, stale and missing                                                  |
+| `sync`      | Records what each translation was made from, and with `--prune` deletes those whose message is gone                 |
+| `export`    | Writes each locale's texts as flat JSON, for translation tools                                                      |
+| `import`    | Reads them back                                                                                                     |
 | `migrate`   | Imports another library's message files as a catalog and translations                                               |
 
 `compile`, `watch` and `validate` take `--target <name>` (`-t`), repeatable, to build only some of the config's targets. `compile` and `watch` take `--out-dir <dir>` to write somewhere other than the config's `outDir`. `watch` runs each build as a new `compile` process, so an edit to any module counts, the config and the modules a catalog, translation or config imports included.
@@ -40,9 +43,11 @@ effect-l10n compile
 
 **Coverage** is the share that is translated or new, rounded down. `--locale <code>`, repeatable, shows only some locales, and `--threshold <percent>` exits with 1 when any shown is below it, so CI can fail on it. `Coverage.make` gives the same numbers from code.
 
-`migrate` imports another library's messages: `--from formatjs`, `paraglide` or `i18next`, then the files to read, such as `'locales/{locale}/{namespace}.json'` (quote it, so that the shell leaves the braces alone). The source locale's messages become a catalog, `--catalog <file>` or `migrated` where the config has its catalogs (`src/migrated.messages.ts`), and the other locales' become translations in `<dir>/<locale>.json`. It prints each message that it can't convert and exits with 1 if there are any, but still writes the rest. `--dry-run` writes nothing. It won't replace the catalog, or a translation the project has, without `--force`. See [moving a project](interchange.md#moving-a-project).
+`sync` gives each JSON translation that has no `sourceHash` or `contextHash` the hash of today's, so that a later change to its source shows it as stale. Without one a translation always counts as current. It leaves the text, the state and the hashes there are, so it never hides that a translation is stale. It lists translations whose message is gone, and `--prune` deletes them. A renamed message is a new one unless its `id` option keeps the old ID, so rename before you prune. `status` shows what is stale or missing.
 
-Interchange (`export`, `import`) and translation sync (`sync`) come with their milestone.
+`export` and `import` take the files' path, such as `'flat/{locale}.json'` (quoted, for the shell). `export` writes a file for the source locale and one for each other locale, with only the translations it has. `import` reads whichever of them are there and writes what is new or changed into the project's translation files, as `--state` (`translated` by default). It reports a text with an error, such as an unknown variable, instead of importing it, and exits with 1. `--dry-run` writes nothing. See [translation tools](interchange.md#translation-tools).
+
+`migrate` imports another library's messages: `--from formatjs`, `paraglide` or `i18next`, then the files to read, such as `'locales/{locale}/{namespace}.json'` (quote it, so that the shell leaves the braces alone). The source locale's messages become a catalog, `--catalog <file>` or `migrated` where the config has its catalogs (`src/migrated.messages.ts`), and the other locales' become translations in `<dir>/<locale>.json`. It prints each message that it can't convert and exits with 1 if there are any, but still writes the rest. `--dry-run` writes nothing. It won't replace the catalog, or a translation the project has, without `--force`. See [moving a project](interchange.md#moving-a-project).
 
 ## Flags
 

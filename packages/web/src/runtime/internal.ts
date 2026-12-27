@@ -1134,6 +1134,28 @@ const formatted = (t: string, parts: ReadonlyArray<IntlPart>): Formatted => ({
   parts,
 });
 
+/** Items that run the other way from a locale of each direction, by their first strong character. */
+const against = {
+  ltr: /^[^\p{L}\u061C\u200E\u200F]*(?=[\u0590-\u08FF\u200F\uFB1D-\uFDFF\uFE70-\uFEFF\u{10800}-\u{10FFF}\u{1E800}-\u{1EFFF}])[\p{L}\u061C\u200F]/u,
+  rtl: /^[^\p{L}\u061C\u200E\u200F]*(?![\u0590-\u08FF\u200F\uFB1D-\uFDFF\uFE70-\uFEFF\u{10800}-\u{10FFF}\u{1E800}-\u{1EFFF}])[\p{L}\u200E]/u,
+};
+
+/** A list's parts, with each item that runs against the locale in an isolate. */
+const isolateItems = (c: Context, parts: ReadonlyArray<IntlPart>): ReadonlyArray<IntlPart> => {
+  const other = (part: IntlPart) => part.type === "element" && against[c.d].test(part.value);
+  if (!c.b || parts.length < 2 || !parts.some(other)) return parts;
+  const rtl = c.d === "rtl";
+  const open = { type: "bidiIsolation", value: isolates[rtl ? "ltr" : "rtl"] };
+  const out: Array<IntlPart> = [];
+  // Keeps the list the locale's way when only its isolated items have strong characters.
+  if (rtl) out.push({ type: "literal", value: "\u200F" });
+  for (const part of parts) {
+    if (other(part)) out.push(open, part, POP);
+    else out.push(part);
+  }
+  return out;
+};
+
 export const $l10n_list: Def = {
   a: (v) => (Array.isArray(v) && v.every((s) => typeof s === "string") ? v : NO),
   o: { type: oneOf("conjunction", "disjunction", "unit"), style },
@@ -1144,7 +1166,9 @@ export const $l10n_list: Def = {
     d: "auto",
     f: () => {
       const format = listFormat(c.l, o);
-      return format === undefined ? undefined : formatted("l10n:list", format.formatToParts(x));
+      return format === undefined
+        ? undefined
+        : formatted("l10n:list", isolateItems(c, format.formatToParts(x)));
     },
   }),
 };

@@ -13,9 +13,12 @@ export interface Sample extends Source {
 
 const when = DateTime.toDateUtc(DateTime.makeUnsafe("2026-03-14T12:34:56Z"));
 
-const names = Arr.map([["Ana"], ["Ana", "Ben"], ["Ana", "Ben", "Cy", "Dee"]], (each) => ({
-  names: each,
-}));
+const names = Arr.map(
+  [["Ana"], ["Ana", "Ben"], ["Ana", "Ben", "Cy", "Dee"], ["سارة", "Ana", "نور"], ["12", "نور"]],
+  (each) => ({
+    names: each,
+  }),
+);
 const spans = Arr.map([-1234, -3, -2, -1, 0, 1, 1.5, 2, 5, 11, 21], (n) => ({ n }));
 
 /** The parameters each of the app's messages is checked with. */

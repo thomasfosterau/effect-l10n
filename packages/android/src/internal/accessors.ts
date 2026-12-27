@@ -66,6 +66,7 @@ export const clashOf = (
 interface Context {
   readonly kotlin: KotlinOptions;
   readonly sourceLocale: string;
+  readonly bidiIsolation: Scope["bidiIsolation"];
   /**
    * A class by its simple name, or its full one where an object named after
    * a message ID hides it.
@@ -91,11 +92,13 @@ const contextOf = (
   kotlin: KotlinOptions,
   sourceLocale: string,
   messages: ReadonlyArray<Lowering.Message>,
+  bidiIsolation: Scope["bidiIsolation"],
 ): Context => {
   const objects = Arr.dedupe(Arr.flatMap(messages, ({ id }) => pathOf(id)[0]));
   return {
     kotlin,
     sourceLocale,
+    bidiIsolation,
     classOf: (name) =>
       Arr.contains(objects, name)
         ? Option.getOrElse(R.get(fullNames, name), () => `${kotlin.namespace ?? kotlin.package}.R`)
@@ -161,6 +164,7 @@ const bodyOf = (
       resourceId: (key) =>
         `R.${Arr.contains(plurals, key) ? "plurals" : "string"}.${names[key] ?? key}`,
       isPlural: (key) => Arr.contains(plurals, key),
+      bidiIsolation: context.bidiIsolation,
     };
     const declarations = message.locales[locale]?.declarations ?? [];
     return dispatchCode(scope, dispatch, (selector) =>
@@ -262,10 +266,18 @@ export const accessorFiles = (
   project: Lowering.Project,
   compiled: ReadonlyArray<Compiled>,
   kotlin: KotlinOptions,
-  { markers, html }: { readonly markers: Markers; readonly html: boolean },
+  {
+    markers,
+    html,
+    bidiIsolation,
+  }: {
+    readonly markers: Markers;
+    readonly html: boolean;
+    readonly bidiIsolation: Scope["bidiIsolation"];
+  },
 ): R.ReadonlyRecord<string, string> => {
   const { name, access, compose } = kotlin;
-  const context = contextOf(kotlin, project.sourceLocale, project.messages);
+  const context = contextOf(kotlin, project.sourceLocale, project.messages, bidiIsolation);
   const accessors = Arr.map(compiled, accessorOf(context));
   const objects = nest(
     accessors,

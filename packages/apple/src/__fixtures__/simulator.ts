@@ -161,7 +161,7 @@ export const simulate = (
     const resource = yield* Effect.fromOption(evaluate(message, locale, dispatch, params)).pipe(
       Effect.mapError(() => new SimulationFailed({ details: `no branch of ${message.id}` })),
     );
-    const args = yield* formatArgs(resource, locale, params);
+    const args = yield* formatArgs(resource, locale, params, options.bidiIsolation);
     const numbers =
       resource.counts !== undefined
         ? Arr.map(resource.counts, (value) => selectionOf(value, nfcParams))

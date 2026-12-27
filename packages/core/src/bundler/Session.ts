@@ -1,13 +1,20 @@
-// One plugin instance's view of the project: its last build, and which file
-// changes need another.
+/**
+ * A bundler plugin's view of a project: its last build, what that build
+ * read, and which file changes need another. Each plugin brings its own way
+ * to load the project's modules.
+ *
+ * @since 0.3.0
+ */
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
-import { type CompileError, Compiler } from "@thomasfosterau/effect-l10n/compiler/Compiler";
-import type { FileTree } from "@thomasfosterau/effect-l10n/compiler/Target";
-import { type Config, ConfigError, ProjectConfig } from "@thomasfosterau/effect-l10n/Config";
-import { ModuleLoadError } from "@thomasfosterau/effect-l10n/ModuleLoader";
-import * as Report from "@thomasfosterau/effect-l10n/Report";
+import { type CompileError, Compiler } from "../compiler/Compiler";
+import type { FileTree } from "../compiler/Target";
+import { type Config, ConfigError, ProjectConfig } from "../Config";
+import { ModuleLoadError } from "../ModuleLoader";
+import * as Report from "../Report";
 import * as Arr from "effect/Array";
+import * as Clock from "effect/Clock";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Eq from "effect/Equal";
 import * as FileSystem from "effect/FileSystem";
@@ -21,13 +28,29 @@ import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
+import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
-import { normalizePath } from "vite";
-import * as Loader from "./loader";
-import * as Virtual from "./virtual";
+import * as Modules from "./internal/modules";
+import * as VirtualModules from "./VirtualModules";
 
+/**
+ * A module of the project that was run, or why it couldn't be, with the
+ * files it is made of: its own and those it imports, as far as they are
+ * known.
+ *
+ * @category models
+ * @since 0.3.0
+ */
+export type Loaded = Modules.Loaded;
+
+/**
+ * Which project to build, and what to do with its output.
+ *
+ * @category options
+ * @since 0.3.0
+ */
 export interface Settings {
-  /** Vite's root, which `cwd` is relative to; the other paths are relative to `cwd`. */
+  /** The bundler's root, which `cwd` is relative to; the other paths are relative to `cwd`. */
   readonly root: string;
   readonly cwd: string;
   readonly config: string;
@@ -39,7 +62,12 @@ export interface Settings {
   readonly declarations: Option.Option<string>;
 }
 
-/** Why the output can't be trusted, as the terminal and the overlay show it. */
+/**
+ * Why the output can't be trusted, as a terminal and an overlay show it.
+ *
+ * @category models
+ * @since 0.3.0
+ */
 export interface Problem {
   readonly message: string;
   /** Code frames of what is wrong, or nothing when the message says it all. */
@@ -51,6 +79,12 @@ export interface Problem {
   }>;
 }
 
+/**
+ * The project as its last build left it.
+ *
+ * @category models
+ * @since 0.3.0
+ */
 export interface State {
   /** The last output the project compiled to; it survives a failed build. */
   readonly files: Option.Option<FileTree>;
@@ -59,11 +93,21 @@ export interface State {
   readonly failed: boolean;
   /** The warnings of the last build, rendered. */
   readonly warnings: string;
-  /** The absolute directories the project's translations and output are in. */
-  readonly directories: Option.Option<{ readonly translations: string; readonly output: string }>;
+  /** Where the project's files are, once its config has loaded. */
+  readonly directories: Option.Option<{
+    readonly translations: string;
+    readonly output: string;
+    /** The config's catalog globs, relative to the project's directory. */
+    readonly catalogs: ReadonlyArray<string>;
+  }>;
 }
 
-/** What a build changed: the output files that differ, and the new state. */
+/**
+ * What a build changed: the output files that differ, and the new state.
+ *
+ * @category models
+ * @since 0.3.0
+ */
 export interface Outcome {
   readonly state: State;
   readonly changed: ReadonlyArray<string>;
@@ -77,7 +121,12 @@ const initial: State = {
   directories: Option.none(),
 };
 
-/** The file system and paths a session needs. */
+/**
+ * The file system and paths a session needs.
+ *
+ * @category layers
+ * @since 0.3.0
+ */
 export const platform = Layer.mergeAll(NodeFileSystem.layer, NodePath.layer);
 
 /** The config with only the plugin's target, and its `outDir` if the plugin sets one. */
@@ -87,12 +136,14 @@ const narrow = (config: Config, settings: Settings): Effect.Effect<Config, Confi
     ? Effect.fail(
         new ConfigError({
           file: settings.config,
-          details: `there is no target named ${settings.target} for the Vite plugin to build`,
+          details: `there is no target named ${settings.target} for the plugin to build`,
         }),
       )
     : Effect.succeed({
         ...config,
         targets,
+        // Another target's code may use what this one's doesn't.
+        usedIn: [],
         outDir: Option.getOrElse(settings.outDir, () => config.outDir),
       });
 };
@@ -114,6 +165,11 @@ const errorsProblem = (
   }));
 };
 
+type Stamps = R.ReadonlyRecord<
+  string,
+  Option.Option<{ readonly at: number; readonly size: string }>
+>;
+
 const isModuleLoadError = Schema.is(ModuleLoadError);
 
 const failureProblem = (error: CompileError | ConfigError): Problem => ({
@@ -133,7 +189,10 @@ const treeOf = (state: State): FileTree => Option.getOrElse(state.files, (): Fil
 
 const isInside = (directory: string, file: string) => file.startsWith(`${directory}/`);
 
-const differences = (before: FileTree, after: FileTree): ReadonlyArray<string> =>
+const differences = <A>(
+  before: R.ReadonlyRecord<string, A>,
+  after: R.ReadonlyRecord<string, A>,
+): ReadonlyArray<string> =>
   Arr.filter(
     Arr.dedupe([...R.keys(before), ...R.keys(after)]),
     (file) => !Eq.equals(R.get(before, file), R.get(after, file)),
@@ -141,6 +200,29 @@ const differences = (before: FileTree, after: FileTree): ReadonlyArray<string> =
 
 const sourcePattern = /\.(?:json|[cm]?[jt]s)$/;
 
+/**
+ * The absolute paths of what a project is made of.
+ *
+ * - `files`: its config, catalogs and translations, and what they import.
+ * - `translations`: the directory its translations are in, once known.
+ * - `catalogs`: the directories a new catalog may appear in. The project's
+ *   own directory is never one of them, since a bundler writes there.
+ *
+ * @category models
+ * @since 0.3.0
+ */
+export interface Inputs {
+  readonly files: ReadonlyArray<string>;
+  readonly translations: Option.Option<string>;
+  readonly catalogs: ReadonlyArray<string>;
+}
+
+/**
+ * A project that is built again as its files change. Builds run one at a time.
+ *
+ * @category models
+ * @since 0.3.0
+ */
 export interface Session {
   readonly state: Effect.Effect<State>;
   /** The state once there has been a build, which it runs if there hasn't. */
@@ -151,23 +233,54 @@ export interface Session {
   readonly affects: (file: string, isNewOrGone: boolean) => Effect.Effect<boolean>;
   /** Has the next build load `file` again, once any build in progress ends. */
   readonly invalidate: (file: string) => Effect.Effect<void>;
-  /** Every file and directory the builds so far read. */
-  readonly inputs: Effect.Effect<ReadonlyArray<string>>;
+  /**
+   * Builds the project if a file it is made of has changed since the last
+   * build, however the change came about, loading those files again.
+   */
+  readonly refresh: Effect.Effect<Outcome>;
+  /** What the builds so far read, to watch for changes. */
+  readonly inputs: Effect.Effect<Inputs>;
 }
 
+/** The directory a glob's matches are all in. */
+const baseOf = (pattern: string): string => {
+  const segments = Str.split(pattern, "/");
+  return Arr.join(
+    Arr.takeWhile(segments.slice(0, -1), (segment) => !/[*?[\]{}()!]/.test(segment)),
+    "/",
+  );
+};
+
+/**
+ * A file this recent when a build ends may have changed during the build. It
+ * allows for file systems whose clock is coarser than the runtime's.
+ */
+const settling = Duration.toMillis("2 seconds");
+
+/**
+ * A session for the project `raw` describes. `importModule` runs a module of
+ * the project afresh, and the modules of the project it imports with it.
+ *
+ * @category constructors
+ * @since 0.3.0
+ */
 export const make = Effect.fnUntraced(function* (
   raw: Settings,
+  importModule: (file: string) => Effect.Effect<Loaded>,
 ): Effect.fn.Return<Session, never, FileSystem.FileSystem | Path.Path> {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const cache = yield* Loader.makeCache;
+  const cache = yield* Modules.makeCache;
   const ref = yield* Ref.make(initial);
   const oneAtATime = yield* Semaphore.make(1);
   const cwd = path.resolve(raw.root, raw.cwd);
-  const resolve = (file: string) => normalizePath(path.resolve(cwd, file));
+  // Forward slashes, as bundlers name files on every platform.
+  const normalize = (file: string) =>
+    path.sep === "/" ? file : Str.replaceAll(path.sep, "/")(file);
+  const resolve = (file: string) => normalize(path.resolve(cwd, file));
   const settings: Settings = {
     ...raw,
-    cwd: normalizePath(cwd),
+    cwd: normalize(cwd),
     config: resolve(raw.config),
     declarations: Option.map(raw.declarations, resolve),
   };
@@ -178,7 +291,7 @@ export const make = Effect.fnUntraced(function* (
   ).pipe(Layer.provide(ProjectConfig.layer(settings.config)));
   const compiler = Compiler.layer({ root: settings.cwd }).pipe(
     Layer.provideMerge(config),
-    Layer.provide(Loader.layer(cache)),
+    Layer.provide(Modules.layer(cache, importModule)),
     Layer.provide(platform),
   );
 
@@ -186,7 +299,7 @@ export const make = Effect.fnUntraced(function* (
     Option.match(settings.declarations, {
       onNone: () => Effect.void,
       onSome: (file) => {
-        const contents = Virtual.declarations(files);
+        const contents = VirtualModules.declarations(files);
         return fs.readFileString(file).pipe(
           Effect.option,
           Effect.flatMap((existing) =>
@@ -203,13 +316,14 @@ export const make = Effect.fnUntraced(function* (
     });
 
   const run = Effect.gen(function* () {
-    const { translations, outDir } = yield* ProjectConfig;
+    const { catalogs, translations, outDir } = yield* ProjectConfig;
     yield* Ref.update(
       ref,
       Struct.assign({
         directories: Option.some({
           translations: resolve(translations.dir),
           output: resolve(outDir),
+          catalogs,
         }),
       }),
     );
@@ -255,7 +369,7 @@ export const make = Effect.fnUntraced(function* (
       }),
     );
     return { state, changed: differences(treeOf(before), treeOf(state)) };
-  }).pipe(Effect.withSpan("VitePlugin.compile"));
+  }).pipe(Effect.withSpan("Session.compile"));
 
   const ready = Effect.filterOrElse(
     Ref.get(ref),
@@ -279,17 +393,107 @@ export const make = Effect.fnUntraced(function* (
     );
   });
 
-  const inputs = Effect.zipWith(Ref.get(cache.files), Ref.get(ref), (files, { directories }) => [
-    ...files,
-    ...Arr.fromOption(Option.map(directories, (d) => d.translations)),
-  ]);
+  const matches = (root: string, pattern: string) =>
+    fs.glob(pattern, { root }).pipe(
+      Effect.map(Arr.map((file) => normalize(path.resolve(root, file)))),
+      Effect.orElseSucceed((): ReadonlyArray<string> => []),
+    );
+
+  const catalogFiles = Effect.flatMap(Ref.get(ref), ({ directories }) =>
+    Effect.map(
+      Effect.forEach(
+        Option.match(directories, { onNone: () => [], onSome: (d) => d.catalogs }),
+        (pattern) => matches(settings.cwd, pattern),
+        { concurrency: 1 },
+      ),
+      Arr.flatten,
+    ),
+  );
+
+  const translationFiles = Effect.flatMap(Ref.get(ref), ({ directories }) =>
+    Option.match(directories, {
+      onNone: () => Effect.succeed<ReadonlyArray<string>>([]),
+      onSome: ({ translations }) => matches(translations, "**/*.{json,ts}"),
+    }),
+  );
+
+  /** When a file was last written and its size, or nothing if it is gone. */
+  const stampOf = (file: string) =>
+    fs.stat(file).pipe(
+      Effect.map(({ mtime, size }) => ({
+        at: Option.match(mtime, { onNone: () => 0, onSome: (time) => time.getTime() }),
+        size: String(size),
+      })),
+      Effect.option,
+    );
+
+  /** A stamp for each file the project is made of, as they are now. */
+  const stamps = Effect.gen(function* () {
+    const files = Arr.dedupe([
+      ...(yield* Ref.get(cache.files)),
+      ...(yield* catalogFiles),
+      ...(yield* translationFiles),
+    ]);
+    const found = yield* Effect.forEach(
+      files,
+      (file) => Effect.map(stampOf(file), (stamp) => [file, stamp] as const),
+      { concurrency: 16 },
+    );
+    return R.fromEntries(found);
+  });
+
+  const built = yield* Ref.make(Option.none<Stamps>());
+
+  const refresh = Effect.gen(function* () {
+    const last = yield* Ref.get(built);
+    const now = yield* stamps;
+    const state = yield* Ref.get(ref);
+    const changed = Option.match(last, {
+      onNone: () => R.keys(now),
+      onSome: (before) => differences(before, now),
+    });
+    // A project that didn't load may be waiting for a file nobody knows of.
+    if (Option.isSome(last) && !state.failed && Arr.isReadonlyArrayEmpty(changed)) {
+      return { state, changed: [] };
+    }
+    yield* Effect.forEach(changed, (file) => Modules.invalidate(cache, file), {
+      concurrency: 1,
+      discard: true,
+    });
+    const started = yield* Clock.currentTimeMillis;
+    const outcome = yield* build;
+    // The build may have found more files. One written since it started may
+    // not be the one it read, so it counts as changed the next time.
+    const discovered = R.filter(yield* stamps, (stamp, file) =>
+      R.has(now, file) ? false : !Option.exists(stamp, ({ at }) => at >= started - settling),
+    );
+    yield* Ref.set(built, Option.some({ ...discovered, ...now }));
+    return outcome;
+  });
+
+  const inputs = Effect.gen(function* () {
+    const { directories } = yield* Ref.get(ref);
+    const roots = Option.match(directories, {
+      onNone: () => [],
+      onSome: ({ catalogs }) => Arr.map(catalogs, (pattern) => resolve(baseOf(pattern))),
+    });
+    const parents = Arr.map(yield* catalogFiles, (file) => normalize(path.dirname(file)));
+    return {
+      files: Arr.dedupe([...(yield* Ref.get(cache.files)), ...(yield* translationFiles)]),
+      translations: Option.map(directories, (d) => d.translations),
+      catalogs: Arr.filter(Arr.dedupe([...roots, ...parents]), (directory) =>
+        isInside(settings.cwd, directory),
+      ),
+    };
+  });
 
   return {
     state: Ref.get(ref),
     ready: oneAtATime.withPermits(1)(ready),
     compile: oneAtATime.withPermits(1)(build),
     affects,
-    invalidate: (file) => oneAtATime.withPermits(1)(Loader.invalidate(cache, file)),
+    invalidate: (file) => oneAtATime.withPermits(1)(Modules.invalidate(cache, file)),
+    refresh: oneAtATime.withPermits(1)(refresh),
     inputs,
   };
 });

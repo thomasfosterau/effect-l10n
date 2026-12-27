@@ -1,0 +1,108 @@
+{
+  "name": "@thomasfosterau/effect-l10n-unplugin",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The effect-l10n plugins for webpack, Rspack, esbuild and Next.js: compile messages as part of the build, and again as they are edited",
+  "keywords": [
+    "effect",
+    "esbuild",
+    "esbuild-plugin",
+    "i18n",
+    "l10n",
+    "messageformat",
+    "next",
+    "nextjs",
+    "rspack",
+    "rspack-plugin",
+    "unplugin",
+    "webpack",
+    "webpack-plugin"
+  ],
+  "homepage": "https://github.com/thomasfosterau/effect-l10n/tree/trunk/packages/unplugin#readme",
+  "bugs": {
+    "url": "https://github.com/thomasfosterau/effect-l10n/issues"
+  },
+  "license": "MIT",
+  "author": "Thomas Foster <me@thomasfoster.au>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thomasfosterau/effect-l10n.git",
+    "directory": "packages/unplugin"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE.md"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./Esbuild": {
+      "types": "./dist/Esbuild.d.ts",
+      "default": "./dist/Esbuild.js"
+    },
+    "./Next": {
+      "types": "./dist/Next.d.ts",
+      "default": "./dist/Next.js"
+    },
+    "./Rspack": {
+      "types": "./dist/Rspack.d.ts",
+      "default": "./dist/Rspack.js"
+    },
+    "./Webpack": {
+      "types": "./dist/Webpack.d.ts",
+      "default": "./dist/Webpack.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@effect/platform-node-shared": "catalog:",
+    "@thomasfosterau/effect-l10n": "workspace:*",
+    "unplugin": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/language-service": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@rspack/core": "catalog:",
+    "@thomasfosterau/effect-l10n-web": "workspace:*",
+    "@types/node": "catalog:",
+    "effect": "catalog:",
+    "esbuild": "catalog:",
+    "next": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:",
+    "webpack": "catalog:"
+  },
+  "peerDependencies": {
+    "@rspack/core": "catalog:peers",
+    "effect": "catalog:platform-node-peers",
+    "esbuild": "catalog:peers",
+    "next": "catalog:peers",
+    "webpack": "catalog:peers"
+  },
+  "peerDependenciesMeta": {
+    "@rspack/core": {
+      "optional": true
+    },
+    "esbuild": {
+      "optional": true
+    },
+    "next": {
+      "optional": true
+    },
+    "webpack": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

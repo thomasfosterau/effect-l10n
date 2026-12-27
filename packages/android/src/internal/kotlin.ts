@@ -1,6 +1,7 @@
 // Kotlin for the generated accessors: each value the reference would format
 // becomes a call into the support object, with its options resolved here, at
 // build time, through `Intl` as the reference resolves them.
+import { directionOf } from "@thomasfosterau/effect-l10n/messageformat/Formatter";
 import * as Arr from "effect/Array";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
@@ -94,6 +95,8 @@ export interface Scope {
   readonly resourceId: (key: string) => string;
   /** Whether a key is a `<plurals>`. */
   readonly isPlural: (key: string) => boolean;
+  /** Whether a list isolates the items that run the other way. */
+  readonly bidiIsolation: "default" | "none";
 }
 
 /** The generated code's name for the localization the resources are in. */
@@ -351,6 +354,8 @@ const listCode = (scope: Scope, value: Call): string => {
     `start = ${kotlinString(patterns.start)}`,
     `middle = ${kotlinString(patterns.middle)}`,
     ...(Arr.isReadonlyArrayEmpty(special) ? [] : [`special = ${callCode("listOf", special)}`]),
+    ...(directionOf(scope.locale) === "rtl" ? ["rightToLeft = true"] : []),
+    ...(scope.bidiIsolation === "none" ? ["isolating = false"] : []),
   ]);
 };
 

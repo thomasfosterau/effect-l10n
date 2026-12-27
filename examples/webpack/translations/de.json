@@ -1,0 +1,8 @@
+{
+  "locale": "de",
+  "messages": {
+    "title": "Willkommen, {$name}",
+    "visits": ".input {$count :number}\n.match $count\none {{Dies ist Ihr erster Besuch.}}\n* {{Sie waren {$count}-mal hier.}}",
+    "switchTo": "Zu {$language} wechseln"
+  }
+}

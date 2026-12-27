@@ -306,7 +306,7 @@ internal object ChecksL10n {
                     return ChecksL10nSupport.text(res, R.string.list_r, ChecksL10nSupport.list(names, pair = " und " to "", end = " und " to "", start = ", ", middle = ", "), res2, when2, ChecksL10nSupport.decimal(n, ChecksL10nSupport.NumberStyle(fraction = 0..3), _l))
                 }
                 "ar" -> {
-                    return ChecksL10nSupport.text(res, R.string.list_r, ChecksL10nSupport.list(names, pair = " و" to "", end = " و" to "", start = " و", middle = " و"), res2, when2, ChecksL10nSupport.decimal(n, ChecksL10nSupport.NumberStyle(fraction = 0..3), _l))
+                    return ChecksL10nSupport.text(res, R.string.list_r, ChecksL10nSupport.list(names, pair = " و" to "", end = " و" to "", start = " و", middle = " و", rightToLeft = true), res2, when2, ChecksL10nSupport.decimal(n, ChecksL10nSupport.NumberStyle(fraction = 0..3), _l))
                 }
                 "pl" -> {
                     return ChecksL10nSupport.text(res, R.string.list_r, ChecksL10nSupport.list(names, pair = " i " to "", end = " i " to "", start = ", ", middle = ", "), res2, when2, ChecksL10nSupport.decimal(n, ChecksL10nSupport.NumberStyle(fraction = 0..3), _l))

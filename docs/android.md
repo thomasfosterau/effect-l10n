@@ -3,7 +3,7 @@
 > [!WARNING]
 > Experimental: the emitted API and the options will change before 1.0.
 
-`@thomasfosterau/effect-l10n-android` compiles a project for Android. It emits string resources (`strings.xml` with `<plurals>`) that Android Studio and translation tools understand, and typed Kotlin accessors that read them, for Views and Jetpack Compose ([ADR 0004](adr/0004-typed-native-accessors.md), [ADR 0026](adr/0026-android-output.md)).
+`@thomasfosterau/effect-l10n-android` compiles a project for Android. It emits string resources (`strings.xml` with `<plurals>`) that Android Studio and translation tools understand, and typed Kotlin accessors that read them, for Views and Jetpack Compose ([ADR 0004](adr/0004-typed-native-accessors.md), [ADR 0027](adr/0027-android-output.md)).
 
 ```kotlin
 Text(L10n.Basket.items(count = 3)) // "3 items in your basket"
@@ -162,7 +162,7 @@ With accessors, two more resources in each table tell them about it: `l10n_local
 - **Every other selector** (`:string`, a second plural, `select=ordinal`, `select=exact`) is decided in Kotlin, which picks between resources named after the keys (`<id>__gender_female`, `<id>__place_few`).
 - **Plural categories** come from CLDR's rules, generated into `<name>Support.kt` for the project's locales, and are read from the number's digits as its options show them, as `Intl.PluralRules` does: `1.0` is `other` in English. `Resources.getQuantityString` can't be used on its own: it takes an `Int`, and follows the rules of the device's first language even when the text is in another.
 - **Placeholders** are formatted in Kotlin with `android.icu`, set up as the reference formatter sets up `Intl`, and passed to the resource as `%1$s`. Literal text and fallbacks are written into the resource.
-- **Lists** (`:l10n:list`) and **relative times** (`:l10n:relativeTime`) use CLDR's patterns, as Node's ICU ships them, written into the accessor for each locale.
+- **Lists** (`:l10n:list`) and **relative times** (`:l10n:relativeTime`) use CLDR's patterns, as Node's ICU ships them, written into the accessor for each locale. A list item that runs the other way from the locale goes in a bidi isolate, as in the reference, unless `bidiIsolation` is `none`.
 
 With `kotlin: false`, nothing makes the choices or formats the values: the app has to, from the names above. `validate` then finds a message used only by its own name, not by one of its keys' (`party_invite__gender_female`).
 

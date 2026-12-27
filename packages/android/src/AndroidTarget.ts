@@ -162,6 +162,7 @@ const files = Effect.fn("AndroidTarget.emit")(function* (
             ...accessorFiles(project, compiled, kotlin, {
               markers: names,
               html: options.markup === "html",
+              bidiIsolation: options.bidiIsolation,
             }),
           },
   });

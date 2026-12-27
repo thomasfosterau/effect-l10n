@@ -27,6 +27,9 @@ SUBCOMMANDS
   translate    Draft every missing or stale translation with the config's translator, as state new for review
   review       Record that a person has reviewed translations as they are, so that they can ship
   status       Count each locale's translations: current, new, stale and missing
+  sync         Record what each translation was made from, where its file doesn't say, so that later changes show it as stale
+  export       Write each locale's texts as flat JSON, message ID to text, for translation tools
+  import       Read translations back from flat JSON files, keeping those whose text hasn't changed as they are
   migrate      Import another library's messages: a catalog from the source locale's files, and translations from the others'"
 `;
 
@@ -59,6 +62,64 @@ EXAMPLES
 
   # Build only the web target
   effect-l10n compile --target web"
+`;
+
+exports[`effect-l10n > documents every command in --help > effect-l10n export 1`] = `
+"DESCRIPTION
+  Write each locale's texts as flat JSON, message ID to text, for translation tools
+
+USAGE
+  effect-l10n export [flags] <files>
+
+ARGUMENTS
+  files string    The files, relative to --cwd, with {locale} in the path
+
+INHERITED FLAGS
+  --cwd string           The project root (default: the current directory)
+  --config, -c string    The config file, relative to --cwd (default: effect-l10n.config.ts)
+  --format choice        How to print diagnostics: pretty code frames, a JSON array, or GitHub Actions annotations (choices: pretty, json, github)
+
+GLOBAL FLAGS
+  --help, -h                                                          Show help information
+  --version, -v                                                       Show version information
+  --wizard                                                            Start wizard mode for a command
+  --completions <bash|zsh|fish|powershell|sh|pwsh>                    Print shell completion script (choices: bash, zsh, fish, powershell, sh, pwsh)
+  --log-level <all|trace|debug|info|warn|warning|error|fatal|none>    Sets the minimum log level (choices: all, trace, debug, info, warn, warning, error, fatal, none)
+
+EXAMPLES
+  # Write flat/en.json, flat/de.json and so on
+  effect-l10n export 'flat/{locale}.json'"
+`;
+
+exports[`effect-l10n > documents every command in --help > effect-l10n import 1`] = `
+"DESCRIPTION
+  Read translations back from flat JSON files, keeping those whose text hasn't changed as they are
+
+USAGE
+  effect-l10n import [flags] <files>
+
+ARGUMENTS
+  files string    The files, relative to --cwd, with {locale} in the path
+
+FLAGS
+  --state choice    What new and changed translations become (default: translated) (choices: new, translated, reviewed, final)
+  --dry-run         Say what would be imported, but write nothing
+
+INHERITED FLAGS
+  --cwd string           The project root (default: the current directory)
+  --config, -c string    The config file, relative to --cwd (default: effect-l10n.config.ts)
+  --format choice        How to print diagnostics: pretty code frames, a JSON array, or GitHub Actions annotations (choices: pretty, json, github)
+
+GLOBAL FLAGS
+  --help, -h                                                          Show help information
+  --version, -v                                                       Show version information
+  --wizard                                                            Start wizard mode for a command
+  --completions <bash|zsh|fish|powershell|sh|pwsh>                    Print shell completion script (choices: bash, zsh, fish, powershell, sh, pwsh)
+  --log-level <all|trace|debug|info|warn|warning|error|fatal|none>    Sets the minimum log level (choices: all, trace, debug, info, warn, warning, error, fatal, none)
+
+EXAMPLES
+  # Import what a translation tool changed
+  effect-l10n import 'flat/{locale}.json'"
 `;
 
 exports[`effect-l10n > documents every command in --help > effect-l10n init 1`] = `
@@ -193,6 +254,36 @@ EXAMPLES
 
   # Fail in CI when German falls below 95%
   effect-l10n status --locale de --threshold 95"
+`;
+
+exports[`effect-l10n > documents every command in --help > effect-l10n sync 1`] = `
+"DESCRIPTION
+  Record what each translation was made from, where its file doesn't say, so that later changes show it as stale
+
+USAGE
+  effect-l10n sync [flags]
+
+FLAGS
+  --prune    Delete translations whose message is gone
+
+INHERITED FLAGS
+  --cwd string           The project root (default: the current directory)
+  --config, -c string    The config file, relative to --cwd (default: effect-l10n.config.ts)
+  --format choice        How to print diagnostics: pretty code frames, a JSON array, or GitHub Actions annotations (choices: pretty, json, github)
+
+GLOBAL FLAGS
+  --help, -h                                                          Show help information
+  --version, -v                                                       Show version information
+  --wizard                                                            Start wizard mode for a command
+  --completions <bash|zsh|fish|powershell|sh|pwsh>                    Print shell completion script (choices: bash, zsh, fish, powershell, sh, pwsh)
+  --log-level <all|trace|debug|info|warn|warning|error|fatal|none>    Sets the minimum log level (choices: all, trace, debug, info, warn, warning, error, fatal, none)
+
+EXAMPLES
+  # Record missing hashes; delete nothing
+  effect-l10n sync
+
+  # Also delete what no message uses
+  effect-l10n sync --prune"
 `;
 
 exports[`effect-l10n > documents every command in --help > effect-l10n translate 1`] = `

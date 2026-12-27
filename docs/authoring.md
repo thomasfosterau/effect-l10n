@@ -8,7 +8,7 @@ How a project's source messages, catalogs, config and translations fit together.
 
 Besides MessageFormat 2's default functions, messages can call two over `Intl` formatters, in the `l10n:` namespace (the spec reserves `u:` for its own):
 
-- `{$names :l10n:list}` formats an array of strings as "Ana, Ben and Cy" (`Intl.ListFormat`). Options: `type` (`conjunction`, `disjunction` or `unit`) and `style` (`long`, `short` or `narrow`).
+- `{$names :l10n:list}` formats an array of strings as "Ana, Ben and Cy" (`Intl.ListFormat`). Options: `type` (`conjunction`, `disjunction` or `unit`) and `style` (`long`, `short` or `narrow`). An item that runs the other way from the locale, such as a Latin name in Arabic, goes in a bidi isolate of its own, so that the list keeps the locale's order; formatting with `bidiIsolation: "none"` leaves it out.
 - `{$days :l10n:relativeTime unit=day}` formats a number of units from now as "in 3 days" or "3 days ago" (`Intl.RelativeTimeFormat`). `unit` is required (`year`, `quarter`, `month`, `week`, `day`, `hour`, `minute` or `second`); `numeric=auto` allows "tomorrow", and `style` is as for lists.
 
 Neither selects. A parameter read through `:l10n:list` is typed `ReadonlyArray<string>`, and one read through `:l10n:relativeTime` a number.
@@ -172,7 +172,7 @@ Until the interchange formats land, other translations are JSON files, one per l
 
 `$schema` is optional. It names the package's JSON Schema for these files, by its path from this one, so that an editor completes and checks them; `init` writes it, and the commands that write translations keep it.
 
-`sourceHash` is the hash of the text the translation was made from: the source message, or for a regional variant or layer the text its chain would otherwise give. It is of the parsed message, so changing only how a message is written, such as its spacing or quoting, leaves its translations current. `contextHash` is the hash of the message's `context`, so that a change to it marks the translation stale too, and the finding says which changed. Without a hash, that part counts as current. `Translation.hashSource` and `Translation.hashContext` make them; [ADR 0021](adr/0021-source-hashes.md) specifies the format, and how hashes from 0.2.0 and earlier are read.
+`sourceHash` is the hash of the text the translation was made from: the source message, or for a regional variant or layer the text its chain would otherwise give. It is of the parsed message, so changing only how a message is written, such as its spacing or quoting, leaves its translations current. `contextHash` is the hash of the message's `context`, so that a change to it marks the translation stale too, and the finding says which changed. Without a hash, that part counts as current; `effect-l10n sync` records the ones that are missing. `Translation.hashSource` and `Translation.hashContext` make them; [ADR 0021](adr/0021-source-hashes.md) specifies the format, and how hashes from 0.2.0 and earlier are read.
 
 Each translation is checked against its source message: `unknown-variable` and `selector-mismatch` are errors; `missing-variable`, `missing-plural-category` (for the target locale's CLDR categories), `stale-translation` and `extra-translation` are warnings. A file for a locale the config doesn't list in `locales` or `layers` is an `unknown-locale` error, and a second translation of a message in one locale is a `duplicate-translation` warning that names the file used instead.
 

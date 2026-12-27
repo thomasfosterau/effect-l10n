@@ -1,8 +1,9 @@
 /**
  * The `effect-l10n` command line, built on `effect/cli`: `init`, `compile`,
  * `watch` and `validate`, over the compiler, `translate`, over the config's
- * translator, `review`, `status`, which counts translations, and `migrate`. `run` needs the platform's
- * services and a `ModuleLoader`; `bin.ts` provides Node's.
+ * translator, `review`, `status`, which counts translations, `sync`,
+ * `export`, `import` and `migrate`. `run` needs the platform's services and a
+ * `ModuleLoader`; `bin.ts` provides Node's.
  *
  * @since 0.1.0
  */
@@ -29,10 +30,12 @@ import * as Str from "effect/String";
 import { Compiler, type ProjectOptions } from "../compiler/Compiler";
 import { ConfigError, ProjectConfig } from "../Config";
 import { optionalKey } from "../internal/optional";
+import { inModule } from "../internal/projectSources";
 import * as Coverage from "../Coverage";
 import * as Project from "../Project";
 import * as Report from "../Report";
 import * as Translator from "../Translator";
+import * as Flat from "./Flat";
 import * as Init from "./Init";
 import * as Migrate from "./Migrate";
 import * as Output from "./Output";
@@ -310,6 +313,33 @@ const translate = Command.make(
   ]),
 );
 
+const count = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? "" : "s"}`;
+
+/** The project the shared flags name, and its config and directories. */
+const loadProject = Effect.fn("Cli.loadProject")(function* () {
+  const flags = yield* root;
+  const path = yield* Path.Path;
+  const cwd = path.resolve(flags.cwd);
+  const config = yield* ProjectConfig.load(
+    path.resolve(
+      cwd,
+      Option.getOrElse(flags.config, () => "effect-l10n.config.ts"),
+    ),
+  );
+  const project = yield* Project.load(cwd).pipe(Effect.provideService(ProjectConfig, config));
+  return { flags, cwd, config, project, dir: path.join(cwd, config.translations.dir) };
+});
+
+const logNotes = (notes: ReadonlyArray<Migrate.Note>) =>
+  Effect.forEach(
+    notes,
+    ({ severity, file, details }) =>
+      severity === "error"
+        ? Effect.logError(`${file}: ${details}`)
+        : Effect.logWarning(`${file}: ${details}`),
+    { concurrency: 1, discard: true },
+  );
+
 /**
  * `review` was asked for nothing in particular, or for something no JSON
  * translation is.
@@ -360,16 +390,7 @@ const review = Command.make(
         details: "say what was reviewed with --message, --locale or --file, or pass --all",
       });
     }
-    const flags = yield* root;
-    const path = yield* Path.Path;
-    const cwd = path.resolve(flags.cwd);
-    const config = yield* ProjectConfig.load(
-      path.resolve(
-        cwd,
-        Option.getOrElse(flags.config, () => "effect-l10n.config.ts"),
-      ),
-    );
-    const project = yield* Project.load(cwd).pipe(Effect.provideService(ProjectConfig, config));
+    const { flags, cwd, project, dir } = yield* loadProject();
     const { matched, reviewed, diagnostics } = yield* Translator.review(project, {
       by,
       ...optionalKey("messageIds", given(messageIds)),
@@ -404,7 +425,7 @@ const review = Command.make(
         details: `no JSON translation matches ${Arr.join(unmatched, ", ")}`,
       });
     }
-    const written = yield* Translator.save(reviewed, path.join(cwd, config.translations.dir));
+    const written = yield* Translator.save(reviewed, dir);
     yield* Output.print(flags.format, yield* Report.locateAll(project, diagnostics, cwd));
     const errors = diagnostics.length;
     const summary = `Recorded ${by}'s review of ${reviewed.length} translation${reviewed.length === 1 ? "" : "s"}, ${written.length} file${written.length === 1 ? "" : "s"} written; ${errors} error${errors === 1 ? "" : "s"}.`;
@@ -651,30 +672,14 @@ const migrate = Command.make(
     ),
   },
   Effect.fn("Cli.migrate")(function* (options) {
-    const flags = yield* root;
-    const path = yield* Path.Path;
-    const cwd = path.resolve(flags.cwd);
-    const config = yield* ProjectConfig.load(
-      path.resolve(
-        cwd,
-        Option.getOrElse(flags.config, () => "effect-l10n.config.ts"),
-      ),
-    );
-    const project = yield* Project.load(cwd).pipe(Effect.provideService(ProjectConfig, config));
+    const { cwd, config, project } = yield* loadProject();
     const { notes, messages, translations, files } = yield* Migrate.run(
       cwd,
       config,
       project,
       options,
     );
-    yield* Effect.forEach(
-      notes,
-      ({ severity, file, details }) =>
-        severity === "error"
-          ? Effect.logError(`${file}: ${details}`)
-          : Effect.logWarning(`${file}: ${details}`),
-      { concurrency: 1, discard: true },
-    );
+    yield* logNotes(notes);
     yield* Effect.forEach(files, (file) => Effect.logInfo(`Wrote ${file}`), {
       concurrency: 1,
       discard: true,
@@ -705,6 +710,122 @@ const migrate = Command.make(
   ]),
 );
 
+/** `sync --prune` found no messages at all, so it won't delete every translation. */
+class NoMessages extends Schema.TaggedError<NoMessages, { readonly brand: unique symbol }>()(
+  "NoMessages",
+  {},
+) {
+  override get message(): string {
+    return "The project has no messages, so --prune would delete every translation; check the config's catalogs.";
+  }
+}
+
+const sync = Command.make(
+  "sync",
+  {
+    prune: Flag.Boolean("prune").pipe(
+      Flag.withDescription("Delete translations whose message is gone"),
+      Flag.withDefault(false),
+    ),
+  },
+  Effect.fn("Cli.sync")(function* ({ prune }) {
+    const { project, dir } = yield* loadProject();
+    if (prune && Arr.isReadonlyArrayEmpty(project.messages)) {
+      return yield* new NoMessages();
+    }
+    const { recorded, orphans } = Translator.sync(project);
+    const saved = yield* Translator.save(recorded, dir);
+    const [removed, kept] = Arr.partition(orphans, (orphan) =>
+      prune && !inModule(orphan) ? Result.succeed(orphan) : Result.fail(orphan),
+    );
+    const pruned = yield* Translator.remove(removed, dir);
+    yield* Effect.forEach(
+      kept,
+      ({ file = "", messageId }) => Effect.logWarning(`${file}: ${messageId}: its message is gone`),
+      { concurrency: 1, discard: true },
+    );
+    const files = Arr.dedupe([...saved, ...pruned]).length;
+    return yield* Effect.logInfo(
+      `Recorded hashes for ${count(recorded.length, "translation")} and deleted ${removed.length}; ${count(files, "file")} written.`,
+    );
+  }),
+).pipe(
+  Command.withDescription(
+    "Record what each translation was made from, where its file doesn't say, so that later changes show it as stale",
+  ),
+  Command.withExamples([
+    { command: "effect-l10n sync", description: "Record missing hashes; delete nothing" },
+    { command: "effect-l10n sync --prune", description: "Also delete what no message uses" },
+  ]),
+);
+
+const flatFiles = Argument.String("files").pipe(
+  Argument.withDescription("The files, relative to --cwd, with {locale} in the path"),
+);
+
+const exportFlat = Command.make(
+  "export",
+  { files: flatFiles },
+  Effect.fn("Cli.export")(function* ({ files }) {
+    const { cwd, config, project } = yield* loadProject();
+    const written = yield* Flat.write(cwd, config, project, files);
+    yield* Effect.logInfo(
+      `Exported ${count(written.messages, "message")} and ${count(written.translations, "translation")}, ${count(written.files.length, "file")} written.`,
+    );
+  }),
+).pipe(
+  Command.withDescription(
+    "Write each locale's texts as flat JSON, message ID to text, for translation tools",
+  ),
+  Command.withExamples([
+    {
+      command: "effect-l10n export 'flat/{locale}.json'",
+      description: "Write flat/en.json, flat/de.json and so on",
+    },
+  ]),
+);
+
+const importFlat = Command.make(
+  "import",
+  {
+    files: flatFiles,
+    state: Flag.Literals("state", ["new", "translated", "reviewed", "final"]).pipe(
+      Flag.withDescription("What new and changed translations become (default: translated)"),
+      Flag.withDefault("translated"),
+    ),
+    dryRun: Flag.Boolean("dry-run").pipe(
+      Flag.withDescription("Say what would be imported, but write nothing"),
+      Flag.withDefault(false),
+    ),
+  },
+  Effect.fn("Cli.import")(function* ({ files, state, dryRun }) {
+    const { flags, cwd, config, project, dir } = yield* loadProject();
+    const found = yield* Flat.read(cwd, config, project, { files, state });
+    const written = dryRun ? [] : yield* Translator.save(found.translations, dir);
+    yield* logNotes(found.notes);
+    yield* Output.print(flags.format, yield* Report.locateAll(project, found.diagnostics, cwd));
+    const all = [...found.notes, ...found.diagnostics];
+    const errors = Arr.countBy(all, ({ severity }) => severity === "error");
+    const summary = `Imported ${count(found.translations.length, "translation")}${
+      dryRun ? " (dry run)" : `, ${count(written.length, "file")} written`
+    }; ${found.unchanged} unchanged, ${count(errors, "error")}.`;
+    yield* errors > 0 ? Effect.logWarning(summary) : Effect.logInfo(summary);
+    return yield* errors > 0
+      ? Effect.fail(new Output.ProblemsFound({ errors, warnings: all.length - errors }))
+      : Effect.void;
+  }),
+).pipe(
+  Command.withDescription(
+    "Read translations back from flat JSON files, keeping those whose text hasn't changed as they are",
+  ),
+  Command.withExamples([
+    {
+      command: "effect-l10n import 'flat/{locale}.json'",
+      description: "Import what a translation tool changed",
+    },
+  ]),
+);
+
 /**
  * The `effect-l10n` command, with its subcommands.
  *
@@ -712,7 +833,19 @@ const migrate = Command.make(
  * @since 0.1.0
  */
 export const command = root.pipe(
-  Command.withSubcommands([init, compile, watch, validate, translate, review, status, migrate]),
+  Command.withSubcommands([
+    init,
+    compile,
+    watch,
+    validate,
+    translate,
+    review,
+    status,
+    sync,
+    exportFlat,
+    importFlat,
+    migrate,
+  ]),
 );
 
 /**

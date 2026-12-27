@@ -258,18 +258,33 @@ internal object EscapesL10nSupport {
     /** How a list ends when its last item matches: with two items, or with more. */
     class Ending(val matches: Regex, val pair: Pair<String, String>, val end: Pair<String, String>)
 
-    /** Joins a list in its localization's patterns. */
+    // An item runs the way of its first strong character.
+    private val leftToRight = Regex("""^[^\p{L}\u061C\u200E\u200F]*(?![\u0590-\u08FF\u200F\uFB1D-\uFDFF\uFE70-\uFEFF\x{10800}-\x{10FFF}\x{1E800}-\x{1EFFF}])[\p{L}\u200E]""")
+    private val rightToLeftText = Regex("""^[^\p{L}\u061C\u200E\u200F]*(?=[\u0590-\u08FF\u200F\uFB1D-\uFDFF\uFE70-\uFEFF\x{10800}-\x{10FFF}\x{1E800}-\x{1EFFF}])[\p{L}\u061C\u200F]""")
+
+    /** An item in an isolate if it runs the other way from the localization. */
+    private fun isolated(item: String, rightToLeft: Boolean): String = when {
+        !(if (rightToLeft) leftToRight else rightToLeftText).containsMatchIn(item) -> item
+        else -> (if (rightToLeft) "\u2066" else "\u2067") + item + "\u2069"
+    }
+
+    /**
+     * Joins a list in its localization's patterns. Unless `isolating` is false,
+     * items that run the other way from the localization are isolated.
+     */
     fun list(
         items: List<String>, pair: Pair<String, String>, end: Pair<String, String>, start: String, middle: String,
-        special: List<Ending> = emptyList(),
+        special: List<Ending> = emptyList(), rightToLeft: Boolean = false, isolating: Boolean = true,
     ): String {
         if (items.size < 2) return items.firstOrNull().orEmpty()
         val last = items.last()
         val match = special.firstOrNull { it.matches.containsMatchIn(last) }
         val (before, after) = if (items.size == 2) match?.pair ?: pair else match?.end ?: end
-        return items.first() +
-            items.subList(1, items.size - 1).withIndex().joinToString("") { (i, item) -> (if (i == 0) start else middle) + item } +
-            before + last + after
+        val shown = if (isolating) items.map { isolated(it, rightToLeft) } else items
+        // Keeps the list right to left when only its isolated items have strong characters.
+        return (if (rightToLeft && shown != items) "\u200F" else "") + shown.first() +
+            shown.subList(1, items.size - 1).withIndex().joinToString("") { (i, item) -> (if (i == 0) start else middle) + item } +
+            before + shown.last() + after
     }
 
     /** A number of units from now, in the pattern of its plural category unless it has a name. */

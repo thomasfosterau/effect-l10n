@@ -10,7 +10,7 @@ import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Str from "effect/String";
 import * as DataModel from "../../../messageformat/DataModel";
-import { formatToString } from "../../../messageformat/Formatter";
+import { formatToParts, type Part } from "../../../messageformat/Formatter";
 import type * as Lowering from "../../Lowering";
 import { Dispatch, type Resource } from "./dispatch";
 import { digitsOptionsOf } from "./numbers";
@@ -150,20 +150,36 @@ export const evaluate = (
   return go(dispatch);
 };
 
+const textOf = (part: Part): string =>
+  "source" in part ? `{${part.source}}` : "value" in part ? part.value : "";
+
 /** What a resource's arguments format as, with the reference formatter. */
-export const formatArgs = (resource: Resource, locale: string, params: Inputs) =>
+export const formatArgs = (
+  resource: Resource,
+  locale: string,
+  params: Inputs,
+  bidiIsolation: "default" | "none",
+) =>
   Effect.forEach(
     resource.args,
     (arg) =>
       Effect.map(
-        formatToString(
+        formatToParts(
           new DataModel.PatternMessage({
             declarations: arg.declarations,
             pattern: [arg.expression],
           }),
-          { locale, bidiIsolation: "none", params },
+          { locale, bidiIsolation, params },
         ),
-        (formatted) => formatted.value,
+        ({ value: parts }) =>
+          Arr.join(
+            // The resource's text has the placeholder's own isolates.
+            Arr.map(
+              Arr.filter(parts, (part) => part.type !== "bidiIsolation"),
+              textOf,
+            ),
+            "",
+          ),
       ),
     { concurrency: 1 },
   );

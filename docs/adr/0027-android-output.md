@@ -1,4 +1,4 @@
-# 0026. Android output: plural resources, selection and formatting in Kotlin
+# 0027. Android output: plural resources, selection and formatting in Kotlin
 
 - **Status:** Accepted
 - **Date:** 2026-12-27

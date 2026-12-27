@@ -240,7 +240,7 @@ public enum LegacyL10n {
       case "de":
         return LegacyL10nSupport.string("guests.coming", [LegacyL10nSupport.list(names, pair: (" und ", ""), start: ", ", middle: ", ", end: (" und ", ""))], __localization)
       case "ar":
-        return LegacyL10nSupport.string("guests.coming", [LegacyL10nSupport.list(names, pair: (" و", ""), start: " و", middle: " و", end: (" و", ""))], __localization)
+        return LegacyL10nSupport.string("guests.coming", [LegacyL10nSupport.list(names, pair: (" و", ""), start: " و", middle: " و", end: (" و", ""), rightToLeft: true)], __localization)
       case "pl":
         return LegacyL10nSupport.string("guests.coming", [LegacyL10nSupport.list(names, pair: (" i ", ""), start: ", ", middle: ", ", end: (" i ", ""))], __localization)
       case "ja":
@@ -259,7 +259,7 @@ public enum LegacyL10n {
       case "de":
         return LegacyL10nSupport.string("guests.either", [LegacyL10nSupport.list(names, pair: (" oder ", ""), start: ", ", middle: ", ", end: (" oder ", ""))], __localization)
       case "ar":
-        return LegacyL10nSupport.string("guests.either", [LegacyL10nSupport.list(names, pair: (" أو ", ""), start: " أو ", middle: " أو ", end: (" أو ", ""))], __localization)
+        return LegacyL10nSupport.string("guests.either", [LegacyL10nSupport.list(names, pair: (" أو ", ""), start: " أو ", middle: " أو ", end: (" أو ", ""), rightToLeft: true)], __localization)
       case "pl":
         return LegacyL10nSupport.string("guests.either", [LegacyL10nSupport.list(names, pair: (" lub ", ""), start: ", ", middle: ", ", end: (" lub ", ""))], __localization)
       case "ja":
@@ -278,7 +278,7 @@ public enum LegacyL10n {
       case "de":
         return LegacyL10nSupport.string("guests.short", [LegacyL10nSupport.list(names, pair: (" und ", ""), start: ", ", middle: ", ", end: (" und ", ""))], __localization)
       case "ar":
-        return LegacyL10nSupport.string("guests.short", [LegacyL10nSupport.list(names, pair: (" و", ""), start: " و", middle: " و", end: (" و", ""))], __localization)
+        return LegacyL10nSupport.string("guests.short", [LegacyL10nSupport.list(names, pair: (" و", ""), start: " و", middle: " و", end: (" و", ""), rightToLeft: true)], __localization)
       case "pl":
         return LegacyL10nSupport.string("guests.short", [LegacyL10nSupport.list(names, pair: (" i ", ""), start: ", ", middle: ", ", end: (" i ", ""))], __localization)
       case "ja":
@@ -297,7 +297,7 @@ public enum LegacyL10n {
       case "de":
         return LegacyL10nSupport.string("guests.narrow", [LegacyL10nSupport.list(names, pair: (" und ", ""), start: ", ", middle: ", ", end: (" und ", ""))], __localization)
       case "ar":
-        return LegacyL10nSupport.string("guests.narrow", [LegacyL10nSupport.list(names, pair: (" و", ""), start: " و", middle: " و", end: (" و", ""))], __localization)
+        return LegacyL10nSupport.string("guests.narrow", [LegacyL10nSupport.list(names, pair: (" و", ""), start: " و", middle: " و", end: (" و", ""), rightToLeft: true)], __localization)
       case "pl":
         return LegacyL10nSupport.string("guests.narrow", [LegacyL10nSupport.list(names, pair: (" i ", ""), start: ", ", middle: ", ", end: (" i ", ""))], __localization)
       case "ja":

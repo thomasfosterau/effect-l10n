@@ -100,7 +100,7 @@ const textOf = Effect.fn("textOf")(function* (
   locale: string,
   params: Inputs,
 ) {
-  const args = yield* formatArgs(resource, locale, params);
+  const args = yield* formatArgs(resource, locale, params, "default");
   return ResourceBody.$match(resource.body, {
     Text: ({ format }) => fill(format, args),
     Plural: ({ selector, categories }) => {

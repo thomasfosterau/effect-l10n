@@ -13,7 +13,23 @@ const m = (
   options: {},
 });
 
+const placeholder = (type: string, value: string): Part<"b"> => ({
+  type,
+  value,
+  parts: [],
+  locale: "en",
+});
+
 describe("tree", () => {
+  it("shows a placeholder of any type as its text, and a fallback in braces", () => {
+    const parts: Array<Part<"b">> = [
+      placeholder("x:shout", "HI "),
+      placeholder("l10n:list", "Ana and Ben "),
+      { type: "fallback", source: "$name" },
+    ];
+    expect(tree(parts)).toEqual([{ type: "text", value: "HI Ana and Ben {$name}" }]);
+  });
+
   it("nests markup and merges adjacent text", () => {
     const parts: Array<Part<"b" | "i" | "br">> = [
       t("a "),

@@ -222,6 +222,18 @@
       "types": "./dist/compiler/internal/native/index.d.ts",
       "default": "./dist/compiler/internal/native/index.js"
     },
+    "./bundler": {
+      "types": "./dist/bundler/index.d.ts",
+      "default": "./dist/bundler/index.js"
+    },
+    "./bundler/Session": {
+      "types": "./dist/bundler/Session.d.ts",
+      "default": "./dist/bundler/Session.js"
+    },
+    "./bundler/VirtualModules": {
+      "types": "./dist/bundler/VirtualModules.d.ts",
+      "default": "./dist/bundler/VirtualModules.js"
+    },
     "./cli": {
       "types": "./dist/cli/index.d.ts",
       "default": "./dist/cli/index.js"
@@ -229,6 +241,10 @@
     "./cli/Cli": {
       "types": "./dist/cli/Cli.d.ts",
       "default": "./dist/cli/Cli.js"
+    },
+    "./cli/Flat": {
+      "types": "./dist/cli/Flat.d.ts",
+      "default": "./dist/cli/Flat.js"
     },
     "./cli/Init": {
       "types": "./dist/cli/Init.d.ts",

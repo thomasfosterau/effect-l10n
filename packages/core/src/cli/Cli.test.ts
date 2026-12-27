@@ -29,6 +29,7 @@ import * as Stream from "effect/Stream";
 import * as Terminal from "effect/Terminal";
 import * as TestConsole from "effect/testing/TestConsole";
 import { run } from "./Cli";
+import { Texts } from "./Flat";
 import { ConfigExists } from "./Init";
 import * as Output from "./Output";
 
@@ -139,6 +140,32 @@ const failure = (exit: Exit.Exit<unknown, unknown>) =>
       )
     : Option.none();
 
+const FileJson = Schema.fromJsonString(File);
+const encodeFile = Schema.encodeSync(FileJson);
+const decodeFile = Schema.decodeEffect(FileJson);
+const TextsJson = Schema.fromJsonString(Texts);
+const encodeTexts = Schema.encodeSync(TextsJson);
+const decodeTexts = Schema.decodeEffect(TextsJson);
+
+/** The messages of a file in `/app/translations`. */
+const messagesIn = Effect.fnUntraced(function* (file: string) {
+  const fs = yield* FileSystem.FileSystem;
+  return (yield* decodeFile(yield* fs.readFileString(`/app/translations/${file}`))).messages;
+});
+
+/** A project in English and German whose translations all need review. */
+const reviewedApp = (messages: Exports) =>
+  project(
+    {
+      sourceLocale: "en",
+      locales: ["en", "de"],
+      catalogs: ["src/**/*.messages.ts"],
+      targets: [debug({})],
+      requiresReview: true,
+    },
+    messages,
+  ).modules;
+
 const Findings = Schema.fromJsonString(Schema.Array(JsonDiagnostic));
 
 /**
@@ -195,6 +222,9 @@ describe("effect-l10n", () => {
           ["translate"],
           ["review"],
           ["status"],
+          ["sync"],
+          ["export"],
+          ["import"],
           ["migrate"],
         ],
         (command) =>
@@ -755,6 +785,229 @@ describe("effect-l10n", () => {
             yield* forced.fs.readFileString("/app/src/app.messages.ts"),
             "mine too",
           );
+        }),
+      );
+    });
+
+    describe("export and import", () => {
+      const base = project(
+        {
+          sourceLocale: "en",
+          locales: ["en", "de", "de-AT", "fr"],
+          catalogs: ["src/**/*.messages.ts"],
+          targets: [debug({})],
+          variants: { "de-AT": "de" },
+        },
+        {
+          greeting: Message.make("Hello, {$name}!"),
+          save: Message.make("Save", { context: "A button" }),
+          size: Message.make("Size"),
+          brand: Message.make("Acme", { doNotTranslate: true }),
+        },
+      );
+      const german = {
+        greeting: { source: "Hallo, {$name}!", state: "reviewed", sourceHash: "0" },
+        save: "Speichern",
+      } as const;
+      const app = {
+        modules: base.modules,
+        files: {
+          ...R.remove(base.files, "/app/translations/de.json"),
+          "/app/translations/app/de.json": encodeFile({ locale: "de", messages: german }),
+          "/app/translations/de-AT.json": encodeFile({
+            locale: "de-AT",
+            messages: { greeting: "Servus, {$name}!" },
+          }),
+        },
+      };
+      const flat = "flat/{locale}.json";
+
+      scoped.effect("writes each locale's own texts, and imports nothing if they come back", () =>
+        Effect.gen(function* () {
+          const { exit, stderr, fs } = yield* cli(["export", flat], app);
+          assert.isTrue(Exit.isSuccess(exit), stderr);
+          assert.include(stderr, "Exported 3 messages and 3 translations, 4 files written.");
+          const written = yield* Effect.forEach(
+            ["en", "de", "de-AT", "fr"],
+            (locale) => Effect.flatMap(fs.readFileString(`/app/flat/${locale}.json`), decodeTexts),
+            { concurrency: 1 },
+          );
+          assert.deepStrictEqual(written, [
+            { greeting: "Hello, {$name}!", save: "Save", size: "Size" },
+            { greeting: "Hallo, {$name}!", save: "Speichern" },
+            { greeting: "Servus, {$name}!" },
+            {},
+          ]);
+          const before = yield* fs.readFileString("/app/translations/app/de.json");
+          const back = yield* cli(["import", flat], { modules: app.modules });
+          assert.isTrue(Exit.isSuccess(back.exit), back.stderr);
+          assert.include(
+            back.stderr,
+            "Imported 0 translations, 0 files written; 3 unchanged, 0 errors.",
+          );
+          assert.strictEqual(yield* fs.readFileString("/app/translations/app/de.json"), before);
+        }),
+      );
+
+      scoped.effect("imports what changed, with the hash of the text it was made from", () =>
+        Effect.gen(function* () {
+          const { exit, stdout, stderr } = yield* cli(["import", flat], {
+            modules: app.modules,
+            files: {
+              ...app.files,
+              // The greeting has changed in the project since this was exported.
+              "/app/flat/en.json": encodeTexts({
+                greeting: "Hi, {$name}!",
+                save: "Save",
+                size: "Size",
+              }),
+              "/app/flat/de.json": encodeTexts({
+                greeting: "Hi, {$name}!!",
+                save: "{{Speichern}}",
+                size: "Size",
+                gone: "Weg",
+              }),
+              "/app/flat/de_AT.json": encodeTexts({ greeting: "Griaß di, {$name}!", save: "" }),
+            },
+          });
+          assert.isTrue(Exit.isSuccess(exit), stderr);
+          assert.include(stdout, "stale-translation");
+          assert.include(stderr, "flat/de.json: gone: the project doesn't translate it");
+          assert.include(stderr, "found no file for fr");
+          assert.include(stderr, "Imported 3 translations, 3 files written; 2 unchanged");
+          assert.deepStrictEqual(yield* messagesIn("app/de.json"), {
+            greeting: {
+              source: "Hi, {$name}!!",
+              state: "translated",
+              sourceHash: hashSource("Hi, {$name}!"),
+              contextHash: hashContext(),
+            },
+            save: "Speichern",
+          });
+          // Still the source text, so nobody has translated it.
+          assert.deepStrictEqual(yield* messagesIn("de.json"), {
+            size: {
+              source: "Size",
+              state: "new",
+              sourceHash: hashSource("Size"),
+              contextHash: hashContext(),
+            },
+          });
+          // A regional variant's text is made from its parent's, here the file's.
+          assert.deepStrictEqual((yield* messagesIn("de-AT.json"))["greeting"], {
+            source: "Griaß di, {$name}!",
+            state: "translated",
+            sourceHash: hashSource("Hi, {$name}!!"),
+            contextHash: hashContext(),
+          });
+        }),
+      );
+
+      scoped.effect("leaves out a text with an error, and imports the rest", () =>
+        Effect.gen(function* () {
+          const given = {
+            modules: app.modules,
+            files: {
+              ...app.files,
+              "/app/flat/fr.json": encodeTexts({
+                greeting: "Salut, {$nom}!",
+                save: "{$",
+                size: "Taille",
+              }),
+            },
+          };
+          const dry = yield* cli(["import", flat, "--dry-run"], given);
+          assert.isFalse(yield* dry.fs.exists("/app/translations/fr.json"));
+          const { exit, stdout, stderr } = yield* cli(
+            ["import", flat, "--state", "reviewed"],
+            given,
+          );
+          assert.deepStrictEqual(failure(exit), Option.some("ProblemsFound"));
+          assert.include(stdout, "unknown-variable");
+          assert.include(stderr, "Imported 1 translation, 1 file written; 0 unchanged, 2 errors.");
+          assert.deepStrictEqual(yield* messagesIn("fr.json"), {
+            size: {
+              source: "Taille",
+              state: "reviewed",
+              sourceHash: hashSource("Size"),
+              contextHash: hashContext(),
+            },
+          });
+        }),
+      );
+
+      scoped.effect.each([
+        [["export", "flat/de.json"], "needs {locale}"],
+        [["export", "translations/{locale}.json"], "is in the project's translations directory"],
+        [["import", flat], "found no locale's file"],
+        [["import", "translations/{locale}.json"], "translations/de-AT.json: "],
+      ] as const)("fails for %j", ([args, message]) =>
+        Effect.gen(function* () {
+          const { exit, stderr } = yield* cli(args, app);
+          assert.deepStrictEqual(failure(exit), Option.some("FlatError"));
+          assert.include(stderr, message);
+        }),
+      );
+    });
+
+    describe("sync", () => {
+      const hello = { greeting: Message.make("Hello") };
+      const german = "/app/translations/de.json";
+      const files = {
+        ...valid.files,
+        [german]: encodeFile({
+          locale: "de",
+          messages: { greeting: "Hallo", farewell: { source: "Tschüss", state: "final" } },
+        }),
+      };
+
+      scoped.effect("records hashes, so that an edit to the source shows", () =>
+        Effect.gen(function* () {
+          const first = yield* cli(["sync"], { files, modules: reviewedApp(hello) });
+          assert.isTrue(Exit.isSuccess(first.exit), first.stderr);
+          assert.include(first.stderr, "de.json: farewell: its message is gone");
+          assert.include(
+            first.stderr,
+            "Recorded hashes for 1 translation and deleted 0; 1 file written.",
+          );
+          assert.deepStrictEqual(yield* messagesIn("de.json"), {
+            // It still records no state, since nobody has reviewed it.
+            greeting: {
+              source: "Hallo",
+              sourceHash: hashSource("Hello"),
+              contextHash: hashContext(),
+            },
+            farewell: { source: "Tschüss", state: "final" },
+          });
+          const edited = reviewedApp({ greeting: Message.make("Hi", { context: "In a letter" }) });
+          const { stdout } = yield* cli(["validate"], { modules: edited });
+          assert.include(stdout, "stale-translation");
+          assert.include(stdout, "unreviewed-translation");
+          // What it was made from stays recorded.
+          const again = yield* cli(["sync"], { modules: edited });
+          assert.include(again.stderr, "Recorded hashes for 0 translations");
+        }),
+      );
+
+      scoped.effect("keeps a renamed message with an explicit ID, and prunes a deleted one", () =>
+        Effect.gen(function* () {
+          const renamed = reviewedApp({ hello: Message.make("Hello", { id: "greeting" }) });
+          const { exit, stderr } = yield* cli(["sync", "--prune"], { files, modules: renamed });
+          assert.isTrue(Exit.isSuccess(exit), stderr);
+          assert.include(stderr, "and deleted 1; 1 file written.");
+          assert.deepStrictEqual(R.keys(yield* messagesIn("de.json")), ["greeting"]);
+          // A message that comes back has no translation until someone gives it one.
+          const readded = reviewedApp({ ...hello, farewell: Message.make("Bye") });
+          const { stdout } = yield* cli(["status"], { modules: readded });
+          assert.match(stdout, /de .*50%/);
+        }),
+      );
+
+      scoped.effect("doesn't prune a project without messages", () =>
+        Effect.gen(function* () {
+          const { exit } = yield* cli(["sync", "--prune"], { files, modules: reviewedApp({}) });
+          assert.deepStrictEqual(failure(exit), Option.some("NoMessages"));
+          assert.strictEqual(R.size(yield* messagesIn("de.json")), 2);
         }),
       );
     });

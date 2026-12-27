@@ -1,8 +1,9 @@
 /**
  * Machine translation: a `Translator` seam the host fills with its own
  * provider, `fill` to draft every missing or stale translation through it,
- * `review` to record a person's review of what is there, and `save` to write
- * either into the project's JSON translation files.
+ * `review` to record a person's review of what is there, `sync` to record
+ * what each translation was made from, and `save` to write any of them into
+ * the project's JSON translation files.
  *
  * @since 0.1.0
  */
@@ -12,6 +13,7 @@ import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as HashSet from "effect/HashSet";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
@@ -25,7 +27,7 @@ import { MessageId } from "./Catalog";
 import { type Diagnostic, Reason, report, TranslatorFailed } from "./Diagnostic";
 import type { Instructions } from "./Config";
 import { optionalKey } from "./internal/optional";
-import { sourcesOf } from "./internal/projectSources";
+import { chainsOf, inModule, partialOf, sourcesOf } from "./internal/projectSources";
 import { pluralCategories } from "./internal/selectors";
 import type { Locale } from "./Locale";
 import type { Message } from "./Message";
@@ -172,9 +174,6 @@ export interface Gap {
   readonly previous?: Translation;
 }
 
-/** Whether a translation is in a TypeScript module, which `save` can't write. */
-const inModule = (translation: Translation): boolean => translation.file?.endsWith(".ts") ?? false;
-
 /** Translations a person has worked on, which a draft never replaces. */
 const isProtected = (translation: Translation): boolean =>
   inModule(translation) ||
@@ -184,11 +183,10 @@ const isProtected = (translation: Translation): boolean =>
 
 /** The text `locale`'s translation of `source` is made from. */
 const basisOf = (project: Project, indexed: Index, source: Source, locale: string): string => {
-  const partial = R.has(project.variants, locale) || Arr.contains(project.layers, locale);
-  if (!partial) return source.source;
+  if (!Arr.contains(partialOf(project), locale)) return source.source;
   const parents = Arr.filter(
     Arr.drop(
-      Option.getOrElse(R.get(project.fallbacks, locale), () => [locale]),
+      Option.getOrElse(R.get(chainsOf(project), locale), () => [locale]),
       1,
     ),
     (parent) => parent !== project.sourceLocale,
@@ -219,7 +217,7 @@ export const gaps = (project: Project, locales?: ReadonlyArray<string>): Readonl
   const found = validateAll(sources, project.translations, {
     sourceLocale: project.sourceLocale,
     chains,
-    partial: [...R.keys(project.variants), ...project.layers],
+    partial: partialOf(project),
   });
   const flagged = Arr.filterMap(found, (diagnostic) =>
     Reason.isAnyOf(["MissingTranslation", "StaleTranslation"])(diagnostic.reason) &&
@@ -575,7 +573,11 @@ const decodeFile = Schema.decodeUnknownEffect(FileJson);
 
 const entryOf = (translation: Translation): FileEntry => ({
   source: translation.source,
-  state: translation.state,
+  // A state the file doesn't record means nobody has vouched for the text, so it stays unrecorded.
+  ...optionalKey(
+    "state",
+    Option.liftPredicate(translation.state, () => translation.assumedState !== true),
+  ),
   ...optionalKey("sourceHash", Option.fromUndefinedOr(translation.sourceHash)),
   ...optionalKey("contextHash", Option.fromUndefinedOr(translation.contextHash)),
   ...optionalKey("origin", Option.fromUndefinedOr(translation.origin)),
@@ -598,6 +600,59 @@ export class SaveError extends Schema.TaggedError<SaveError, { readonly brand: u
   }
 }
 
+/** Rewrites the JSON translation file `name` in `dir`, or a new one, with its messages in order. */
+const rewrite = Effect.fnUntraced(function* (
+  dir: string,
+  name: string,
+  locale: string,
+  update: (messages: File["messages"]) => File["messages"],
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const file = path.join(dir, name);
+  return yield* Effect.gen(function* () {
+    const existing = (yield* fs.exists(file))
+      ? yield* decodeFile(yield* fs.readFileString(file))
+      : { messages: {} };
+    const messages = R.fromEntries(
+      Arr.sort(
+        R.toEntries(update(existing.messages)),
+        Order.mapInput(Order.String, ([id]: readonly [string, unknown]) => id),
+      ),
+    );
+    const json = yield* encodeFile({ ...existing, locale, messages });
+    yield* fs.makeDirectory(path.dirname(file), { recursive: true });
+    yield* fs.writeFileString(file, `${json}\n`);
+    return file;
+  }).pipe(
+    Effect.mapError(
+      (error: { readonly message: string }) => new SaveError({ file, details: error.message }),
+    ),
+  );
+});
+
+const rewriteEach = (
+  translations: ReadonlyArray<Translation>,
+  dir: string,
+  update: (
+    messages: File["messages"],
+    group: Arr.NonEmptyReadonlyArray<Translation>,
+  ) => File["messages"],
+) =>
+  Effect.forEach(
+    Arr.sort(
+      R.toEntries(
+        Arr.groupBy(translations, (t) =>
+          t.file === undefined || inModule(t) ? `${t.locale}.json` : t.file,
+        ),
+      ),
+      Order.mapInput(Order.String, ([name]: readonly [string, unknown]) => name),
+    ),
+    ([name, group]) =>
+      rewrite(dir, name, Arr.headNonEmpty(group).locale, (messages) => update(messages, group)),
+    { concurrency: 1 },
+  );
+
 /**
  * Writes translations, such as {@link fill}'s drafts or reviewed ones, into
  * the JSON file under `dir` each was read from, or `<dir>/<locale>.json` for
@@ -611,41 +666,75 @@ export const save = Effect.fn("Translator.save")(function* (
   translations: ReadonlyArray<Translation>,
   dir: string,
 ) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const byFile = Arr.groupBy(translations, (t) =>
-    t.file === undefined || inModule(t) ? `${t.locale}.json` : t.file,
-  );
-  return yield* Effect.forEach(
-    Arr.sort(
-      R.toEntries(byFile),
-      Order.mapInput(Order.String, ([name]: readonly [string, unknown]) => name),
-    ),
-    ([name, group]) => {
-      const file = path.join(dir, name);
-      const failed = (error: { readonly message: string }) =>
-        new SaveError({ file, details: error.message });
-      return Effect.gen(function* () {
-        const existing = (yield* fs.exists(file))
-          ? yield* decodeFile(yield* fs.readFileString(file))
-          : { messages: {} };
-        const added = R.fromEntries(Arr.map(group, (t) => [t.messageId, entryOf(t)] as const));
-        const messages = R.fromEntries(
-          Arr.sort(
-            R.toEntries({ ...existing.messages, ...added }),
-            Order.mapInput(Order.String, ([id]: readonly [string, unknown]) => id),
-          ),
-        );
-        const json = yield* encodeFile({
-          ...existing,
-          locale: Arr.headNonEmpty(group).locale,
-          messages,
-        });
-        yield* fs.makeDirectory(path.dirname(file), { recursive: true });
-        yield* fs.writeFileString(file, `${json}\n`);
-        return file;
-      }).pipe(Effect.mapError(failed));
-    },
-    { concurrency: 1 },
+  return yield* rewriteEach(translations, dir, (messages, group) => ({
+    ...messages,
+    ...R.fromEntries(Arr.map(group, (t) => [t.messageId, entryOf(t)] as const)),
+  }));
+});
+
+/**
+ * Deletes translations, such as {@link sync}'s `orphans`, from the JSON
+ * files under `dir` they were read from, and returns the files written. Any
+ * in a TypeScript module is left alone.
+ *
+ * @category files
+ * @since 0.3.0
+ */
+export const remove = Effect.fn("Translator.remove")(function* (
+  translations: ReadonlyArray<Translation>,
+  dir: string,
+) {
+  const inFiles = Arr.filter(translations, (t) => t.file !== undefined && !inModule(t));
+  return yield* rewriteEach(inFiles, dir, (messages, group) =>
+    R.filter(messages, (_, id) => !Arr.some(group, (t) => t.messageId === id)),
   );
 });
+
+/**
+ * What {@link sync} found: translations to {@link save} with the hashes
+ * their files lack, and those whose message is gone.
+ *
+ * @category models
+ * @since 0.3.0
+ */
+export interface Synced {
+  readonly recorded: ReadonlyArray<Translation>;
+  readonly orphans: ReadonlyArray<Translation>;
+}
+
+/**
+ * Compares a project's translations with its messages. A translation that
+ * has no hash of its source text or context gets today's, which it counts
+ * as made from already, so that a later change shows it as stale. Its state
+ * stays as it is, and so do hashes it has. One in a TypeScript module can't
+ * record any.
+ *
+ * @category workflow
+ * @since 0.3.0
+ */
+export const sync = (project: Project): Synced => {
+  const byId = R.fromEntries(Arr.map(sourcesOf(project), (source) => [source.id, source] as const));
+  const ids = HashSet.fromIterable(Arr.map(project.messages, (message) => message.id));
+  const indexed = index(project.translations);
+  const stored = Arr.filter(project.translations, (translation) => translation.file !== undefined);
+  return {
+    recorded: Arr.filterMap(stored, (translation) => {
+      const { sourceHash, contextHash, locale, messageId } = translation;
+      const hasBoth = sourceHash !== undefined && contextHash !== undefined;
+      return Result.fromOption(
+        Option.map(
+          Option.filter(R.get(byId, messageId), () => !hasBoth && !inModule(translation)),
+          (source) =>
+            new Translation(
+              Struct.assign(translation, {
+                sourceHash: sourceHash ?? hashSource(basisOf(project, indexed, source, locale)),
+                contextHash: contextHash ?? hashContext(source.context),
+              }),
+            ),
+        ),
+        () => messageId,
+      );
+    }),
+    orphans: Arr.filter(stored, (translation) => !HashSet.has(ids, translation.messageId)),
+  };
+};

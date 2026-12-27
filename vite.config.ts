@@ -37,6 +37,7 @@ export default defineConfig({
           "@thomasfosterau/effect-l10n-android#check",
           "@thomasfosterau/effect-l10n-svelte#check",
           "@thomasfosterau/effect-l10n-vite#check",
+          "@thomasfosterau/effect-l10n-unplugin#check",
         ],
         cache: { input: cacheInputs, output: [] },
       },
@@ -247,6 +248,24 @@ export default defineConfig({
           "effect/avoid-native-object-helpers": "off",
         },
       },
+      // It hooks into how Node resolves imports, which Effect has no service for.
+      {
+        files: ["packages/unplugin/src/internal/loader.ts"],
+        rules: { "effect/avoid-node-imports": "off" },
+      },
+      // webpack's own names and types: a loader's `_module`, and the `Map` in it.
+      {
+        files: ["packages/unplugin/src/internal/webpack.ts"],
+        rules: {
+          "effect/avoid-native-object-helpers": "off",
+          "eslint/no-underscore-dangle": ["error", { allow: ["_tag", "_module"] }],
+        },
+      },
+      // It marks the environment for the processes Next.js starts from its own.
+      {
+        files: ["packages/unplugin/src/Next.ts"],
+        rules: { "effect/avoid-process-env": "off" },
+      },
       // A benchmark file is an entry point: it builds its fixtures before
       // registering the benchmarks that time them.
       {
@@ -268,6 +287,7 @@ export default defineConfig({
       "examples/**",
       "packages/core/.e2e/**",
       "packages/vite/.e2e/**",
+      "packages/unplugin/.e2e/**",
     ],
     options: {
       typeAware: true,
