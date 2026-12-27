@@ -1,12 +1,12 @@
 // A message's selection in one locale as an accessor decision tree whose
-// leaves are resource strings. Apple resources select only by cardinal
-// plural category on one number, so the first cardinal selector whose options set no fraction digits stays in
-// the resource and the accessor decides every other selector, by
-// partially evaluating the plan for each value the selector can take.
-import type * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
-import * as Plan from "@thomasfosterau/effect-l10n/compiler/Plan";
-import * as DataModel from "@thomasfosterau/effect-l10n/messageformat/DataModel";
-import * as PluralRules from "@thomasfosterau/effect-l10n/messageformat/internal/pluralRules";
+// leaves are resource strings. Native resources select only by cardinal
+// plural category on one number, so the first cardinal selector the target
+// can hold stays in the resource and the accessor decides every other one,
+// by partially evaluating the plan for each value the selector can take.
+import type * as Lowering from "../../Lowering";
+import * as Plan from "../../Plan";
+import * as DataModel from "../../../messageformat/DataModel";
+import * as PluralRules from "../../../messageformat/internal/pluralRules";
 import * as Arr from "effect/Array";
 import * as Data from "effect/Data";
 import * as Match from "effect/Match";
@@ -23,7 +23,7 @@ export interface Selector {
   readonly how: How;
   /**
    * Whether its plural category depends on the fraction digits it shows,
-   * which Apple's plural rules don't read, so the accessor decides it.
+   * which a platform's own plural rules don't read.
    */
   readonly digits: boolean;
   /** The number options its plural rules read, as the reference passes them. */
@@ -315,8 +315,15 @@ const build = (
   return Tree.Branch({ selector, branches });
 };
 
-/** A lowered message's tree in one locale. */
-export const treeOf = (lowered: Lowering.Lowered, infoOf: (name: string) => SelectorInfo): Tree => {
+/**
+ * A lowered message's tree in one locale. `holds` says whether the
+ * target's resources can hold a cardinal selector.
+ */
+export const treeOf = (
+  lowered: Lowering.Lowered,
+  infoOf: (name: string) => SelectorInfo,
+  holds: (selector: Selector) => boolean,
+): Tree => {
   const selectors = Arr.map(selectorsOf(lowered.plan), (s): Selector => {
     const info = infoOf(s.name);
     return {
@@ -326,7 +333,7 @@ export const treeOf = (lowered: Lowering.Lowered, infoOf: (name: string) => Sele
       options: info.options,
     };
   });
-  const resource = Arr.findFirst(selectors, (s) => s.how === "cardinal" && !s.digits);
+  const resource = Arr.findFirst(selectors, (s) => s.how === "cardinal" && holds(s));
   const accessor = Arr.filter(selectors, (s) =>
     Option.match(resource, {
       onNone: () => true,

@@ -60,7 +60,7 @@ const lists: ReadonlyArray<ReadonlyArray<string>> = [
   ]),
 ];
 
-/** The text the generated Swift gives. */
+/** The text a generated accessor gives. */
 const text = (items: ReadonlyArray<string>, patterns: ListPatterns): string => {
   const last = items.at(-1) ?? "";
   if (items.length < 2) return last;

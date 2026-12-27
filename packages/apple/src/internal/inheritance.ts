@@ -1,11 +1,11 @@
 // Leaves out of a regional variant's tables what the support code finds in
 // the localizations the variant inherits from.
+import type { Resource } from "@thomasfosterau/effect-l10n/compiler/internal/native";
 import * as Arr from "effect/Array";
 import * as Eq from "effect/Equal";
 import * as Option from "effect/Option";
 import * as R from "effect/Record";
 import type { Entry } from "./catalog";
-import type { Resource } from "./dispatch";
 
 /** Each regional variant's served ancestors, nearest first; other locales have none. */
 export type Ancestors = R.ReadonlyRecord<string, ReadonlyArray<string>>;

@@ -18,8 +18,9 @@ const Supplemental = (key: string) =>
     }),
   );
 
-const cldrCore = new URL("../../node_modules/cldr-core/supplemental/", import.meta.url).pathname;
-const cldrCorePackage = new URL("../../node_modules/cldr-core/package.json", import.meta.url)
+const cldrCore = new URL("../../../../node_modules/cldr-core/supplemental/", import.meta.url)
+  .pathname;
+const cldrCorePackage = new URL("../../../../node_modules/cldr-core/package.json", import.meta.url)
   .pathname;
 
 const CldrCorePackage = Schema.fromJsonString(Schema.Struct({ version: Schema.String }));
@@ -92,7 +93,7 @@ describe("CLDR plural rules", () => {
         assert.strictEqual(
           node?.split(".")[0],
           version.split(".")[0],
-          `Node's ICU carries CLDR ${node ?? "unknown"}, but cldr-core and cldr.ts use ${version}: move cldr-core in pnpm-workspace.yaml, regenerate src/internal/cldr.ts, then run vp test run -u src/Example.test.ts`,
+          `Node's ICU carries CLDR ${node ?? "unknown"}, but cldr-core and cldr.ts use ${version}: move cldr-core in pnpm-workspace.yaml, regenerate src/compiler/internal/native/cldr.ts, then run vp test run -u src/Example.test.ts in packages/apple and packages/android`,
         );
       }),
     );

@@ -1,6 +1,6 @@
 // CLDR's relative times as patterns, read from `Intl` when the accessor is
-// generated. Foundation's `RelativeDateTimeFormatter` takes only whole
-// numbers and has no quarters, so the accessor fills these in instead.
+// generated. The platforms' own formatters lack fractions or quarters, so
+// the accessor fills these in instead.
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as P from "effect/Predicate";

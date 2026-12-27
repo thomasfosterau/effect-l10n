@@ -1,12 +1,13 @@
 // Writes resources as a String Catalog (`.xcstrings`) or as legacy
 // `.strings` and `.stringsdict` per locale, both deterministic: keys and
 // locales sorted, so the files diff cleanly.
+import { type Resource, ResourceBody } from "@thomasfosterau/effect-l10n/compiler/internal/native";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
-import { type Resource, ResourceBody } from "./dispatch";
+import { formatString } from "./format";
 
 /** A message's resources in each locale, with what translators should know. */
 export interface Entry {
@@ -38,13 +39,19 @@ const unit = (state: string, value: string) => ({
   stringUnit: { state, value },
 });
 
+/** The name of a resource's substitution: its selector's, as an identifier. */
+const variableName = (name: string): string => {
+  const safe = name.replaceAll(/[^A-Za-z0-9_]/g, "_");
+  return /^[0-9]/.test(safe) ? `_${safe}` : safe;
+};
+
 const localization = (resource: Resource, state: string): Json =>
   ResourceBody.$is("Text")(resource.body)
-    ? unit(state, resource.body.format)
+    ? unit(state, formatString(resource.body.format))
     : {
-        ...unit(state, `%#@${resource.body.variable}@`),
+        ...unit(state, `%#@${variableName(resource.body.selector.name)}@`),
         substitutions: {
-          [resource.body.variable]: {
+          [variableName(resource.body.selector.name)]: {
             argNum: resource.body.countArg,
             formatSpecifier: "lld",
             variations: {
@@ -52,7 +59,7 @@ const localization = (resource: Resource, state: string): Json =>
                 R.fromEntries(
                   Arr.map(
                     resource.body.categories,
-                    (c) => [c.category, unit(state, c.format)] as const,
+                    (c) => [c.category, unit(state, formatString(c.format))] as const,
                   ),
                 ),
               ),
@@ -130,7 +137,7 @@ export const legacy = (locale: string, entries: ReadonlyArray<Entry>): Legacy =>
     Arr.flatMap(resources, (r) =>
       ResourceBody.$is("Text")(r.resource.body)
         ? [
-            `${Option.match(r.comment, { onNone: () => "", onSome: (c) => `/* ${commentText(c)} */\n` })}"${escapeStrings(r.resource.key)}" = "${escapeStrings(r.resource.body.format)}";\n`,
+            `${Option.match(r.comment, { onNone: () => "", onSome: (c) => `/* ${commentText(c)} */\n` })}"${escapeStrings(r.resource.key)}" = "${escapeStrings(formatString(r.resource.body.format))}";\n`,
           ]
         : [],
     ),
@@ -139,16 +146,18 @@ export const legacy = (locale: string, entries: ReadonlyArray<Entry>): Legacy =>
   const plurals = Arr.flatMap(resources, (r) => {
     const body = r.resource.body;
     if (!ResourceBody.$is("Plural")(body)) return [];
+    const variable = variableName(body.selector.name);
     const categories = Arr.map(
       body.categories,
-      (c) => `\t\t\t<key>${c.category}</key>\n\t\t\t<string>${escapeXml(c.format)}</string>\n`,
+      (c) =>
+        `\t\t\t<key>${c.category}</key>\n\t\t\t<string>${escapeXml(formatString(c.format))}</string>\n`,
     );
     return [
       `\t<key>${escapeXml(r.resource.key)}</key>
 \t<dict>
 \t\t<key>NSStringLocalizedFormatKey</key>
-\t\t<string>%${body.countArg}$#@${body.variable}@</string>
-\t\t<key>${body.variable}</key>
+\t\t<string>%${body.countArg}$#@${variable}@</string>
+\t\t<key>${variable}</key>
 \t\t<dict>
 \t\t\t<key>NSStringFormatSpecTypeKey</key>
 \t\t\t<string>NSStringPluralRuleType</string>

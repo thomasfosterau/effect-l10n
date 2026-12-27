@@ -1,6 +1,6 @@
 // CLDR's lists as patterns, read from `Intl` when the accessor is generated.
-// Foundation's `ListFormatStyle` follows Apple's own CLDR, which differs in
-// some regions, such as `en-AU`'s last comma.
+// A platform's own list formatter follows its CLDR, which differs in some
+// regions, such as `en-AU`'s last comma on Apple's.
 import * as Arr from "effect/Array";
 import * as R from "effect/Record";
 import * as Schema from "effect/Schema";

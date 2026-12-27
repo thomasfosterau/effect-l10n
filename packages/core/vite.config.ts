@@ -46,6 +46,7 @@ export default packageConfig(
     "compiler/Lowering": "src/compiler/Lowering.ts",
     "compiler/Plan": "src/compiler/Plan.ts",
     "compiler/Target": "src/compiler/Target.ts",
+    "compiler/internal/native/index": "src/compiler/internal/native/index.ts",
     "node/index": "src/node/index.ts",
     "node/NodeCompiler": "src/node/NodeCompiler.ts",
     "cli/index": "src/cli/index.ts",

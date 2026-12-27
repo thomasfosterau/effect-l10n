@@ -1,14 +1,13 @@
-// Resources that mean the same in every localization, for a
-// `LocalizedStringResource`: the accessor picks the key and formats the
-// arguments in one localization, and Foundation may look the key up in
-// another, whose own translation can order its arguments or decide its
-// selectors differently.
-import type * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
+// Resources that mean the same in every localization: each has every key any
+// other has, and reads its arguments from the same positions, though the
+// translations order theirs and decide their selectors differently.
+import type * as Lowering from "../../Lowering";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
+import * as P from "effect/Predicate";
 import * as R from "effect/Record";
-import { type Arg, Dispatch, type Resource, ResourceBody } from "./dispatch";
-import { keyOfValue, resourcesOf, type Types } from "./resources";
+import { type Arg, Dispatch, type Format, type Resource, ResourceBody } from "./dispatch";
+import { keyOfValue, resourcesOf, typesOf } from "./resources";
 import { segmentOf } from "./tree";
 import { resolveSelector, type Value } from "./values";
 
@@ -41,9 +40,9 @@ const renumbered =
   (resource: Resource): Resource => {
     const values = Arr.map(args, (a) => a.value);
     const positions = Arr.map(resource.args, (a) => indexIn(values, a.value) + 1);
-    const format = (text: string) =>
-      text.replaceAll(/%%|%(\d+)\$@/g, (match, n: string) =>
-        match === "%%" ? match : `%${positions[Number(n) - 1] ?? n}$@`,
+    const format = (segments: Format): Format =>
+      Arr.map(segments, (segment) =>
+        P.isString(segment) ? segment : { arg: positions[segment.arg - 1] ?? segment.arg },
       );
     return {
       key: resource.key,
@@ -51,10 +50,9 @@ const renumbered =
       counts,
       body: ResourceBody.$match(resource.body, {
         Text: (body) => ResourceBody.Text({ format: format(body.format) }),
-        Plural: ({ selector, variable, categories }) =>
+        Plural: ({ selector, categories }) =>
           ResourceBody.Plural({
             selector,
-            variable,
             countArg: args.length + indexIn(counts, countOf(selector.name)) + 1,
             categories: Arr.map(categories, (c) => ({
               category: c.category,
@@ -110,9 +108,9 @@ const follow = (dispatch: Dispatch, path: ReadonlyArray<string>): Option.Option<
  */
 export const shareResources = (
   message: Lowering.Message,
-  types: Types,
   dispatches: R.ReadonlyRecord<string, Dispatch>,
 ): R.ReadonlyRecord<string, Shared> => {
+  const types = typesOf(message);
   const countOf = (locale: string) => (name: string) =>
     resolveSelector(message.locales[locale]?.declarations ?? [], R.keys(types), name);
   const all = Arr.flatMap(R.toEntries(dispatches), ([locale, dispatch]) =>

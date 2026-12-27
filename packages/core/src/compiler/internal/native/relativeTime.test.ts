@@ -7,7 +7,7 @@ import { placeholder, relativeTime, type RelativeTime, Style, Unit } from "./rel
 const locales = ["en", "de", "ar", "pl", "ja", "es", "he", "cy", "lt", "pt-PT"];
 const numbers = [0, 0.5, 1, 1.5, 2, 3, 5, 11, 21, 22, 100, 1234, 1_000_000];
 
-/** The text the generated Swift gives, by the rules it is generated with. */
+/** The text a generated accessor gives, by the rules it is generated with. */
 const text = (locale: string, n: number, { past, future, named }: RelativeTime): string => {
   const name = Arr.findFirst(named, ([each]) => each === n);
   if (Option.isSome(name)) return name.value[1];

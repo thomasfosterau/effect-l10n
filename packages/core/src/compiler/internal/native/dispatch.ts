@@ -1,7 +1,7 @@
 // The data model of a message's resources: what a resource string holds,
 // and the accessor's decisions down to them. `resources.ts` builds these
-// from trees and `swift.ts` renders them, so neither imports the other.
-import type * as DataModel from "@thomasfosterau/effect-l10n/messageformat/DataModel";
+// from trees and each target renders them, so neither imports the other.
+import type * as DataModel from "../../../messageformat/DataModel";
 import * as Data from "effect/Data";
 import type { Selector, World } from "./tree";
 import type { Value } from "./values";
@@ -14,16 +14,20 @@ export interface Arg {
   readonly value: Value;
 }
 
-/** A resource's format: plain text, or one per plural category. */
+/** Text, or the 1-based position of the argument that goes there. */
+export type Segment = string | { readonly arg: number };
+
+/** A resource string, which each target writes in its platform's syntax. */
+export type Format = ReadonlyArray<Segment>;
+
+/** What a resource holds: one format, or one per plural category. */
 export type ResourceBody = Data.TaggedEnum<{
-  Text: { readonly format: string };
+  Text: { readonly format: Format };
   Plural: {
     readonly selector: Selector;
-    /** The substitution's name: the selector's, as an identifier. */
-    readonly variable: string;
     /** The 1-based position of the integer the plural rule reads, after `args`. */
     readonly countArg: number;
-    readonly categories: ReadonlyArray<{ readonly category: string; readonly format: string }>;
+    readonly categories: ReadonlyArray<{ readonly category: string; readonly format: Format }>;
   };
 }>;
 export const ResourceBody = Data.taggedEnum<ResourceBody>();

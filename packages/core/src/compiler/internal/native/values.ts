@@ -1,10 +1,10 @@
 // What a message's expressions resolve to, statically: literals, parameters
 // and function calls with their effective options, as the reference
-// formatter would resolve them. The Swift generator and the tests' Apple
-// simulator both read this model.
-import type * as Ir from "@thomasfosterau/effect-l10n/compiler/Ir";
-import type * as DataModel from "@thomasfosterau/effect-l10n/messageformat/DataModel";
-import { directionOf, fallbackOf } from "@thomasfosterau/effect-l10n/messageformat/Formatter";
+// formatter would resolve them. The accessors' generators and the tests'
+// simulators read this model.
+import type * as Ir from "../../Ir";
+import type * as DataModel from "../../../messageformat/DataModel";
+import { directionOf, fallbackOf } from "../../../messageformat/Formatter";
 import * as Arr from "effect/Array";
 import * as Data from "effect/Data";
 import * as Option from "effect/Option";
@@ -12,8 +12,8 @@ import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
 import { Unit as RelativeTimeUnit } from "./relativeTime";
 
-/** A Swift parameter type. */
-export type SwiftType = "String" | "Int" | "Double" | "Date" | "[String]";
+/** What a parameter holds, which each target has its own type for. */
+export type ParamType = "text" | "integer" | "number" | "instant" | "list";
 
 /** An option's value: a literal, or what a variable resolves to. */
 export type OptionValue = Data.TaggedEnum<{
@@ -297,17 +297,18 @@ export const resolveSelector = (
 ): Value => resolveVariable({ declarations, params, seen: [] }, name);
 
 /**
- * A parameter's Swift type, from the functions its source reads it through:
- * an array of strings for `:l10n:list`, dates for date and time functions, `Int` when only integer functions read
- * it, `Double` for other numbers, and `String` otherwise.
+ * A parameter's type, from the functions its source reads it through: a
+ * list for `:l10n:list`, an instant for date and time functions, an integer
+ * when only integer functions read it, a number for others, and text
+ * otherwise.
  */
-export const swiftType = (param: Ir.Param): SwiftType => {
+export const paramType = (param: Ir.Param): ParamType => {
   const fns = param.functions;
-  if (Arr.contains(fns, "l10n:list")) return "[String]";
-  if (Arr.some(fns, isTemporal)) return "Date";
+  if (Arr.contains(fns, "l10n:list")) return "list";
+  if (Arr.some(fns, isTemporal)) return "instant";
   const numbers = Arr.filter(fns, readsNumber);
-  if (Arr.isReadonlyArrayEmpty(numbers)) return "String";
-  return Arr.every(numbers, (fn) => fn === "integer" || fn === "offset") ? "Int" : "Double";
+  if (Arr.isReadonlyArrayEmpty(numbers)) return "text";
+  return Arr.every(numbers, (fn) => fn === "integer" || fn === "offset") ? "integer" : "number";
 };
 
 /** The direction a placeholder's value has, and whether `u:dir` isolates it. */
@@ -332,8 +333,8 @@ export const placement = (value: Value, locale: string): Placement => {
 };
 
 /** A raw parameter's direction: numbers format as `:number` in the locale. */
-export const paramPlacement = (type: SwiftType, locale: string): Placement =>
-  type === "String" || type === "[String]"
+export const paramPlacement = (type: ParamType, locale: string): Placement =>
+  type === "text" || type === "list"
     ? { dir: "auto", isolate: false }
     : { dir: directionOf(locale), isolate: false };
 
@@ -347,7 +348,7 @@ const displayOptions = (value: Value): R.ReadonlyRecord<string, OptionValue> =>
 
 /**
  * Whether a selector's plural category depends on fraction digits its
- * formatting shows: Apple's plural rules read an integer count.
+ * formatting shows, which a platform's plural rules, given an integer, can't read.
  */
 export const selectsOnFractionDigits = (value: Value): boolean => {
   const options = displayOptions(value);
