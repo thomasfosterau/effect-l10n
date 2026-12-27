@@ -477,18 +477,22 @@ export const resolve = (impls: object, l: string): string => {
 
 /**
  * A message over its locales: called for its string, or through '.parts' for its parts.
+ * 'formats' names the locale a locale's text formats in, where that isn't
+ * the locale itself.
  *
  * @internal
  */
 export const messageOf = <P, M extends string>(
   locales: object,
   impl: (locale: string) => Impl,
+  formats?: Readonly<Record<string, string>>,
 ): Message<P, M> => {
   const at = (s: boolean, params: Params | undefined, options: MessageOptions | undefined) => {
     const requested =
       options === undefined || options.locale === undefined ? getLocale() : options.locale;
     const l = isLocale(requested) ? requested : baseLocale;
-    return run(impl(resolve(locales, l)), l, own(dirs, l) ? dirs[l]! : "ltr", s, params, options);
+    const f = formats !== undefined && own(formats, l) ? formats[l]! : l;
+    return run(impl(resolve(locales, l)), f, own(dirs, f) ? dirs[f]! : "ltr", s, params, options);
   };
   const format = (params?: Params, options?: MessageOptions) => at(true, params, options);
   format.parts = (params?: Params, options?: MessageOptions) => at(false, params, options);
@@ -498,7 +502,8 @@ export const messageOf = <P, M extends string>(
 /** A message with every locale's implementation inlined. */
 export const $message = <P, M extends string>(
   impls: Readonly<Record<string, Impl>>,
-): Message<P, M> => messageOf(impls, (l) => impls[l]!);
+  formats?: Readonly<Record<string, string>>,
+): Message<P, M> => messageOf(impls, (l) => impls[l]!, formats);
 
 const numberLiteral = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][-+]?\d+)?$/;
 const numeric = (v: unknown): number | typeof NO => {
