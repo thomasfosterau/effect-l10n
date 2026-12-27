@@ -14,6 +14,7 @@ import {
   Dispatch,
   fallbackSourceOf,
   hasKnownDigits,
+  inputZone,
   isTemporal,
   type ListPatterns,
   listPatternsOf,
@@ -333,7 +334,7 @@ const temporalCode = (scope: Scope, v: Call): string => {
     zone === undefined
       ? "nil"
       : OptionValue.$is("Literal")(zone)
-        ? swiftString(input ? "UTC" : zone.value)
+        ? swiftString(input ? inputZone(v) : zone.value)
         : stringCode(scope, zone.value);
   const calendar = calendars[literalOr(v.options, "calendar", "")];
   return `${scope.support}.date(${dateCode(scope, v, input ? ', in: TimeZone(identifier: "UTC")' : "")}, template: ${swiftString(dateSkeleton(v))}, timeZone: ${zoneCode}, calendar: ${calendar ?? "nil"}, locale: __locale)`;

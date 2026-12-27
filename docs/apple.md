@@ -139,7 +139,7 @@ The option changes the tables too: every message is passed the same arguments in
 
 ### The time zone
 
-A `:date`, `:time` or `:datetime` placeholder with a `timeZone` option uses that zone. Any other uses the one `withTimeZone` set for the current task, then the config's [`timeZone`](authoring.md#the-time-zone), then the device's. With `timeZone` in the config, every device shows the project's zone, so leave it out of an app that should show each person their own time, or wrap its calls in `withTimeZone(.current)`.
+A `:date`, `:time` or `:datetime` placeholder with a `timeZone` option uses that zone. That is an identifier, an offset such as `+09:00`, or `input` for the offset of the literal it shows. Any other uses the one `withTimeZone` set for the current task, then the config's [`timeZone`](authoring.md#the-time-zone), then the device's. With `timeZone` in the config, every device shows the project's zone, so leave it out of an app that should show each person their own time, or wrap its calls in `withTimeZone(.current)`.
 
 ## Output
 

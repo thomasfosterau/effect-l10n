@@ -3,8 +3,9 @@
 import * as Arr from "effect/Array";
 import type * as Data from "effect/Data";
 import * as Match from "effect/Match";
+import * as Option from "effect/Option";
 import { literalOr } from "./numbers";
-import type { Value } from "./values";
+import { Value } from "./values";
 
 /** The skeleton for date fields (`year-month-day`) at a length. */
 const fields = (set: string, size: string): string => {
@@ -41,3 +42,17 @@ export const dateSkeleton = (value: Data.TaggedEnum.Value<Value, "Call">): strin
     ),
   );
 };
+
+const literalOffset = /T.*?(Z|[+-]\d\d:\d\d)$/;
+
+/** The zone `timeZone=input` stands for: the offset a date's literal names, or UTC. */
+export const inputZone = (value: Value): string =>
+  Value.$match(value, {
+    Literal: ({ text }) => {
+      const offset = literalOffset.exec(text)?.[1];
+      return offset === undefined || offset === "Z" ? "UTC" : offset;
+    },
+    Param: () => "UTC",
+    Fallback: () => "UTC",
+    Call: ({ operand }) => Option.match(operand, { onNone: () => "UTC", onSome: inputZone }),
+  });

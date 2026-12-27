@@ -26,6 +26,9 @@
 /* The guests, abbreviated */
 "guests.short" = "⁨%1$@⁩";
 
+/* When the launch was, on the clock where it happened */
+"launch.time" = "Start um %1$@ in Tanegashima, %2$@ in Delhi";
+
 /* How much of the photo library is backed up */
 "photos.saved#part:one" = "%1$@ der Fotos ist gesichert";
 
