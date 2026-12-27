@@ -20,6 +20,7 @@
     "@thomasfosterau/effect-l10n-testing": "workspace:*",
     "@thomasfosterau/effect-l10n-web": "workspace:*",
     "effect": "catalog:",
+    "happy-dom": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:"

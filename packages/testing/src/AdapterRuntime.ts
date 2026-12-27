@@ -22,7 +22,8 @@ export interface Runtime {
   readonly getLocale: () => Locale;
   readonly localeDirection: (locale?: Locale) => "ltr" | "rtl";
   readonly setLocale: (locale: Locale, options?: { readonly reload?: boolean }) => void;
-  readonly overwriteGetLocale: (fn: () => Locale) => void;
+  readonly overwriteGetLocale: (fn: () => Locale) => () => void;
+  readonly overwriteSetLocale: (fn: (locale: Locale) => void) => () => void;
   readonly onLocaleChange: (listener: (locale: Locale) => void) => () => void;
   readonly extractLocaleFromUrl?: (url: string) => Locale | undefined;
   readonly localizeHref?: (href: string, options?: { readonly locale?: Locale }) => string;
@@ -69,10 +70,13 @@ export const fake = (
   } = {},
 ) => {
   let current: Locale = "en";
-  let getter: (() => Locale) | undefined;
+  let getter = (): Locale => current;
+  let setter = (locale: Locale): void => {
+    current = locale;
+  };
   const listeners = new Set<(locale: Locale) => void>();
   const calls: Array<{ readonly locale: Locale; readonly reload: boolean | undefined }> = [];
-  const getLocale = () => (getter === undefined ? current : getter());
+  const getLocale = () => getter();
   const base: Runtime = {
     locales: ["en", "de"],
     baseLocale: "en",
@@ -82,11 +86,22 @@ export const fake = (
     setLocale: (locale, opts) => {
       calls.push({ locale, reload: opts?.reload });
       const previous = getLocale();
-      current = locale;
+      setter(locale);
       if (locale !== previous) for (const listener of listeners) listener(locale);
     },
     overwriteGetLocale: (fn) => {
+      const previous = getter;
       getter = fn;
+      return () => {
+        getter = previous;
+      };
+    },
+    overwriteSetLocale: (fn) => {
+      const previous = setter;
+      setter = fn;
+      return () => {
+        setter = previous;
+      };
     },
     onLocaleChange: (listener) => {
       listeners.add(listener);
