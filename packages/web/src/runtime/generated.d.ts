@@ -6,6 +6,8 @@
 export type Locale = string & { readonly Locale: unique symbol };
 /** One of the configured strategies, likewise. */
 export type Strategy = string & { readonly Strategy: unique symbol };
+/** What formats a placeholder; the emitted declarations add the project's own functions. */
+export type PartType = "string" | "number" | "datetime" | "l10n:list" | "l10n:relativeTime";
 
 export declare const locales: ReadonlyArray<Locale>;
 export declare const baseLocale: Locale;
