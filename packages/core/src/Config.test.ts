@@ -159,6 +159,25 @@ describe("decode", () => {
     }),
   );
 
+  it.effect("rejects a pseudo-locale that is also a locale or a layer", () =>
+    Effect.gen(function* () {
+      const base = { sourceLocale: "en", catalogs: ["a"], pseudoLocales: ["en-XA"] } as const;
+      assert.deepStrictEqual((yield* decode({ ...base, locales: ["en"] })).pseudoLocales, [
+        "en-XA",
+      ]);
+      const errors = yield* Effect.all(
+        [
+          Effect.flip(decode({ ...base, locales: ["en", "en-XA"] })),
+          Effect.flip(decode({ ...base, locales: ["en"], layers: ["en-XA"] })),
+        ],
+        { concurrency: 1 },
+      );
+      assert.isTrue(
+        Arr.every(errors, (error) => error.details.includes("pseudoLocales has en-XA")),
+      );
+    }),
+  );
+
   it.effect("checks instructions against locales", () =>
     Effect.gen(function* () {
       const base = { sourceLocale: "en", locales: ["en", "de"], catalogs: ["a"] };

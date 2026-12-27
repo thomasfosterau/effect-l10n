@@ -79,6 +79,25 @@ export default defineConfig({
 
 Here `translations/en-001.json` holds `colour` once for Australia and Britain, `en-AU.json` holds only what is Australian, and `en-US.json` may be empty. Variants and layers are partial: what their chain gives isn't a `missing-translation`, and no target emits a layer. A variant's override is made from the text its chain would otherwise give, so when that text changes, the override is a `stale-translation`. See [ADR 0015](adr/0015-regional-variants.md).
 
+### Pseudo-locales
+
+A pseudo-locale is the source text made strange, to show untranslated strings, cramped layouts and left-to-right assumptions before any translation exists. `pseudoLocales` generates them, and every target serves them like any other locale:
+
+```ts
+export default defineConfig({
+  sourceLocale: "en",
+  locales: ["en", "de"],
+  // Only when asked, so a release build never ships them.
+  pseudoLocales: process.env["L10N_PSEUDO"] ? ["en-XA", "ar-XB"] : [],
+  catalogs: ["src/**/*.messages.ts"],
+});
+```
+
+- `en-XA` accents each letter, makes English about 30% longer and puts each message in brackets: `Hello, {$name}!` becomes `[Ĥééļļöö, {$name}!]`. Text without accents wasn't extracted, and a missing bracket means the text was cut off.
+- `ar-XB` reads right to left, with each word reversed.
+
+Only literal text changes: variables, functions, markup and selectors stay as they are. `doNotTranslate` messages keep the source text. The generated translations aren't validated or drafted, so a longer text raises no `too-long`. Neither tag may also be in `locales` or `layers`. Keep them out of a release, where a visitor who asks for Arabic would get `ar-XB` if the app has no Arabic. See [ADR 0019](adr/0019-pseudo-locales.md).
+
 ### The time zone
 
 A date or time placeholder formats in the zone its `timeZone` option names, and otherwise in the host's. `timeZone` in the config sets the zone for those without the option, so that a server and a browser render the same text:
