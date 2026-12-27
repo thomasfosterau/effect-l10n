@@ -65,6 +65,19 @@ export interface Runtime<L extends string> {
 }
 
 /**
+ * The generated middleware's options: whether a `GET` is redirected to the
+ * URL in the request's locale, and the request's time zone.
+ *
+ * @since 0.3.0
+ * @category models
+ */
+export interface MiddlewareOptions {
+  readonly redirect?: boolean;
+  /** The zone dates and times are in, or how to read it from the request; the config's by default. */
+  readonly timeZone?: string | ((request: Request) => string | undefined) | undefined;
+}
+
+/**
  * The generated `server.js`.
  *
  * @since 0.1.0
@@ -78,6 +91,6 @@ export interface Server<L extends string> {
       readonly locale: L;
       readonly dir: "ltr" | "rtl";
     }) => Response | Promise<Response>,
-    options?: { readonly redirect?: boolean },
+    options?: MiddlewareOptions,
   ) => Promise<Response>;
 }

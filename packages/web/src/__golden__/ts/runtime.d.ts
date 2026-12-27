@@ -33,6 +33,21 @@ export declare const localeName: (locale: string, options?: { readonly in?: stri
 /** A locale's text direction, for `dir`: the current locale's by default. */
 export declare const localeDirection: (locale?: Locale) => "ltr" | "rtl";
 
+/** The config's time zone, which dates and times are in unless another is set. */
+export declare const defaultTimeZone: string | undefined;
+
+/** The time zone dates and times are in now: the request's or the page's, else the default; the host's if undefined. */
+export declare const getTimeZone: () => string | undefined;
+
+/** Sets the page's time zone; undefined, or one `Intl` doesn't know, goes back to the default. */
+export declare const setTimeZone: (timeZone: string | undefined) => void;
+
+/** Replaces how the time zone is found; undefined from `fn` leaves the page's or the default. */
+export declare const overwriteGetTimeZone: (fn: () => string | undefined) => void;
+
+/** A time zone as `Intl` names it, or undefined if it doesn't know it. */
+export declare const knownTimeZone: (value: unknown) => string | undefined;
+
 /** Forgets the resolved locale, so the next `getLocale()` reads the strategies again. */
 export declare const invalidateLocale: () => void;
 

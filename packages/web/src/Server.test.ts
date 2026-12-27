@@ -180,11 +180,14 @@ describe("SSR middleware without Node's builtins", () => {
     scoped.effect("prefers AsyncContext.Variable where the runtime has it", () =>
       Effect.gen(function* () {
         const { AsyncLocalStorage } = process.getBuiltinModule("node:async_hooks");
+        interface Current {
+          readonly locale: string;
+        }
         const runs: Array<string> = [];
         class Variable {
-          readonly #storage = new AsyncLocalStorage<string>();
-          run<A>(value: string, f: () => A): A {
-            runs.push(value);
+          readonly #storage = new AsyncLocalStorage<Current>();
+          run<A>(value: Current, f: () => A): A {
+            runs.push(value.locale);
             return this.#storage.run(value, f);
           }
           get() {

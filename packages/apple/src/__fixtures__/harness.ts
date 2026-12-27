@@ -22,6 +22,11 @@ export interface Source {
   readonly description?: string;
 }
 
+/** Project settings beyond its messages. */
+export interface Settings {
+  readonly timeZone?: string;
+}
+
 /** The IR of a message whose first locale is its source. */
 const irMessage = Effect.fn("irMessage")(function* (source: Source) {
   const models = yield* Effect.all(
@@ -50,7 +55,10 @@ const irMessage = Effect.fn("irMessage")(function* (source: Source) {
 });
 
 /** A lowered project of messages, its locales in first-seen order. */
-export const project = Effect.fn("project")(function* (sources: ReadonlyArray<Source>) {
+export const project = Effect.fn("project")(function* (
+  sources: ReadonlyArray<Source>,
+  settings: Settings = {},
+) {
   const messages = yield* Effect.forEach(
     sources,
     (s) => Effect.map(irMessage(s), (ir) => Lowering.lowerMessage(ir, target)[0]),
@@ -68,6 +76,7 @@ export const project = Effect.fn("project")(function* (sources: ReadonlyArray<So
       Arr.map(locales, (l) => [l, fallbackChain(l, { source: sourceLocale })] as const),
     ),
     messages,
+    ...settings,
   });
 });
 
@@ -75,7 +84,8 @@ export const project = Effect.fn("project")(function* (sources: ReadonlyArray<So
 export const emit = Effect.fn("emit")(function* (
   sources: ReadonlyArray<Source>,
   options: typeof Options.Encoded = {},
+  settings: Settings = {},
 ) {
   const decoded = yield* Schema.decodeEffect(Options)(options);
-  return yield* target.emit(yield* project(sources), decoded);
+  return yield* target.emit(yield* project(sources, settings), decoded);
 });

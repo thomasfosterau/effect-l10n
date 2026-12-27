@@ -90,6 +90,24 @@ const Severities = Schema.Record(Schema.String, Severity).pipe(
   Schema.decodeTo(Schema.Record(Code, Schema.optionalKey(Severity))),
 );
 
+const zoneFormat = Option.liftThrowable(
+  (zone: string) => new Intl.DateTimeFormat("en", { timeZone: zone }),
+);
+
+/** A zone by name: not every platform knows an offset such as `+10:00` as one. */
+const TimeZone = Schema.String.check(
+  Schema.makeFilter(
+    (zone) =>
+      (!/^[+-]/.test(zone) && Option.isSome(zoneFormat(zone))) ||
+      `${zone} isn't an IANA time zone name, such as Australia/Melbourne`,
+    {
+      identifier: "TimeZoneName",
+      title: "time zone name",
+      description: "an IANA time zone name",
+    },
+  ),
+);
+
 const Translations = Schema.Struct({
   format: Schema.Literals(["json", "xliff2"]),
   dir: Schema.String,
@@ -151,6 +169,7 @@ export const Config = Schema.Struct({
     Schema.withDecodingDefaultKey(Effect.succeed([])),
   ),
   requiresReview: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
+  timeZone: Schema.optionalKey(TimeZone),
   severities: Severities.pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
   translator: Schema.optionalKey(Schema.declare(isTranslator, { expected: "a Translator" })),
   instructions: Schema.optionalKey(Instructions),
@@ -318,6 +337,11 @@ export interface Input<L extends string, Y extends string = never> {
    * `unreviewed-translation` error. A message's own `requiresReview` wins.
    */
   readonly requiresReview?: boolean;
+  /**
+   * The IANA time zone dates and times are in, such as `Australia/Melbourne`,
+   * unless a placeholder or the running app sets another; the host's without it.
+   */
+  readonly timeZone?: string;
   /**
    * Severity overrides by code, such as `{ "missing-translation": "warning" }`;
    * an unknown code is an error.

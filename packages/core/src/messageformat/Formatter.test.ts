@@ -154,7 +154,48 @@ const format = (source: string, params: Record<string, string | number> = {}, lo
     };
   });
 
+/** A date and time formatted with `options`, for a caller in `timeZone`. */
+const zoned = (options: string, when: string, timeZone: string) =>
+  Effect.map(
+    formatToString(parse(`{$when :datetime timePrecision=second ${options}}`), {
+      locale: "en-GB",
+      params: { when },
+      timeZone,
+    }),
+    ({ value, errors }) => (Arr.isReadonlyArrayEmpty(errors) ? value : errors),
+  );
+
 describe("Formatter", () => {
+  it.layer(conformance)((scoped) => {
+    scoped.effect("formats dates in the caller's time zone unless an option names one", () =>
+      Effect.gen(function* () {
+        const instant = "2026-01-02T15:04:06Z";
+        const floating = "2026-01-02T15:04:06";
+        assert.strictEqual(yield* zoned("", instant, "Asia/Tokyo"), "3 Jan 2026, 0:04:06");
+        assert.strictEqual(
+          yield* zoned("timeZone=UTC", instant, "Asia/Tokyo"),
+          "2 Jan 2026, 15:04:06",
+        );
+        // On Tokyo's clock, and read from it in UTC.
+        assert.strictEqual(yield* zoned("", floating, "Asia/Tokyo"), "2 Jan 2026, 15:04:06");
+        assert.strictEqual(
+          yield* zoned("timeZone=UTC", floating, "Asia/Tokyo"),
+          "2 Jan 2026, 6:04:06",
+        );
+        assert.strictEqual(
+          yield* zoned("timeZone=input", floating, "Asia/Tokyo"),
+          "2 Jan 2026, 15:04:06",
+        );
+        // An hour the clock skips, then one it shows twice.
+        const london = (when: string) => zoned("timeZone=UTC", when, "Europe/London");
+        assert.strictEqual(yield* london("2026-03-29T01:30:00"), "29 Mar 2026, 1:30:00");
+        assert.strictEqual(yield* london("2026-10-25T01:30:00"), "25 Oct 2026, 0:30:00");
+        // One Intl doesn't know is no zone at all.
+        assert.strictEqual(yield* zoned("", floating, "Not/A_Zone"), "2 Jan 2026, 15:04:06");
+      }),
+    );
+  });
+
   it.layer(Formatter.layer.pipe(Layer.provide(FunctionRegistry.layer)))((scoped) => {
     scoped.effect("isolates placeholders by default", () =>
       Effect.gen(function* () {

@@ -462,7 +462,17 @@ const files = (project: Lowering.Project, options: Options): FileTree => {
   const perLocale = options.layout === "perLocale" ? perLocaleFiles(project, options) : [];
   return R.fromEntries([
     ["package.json", manifest(options)],
-    ["runtime.js", runtimeModule(locales, base, negotiationParents(locales), rightToLeft, options)],
+    [
+      "runtime.js",
+      runtimeModule(
+        locales,
+        base,
+        negotiationParents(locales),
+        rightToLeft,
+        Option.fromUndefinedOr(project.timeZone),
+        options,
+      ),
+    ],
     ["runtime.d.ts", runtimeDeclarations(locales, base, options)],
     [
       "internal.js",

@@ -4,6 +4,8 @@ import Foundation
 enum LegacyL10nSupport {
   /** The localization `LegacyL10n.withLocalization` chose for the current task. */
   static let override = TaskLocal<String?>(wrappedValue: nil)
+  /** The time zone `LegacyL10n.withTimeZone` chose for the current task. */
+  static let zoneOverride = TaskLocal<TimeZone?>(wrappedValue: nil)
   static let table = "Localizable"
   static let localizations: [String] = ["en", "de", "ar", "pl", "ja"]
   static let source = "en"
@@ -13,6 +15,11 @@ enum LegacyL10nSupport {
   static func localization() -> String {
     if let chosen = override.get() { return chosen }
     return Bundle.preferredLocalizations(from: localizations).first ?? source
+  }
+
+  /** The time zone dates and times are in: the override, if any, else the device's. */
+  static func timeZone() -> TimeZone? {
+    zoneOverride.get()
   }
 
   /** The resource `key` in `localization`, its arguments filled in. */
@@ -227,15 +234,16 @@ enum LegacyL10nSupport {
       chosen.locale = locale
       formatter.calendar = chosen
     }
-    if let timeZone, let zone = TimeZone(identifier: timeZone) { formatter.timeZone = zone }
+    if let zone = timeZone.flatMap(TimeZone.init(identifier:)) ?? self.timeZone() { formatter.timeZone = zone }
     formatter.setLocalizedDateFormatFromTemplate(template)
     return formatter.string(from: value)
   }
 
-  /** A MessageFormat date/time literal; without an offset it is local time. */
-  static func date(literal text: String) -> Date {
+  /** A MessageFormat date/time literal; without an offset it is in `zone`, the current one by default. */
+  static func date(literal text: String, in zone: TimeZone? = nil) -> Date {
     let parser = DateFormatter()
     parser.locale = Locale(identifier: "en_US_POSIX")
+    if let zone = zone ?? timeZone() { parser.timeZone = zone }
     for format in [
       "yyyy-MM-dd'T'HH:mm:ss.SSSXXXXX", "yyyy-MM-dd'T'HH:mm:ssXXXXX",
       "yyyy-MM-dd'T'HH:mm:ss.SSS", "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd",

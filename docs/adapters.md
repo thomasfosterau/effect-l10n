@@ -64,6 +64,8 @@ A root `+layout.server.ts` returns `{ locale: getLocale() }`, and `+layout.svelt
 </script>
 ```
 
+`SvelteKit.handle(server, { timeZone })` sets the zone each request's dates and times are in, as [the middleware's option](web.md#the-time-zone) does.
+
 Set `trailingSlash: "ignore"` in the root layout: the runtime's URL for a locale's root is `/de/`, which SvelteKit would otherwise redirect.
 
 ## The example

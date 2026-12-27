@@ -137,20 +137,24 @@ const stringCode = (scope: Scope, value: Value): string =>
           : `${scope.support}.plain(${numberCode(scope, value)})`,
   });
 
-const dateCode = (scope: Scope, value: Value): string =>
+/** Swift for a value's date; `zone` is the argument naming the zone a literal without an offset is in. */
+const dateCode = (scope: Scope, value: Value, zone = ""): string =>
   Value.$match(value, {
-    Literal: (v) => `${scope.support}.date(literal: ${swiftString(v.text)})`,
+    Literal: (v) => `${scope.support}.date(literal: ${swiftString(v.text)}${zone})`,
     Fallback: () => "Date(timeIntervalSince1970: 0)",
     Param: (v) =>
       Match.value(typeOf(scope, v.name)).pipe(
         Match.when("Date", () => nameOf(scope, v.name)),
-        Match.when("String", () => `${scope.support}.date(literal: ${nameOf(scope, v.name)})`),
+        Match.when(
+          "String",
+          () => `${scope.support}.date(literal: ${nameOf(scope, v.name)}${zone})`,
+        ),
         Match.orElse(() => `Date(timeIntervalSince1970: Double(${nameOf(scope, v.name)}) / 1000)`),
       ),
     Call: (v) =>
       Option.match(v.operand, {
         onNone: () => "Date(timeIntervalSince1970: 0)",
-        onSome: (o) => dateCode(scope, o),
+        onSome: (o) => dateCode(scope, o, zone),
       }),
   });
 
@@ -466,14 +470,16 @@ const formatCode = (scope: Scope, value: Value): string =>
       if (v.fn === "string") return stringCode(scope, v);
       if (isTemporal(v.fn)) {
         const zone = v.options["timeZone"];
+        const input =
+          zone !== undefined && OptionValue.$is("Literal")(zone) && zone.value === "input";
         const zoneCode =
           zone === undefined
             ? "nil"
             : OptionValue.$is("Literal")(zone)
-              ? swiftString(zone.value === "input" ? "UTC" : zone.value)
+              ? swiftString(input ? "UTC" : zone.value)
               : stringCode(scope, zone.value);
         const calendar = calendars[literalOr(v.options, "calendar", "")];
-        return `${scope.support}.date(${dateCode(scope, v)}, template: ${swiftString(dateTemplate(v))}, timeZone: ${zoneCode}, calendar: ${calendar ?? "nil"}, locale: __locale)`;
+        return `${scope.support}.date(${dateCode(scope, v, input ? ', in: TimeZone(identifier: "UTC")' : "")}, template: ${swiftString(dateTemplate(v))}, timeZone: ${zoneCode}, calendar: ${calendar ?? "nil"}, locale: __locale)`;
       }
       const number = numberCode(scope, v);
       const style = (fraction: boolean) =>

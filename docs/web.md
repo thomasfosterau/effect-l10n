@@ -177,6 +177,36 @@ The client resolves the locale once and keeps it, so formatting a message doesn'
 - `localeDirection(locale?)`, a locale's text direction for `dir`: `"rtl"` for the right-to-left locales of the project, `"ltr"` for the rest, the current locale's by default. An app that doesn't import it ships none of it.
 - With `layout: "split"`, `loadLocale(locale)`.
 
+## The time zone
+
+A `:date`, `:time` or `:datetime` placeholder with a `timeZone` option uses that zone. Any other uses the first of these there is:
+
+1. The zone set for the request or the page.
+2. The config's [`timeZone`](authoring.md#the-time-zone).
+3. The host's zone: the server's on the server, the reader's in a browser. The two can render different text for the same instant, so a server-rendered app should set one of the others.
+
+`runtime.js` exports:
+
+- `getTimeZone()`, the zone in use, or `undefined` for the host's, and `defaultTimeZone`, the config's.
+- `setTimeZone(zone)`, for the page. `undefined`, or a zone `Intl` doesn't know, goes back to the default. It doesn't render anything again, so set it before the first render.
+- `overwriteGetTimeZone(fn)`, for a framework that keeps the zone in its own state. `fn` returns a zone that `Intl` knows, or `undefined` for the page's or the default.
+- `knownTimeZone(value)`, a zone as `Intl` names it, or `undefined` if it doesn't know it.
+
+On the server, pass the request's zone to the [middleware](#server-side-rendering). To show each reader their own time, keep their zone in a cookie, render with it, and give the page the zone it was rendered in:
+
+```ts
+// The server. `timeZoneCookie` reads the cookie; a zone Intl doesn't know is ignored.
+middleware(request, ({ locale, dir, timeZone }) => render({ locale, dir, timeZone }), {
+  timeZone: (request) => timeZoneCookie(request),
+});
+
+// The page, before it hydrates: the zone the server used, which it wrote in the HTML.
+setTimeZone(document.documentElement.dataset.timeZone);
+
+// And for the next request, the reader's own.
+document.cookie = `time-zone=${Intl.DateTimeFormat().resolvedOptions().timeZone}; path=/`;
+```
+
 ## URLs
 
 With the `url` strategy, `url` sets how a URL carries the locale:
@@ -231,7 +261,7 @@ A definition mirrors `MessageFunction.make`, which the reference formatter runs:
 - `operand(value)`: decodes the operand's value (`undefined` with no operand); throwing rejects it, and the expression falls back. It defaults to the value as it is.
 - `options`: a decoder per option name; one that throws leaves its option out and lists it in `rejected`.
 - `literal`: options only a literal may set; `inherit`: options read from the operand's resolved options, every option by default.
-- `resolve({ locale, dir, operand, options, rejected, argument })`: the resolved value, or `undefined` (or a throw) to fall back. `argument` is the operand's resolved `{ type, value, options }`, if it has one.
+- `resolve({ locale, dir, timeZone, operand, options, rejected, argument })`: the resolved value, or `undefined` (or a throw) to fall back. `timeZone` is what `getTimeZone()` returns. `argument` is the operand's resolved `{ type, value, options }`, if it has one.
 
 The resolved value has a `type`, the `value` a later function reads, the `options` it passes on, a `dir` (`auto` by default), `format()`, which returns `{ type, value, parts? }`, and `select(keys)`, which returns the matching keys, best first. Without `format` a placeholder falls back, and without `select` a `.match` takes `*`; either throwing does the same. A parameter read through a custom function is typed `unknown`.
 
@@ -239,9 +269,9 @@ Without an implementation, formatting with a function the target doesn't know is
 
 ## Server-side rendering
 
-`server.js` exports `middleware(request, resolve, { redirect })`, on the standard `Request` and `Response`, so it fits any server that has them (Node frameworks, Deno, Bun, workers). It resolves the request's locale with `extractLocaleFromRequest` and runs `resolve({ request, locale, dir })` with that locale current: `getLocale()` and every message read it, isolated from concurrent requests, and `dir` is the locale's text direction for `<html dir>`. With the `url` strategy, a `GET` whose URL isn't in that locale is redirected (`307`) to the URL that is, unless `redirect` is `false`. `withLocale(locale, f)` does the same for code outside a request.
+`server.js` exports `middleware(request, resolve, { redirect, timeZone })`, on the standard `Request` and `Response`, so it fits any server that has them (Node frameworks, Deno, Bun, workers). It resolves the request's locale with `extractLocaleFromRequest` and runs `resolve({ request, locale, dir, timeZone })` with that locale current: `getLocale()` and every message read it, isolated from concurrent requests, and `dir` is the locale's text direction for `<html dir>`. With the `url` strategy, a `GET` whose URL isn't in that locale is redirected (`307`) to the URL that is, unless `redirect` is `false`. `timeZone` is the request's [time zone](#the-time-zone), or a function of the request that returns it, and is isolated in the same way. `withLocale(locale, f)` and `withTimeZone(zone, f)` do the same for code outside a request.
 
-`server.js` imports only `runtime.js`, so it loads on any runtime. It keeps the current locale across `await` with the first of these it finds:
+`server.js` imports only `runtime.js`, so it loads on any runtime. It keeps the current locale and time zone across `await` with the first of these it finds:
 
 - `AsyncContext.Variable`, from the TC39 [`AsyncContext`](https://github.com/tc39/proposal-async-context) proposal, where the runtime ships it.
 - A global `AsyncLocalStorage`, as Cloudflare Workers expose with `nodejs_als` or `nodejs_compat`.

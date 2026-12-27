@@ -23,6 +23,7 @@ Each record states one decision: the context that forced it, the decision, and i
 | [0017](0017-strict-translations.md)       | Typed translations, and missing ones fail the build               | Accepted                                                  |
 | [0018](0018-machine-translation.md)       | Machine translation through a translator seam, with provenance    | Accepted                                                  |
 | [0019](0019-pseudo-locales.md)            | Pseudo-locales are generated when the project loads               | Proposed                                                  |
+| [0020](0020-time-zone.md)                 | A project time zone, which a request or page can override         | Accepted                                                  |
 | [0021](0021-source-hashes.md)             | Source hashes are versioned, and made from the parsed message     | Accepted                                                  |
 | [0023](0023-required-review.md)           | A project or message can require a person's review                | Accepted                                                  |
 

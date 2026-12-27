@@ -72,6 +72,8 @@ export class Project extends Schema.Class<Project, { readonly brand: unique symb
   "@thomasfosterau/effect-l10n/Project",
 )({
   sourceLocale: Locale,
+  /** The time zone dates and times are in by default; the host's without one. */
+  timeZone: Schema.optionalKey(Schema.String),
   /** The locales the project serves, the config's pseudo-locales last. */
   locales: Schema.Array(Locale),
   /** Locales that hold shared translations for their variants but aren't served. */
@@ -453,6 +455,7 @@ export const load = Effect.fn("Project.load")(function* (root = ".") {
   );
   return new Project({
     sourceLocale: config.sourceLocale,
+    ...optionalKey("timeZone", Option.fromUndefinedOr(config.timeZone)),
     locales: [...config.locales, ...Arr.map(pseudo, ({ locale }) => locale)],
     layers: config.layers,
     variants: config.variants,
