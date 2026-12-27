@@ -21,7 +21,7 @@
 | `vp run ci`               | Everything CI runs, in order (`pnpm audit` needs the network)                          |
 | `vp run fallow:audit`     | Fallow on your change (dead code, boundaries, complexity); the pre-commit hook runs it |
 
-The pre-commit hook runs `vp staged` (format, then lint) and then `vp run fallow:audit`, which writes the coverage map and fails on findings the change introduces against `origin/trunk`. [Fallow](https://docs.fallow.tools) is a guide, not dogma; trace before deleting "unused" code (`vp exec fallow dead-code --trace <file>:<export>`). Its boundary zones in `.fallowrc.json` enforce the import direction `messageformat` ← root ← `compiler` ← `node` ← `cli` ← separate packages.
+The pre-commit hook runs `vp staged` (format, then lint) and then `vp run fallow:audit`, which writes the coverage map and fails on findings the change introduces against `origin/trunk`. [Fallow](https://docs.fallow.tools) is a guide, not dogma; trace before deleting "unused" code (`vp exec fallow dead-code --trace <file>:<export>`). Its boundary zones in `.fallowrc.json` enforce the import direction `messageformat` ← `interchange` and root ← `compiler` ← `node` ← `cli` ← separate packages.
 
 Every external version lives in the `pnpm-workspace.yaml` catalog; never edit one in a `package.json`. Commit the regenerated `pnpm-lock.yaml`.
 

@@ -166,6 +166,18 @@
       "types": "./dist/interchange/index.d.ts",
       "default": "./dist/interchange/index.js"
     },
+    "./interchange/FormatJs": {
+      "types": "./dist/interchange/FormatJs.d.ts",
+      "default": "./dist/interchange/FormatJs.js"
+    },
+    "./interchange/I18next": {
+      "types": "./dist/interchange/I18next.d.ts",
+      "default": "./dist/interchange/I18next.js"
+    },
+    "./interchange/Import": {
+      "types": "./dist/interchange/Import.d.ts",
+      "default": "./dist/interchange/Import.js"
+    },
     "./interchange/MessageFormat1": {
       "types": "./dist/interchange/MessageFormat1.d.ts",
       "default": "./dist/interchange/MessageFormat1.js"
@@ -173,6 +185,10 @@
     "./interchange/MessageFormat1Error": {
       "types": "./dist/interchange/MessageFormat1Error.d.ts",
       "default": "./dist/interchange/MessageFormat1Error.js"
+    },
+    "./interchange/Paraglide": {
+      "types": "./dist/interchange/Paraglide.d.ts",
+      "default": "./dist/interchange/Paraglide.js"
     },
     "./compiler": {
       "types": "./dist/compiler/index.d.ts",
