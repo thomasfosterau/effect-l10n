@@ -156,6 +156,7 @@ dist
 
 # The CLI end-to-end tests' scratch projects
 packages/core/.e2e/
+packages/android/.e2e/
 
 # Alchemy's local cache (alchemy.run.ts).
 .alchemy/

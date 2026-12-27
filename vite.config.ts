@@ -286,6 +286,7 @@ export default defineConfig({
       "**/__golden__/**",
       "examples/**",
       "packages/core/.e2e/**",
+      "packages/android/.e2e/**",
       "packages/vite/.e2e/**",
       "packages/unplugin/.e2e/**",
     ],

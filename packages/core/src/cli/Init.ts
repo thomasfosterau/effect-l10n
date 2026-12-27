@@ -10,6 +10,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as R from "effect/Record";
+import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 
 /**
@@ -26,7 +27,7 @@ export type Platform = "vite" | "apple" | "android";
  * @category models
  * @since 0.1.0
  */
-export const TargetName = Schema.Literals(["web", "apple"]);
+export const TargetName = Schema.Literals(["web", "apple", "android"]);
 
 /**
  * @category models
@@ -49,6 +50,42 @@ export class ConfigExists extends Schema.TaggedError<
   }
 }
 
+/**
+ * The `namespace` of an Android module, as its `build.gradle` has it:
+ * `com.example.app`.
+ *
+ * @category models
+ * @since 0.3.0
+ */
+export const AndroidNamespace = Schema.String.check(
+  Schema.isPattern(/^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*$/, {
+    identifier: "AndroidNamespace",
+    description: "a namespace such as com.example.app",
+  }),
+);
+
+/**
+ * @category models
+ * @since 0.3.0
+ */
+export type AndroidNamespace = typeof AndroidNamespace.Type;
+
+/**
+ * The Android target was asked for or detected, and the module's namespace
+ * is neither given nor in a build file.
+ *
+ * @category errors
+ * @since 0.3.0
+ */
+export class AndroidNamespaceUnknown extends Schema.TaggedError<
+  AndroidNamespaceUnknown,
+  { readonly brand: unique symbol }
+>()("AndroidNamespaceUnknown", {}) {
+  override get message(): string {
+    return "The Android target needs the module's namespace, and no build.gradle here has one; pass it with --android-namespace, or choose other targets with --target";
+  }
+}
+
 const PackageJson = Schema.fromJsonString(
   Schema.Struct({
     dependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
@@ -56,10 +93,54 @@ const PackageJson = Schema.fromJsonString(
   }),
 );
 
+/** The text of the build files in `root` and the modules directly under it. */
+const gradleBuilds = Effect.fnUntraced(function* (root: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const found = yield* Effect.forEach(
+    ["build.gradle{,.kts}", "*/build.gradle{,.kts}"],
+    (pattern) => fs.glob(pattern, { root }).pipe(Effect.orElseSucceed(() => [])),
+    { concurrency: 1 },
+  );
+  return yield* Effect.forEach(
+    Arr.flatten(found),
+    (file) => fs.readFileString(path.resolve(root, file)).pipe(Effect.orElseSucceed(() => "")),
+    { concurrency: 1 },
+  );
+});
+
+const androidPlugin = /\bcom\.android\.|\bplugins\.android\b|^\s*android\s*\{/m;
+const applicationPlugin = /\bandroid\.application\b/;
+const namespaceSetting = /^\s*namespace\s*=?\s*["']([\w.]+)["']/m;
+
+/**
+ * The `namespace` in the Android project's build files: the app module's, or
+ * the only one there is. None when several modules could be meant.
+ *
+ * @category detecting
+ * @since 0.3.0
+ */
+export const androidNamespace = Effect.fn("Init.androidNamespace")(function* (root: string) {
+  const modules = Arr.filterMap(yield* gradleBuilds(root), (text) =>
+    Result.fromOption(
+      Option.flatMap(Option.fromNullishOr(namespaceSetting.exec(text)?.[1]), (namespace) =>
+        Schema.decodeOption(AndroidNamespace)(namespace),
+      ).pipe(Option.map((namespace) => ({ namespace, app: applicationPlugin.test(text) }))),
+      () => undefined,
+    ),
+  );
+  const only = (candidates: typeof modules) =>
+    Option.map(
+      Option.filter(Arr.head(candidates), () => candidates.length === 1),
+      ({ namespace }) => namespace,
+    );
+  return Option.orElse(only(Arr.filter(modules, ({ app }) => app)), () => only(modules));
+});
+
 /**
  * The platforms the project in `root` is for: Vite (a `vite.config.*` or a
  * `vite` dependency), Apple (`Package.swift` or an `.xcodeproj`) and Android
- * (a Gradle build).
+ * (a Gradle build with an Android plugin, or an `AndroidManifest.xml`).
  *
  * @category detecting
  * @since 0.1.0
@@ -86,13 +167,9 @@ export const detect = Effect.fn("Init.detect")(function* (root: string) {
   );
   const vite = viteDependency || (yield* anyOf(["vite.config.{ts,mts,cts,js,mjs,cjs}"]));
   const apple = yield* anyOf(["Package.swift", "*.xcodeproj", "*.xcworkspace"]);
-  const android = yield* anyOf([
-    "settings.gradle",
-    "settings.gradle.kts",
-    "build.gradle",
-    "build.gradle.kts",
-    "*/src/main/AndroidManifest.xml",
-  ]);
+  const android =
+    Arr.some(yield* gradleBuilds(root), (text) => androidPlugin.test(text)) ||
+    (yield* anyOf(["src/main/AndroidManifest.xml", "*/src/main/AndroidManifest.xml"]));
   return Arr.getSomes([
     Option.liftPredicate("vite" as const, () => vite),
     Option.liftPredicate("apple" as const, () => apple),
@@ -102,8 +179,8 @@ export const detect = Effect.fn("Init.detect")(function* (root: string) {
 
 /**
  * The targets for the platforms found: the web target for Vite, the Apple
- * target for Xcode and SwiftPM, and the web target when nothing is found.
- * Android's needs a package name, which nothing here can tell.
+ * target for Xcode and SwiftPM, the Android target for Android, and the web
+ * target when nothing is found.
  *
  * @category detecting
  * @since 0.1.0
@@ -112,6 +189,7 @@ export const targetsFor = (platforms: ReadonlyArray<Platform>): ReadonlyArray<Ta
   const targets = Arr.getSomes([
     Option.liftPredicate("web" as const, () => Arr.contains(platforms, "vite")),
     Option.liftPredicate("apple" as const, () => Arr.contains(platforms, "apple")),
+    Option.liftPredicate("android" as const, () => Arr.contains(platforms, "android")),
   ]);
   return Arr.isArrayEmpty(targets) ? ["web"] : targets;
 };
@@ -122,6 +200,8 @@ export const targetsFor = (platforms: ReadonlyArray<Platform>): ReadonlyArray<Ta
  * - `sourceLocale`: the locale messages are written in.
  * - `locales`: every locale, the source among them.
  * - `targets`: the targets to configure.
+ * - `androidNamespace`: the Android module's `namespace`, which the Android
+ *   target needs. The accessors go in its `l10n` package.
  *
  * @category models
  * @since 0.1.0
@@ -131,17 +211,21 @@ export interface Options {
   readonly locales: ReadonlyArray<string>;
   readonly targets: ReadonlyArray<TargetName>;
   readonly translationModules?: boolean;
+  readonly androidNamespace?: string;
 }
+
+const quote = (text: string) => Schema.encodeSync(Schema.fromJsonString(Schema.String))(text);
 
 const imports: R.ReadonlyRecord<TargetName, string> = {
   web: 'import { web } from "@thomasfosterau/effect-l10n-web/WebTarget";',
   apple: 'import { apple } from "@thomasfosterau/effect-l10n-apple/AppleTarget";',
+  android: 'import { android } from "@thomasfosterau/effect-l10n-android/AndroidTarget";',
 };
 
-const calls: R.ReadonlyRecord<TargetName, string> = {
-  web: "web({})",
-  apple: "apple({})",
-};
+const callOf = (target: TargetName, { androidNamespace: namespace = "" }: Options): string =>
+  target === "android"
+    ? `android({ kotlin: { package: ${quote(`${namespace}.l10n`)}, namespace: ${quote(namespace)} } })`
+    : `${target}({})`;
 
 const Translation = Schema.fromJsonString(
   Schema.Struct({
@@ -153,8 +237,6 @@ const Translation = Schema.fromJsonString(
 );
 
 const translationSchema = "../node_modules/@thomasfosterau/effect-l10n/schema/translations.json";
-
-const quote = (text: string) => Schema.encodeSync(Schema.fromJsonString(Schema.String))(text);
 
 const catalogDir = (targets: ReadonlyArray<TargetName>) =>
   Arr.contains(targets, "web") ? "src" : "l10n";
@@ -183,7 +265,7 @@ const files = (
         ? ['  translations: { format: "json", dir: "translations", modules: true },']
         : []),
       `  targets: [${Arr.join(
-        Arr.map(options.targets, (t) => calls[t]),
+        Arr.map(options.targets, (t) => callOf(t, options)),
         ", ",
       )}],`,
       "});",
@@ -222,8 +304,9 @@ const files = (
 
 /**
  * Writes {@link files} under `root`, the config to `configFile`. It fails
- * with {@link ConfigExists} if the config is there, unless `force`; other
- * files that exist are kept. It returns the paths it wrote.
+ * with {@link ConfigExists} if the config is there, unless `force`, and with
+ * {@link AndroidNamespaceUnknown} if the Android target lacks its namespace.
+ * Other files that exist are kept. It returns the paths it wrote.
  *
  * @category scaffolding
  * @since 0.1.0
@@ -238,6 +321,9 @@ export const write = Effect.fn("Init.write")(function* (
   const path = yield* Path.Path;
   if (!force && (yield* fs.exists(path.join(root, configFile)))) {
     return yield* new ConfigExists({ file: configFile });
+  }
+  if (Arr.contains(options.targets, "android") && options.androidNamespace === undefined) {
+    return yield* new AndroidNamespaceUnknown();
   }
   return yield* Effect.filter(
     R.toEntries(files(options, configFile)),

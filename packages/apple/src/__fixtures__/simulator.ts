@@ -155,8 +155,8 @@ export const simulate = (
     const nfcParams = R.mapKeys(params, (k) => k.normalize("NFC"));
     const numberOf = (selector: string) =>
       selectionOf(resolveSelector(lowered.declarations, names, selector), nfcParams);
-    const own = dispatchesOf(message, resources);
-    const shared = shownIn === undefined ? {} : shareResources(message, own);
+    const shared =
+      shownIn === undefined ? {} : shareResources(message, dispatchesOf(message, resources));
     const dispatch = shared[locale]?.dispatch ?? dispatchFor(message, lowered, resources);
     const resource = yield* Effect.fromOption(evaluate(message, locale, dispatch, params)).pipe(
       Effect.mapError(() => new SimulationFailed({ details: `no branch of ${message.id}` })),

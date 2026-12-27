@@ -530,7 +530,7 @@ const init = Command.make(
       Flag.withDefault("en"),
     ),
     locales: localesFlag,
-    targets: Flag.Literals("target", ["web", "apple"]).pipe(
+    targets: Flag.Literals("target", Init.TargetName.literals).pipe(
       Flag.withAlias("t"),
       Flag.withDescription("A target to configure; repeat for more (default: detected)"),
       Flag.atLeast(0),
@@ -539,6 +539,13 @@ const init = Command.make(
       Flag.withAlias("f"),
       Flag.withDescription("Overwrite an existing config"),
       Flag.withDefault(false),
+    ),
+    androidNamespace: Flag.String("android-namespace").pipe(
+      Flag.withSchema(Init.AndroidNamespace),
+      Flag.withDescription(
+        "The Android module's namespace, such as com.example.app (default: from its build.gradle)",
+      ),
+      Flag.optional,
     ),
     translationModules: Flag.Boolean("translation-modules").pipe(
       Flag.withDescription("Load TypeScript translation modules (default: JSON only)"),
@@ -558,11 +565,9 @@ const init = Command.make(
     yield* Arr.isArrayEmpty(platforms)
       ? Effect.logInfo("Found no Vite, Xcode, SwiftPM or Android project here.")
       : Effect.logInfo(`Found ${Arr.join(platforms, ", ")}.`);
-    if (Arr.contains(platforms, "android")) {
-      yield* Effect.logWarning(
-        "`init` can't configure the Android target yet; add it to the config by hand.",
-      );
-    }
+    const namespace = Option.isSome(input.androidNamespace)
+      ? input.androidNamespace
+      : yield* Init.androidNamespace(cwd);
     const detected: Init.Options = {
       sourceLocale: input.sourceLocale,
       locales: Option.match(input.locales, {
@@ -573,6 +578,7 @@ const init = Command.make(
         ? Init.targetsFor(platforms)
         : Arr.dedupe(input.targets),
       translationModules: input.translationModules,
+      ...optionalKey("androidNamespace", namespace),
     };
     const { canPrompt } = yield* TerminalCapabilities.TerminalCapabilities;
     const options = canPrompt && !input.yes ? yield* ask(detected) : detected;
@@ -609,6 +615,16 @@ const init = Command.make(
   ]),
 );
 
+const namespacePrompt = (namespace: string) =>
+  Prompt.String({
+    message: "Android module's namespace",
+    default: namespace,
+    validate: (value) =>
+      Schema.decodeEffect(Init.AndroidNamespace)(value).pipe(
+        Effect.mapError(() => "Enter a namespace such as com.example.app"),
+      ),
+  });
+
 /** Asks for `init`'s options, starting from what the flags and detection gave. */
 const ask = (detected: Init.Options) =>
   Effect.gen(function* () {
@@ -632,11 +648,15 @@ const ask = (detected: Init.Options) =>
         min: 1,
       }),
     );
+    const namespace = Arr.contains(targets, "android")
+      ? Option.some(yield* Prompt.run(namespacePrompt(detected.androidNamespace ?? "")))
+      : Option.none();
     return {
       sourceLocale,
       locales: Arr.filter(Arr.map(Str.split(locales, ","), Str.trim), Str.isNonEmpty),
       targets,
       translationModules: detected.translationModules ?? false,
+      ...optionalKey("androidNamespace", namespace),
     };
   });
 
