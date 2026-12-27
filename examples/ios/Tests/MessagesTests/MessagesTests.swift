@@ -23,9 +23,11 @@ final class MessagesTests: XCTestCase {
       var resource = expectation.actual()
       XCTAssertEqual(resource.locale.identifier(.bcp47), expectation.locale)
       resource.locale = Locale(identifier: expectation.shownIn)
+      let text = String(localized: resource)
+      let shownWhereMade = expectation.shownIn == expectation.locale
       XCTAssertEqual(
-        singleIsolates(String(localized: resource)),
-        expectation.expected,
+        shownWhereMade ? singleIsolates(text) : withoutIsolates(text),
+        shownWhereMade ? expectation.expected : withoutIsolates(expectation.expected),
         "\(expectation.message) made in \(expectation.locale), shown in \(expectation.shownIn)"
       )
     }
@@ -49,6 +51,12 @@ final class MessagesTests: XCTestCase {
     text.replacingOccurrences(
       of: "([\u{2066}-\u{2068}])[\u{2066}-\u{2068}]([^\u{2066}-\u{2069}]*)\u{2069}\u{2069}",
       with: "$1$2\u{2069}", options: .regularExpression)
+  }
+
+  /// Text without isolates: Foundation adds its own around a value that runs against
+  /// the direction of the locale it is shown in.
+  private func withoutIsolates(_ text: String) -> String {
+    text.replacingOccurrences(of: "[\u{2066}-\u{2069}]", with: "", options: .regularExpression)
   }
 
   private func check(_ expectations: [Expectation]) {

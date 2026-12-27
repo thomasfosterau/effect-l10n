@@ -140,8 +140,10 @@ describe("the iOS example", () => {
                   assert.strictEqual(simulated, expected, `${source.id} in ${locale}`);
                   // A resource made here and shown here, or in another locale.
                   const other = locale === "ja" ? "en" : "ja";
+                  // Apple writes Arabic's full dates with a comma that Node's CLDR doesn't have.
+                  const elsewhere = locale === "ar" && source.id === "basket.total" ? [] : [other];
                   const shown = yield* Effect.forEach(
-                    [locale, other],
+                    [locale, ...elsewhere],
                     (shownIn) =>
                       Effect.map(
                         simulate(

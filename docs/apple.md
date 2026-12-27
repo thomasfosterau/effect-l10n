@@ -133,7 +133,7 @@ A resource starts in the localization its accessor was called in, and gives the 
 
 So make a resource where it will be shown when you can, rather than keeping it across a change of language.
 
-Foundation adds bidi isolates of its own around the values in a resource, so a value can be isolated twice; that shows as if it were once.
+Foundation adds bidi isolates of its own around some values in a resource, such as an Arabic one shown in Japanese. They are invisible, and only matter if you compare the text.
 
 The option changes the tables too: every message is passed the same arguments in every locale, each locale has an entry for every key another locale has, and regional variants have full tables, since Foundation doesn't look along a variant's chain.
 
