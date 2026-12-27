@@ -5,6 +5,7 @@ export default packageConfig(
     index: "src/index.ts",
     Catalog: "src/Catalog.ts",
     Config: "src/Config.ts",
+    Coverage: "src/Coverage.ts",
     Diagnostic: "src/Diagnostic.ts",
     Locale: "src/Locale.ts",
     Message: "src/Message.ts",
