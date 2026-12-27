@@ -171,6 +171,20 @@ describe("decode", () => {
     }),
   );
 
+  it.effect("takes a time zone by its IANA name", () =>
+    Effect.gen(function* () {
+      const base = { sourceLocale: "en", locales: ["en"], catalogs: ["a"] };
+      const timeZone = "Australia/Melbourne";
+      assert.strictEqual((yield* decode({ ...base, timeZone })).timeZone, timeZone);
+      const errors = yield* Effect.forEach(
+        ["Not/A_Zone", "+10:00", ""],
+        (zone) => Effect.flip(decode({ ...base, timeZone: zone })),
+        { concurrency: 1 },
+      );
+      assert.isTrue(Arr.every(errors, (error) => error.details.includes("time zone name")));
+    }),
+  );
+
   it.effect("rejects an unknown code in severities", () =>
     Effect.gen(function* () {
       const base = { sourceLocale: "en", locales: ["en"], catalogs: ["a"] };

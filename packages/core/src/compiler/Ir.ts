@@ -77,6 +77,8 @@ export class Project extends Schema.Class<Project, { readonly brand: unique symb
   "@thomasfosterau/effect-l10n/compiler/Project",
 )({
   sourceLocale: Locale,
+  /** The time zone dates and times are in by default; the host's without one. */
+  timeZone: Schema.optionalKey(Schema.String),
   locales: Schema.Array(Locale),
   /** Each locale's fallback chain, itself first and the source last. */
   fallbacks: Schema.Record(Schema.String, Schema.NonEmptyArray(Locale)),
@@ -142,6 +144,7 @@ export const fromProject = (project: LoadedProject): Project => {
   const translations = index(project.translations);
   return new Project({
     sourceLocale: project.sourceLocale,
+    ...optionalKey("timeZone", Option.fromUndefinedOr(project.timeZone)),
     locales: project.locales,
     fallbacks: project.fallbacks,
     messages: Arr.filterMap(Arr.sort(project.messages, byId), (message) =>

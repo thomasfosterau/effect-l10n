@@ -105,7 +105,7 @@ describe("AppleTarget", () => {
     scoped.effect("fails when a root accessor clashes with a generated helper", () =>
       Effect.gen(function* () {
         const errors = yield* Effect.forEach(
-          ["localization", "withLocalization"],
+          ["localization", "withLocalization", "withTimeZone"],
           (id) => Effect.flip(emit([{ id, locales: { en: "a" } }])),
           { concurrency: 1 },
         );
@@ -164,6 +164,25 @@ describe("AppleTarget", () => {
           ".local $who = {$names :l10n:list} {{{$who}, {$n :l10n:relativeTime unit=day}}}",
         ),
         [":l10n:list", ":l10n:relativeTime"],
+      );
+    }),
+  );
+
+  it.effect("reads dates in the project's time zone, and `input` ones in their own", () =>
+    Effect.gen(function* () {
+      const sources = [
+        { id: "at", locales: { en: "{|2026-01-02T15:04:06| :time}" } },
+        { id: "input", locales: { en: "{|2026-01-02T15:04:06| :time timeZone=input}" } },
+      ];
+      const support = (yield* emit(sources, {}, { timeZone: "Asia/Tokyo" }))["L10nSupport.swift"];
+      assert.include(support, 'zoneOverride.get() ?? TimeZone(identifier: "Asia/Tokyo")');
+      const files = yield* emit(sources);
+      assert.notInclude(files["L10nSupport.swift"], "Asia/Tokyo");
+      const swift = files["L10n.swift"];
+      assert.include(swift, 'date(literal: "2026-01-02T15:04:06"), template: "jmm", timeZone: nil');
+      assert.include(
+        swift,
+        'date(literal: "2026-01-02T15:04:06", in: TimeZone(identifier: "UTC")), template: "jmm", timeZone: "UTC"',
       );
     }),
   );
