@@ -14,89 +14,86 @@ export declare const baseLocale: "en";
 /** Where the locale is looked for, in order. */
 export declare const strategy: ReadonlyArray<Strategy>;
 
-/** Whether a value is one of the project's locales. */
-export declare const isLocale: (value: unknown) => value is Locale;
+/** The config's time zone, which dates and times are in unless another is set. */
+export declare const defaultTimeZone: string | undefined;
 
 /** RFC 4647 lookup along CLDR parents: the first locale a requested tag, or one of its parents, names. */
 export declare const negotiate: (requested: ReadonlyArray<string>) => Locale | undefined;
 
-/** The current locale, resolved once and kept until it changes. */
-export declare const getLocale: () => Locale;
-
+/** Whether a value is one of the project's locales. */
+export declare const isLocale: (value: unknown) => value is Locale;
+/** Replaces how the current locale is found, as the SSR middleware does; returns a function that puts back what it replaced. */
+export declare const overwriteGetLocale: (fn: () => Locale) => (() => void);
+/** Replaces how the locale is set, for a framework that keeps it in its own state; returns a function that puts back what it replaced. */
+export declare const overwriteSetLocale: (fn: (locale: Locale) => void) => (() => void);
+/** Calls `listener` with each new locale; returns a function that stops it. */
+export declare const onLocaleChange: (listener: (locale: Locale) => void) => (() => void);
 /**
  * A locale's name for a language switcher, "English (Australia)", in the
  * current locale or in `options.in`: `localeName("de", { in: "de" })` is
  * "Deutsch". A locale it can't name is returned as it is.
  */
-export declare const localeName: (locale: string, options?: { readonly in?: string }) => string;
-
+export declare const localeName: (locale: string, options?: {
+    readonly in?: string;
+}) => string;
+/** Forgets the resolved locale, so the next `getLocale()` reads the strategies again. */
+export declare const invalidateLocale: () => void;
+/** The current locale: the first strategy that names one of the project's locales, kept until it changes. */
+export declare const getLocale: () => Locale;
+/** Sets the locale in every strategy that keeps one, then reloads unless `reload` is false. */
+export declare const setLocale: (locale: Locale, options?: {
+    readonly reload?: boolean;
+}) => void;
+/** A request's locale, from the strategies a server can read. */
+export declare const extractLocaleFromRequest: (request: Request) => Locale;
 /** A locale's text direction, for `dir`: the current locale's by default. */
 export declare const localeDirection: (locale?: Locale) => "ltr" | "rtl";
 
-/** The config's time zone, which dates and times are in unless another is set. */
-export declare const defaultTimeZone: string | undefined;
-
-/** The time zone dates and times are in now: the request's or the page's, else the default; the host's if undefined. */
-export declare const getTimeZone: () => string | undefined;
-
-/** Sets the page's time zone; undefined, or one `Intl` doesn't know, goes back to the default. */
-export declare const setTimeZone: (timeZone: string | undefined) => void;
-
-/** Replaces how the time zone is found; undefined from `fn` leaves the page's or the default. */
-export declare const overwriteGetTimeZone: (fn: () => string | undefined) => void;
-
 /** A time zone as `Intl` names it, or undefined if it doesn't know it. */
 export declare const knownTimeZone: (value: unknown) => string | undefined;
-
-/** Forgets the resolved locale, so the next `getLocale()` reads the strategies again. */
-export declare const invalidateLocale: () => void;
-
-/** Sets the locale in every strategy that keeps one, then reloads unless `reload` is false. */
-export declare const setLocale: (locale: Locale, options?: { readonly reload?: boolean }) => void;
-
-/** Replaces how the current locale is found; returns a function that puts back what it replaced. */
-export declare const overwriteGetLocale: (fn: () => Locale) => () => void;
-
-/** Replaces how the locale is set; returns a function that puts back what it replaced. */
-export declare const overwriteSetLocale: (fn: (locale: Locale) => void) => () => void;
-
-/** Calls `listener` with each new locale; returns a function that stops it. */
-export declare const onLocaleChange: (listener: (locale: Locale) => void) => () => void;
-
-/** A request's locale, from the strategies a server can read. */
-export declare const extractLocaleFromRequest: (request: Request) => Locale;
+/** The time zone dates and times are in now: the request's or the page's, else the default; the host's if undefined. */
+export declare const getTimeZone: () => string | undefined;
+/** Sets the page's time zone; undefined, or one `Intl` doesn't know, goes back to the default. */
+export declare const setTimeZone: (timeZone: string | undefined) => void;
+/** Replaces how the time zone is found, as the SSR middleware does; undefined from `fn` leaves the page's or the default. */
+export declare const overwriteGetTimeZone: (fn: () => string | undefined) => void;
 
 /** How a message is formatted. */
 export interface MessageOptions {
-  /** The locale; the current one by default. */
-  readonly locale?: Locale;
-  /** `default` isolates placeholders with Unicode bidi controls. */
-  readonly bidiIsolation?: "default" | "none";
+    /** The locale; the current one by default. */
+    readonly locale?: Locale;
+    /** `default` isolates placeholders with Unicode bidi controls. */
+    readonly bidiIsolation?: "default" | "none";
 }
-
 /** A formatted part of a message, as `.parts()` returns it. `M` is its markup's names. */
-export type Part<M extends string = string> =
-  | { readonly type: "text"; readonly value: string }
-  | {
-      readonly type: "markup";
-      readonly kind: "open" | "close" | "standalone";
-      readonly name: M;
-      readonly options: Readonly<Record<string, unknown>>;
-      readonly id?: string;
-    }
-  | { readonly type: "fallback"; readonly source: string }
-  | { readonly type: "bidiIsolation"; readonly value: "\u2066" | "\u2067" | "\u2068" | "\u2069" }
-  | {
-      readonly type: "string" | "number" | "datetime";
-      readonly value: string;
-      readonly parts: ReadonlyArray<{ readonly type: string; readonly value: string }>;
-      readonly locale: string;
-      readonly dir?: "ltr" | "rtl";
-      readonly id?: string;
-    };
-
+export type Part<M extends string = string> = {
+    readonly type: "text";
+    readonly value: string;
+} | {
+    readonly type: "markup";
+    readonly kind: "open" | "close" | "standalone";
+    readonly name: M;
+    readonly options: Readonly<Record<string, unknown>>;
+    readonly id?: string;
+} | {
+    readonly type: "fallback";
+    readonly source: string;
+} | {
+    readonly type: "bidiIsolation";
+    readonly value: "\u2066" | "\u2067" | "\u2068" | "\u2069";
+} | {
+    readonly type: "string" | "number" | "datetime";
+    readonly value: string;
+    readonly parts: ReadonlyArray<{
+        readonly type: string;
+        readonly value: string;
+    }>;
+    readonly locale: string;
+    readonly dir?: "ltr" | "rtl";
+    readonly id?: string;
+};
 /** A compiled message: call it for a string, or `.parts()` for rich text. */
 export interface Message<P, M extends string = never> {
-  (params: P, options?: MessageOptions): string;
-  parts(params: P, options?: MessageOptions): Array<Part<M>>;
+    (params: P, options?: MessageOptions): string;
+    parts(params: P, options?: MessageOptions): Array<Part<M>>;
 }

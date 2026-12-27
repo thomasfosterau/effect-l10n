@@ -8,296 +8,332 @@ export const baseLocale = "en";
 /** Where the locale is looked for, in order. */
 export const strategy = ["url","cookie","header","localStorage","custom-session","baseLocale"];
 
-/** Whether a value is one of the project's locales. */
-export const isLocale = (value) => typeof value === "string" && locales.includes(value);
+/** The time zone dates and times are in unless another is set; the host's if undefined. */
+export const defaultTimeZone = undefined;
+
+const rightToLeft = ["ar"];
+const parents = undefined;
+const usesUrl = true;
+const cookieName = "l10n-locale";
+const cookieAttributes = "; path=/; max-age=34560000; samesite=lax";
+const localStorageKey = "l10n-locale";
+const pathnames = {"/about":{"de":"/ueber-uns"}};
+const prefixBaseLocale = false;
+
+const readLocale = (name) => {
+  switch (name) {
+    case "url": return readUrl();
+    case "cookie": return readCookie();
+    case "localStorage": return readStorage();
+    case "custom-session": return readCustom("session");
+    case "baseLocale": return baseLocale;
+  }
+};
+const requestLocale = (name, request) => {
+  switch (name) {
+    case "url": return extractLocaleFromUrl(request.url);
+    case "cookie": return requestCookie(request);
+    case "header": return requestLanguages(request);
+    case "custom-session": return requestCustom("session", request);
+    case "baseLocale": return baseLocale;
+  }
+};
+const writeLocale = (locale, reload) => {
+  const navigated = writeUrl(locale, reload);
+  writeCookie(locale);
+  writeStorage(locale);
+  writeCustom("session", locale);
+  return navigated;
+};
 
 const truncate = (tag) => {
-  const subtags = tag.split("-");
-  subtags.pop();
-  while (subtags.length > 0 && subtags[subtags.length - 1].length === 1) subtags.pop();
-  return subtags.length > 0 ? subtags.join("-") : undefined;
+    const subtags = tag.split("-");
+    subtags.pop();
+    while (subtags.length > 0 && subtags[subtags.length - 1].length === 1)
+        subtags.pop();
+    return subtags.length > 0 ? subtags.join("-") : undefined;
 };
-const parentOf = truncate;
-
+const parentOf = (tag) => {
+    if (parents === undefined)
+        return truncate(tag);
+    const key = tag.toLowerCase();
+    return Object.prototype.hasOwnProperty.call(parents, key) ? parents[key] : truncate(tag);
+};
 /** RFC 4647 lookup along CLDR parents: the first locale a requested tag, or one of its parents, names. */
 export const negotiate = (requested) => {
-  for (const range of requested) {
-    for (let tag = range; tag !== undefined; tag = parentOf(tag)) {
-      const found = locales.find((l) => l.toLowerCase() === tag.toLowerCase());
-      if (found !== undefined) return found;
+    for (const range of requested) {
+        for (let tag = range; tag !== undefined; tag = parentOf(tag)) {
+            const wanted = tag.toLowerCase();
+            const found = locales.find((l) => l.toLowerCase() === wanted);
+            if (found !== undefined)
+                return found;
+        }
     }
-  }
-  return undefined;
-};
-
-const cookieFrom = (header) => {
-  if (!header) return undefined;
-  for (const pair of header.split(";")) {
-    const at = pair.indexOf("=");
-    if (at > 0 && pair.slice(0, at).trim() === "l10n-locale") {
-      try {
-        return decodeURIComponent(pair.slice(at + 1).trim());
-      } catch {
-        return undefined;
-      }
-    }
-  }
-  return undefined;
-};
-
-const acceptLanguage = (header) =>
-  (header || "")
-    .split(",")
-    .map((item, i) => {
-      const [tag, ...params] = item.trim().split(";");
-      const q = params.map((p) => p.trim()).find((p) => p.startsWith("q="));
-      return { tag: tag.trim(), q: q === undefined ? 1 : Number(q.slice(2)), i };
-    })
-    .filter((item) => item.tag !== "" && item.tag !== "*" && item.q > 0)
-    .sort((a, b) => b.q - a.q || a.i - b.i)
-    .map((item) => item.tag);
-
-const storage = (f) => {
-  try {
-    return typeof localStorage === "undefined" ? undefined : f();
-  } catch {
     return undefined;
-  }
 };
 
-const clientStrategies = /* @__PURE__ */ new Map();
-const serverStrategies = /* @__PURE__ */ new Map();
-const custom = (registry, name, f) => (registry.has(name) ? f(registry.get(name)) : undefined);
-
-/** Defines a `custom-<name>` strategy for the client: `getLocale()`, and `setLocale(locale)` if it persists. */
-export const defineCustomClientStrategy = (name, handler) => {
-  clientStrategies.set(name, handler);
-  invalidateLocale();
-};
-
-/** Defines a `custom-<name>` strategy for the server: `getLocale(request)`. */
-export const defineCustomServerStrategy = (name, handler) => {
-  serverStrategies.set(name, handler);
-};
-
-const pathnames = {"/about":{"de":"/ueber-uns"}};
-const localizePath = (path, locale) =>
-  Object.prototype.hasOwnProperty.call(pathnames, path) && pathnames[path][locale] !== undefined ? pathnames[path][locale] : path;
-const canonicalPath = (path, locale) => {
-  for (const canonical of Object.keys(pathnames)) if (pathnames[canonical][locale] === path) return canonical;
-  return path;
-};
-const base = () => (typeof location === "undefined" ? "http://localhost/" : location.href);
-const isAbsolute = (href) => /^[a-z][a-z\d+.-]*:/i.test(href);
-const relative = (url, from) =>
-  url.origin === new URL(from).origin ? url.pathname + url.search + url.hash : url.href;
-
-const prefixBaseLocale = false;
-const split = (pathname) => {
-  const segment = pathname.split("/")[1];
-  const locale = segment === undefined ? undefined : locales.find((l) => l.toLowerCase() === segment.toLowerCase());
-  return locale === undefined ? [undefined, pathname] : [locale, pathname.slice(segment.length + 1) || "/"];
-};
-
-/** The locale a URL names, if any. */
-export const extractLocaleFromUrl = (url) => {
-  const [locale] = split(new URL(url, base()).pathname);
-  return locale !== undefined ? locale : prefixBaseLocale ? undefined : baseLocale;
-};
-
-/** A URL without its locale: the base locale's unprefixed, canonical path. */
-export const deLocalizeUrl = (url) => {
-  const next = new URL(url, base());
-  const [locale, rest] = split(next.pathname);
-  next.pathname = canonicalPath(rest, locale === undefined ? baseLocale : locale);
-  return next;
-};
-
-/** A URL in a locale, the current one by default. */
-export const localizeUrl = (url, options) => {
-  const locale = options !== undefined && options.locale !== undefined ? options.locale : getLocale();
-  const next = deLocalizeUrl(url);
-  const path = localizePath(next.pathname, locale);
-  next.pathname = locale === baseLocale && !prefixBaseLocale ? path : "/" + locale + (path === "/" ? "/" : path);
-  return next;
-};
-
-/** An href in a locale: relative stays relative when it stays on this origin. */
-export const localizeHref = (href, options) => {
-  const url = localizeUrl(href, options);
-  return isAbsolute(href) ? url.href : relative(url, base());
-};
-
-/** An href without its locale. */
-export const deLocalizeHref = (href) => {
-  const url = deLocalizeUrl(href);
-  return isAbsolute(href) ? url.href : relative(url, base());
-};
-
-/** The URL in every locale, and `x-default`, for `<link rel="alternate" hreflang>`. */
-export const alternates = (url) =>
-  locales
-    .map((locale) => ({ hreflang: locale, href: localizeUrl(url, { locale }).href }))
-    .concat([{ hreflang: "x-default", href: localizeUrl(url, { locale: baseLocale }).href }]);
-
-let current;
+/** Whether a value is one of the project's locales. */
+export const isLocale = (value) => typeof value === "string" && locales.includes(value);
 let resolved;
 let resolvedHref;
 let getter;
 let setter;
 const listeners = /* @__PURE__ */ new Set();
-
-/** Replaces how the current locale is found, as the SSR middleware does; returns a function that undoes it. */
+/** Replaces how the current locale is found, as the SSR middleware does; returns a function that puts back what it replaced. */
 export const overwriteGetLocale = (fn) => {
-  const previous = getter;
-  getter = fn;
-  resolved = undefined;
-  return () => void overwriteGetLocale(previous);
+    const previous = getter;
+    getter = fn;
+    resolved = undefined;
+    return () => {
+        getter = previous;
+        resolved = undefined;
+    };
 };
-
-/** Replaces how the locale is set, for a framework that keeps it in its own state; returns a function that undoes it. */
+/** Replaces how the locale is set, for a framework that keeps it in its own state; returns a function that puts back what it replaced. */
 export const overwriteSetLocale = (fn) => {
-  const previous = setter;
-  setter = fn;
-  return () => void overwriteSetLocale(previous);
+    const previous = setter;
+    setter = fn;
+    return () => {
+        setter = previous;
+    };
 };
-
 /** Calls `listener` with each new locale; returns a function that stops it. */
 export const onLocaleChange = (listener) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+    listeners.add(listener);
+    return () => {
+        listeners.delete(listener);
+    };
 };
-
-const resolveLocale = () => {
-  for (const name of strategy) {
-    let found;
-    switch (name) {
-      case "url": found = typeof location === "undefined" ? undefined : extractLocaleFromUrl(location.href); break;
-      case "cookie": found = typeof document === "undefined" ? undefined : cookieFrom(document.cookie); break;
-      case "header": found = undefined; break;
-      case "localStorage": found = storage(() => localStorage.getItem("l10n-locale")); break;
-      case "custom-session": found = custom(clientStrategies, "session", (s) => s.getLocale()); break;
-      case "baseLocale": found = baseLocale; break;
+/** The first of the project's locales that a strategy gives. */
+const firstLocale = (from) => {
+    for (const name of strategy) {
+        const found = from(name);
+        if (isLocale(found))
+            return found;
     }
-    if (isLocale(found)) return found;
-  }
-  return baseLocale;
+    return baseLocale;
 };
-
 const displayNames = /* @__PURE__ */ new Map();
-
-/** A locale's name for a language switcher, in the current locale or `options.in`. */
+/**
+ * A locale's name for a language switcher, "English (Australia)", in the
+ * current locale or in `options.in`: `localeName("de", { in: "de" })` is
+ * "Deutsch". A locale it can't name is returned as it is.
+ */
 export const localeName = (locale, options) => {
-  const language = options === undefined || options.in === undefined ? getLocale() : options.in;
-  try {
-    let names = displayNames.get(language);
-    if (names === undefined) {
-      names = new Intl.DisplayNames(language, { type: "language", languageDisplay: "standard" });
-      displayNames.set(language, names);
+    const language = options?.in ?? getLocale();
+    try {
+        let names = displayNames.get(language);
+        if (names === undefined) {
+            names = new Intl.DisplayNames(language, { type: "language", languageDisplay: "standard" });
+            displayNames.set(language, names);
+        }
+        return names.of(locale) || locale;
     }
-    return names.of(locale) || locale;
-  } catch {
-    return locale;
-  }
+    catch {
+        return locale;
+    }
 };
-
 /** Forgets the resolved locale, so the next `getLocale()` reads the strategies again. */
 export const invalidateLocale = () => {
-  resolved = undefined;
-};
-
-/** The current locale: the first strategy that names one of the project's locales. */
-export const getLocale = () => {
-  if (getter !== undefined) return getter();
-  const href = typeof location === "undefined" ? undefined : location.href;
-  if (href !== resolvedHref) {
-    resolvedHref = href;
     resolved = undefined;
-  }
-  if (resolved === undefined) resolved = resolveLocale();
-  return resolved;
 };
-
+/** The current locale: the first strategy that names one of the project's locales, kept until it changes. */
+export const getLocale = () => {
+    if (getter !== undefined)
+        return getter();
+    if (usesUrl) {
+        const href = typeof location === "undefined" ? undefined : location.href;
+        if (href !== resolvedHref) {
+            resolvedHref = href;
+            resolved = undefined;
+        }
+    }
+    if (resolved === undefined)
+        resolved = firstLocale(readLocale);
+    return resolved;
+};
 /** Sets the locale in every strategy that keeps one, then reloads unless `reload` is false. */
 export const setLocale = (locale, options) => {
-  if (!isLocale(locale)) return;
-  const reload = options === undefined || options.reload !== false;
-  const previous = getLocale();
-  if (setter !== undefined) {
-    setter(locale);
-    resolved = undefined;
-  } else {
-    let navigated = false;
-    if (typeof location !== "undefined") {
-      const next = localizeUrl(location.href, { locale }).href;
-      if (next !== location.href) {
-        if (reload) location.href = next;
-        else history.pushState(null, "", next);
-        navigated = true;
-      }
+    if (!isLocale(locale))
+        return;
+    const reload = options === undefined || options.reload !== false;
+    const previous = getLocale();
+    if (setter !== undefined) {
+        setter(locale);
+        resolved = undefined;
     }
-    if (typeof document !== "undefined")
-      document.cookie = "l10n-locale=" + encodeURIComponent(locale) + "; path=/; max-age=34560000; samesite=lax";
-    storage(() => localStorage.setItem("l10n-locale", locale));
-    custom(clientStrategies, "session", (s) => s.setLocale && s.setLocale(locale));
-    resolved = undefined;
-    if (reload && !navigated && locale !== previous && typeof location !== "undefined") location.reload();
-  }
-  if (locale !== previous) for (const listener of listeners) listener(locale);
+    else {
+        const navigated = writeLocale(locale, reload);
+        resolved = undefined;
+        if (reload && !navigated && locale !== previous && typeof location !== "undefined")
+            location.reload();
+    }
+    if (locale !== previous)
+        for (const listener of listeners)
+            listener(locale);
 };
-
 /** A request's locale, from the strategies a server can read. */
-export const extractLocaleFromRequest = (request) => {
-  for (const name of strategy) {
-    let found;
-    switch (name) {
-      case "url": found = extractLocaleFromUrl(request.url); break;
-      case "cookie": found = cookieFrom(request.headers.get("cookie")); break;
-      case "header": found = negotiate(acceptLanguage(request.headers.get("accept-language"))); break;
-      case "custom-session": found = custom(serverStrategies, "session", (s) => s.getLocale(request)); break;
-      case "baseLocale": found = baseLocale; break;
-    }
-    if (isLocale(found)) return found;
-  }
-  return baseLocale;
+export const extractLocaleFromRequest = (request) => firstLocale((name) => requestLocale(name, request));
+/** A locale's text direction, for `dir`: the current locale's by default. */
+export const localeDirection = (locale) => rightToLeft.includes(locale ?? getLocale()) ? "rtl" : "ltr";
+
+const base = () => typeof location === "undefined" ? "http://localhost/" : location.href;
+
+const localizePath = (path, locale) => Object.prototype.hasOwnProperty.call(pathnames, path) ? (pathnames[path][locale] ?? path) : path;
+const canonicalPath = (path, locale) => {
+    for (const canonical of Object.keys(pathnames))
+        if (pathnames[canonical][locale] === path)
+            return canonical;
+    return path;
 };
 
-const rightToLeft = ["ar"];
+const split = (pathname) => {
+    const segment = pathname.split("/")[1] ?? "";
+    const locale = locales.find((l) => l.toLowerCase() === segment.toLowerCase());
+    return locale === undefined
+        ? [undefined, pathname]
+        : [locale, pathname.slice(segment.length + 1) || "/"];
+};
+/** The locale a URL names, if any. */
+export const extractLocaleFromUrl = (url) => {
+    const [locale] = split(new URL(url, base()).pathname);
+    return locale !== undefined ? locale : prefixBaseLocale ? undefined : baseLocale;
+};
+/** A URL without its locale: the base locale's unprefixed, canonical path. */
+export const deLocalizeUrl = (url) => {
+    const next = new URL(url, base());
+    const [locale, rest] = split(next.pathname);
+    next.pathname = canonicalPath(rest, locale === undefined ? baseLocale : locale);
+    return next;
+};
+/** A URL in a locale, the current one by default. */
+export const localizeUrl = (url, options) => {
+    const locale = options?.locale ?? getLocale();
+    const next = deLocalizeUrl(url);
+    const path = localizePath(next.pathname, locale);
+    next.pathname =
+        locale === baseLocale && !prefixBaseLocale ? path : "/" + locale + (path === "/" ? "/" : path);
+    return next;
+};
 
-/** A locale's text direction, for `dir`: the current locale's by default. */
-export const localeDirection = (locale) =>
-  rightToLeft.includes(locale ?? getLocale()) ? "rtl" : "ltr";
+const isAbsolute = (href) => /^[a-z][a-z\d+.-]*:/i.test(href);
+const relative = (url, from) => url.origin === new URL(from).origin ? url.pathname + url.search + url.hash : url.href;
+/** An href in a locale, the current one by default: relative stays relative when it stays on this origin. */
+export const localizeHref = (href, options) => {
+    const url = localizeUrl(href, options);
+    return isAbsolute(href) ? url.href : relative(url, base());
+};
+/** An href without its locale. */
+export const deLocalizeHref = (href) => {
+    const url = deLocalizeUrl(href);
+    return isAbsolute(href) ? url.href : relative(url, base());
+};
+/** The URL in every locale, and `x-default`, for `<link rel="alternate" hreflang>`. */
+export const alternates = (url) => [
+    ...locales.map((locale) => ({ hreflang: locale, href: localizeUrl(url, { locale }).href })),
+    { hreflang: "x-default", href: localizeUrl(url, { locale: baseLocale }).href },
+];
+const readUrl = () => typeof location === "undefined" ? undefined : extractLocaleFromUrl(location.href);
+/**
+ * Goes to the page's URL in a locale; whether that loads or shows another.
+ */
+const writeUrl = (locale, reload) => {
+    if (typeof location === "undefined")
+        return false;
+    const next = localizeUrl(location.href, { locale }).href;
+    if (next === location.href)
+        return false;
+    if (reload)
+        location.href = next;
+    else
+        history.pushState(null, "", next);
+    return true;
+};
 
-/** The time zone dates and times are in unless another is set; the host's if undefined. */
-export const defaultTimeZone = undefined;
+const cookieFrom = (header) => {
+    if (!header)
+        return undefined;
+    for (const pair of header.split(";")) {
+        const at = pair.indexOf("=");
+        if (at > 0 && pair.slice(0, at).trim() === cookieName) {
+            try {
+                return decodeURIComponent(pair.slice(at + 1).trim());
+            }
+            catch {
+                return undefined;
+            }
+        }
+    }
+    return undefined;
+};
+const readCookie = () => typeof document === "undefined" ? undefined : cookieFrom(document.cookie);
+const requestCookie = (request) => cookieFrom(request.headers.get("cookie"));
+const writeCookie = (locale) => {
+    if (typeof document !== "undefined")
+        document.cookie = `${cookieName}=` + encodeURIComponent(locale) + cookieAttributes;
+};
+
+const acceptLanguage = (header) => (header || "")
+    .split(",")
+    .map((item, i) => {
+    const [tag = "", ...params] = item.trim().split(";");
+    const q = params.map((p) => p.trim()).find((p) => p.startsWith("q="));
+    return { tag: tag.trim(), q: q === undefined ? 1 : Number(q.slice(2)), i };
+})
+    .filter((item) => item.tag !== "" && item.tag !== "*" && item.q > 0)
+    .sort((a, b) => b.q - a.q || a.i - b.i)
+    .map((item) => item.tag);
+const requestLanguages = (request) => negotiate(acceptLanguage(request.headers.get("accept-language")));
+
+const storage = (f) => {
+    try {
+        return typeof localStorage === "undefined" ? undefined : f();
+    }
+    catch {
+        return undefined;
+    }
+};
+const readStorage = () => storage(() => localStorage.getItem(localStorageKey));
+const writeStorage = (locale) => storage(() => localStorage.setItem(localStorageKey, locale));
+
+const clientStrategies = /* @__PURE__ */ new Map();
+const serverStrategies = /* @__PURE__ */ new Map();
+const readCustom = (name) => clientStrategies.get(name)?.getLocale();
+const requestCustom = (name, request) => serverStrategies.get(name)?.getLocale(request);
+const writeCustom = (name, locale) => clientStrategies.get(name)?.setLocale?.(locale);
+/** Defines a `custom-<name>` strategy for the client: `getLocale()`, and `setLocale(locale)` if it persists. */
+export const defineCustomClientStrategy = (name, handler) => {
+    clientStrategies.set(name, handler);
+    invalidateLocale();
+};
+/** Defines a `custom-<name>` strategy for the server: `getLocale(request)`. */
+export const defineCustomServerStrategy = (name, handler) => {
+    serverStrategies.set(name, handler);
+};
 
 let zone;
 let zoneGetter;
-
 /** A time zone as `Intl` names it, or undefined if it doesn't know it. */
 export const knownTimeZone = (value) => {
-  if (typeof value !== "string") return undefined;
-  try {
-    return new Intl.DateTimeFormat("en", { timeZone: value }).resolvedOptions().timeZone;
-  } catch {
-    return undefined;
-  }
+    if (typeof value !== "string")
+        return undefined;
+    try {
+        return new Intl.DateTimeFormat("en", { timeZone: value }).resolvedOptions().timeZone;
+    }
+    catch {
+        return undefined;
+    }
 };
-
-/** The time zone dates and times are in now: the request's or the page's, else the default. */
+/** The time zone dates and times are in now: the request's or the page's, else the default; the host's if undefined. */
 export const getTimeZone = () => {
-  const found = zoneGetter && zoneGetter();
-  return found ?? zone ?? defaultTimeZone;
+    const found = zoneGetter && zoneGetter();
+    return found ?? zone ?? defaultTimeZone;
 };
-
 /** Sets the page's time zone; undefined, or one `Intl` doesn't know, goes back to the default. */
-export const setTimeZone = (value) => {
-  zone = knownTimeZone(value);
+export const setTimeZone = (timeZone) => {
+    zone = knownTimeZone(timeZone);
 };
-
-/** Replaces how the time zone is found, as the SSR middleware does. */
+/** Replaces how the time zone is found, as the SSR middleware does; undefined from `fn` leaves the page's or the default. */
 export const overwriteGetTimeZone = (fn) => {
-  zoneGetter = fn;
+    zoneGetter = fn;
 };

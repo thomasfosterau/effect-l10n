@@ -201,6 +201,7 @@ export default defineConfig({
           "effect/avoid-untagged-errors": "off",
           "effect/casting-awareness": "off",
           "effect/imperative-loops": "off",
+          "effect/no-known-value-widening": "off",
           "effect/no-length-comparison": "off",
           "effect/no-object-parameters": "off",
           "effect/no-runtime-typeof": "off",
@@ -208,6 +209,7 @@ export default defineConfig({
           "effect/no-unknown-returns": "off",
           "effect/no-unsafe-dictionary-type": "off",
           "effect/prefer-arr-match": "off",
+          "effect/prefer-arr-sort": "off",
           "effect/prefer-effect-is": "off",
           "effect/prefer-option-over-null": "off",
           "effect/require-safety-comment-for-type-assertion": "off",
@@ -216,12 +218,14 @@ export default defineConfig({
           "typescript/no-unsafe-type-assertion": "off",
           // Lists of a few words, in code whose size matters.
           "unicorn/prefer-set-has": "off",
+          // `toSorted` is newer than some browsers apps support.
+          "unicorn/no-array-sort": "off",
           "promise/always-return": "off",
         },
       },
       // It imports the runtime as text, through a plugin the linter doesn't run.
       {
-        files: ["packages/web/src/internal/format.ts"],
+        files: ["packages/web/src/internal/{format,runtime}.ts"],
         rules: { "import/namespace": "off" },
       },
       // Writes a string into generated source.

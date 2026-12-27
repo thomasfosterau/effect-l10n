@@ -18,16 +18,12 @@ const options: ts.CompilerOptions = {
 
 const isImport = (node: ts.Statement): node is ts.ImportDeclaration => ts.isImportDeclaration(node);
 
-/** The name of the constant a statement declares, or none. */
-const nameOf = (node: ts.Statement): string => {
-  if (!ts.isVariableStatement(node)) return "";
-  const name = node.declarationList.declarations[0]?.name;
-  return name !== undefined && ts.isIdentifier(name) ? name.text : "";
-};
+const isInternal = (node: ts.Statement): boolean =>
+  ts.getJSDocTags(node).some((tag) => tag.tagName.text === "internal");
 
 /**
- * The source without its imports, which the target writes, and with only its
- * `$` constants and its types exported: the others are exported only for the
+ * The source without its imports, which the target writes, and without the
+ * `export` of what is tagged `@internal`: that is exported only for the
  * modules here to share.
  */
 const emittedPart = (path: string, source: string): string => {
@@ -35,15 +31,13 @@ const emittedPart = (path: string, source: string): string => {
   const cuts = file.statements.flatMap((node): ReadonlyArray<readonly [number, number]> => {
     // From the start of the text, so the file's own comment goes too.
     if (isImport(node)) return [[node.getFullStart(), node.getEnd()]];
-    const name = nameOf(node);
-    const modifier = ts.isVariableStatement(node)
-      ? node.modifiers?.find((m) => m.kind === ts.SyntaxKind.ExportKeyword)
-      : undefined;
-    return modifier === undefined || name === "" || name.startsWith("$")
-      ? []
-      : [[modifier.getStart(), modifier.getEnd() + 1]];
+    return isInternal(node) ? [[node.getStart(), node.getStart() + "export ".length]] : [];
   });
-  return cuts.reduceRight((text, [from, to]) => text.slice(0, from) + text.slice(to), source);
+  const emitted = cuts
+    .reduceRight((text, [from, to]) => text.slice(0, from) + text.slice(to), source)
+    .replace(/\/\*\* @internal \*\/\n|\n \*(?=\n \* @internal)|\n \* @internal/g, "");
+  // Without this a module that exports nothing would be a script, with "use strict".
+  return `${emitted}\nexport {};\n`;
 };
 
 const withoutEmptyExport = (text: string): string => text.replace(/^export \{\};\n/m, "").trim();

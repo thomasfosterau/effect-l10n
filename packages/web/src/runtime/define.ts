@@ -1,7 +1,7 @@
 // Adapts a project's function definition to the shape of the defaults: a
 // decoder that throws rejects its value, and a handler or method that throws
 // makes the expression fall back.
-import { getTimeZone } from "./generated";
+import { getTimeZone } from "./timeZone";
 import { type Def, NO } from "./internal";
 
 /** What a project's function resolves to. */
