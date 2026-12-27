@@ -17,6 +17,9 @@ import * as Layer from "effect/Layer";
 import * as MutableHashSet from "effect/MutableHashSet";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as ChildProcess from "effect/process/ChildProcess";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as References from "effect/References";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
@@ -145,28 +148,76 @@ const validate = Command.make(
   ]),
 );
 
+/**
+ * The command that starts this CLI, which `watch` runs each build with: a
+ * process of its own imports every module afresh, whatever imports it, and
+ * takes its memory with it. Without one, `watch` builds in this process,
+ * which sees an edit only to a module it loads directly.
+ *
+ * @category services
+ * @since 0.3.0
+ */
+export const Executable = Context.Reference<
+  Option.Option<{ readonly command: string; readonly args: ReadonlyArray<string> }>
+>("@thomasfosterau/effect-l10n/cli/Executable", { defaultValue: () => Option.none() });
+
+/** One build of `watch`, in this process, printed as `compile` prints it. */
+const buildHere = (format: Output.Format, service: (typeof Compiler)["Service"]) =>
+  Effect.result(service.build).pipe(
+    Effect.flatMap(
+      Result.match({
+        onFailure: (error) => Effect.logError(error.message),
+        onSuccess: (result) =>
+          Effect.flatMap(service.locate(result), (located) =>
+            Output.present(format, result, located, true),
+          ).pipe(
+            Effect.catchTag("ProblemsFound", () => Effect.void),
+            Effect.tapError(Effect.logError),
+          ),
+      }),
+    ),
+  );
+
 const watch = Command.make(
   "watch",
   { targets: targetFlag, outDir: outDirFlag },
   Effect.fn("Cli.watch")(function* ({ targets, outDir }) {
     const flags = yield* root;
-    return yield* withCompiler({ ...flags, targets, outDir }, (service) =>
-      service.watch.pipe(
-        Stream.runForEach((build) =>
-          Result.match(build, {
-            onFailure: (error) => Effect.logError(error.message),
-            onSuccess: (result) =>
-              Effect.flatMap(service.locate(result), (located) =>
-                Output.present(flags.format, result, located, true),
-              ).pipe(
-                Effect.catchTag("ProblemsFound", () => Effect.void),
-                Effect.tapError(Effect.logError),
-              ),
-          }).pipe(Effect.andThen(Effect.logInfo("Watching for changes; press Ctrl+C to stop."))),
+    const executable = yield* Executable;
+    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+    const logLevel = yield* References.MinimumLogLevel;
+    const args = [
+      "--cwd",
+      flags.cwd,
+      "--format",
+      flags.format,
+      "--log-level",
+      Str.toLowerCase(logLevel),
+      ...Option.match(flags.config, { onNone: () => [], onSome: (file) => ["--config", file] }),
+      "compile",
+      ...Arr.flatMap(targets, (target) => ["--target", target]),
+      ...Option.match(outDir, { onNone: () => [], onSome: (dir) => ["--out-dir", dir] }),
+    ];
+    return yield* withCompiler({ ...flags, targets, outDir }, (service) => {
+      const build = Option.match(executable, {
+        onNone: () => buildHere(flags.format, service),
+        // It has printed its findings, so its exit code has nothing to add.
+        onSome: ({ command, args: prefix }) =>
+          spawner.exitCode(
+            ChildProcess.make(command, [...prefix, ...args], {
+              stdin: "ignore",
+              stdout: "inherit",
+              stderr: "inherit",
+            }),
+          ),
+      });
+      return service.changes.pipe(
+        Stream.runForEach(() =>
+          Effect.andThen(build, Effect.logInfo("Watching for changes; press Ctrl+C to stop.")),
         ),
         Effect.onInterrupt(() => Effect.logInfo("Stopped watching.")),
-      ),
-    );
+      );
+    });
   }),
 ).pipe(
   Command.withDescription(

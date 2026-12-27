@@ -2,8 +2,8 @@
  * Loads TypeScript modules (the config and catalogs) at build time. The
  * default layer uses the runtime's own `import()`, so it needs a runtime
  * that runs TypeScript: Node 22.18 or later, Bun, Deno, or Vite's module
- * runner. A module is loaded again once its file changes, so watch builds
- * see edits; the modules it imports are not.
+ * runner. A module is loaded again once its file changes; the modules it
+ * imports are not, so the CLI's `watch` runs each build in a new process.
  *
  * @since 0.1.0
  */

@@ -21,13 +21,14 @@ With Effect, provide `NodeCompiler.layer({ cwd })` (or `Compiler.layerFromConfig
 
 - `build` loads the project, compiles it and writes each target's files to `<outDir>/<target>/` (`outDir` is `generated/l10n` unless the config says otherwise).
 - `watch` builds, then builds again after each burst of changes under the root (debounced, 100 ms by default), ignoring the output directory. A failed build is a failed `Result` in the stream, and the next change builds again.
+- `changes` gives an element once it is watching, then one after each burst of changes, without building.
 - `check` loads the project and compiles it without writing anything.
 - `compile` compiles a loaded project without writing anything.
 - `locate` places a build's findings in their files, for the renderers in `Report` ([diagnostics](diagnostics.md#rendering)).
 
 Builds are incremental. Each target's lowered messages are cached by their content and the target's capabilities, so a change re-lowers only the messages it touches. A target writes only the files whose contents changed, and removes the files it wrote last time but no longer emits (it keeps a `.effect-l10n-manifest.json` in its directory). Output is deterministic: messages are sorted by ID, so two builds of the same project are byte-identical.
 
-In watch mode, edited catalogs are re-imported, but modules they import are not, and a changed config needs a restart.
+`watch` builds in the calling process, where an edited catalog, config or translation module is imported again but the modules it imports are not, and a changed config needs a new `Compiler`. The [CLI](cli.md)'s `watch` runs each build in a process of its own instead, so it sees every edit. To do the same, run a fresh build on each element of `changes`.
 
 ## Pipeline
 

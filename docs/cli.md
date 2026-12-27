@@ -20,7 +20,7 @@ effect-l10n compile
 | `validate`  | Loads and compiles the project without writing anything; for CI                                                     |
 | `translate` | Asks the config's `translator` to draft every missing or stale translation, and writes the drafts                   |
 
-`compile`, `watch` and `validate` take `--target <name>` (`-t`), repeatable, to build only some of the config's targets. `compile` and `watch` take `--out-dir <dir>` to write somewhere other than the config's `outDir`.
+`compile`, `watch` and `validate` take `--target <name>` (`-t`), repeatable, to build only some of the config's targets. `compile` and `watch` take `--out-dir <dir>` to write somewhere other than the config's `outDir`. `watch` runs each build as a new `compile` process, so an edit to any module counts, the config and the modules a catalog, translation or config imports included.
 
 `init` looks at the project root: a `vite.config.*` or a `vite` dependency gets the web target, a `Package.swift`, `.xcodeproj` or `.xcworkspace` gets the Apple target, and a project with neither gets the web target. It warns about a Gradle build, since the Android target hasn't landed. `--source-locale` (default `en`), `--locales en,de,fr` and `--target web|apple` override what it would choose. `--translation-modules` opts in to executing TypeScript translation modules by writing `translations.modules: true`; without it, the scaffold is JSON-only. In a terminal it asks for the locale and target options, starting from those; `--yes` (`-y`) doesn't. It won't replace an existing config without `--force`, and never replaces the other files.
 
