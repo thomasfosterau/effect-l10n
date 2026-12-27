@@ -1,0 +1,5 @@
+{
+  "cart.items_one": "{{count, number(maximumFractionDigits: 0)}} item",
+  "cart.items_other": "{{count, number(maximumFractionDigits: 0)}} items",
+  "greeting": "Hello, {{name}}!"
+}

@@ -4,6 +4,7 @@
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { assert, describe, it } from "@effect/vitest";
+import * as Testing from "@thomasfosterau/effect-l10n/compiler/Testing";
 import {
   coerceAll,
   type Input,
@@ -24,8 +25,7 @@ import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
 import { Options, target } from "./AppleTarget";
-import { project, type Source } from "./__fixtures__/harness";
-import { reference } from "./__fixtures__/reference";
+import { project } from "./__fixtures__/harness";
 import { Catalog, simulate } from "./__fixtures__/simulator";
 import { swiftIdentifier, swiftString, swiftTypes } from "./internal/swift";
 
@@ -97,7 +97,7 @@ const swiftLiteral = (value: Input): string =>
 const platform = Layer.mergeAll(NodeFileSystem.layer, NodePath.layer);
 
 describe("the iOS example", () => {
-  it.layer(Layer.mergeAll(platform, reference))((scoped) => {
+  it.layer(Layer.mergeAll(platform, Testing.reference))((scoped) => {
     scoped.effect(
       "is generated, and its expectations are what its resources give",
       () =>
@@ -107,7 +107,7 @@ describe("the iOS example", () => {
           const { messages } = yield* Schema.decodeEffect(Messages)(
             yield* fs.readFileString(path.join(example, "messages.json")),
           );
-          const sources = Arr.map(messages, (m): Source => m);
+          const sources = Arr.map(messages, (m): Testing.Source => m);
           const lowered = yield* project(sources, { variants: { "en-AU": "en" } });
           const emit = (options: typeof Options.Encoded) =>
             Effect.flatMap(Schema.decodeEffect(Options)(options), (decoded) =>

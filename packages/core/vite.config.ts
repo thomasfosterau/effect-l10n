@@ -46,6 +46,7 @@ export default packageConfig(
     "compiler/Lowering": "src/compiler/Lowering.ts",
     "compiler/Plan": "src/compiler/Plan.ts",
     "compiler/Target": "src/compiler/Target.ts",
+    "compiler/Testing": "src/compiler/Testing.ts",
     "compiler/internal/native/index": "src/compiler/internal/native/index.ts",
     "bundler/index": "src/bundler/index.ts",
     "bundler/Session": "src/bundler/Session.ts",

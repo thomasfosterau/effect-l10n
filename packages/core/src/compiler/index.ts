@@ -35,3 +35,8 @@ export * as Plan from "./Plan";
  * @since 0.1.0
  */
 export * as Target from "./Target";
+
+/**
+ * @since 0.3.0
+ */
+export * as Testing from "./Testing";

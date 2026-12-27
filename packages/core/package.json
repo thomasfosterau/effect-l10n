@@ -218,6 +218,10 @@
       "types": "./dist/compiler/Target.d.ts",
       "default": "./dist/compiler/Target.js"
     },
+    "./compiler/Testing": {
+      "types": "./dist/compiler/Testing.d.ts",
+      "default": "./dist/compiler/Testing.js"
+    },
     "./compiler/internal/native": {
       "types": "./dist/compiler/internal/native/index.d.ts",
       "default": "./dist/compiler/internal/native/index.js"

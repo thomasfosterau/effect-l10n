@@ -4,6 +4,7 @@
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { assert, describe, it } from "@effect/vitest";
+import * as Testing from "@thomasfosterau/effect-l10n/compiler/Testing";
 import {
   coerceAll,
   type Input,
@@ -26,7 +27,6 @@ import * as Schema from "effect/Schema";
 import { Options, target } from "./AndroidTarget";
 import { cases, checks, escapes, type Sample } from "./__fixtures__/example";
 import { project } from "./__fixtures__/harness";
-import { reference } from "./__fixtures__/reference";
 import { appOf, simulate } from "./__fixtures__/simulator";
 import { kotlinIdentifier, kotlinString } from "./internal/kotlin";
 
@@ -146,7 +146,7 @@ ${Arr.join(
 const kotlin = { package: "com.example.basket.l10n", namespace: "com.example.basket" };
 
 describe("the Android example", () => {
-  it.layer(Layer.mergeAll(platform, reference))((scoped) => {
+  it.layer(Layer.mergeAll(platform, Testing.reference))((scoped) => {
     scoped.effect(
       "is generated, and its expectations are what its resources give",
       () =>

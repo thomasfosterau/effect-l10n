@@ -16,7 +16,8 @@ import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import { chromium, type Page } from "playwright";
 import { build } from "vite-plus";
-import { emit, importFrom, type Source } from "../src/__fixtures__/harness";
+import type { Source } from "@thomasfosterau/effect-l10n/compiler/Testing";
+import { emit, importFrom } from "../src/__fixtures__/harness";
 import { quote } from "../src/internal/codegen";
 
 const json = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));

@@ -1,6 +1,7 @@
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { assert, describe, it } from "@effect/vitest";
+import * as Testing from "@thomasfosterau/effect-l10n/compiler/Testing";
 import { expectGoldenTree } from "@thomasfosterau/effect-l10n-testing";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -10,7 +11,7 @@ import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import { Options, target } from "./AndroidTarget";
-import { emit, project, type Source } from "./__fixtures__/harness";
+import { emit, project } from "./__fixtures__/harness";
 import { readTable } from "./__fixtures__/simulator";
 
 const platform = Layer.mergeAll(NodeFileSystem.layer, NodePath.layer);
@@ -28,7 +29,7 @@ const findings = (source: string, options: typeof Options.Encoded = { kotlin: fa
     );
   });
 
-const fixture: ReadonlyArray<Source> = [
+const fixture: ReadonlyArray<Testing.Source> = [
   {
     id: "notes.quoted",
     description: 'Quotes, "escapes" and */ in a comment -- all of them-',
@@ -133,7 +134,7 @@ describe("AndroidTarget", () => {
 
   it.effect("writes a table per locale, with Android's qualifiers", () =>
     Effect.gen(function* () {
-      const sources: ReadonlyArray<Source> = [
+      const sources: ReadonlyArray<Testing.Source> = [
         {
           id: "hello",
           locales: { en: "Hello", "pt-BR": "Olá", "sr-Latn": "Zdravo", he: "שלום", id: "Halo" },
