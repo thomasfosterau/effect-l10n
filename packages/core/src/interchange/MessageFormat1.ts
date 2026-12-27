@@ -8,12 +8,21 @@ import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
-import * as Schema from "effect/Schema";
 import * as DataModel from "../messageformat/DataModel";
 import { type Choice, type Node, parse } from "./internal/icu";
+import {
+  append as appendPart,
+  call,
+  freeName,
+  isName,
+  literal,
+  nameOf,
+  type Part,
+  reference,
+  variable,
+} from "./internal/model";
 import { functionOf } from "./internal/styles";
 import { MessageFormat1Error, UnsupportedFeature } from "./MessageFormat1Error";
 
@@ -55,7 +64,6 @@ export interface Converted {
 }
 
 type Parsed<A> = Result.Result<A, MessageFormat1Error>;
-type Part = DataModel.Pattern[number];
 
 const unsupported = (offset: number, feature: string): Parsed<never> =>
   Result.fail(new MessageFormat1Error({ reason: new UnsupportedFeature({ offset, feature }) }));
@@ -68,27 +76,12 @@ const descendants = (nodes: ReadonlyArray<Node>): ReadonlyArray<Node> =>
     return [node, ...Arr.flatMap(node.cases, (option) => descendants(option.nodes))];
   });
 
-const isName = (name: string): boolean => Schema.is(DataModel.Name)(name);
-
-/** An argument's or tag's name in MessageFormat 2, where one can't start with a digit. */
-const nameOf = (name: string): string => (isName(name) ? name : `_${name}`);
-
 const renamed = (nodes: ReadonlyArray<Node>): ReadonlyArray<Warning> =>
   Arr.flatMap(nodes, (node) =>
     "name" in node && nameOf(node.name) !== node.name
       ? [{ offset: node.offset, message: `\`${node.name}\` is now \`${nameOf(node.name)}\`` }]
       : [],
   );
-
-const literal = (value: string) => new DataModel.Literal({ value });
-const variable = (name: string) => new DataModel.VariableRef({ name });
-const reference = (name: string) => new DataModel.VariableExpression({ arg: variable(name) });
-
-const call = (name: string, fn: string, options: R.ReadonlyRecord<string, string> = {}) =>
-  new DataModel.VariableExpression({
-    arg: variable(name),
-    function: new DataModel.FunctionRef({ name: fn, options: R.map(options, literal) }),
-  });
 
 /**
  * A selector: a variable, and the keys its cases have. Choices with the same
@@ -119,9 +112,6 @@ interface Declared {
   readonly variables: R.ReadonlyRecord<string, string>;
   readonly taken: ReadonlyArray<string>;
 }
-
-const freeName = (taken: ReadonlyArray<string>, name: string): string =>
-  Arr.contains(taken, name) ? freeName(taken, `${name}_`) : name;
 
 const functions = {
   plural: { name: "number", options: {} },
@@ -190,16 +180,10 @@ interface Path {
   readonly pattern: ReadonlyArray<Part>;
 }
 
-const append = (path: Path, part: Part): Path => {
-  const last = path.pattern.at(-1);
-  return {
-    ...path,
-    pattern:
-      P.isString(part) && P.isString(last)
-        ? [...path.pattern.slice(0, -1), `${last}${part}`]
-        : [...path.pattern, part],
-  };
-};
+const append = (path: Path, part: Part): Path => ({
+  ...path,
+  pattern: appendPart(path.pattern, part),
+});
 
 /** The paths that go on from one into a choice, a new one for each case it can still pick. */
 const split = (
