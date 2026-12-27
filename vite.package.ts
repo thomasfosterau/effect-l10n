@@ -1,6 +1,6 @@
 // The Vite+ configuration every package shares; each
 // `packages/<name>/vite.config.ts` instantiates it.
-import { defineConfig } from "vite-plus";
+import { defineConfig, type Plugin } from "vite-plus";
 
 // The lockfile is added back so a dependency bump reruns cached tasks.
 const cacheInputs = [{ auto: true }, "!node_modules/**", "!dist/**", "../../pnpm-lock.yaml"];
@@ -21,6 +21,7 @@ interface Options {
   readonly check: string;
   readonly testsUseBuild: boolean;
   readonly coverage: CoverageThresholds;
+  readonly plugins: () => Array<Plugin>;
 }
 
 const defaults: Options = {
@@ -28,6 +29,7 @@ const defaults: Options = {
   check: "tsc --noEmit -p tsconfig.json",
   testsUseBuild: false,
   coverage: { statements: 85, branches: 70, functions: 80, lines: 85 },
+  plugins: () => [],
 };
 
 /**
@@ -36,13 +38,15 @@ const defaults: Options = {
  * package whose framework has its own packager or checker.
  * `options.testsUseBuild`: the tests run the package's own `dist/` (such as
  * a CLI's end-to-end tests), so `test:unit` builds it first.
+ * `options.plugins`: Vite plugins for the tests and for `vp pack`.
  */
 export const packageConfig = (
   entry: Readonly<Record<string, string>> = { index: "src/index.ts" },
   options: Partial<Options> = {},
 ) => {
-  const { build, check, testsUseBuild, coverage } = { ...defaults, ...options };
+  const { build, check, testsUseBuild, coverage, plugins } = { ...defaults, ...options };
   return defineConfig({
+    plugins: plugins(),
     run: {
       tasks: {
         check: {
@@ -77,6 +81,7 @@ export const packageConfig = (
       // `dist/` mirrors `src/`, so a type a consumer's declarations infer is
       // named from its module's own subpath rather than a hashed chunk.
       unbundle: true,
+      plugins: plugins(),
     },
     test: {
       include: ["src/**/*.test.ts"],

@@ -188,6 +188,47 @@ export default defineConfig({
           "effect/prefer-option-over-null": "off",
         },
       },
+      // The web runtime: emitted into apps, so it never imports `effect`
+      // (ADR 0003), and it formats on every render, so it stays plain
+      // JavaScript with types over it.
+      {
+        files: ["packages/web/src/runtime/**"],
+        rules: {
+          "effect/avoid-direct-json": "off",
+          "effect/avoid-native-object-helpers": "off",
+          "effect/avoid-non-null-assertion": "off",
+          "effect/avoid-try-catch": "off",
+          "effect/avoid-untagged-errors": "off",
+          "effect/casting-awareness": "off",
+          "effect/imperative-loops": "off",
+          "effect/no-length-comparison": "off",
+          "effect/no-object-parameters": "off",
+          "effect/no-runtime-typeof": "off",
+          "effect/no-unknown-parameters": "off",
+          "effect/no-unknown-returns": "off",
+          "effect/no-unsafe-dictionary-type": "off",
+          "effect/prefer-arr-match": "off",
+          "effect/prefer-effect-is": "off",
+          "effect/prefer-option-over-null": "off",
+          "effect/require-safety-comment-for-type-assertion": "off",
+          "effect/use-clock-service": "off",
+          // Its types describe what the decoders above a use have checked.
+          "typescript/no-unsafe-type-assertion": "off",
+          // Lists of a few words, in code whose size matters.
+          "unicorn/prefer-set-has": "off",
+          "promise/always-return": "off",
+        },
+      },
+      // It imports the runtime as text, through a plugin the linter doesn't run.
+      {
+        files: ["packages/web/src/internal/format.ts"],
+        rules: { "import/namespace": "off" },
+      },
+      // Writes a string into generated source.
+      {
+        files: ["packages/web/embed.ts"],
+        rules: { "effect/avoid-direct-json": "off" },
+      },
       // The web target's tests drive the plain-JavaScript runtime it emits,
       // whose API returns `undefined` for "none", with native-`Map` browser fakes.
       {
