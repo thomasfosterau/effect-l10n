@@ -20,7 +20,9 @@ let package = Package(
         .process("en-AU.lproj"), .process("ja.lproj"), .process("pl.lproj"),
       ]
     ),
+    // The messages with accessors that return a `LocalizedStringResource` too.
+    .target(name: "DeferredMessages", resources: [.process("Localizable.xcstrings")]),
     .target(name: "BasketUI", dependencies: ["Messages"]),
-    .testTarget(name: "MessagesTests", dependencies: ["Messages", "LegacyMessages"]),
+    .testTarget(name: "MessagesTests", dependencies: ["Messages", "LegacyMessages", "DeferredMessages"]),
   ]
 )

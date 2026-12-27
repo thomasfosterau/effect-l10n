@@ -20,4 +20,4 @@ The Apple target emits resources Xcode understands and typed accessors (ADR 0004
 - Xcode's catalog editor and TMS connectors see plural entries they understand; each branch of another selector is its own entry, with a generated key.
 - Ordinal and fraction-dependent plural selection are decided in the accessor, so their branches are separate entries (`id#place:few`) rather than plural variations.
 - The accessor's rules are a copy of CLDR's (cldr-core, pinned to the CLDR of Node's ICU), not Apple's: they can differ from Apple's resource variations only where Apple's CLDR differs, and they follow the reference formatter.
-- A `LocalizedStringResource` variant, for strings resolved at display time, is follow-up work.
+- A `LocalizedStringResource` accessor can defer only the resource, not what Swift formats or decides ([ADR 0024](0024-localized-string-resources.md)).

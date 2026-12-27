@@ -18,6 +18,7 @@ import * as Schema from "effect/Schema";
 import type { Options } from "../AppleTarget";
 import { operandsOf, rulesOf, select } from "../internal/plurals";
 import { type Dispatch, dispatchFor, type Resource } from "../internal/resources";
+import { shareResources } from "../internal/shared";
 import { digitsOptionsOf } from "../internal/swift";
 import type { Selector, World } from "../internal/tree";
 import { resolveSelector, type SwiftType, swiftType, type Value } from "../internal/values";
@@ -163,7 +164,7 @@ const lookup = (
   key: string,
   locale: string,
   args: ReadonlyArray<string>,
-  count: Option.Option<number>,
+  counts: ReadonlyArray<number>,
   ancestors: ReadonlyArray<string>,
 ): Effect.Effect<string, SimulationFailed> =>
   Effect.gen(function* () {
@@ -184,7 +185,7 @@ const lookup = (
           R.toEntries(subs),
           ([name, sub]) =>
             Effect.gen(function* () {
-              const n = Option.getOrElse(count, () => Number.NaN);
+              const n = counts[sub.argNum - args.length - 1] ?? Number.NaN;
               const category = new Intl.PluralRules(locale).select(countOf(n));
               const chosen = sub.variations.plural[category] ?? sub.variations.plural["other"];
               if (chosen === undefined) {
@@ -207,21 +208,18 @@ const lookup = (
   });
 
 /** What a resource's arguments format as, with the reference formatter. */
-const argsOf = (
-  resource: Resource,
-  declarations: ReadonlyArray<DataModel.Declaration>,
-  locale: string,
-  params: Inputs,
-) =>
+const argsOf = (resource: Resource, locale: string, params: Inputs) =>
   Effect.forEach(
     resource.args,
     (arg) =>
       Effect.map(
-        formatToString(new DataModel.PatternMessage({ declarations, pattern: [arg.expression] }), {
-          locale,
-          bidiIsolation: "none",
-          params,
-        }),
+        formatToString(
+          new DataModel.PatternMessage({
+            declarations: arg.declarations,
+            pattern: [arg.expression],
+          }),
+          { locale, bidiIsolation: "none", params },
+        ),
         (formatted) => formatted.value,
       ),
     { concurrency: 1 },
@@ -282,6 +280,14 @@ const decide = (
     );
   });
 
+/** Where a message's text is looked up, if not only in its own locale. */
+export interface Where {
+  /** The localizations a regional variant inherits from. */
+  readonly ancestors?: ReadonlyArray<string>;
+  /** The locale a `LocalizedStringResource` made in the message's is shown in. */
+  readonly shownIn?: string;
+}
+
 /** A message's text in a locale, as the generated Swift would return it. */
 export const simulate = (
   catalog: Catalog,
@@ -289,7 +295,7 @@ export const simulate = (
   locale: string,
   params: Inputs,
   options: Pick<Options, "bidiIsolation" | "markup">,
-  ancestors: ReadonlyArray<string> = [],
+  { ancestors = [], shownIn }: Where = {},
 ) =>
   Effect.gen(function* () {
     const lowered = yield* Effect.fromOption(R.get(message.locales, locale)).pipe(
@@ -314,16 +320,22 @@ export const simulate = (
           );
         },
       });
-    const [resource, counts] = yield* walk(dispatchFor(message, lowered, types, options), {});
-    const args = yield* argsOf(resource, lowered.declarations, locale, params);
-    const count = P.isTagged(resource.body, "Plural")
-      ? Option.some(
-          counts[resource.body.selector.name] ??
-            selectionOf(
-              resolveSelector(lowered.declarations, names, resource.body.selector.name),
-              nfcParams,
-            ),
-        )
-      : Option.none<number>();
-    return yield* lookup(catalog, resource.key, locale, args, count, ancestors);
+    const own = R.map(message.locales, (l) => dispatchFor(message, l, types, options));
+    const shared = shownIn === undefined ? {} : shareResources(message, types, own);
+    const dispatch = shared[locale]?.dispatch ?? dispatchFor(message, lowered, types, options);
+    const [resource, counts] = yield* walk(dispatch, {});
+    const args = yield* argsOf(resource, locale, params);
+    const numbers =
+      resource.counts !== undefined
+        ? Arr.map(resource.counts, (value) => selectionOf(value, nfcParams))
+        : P.isTagged(resource.body, "Plural")
+          ? [
+              counts[resource.body.selector.name] ??
+                selectionOf(
+                  resolveSelector(lowered.declarations, names, resource.body.selector.name),
+                  nfcParams,
+                ),
+            ]
+          : [];
+    return yield* lookup(catalog, resource.key, shownIn ?? locale, args, numbers, ancestors);
   });

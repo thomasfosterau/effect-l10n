@@ -54,6 +54,9 @@ const markdown: R.ReadonlyRecord<string, readonly [string, string]> = {
 
 const canonical = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
 
+/** A value as text, equal for values that format alike. */
+export const keyOfValue = (value: Value): string => canonical(value);
+
 const isLink = (part: DataModel.Markup) => part.name === "a" || part.name === "link";
 
 /** Markup as Markdown; a link's close reads the `href` of the open before it. */
@@ -116,10 +119,10 @@ const formatOf = (context: Context, pattern: DataModel.Pattern, args: Array<Arg>
       if (Value.$is("Fallback")(value))
         return isolate("auto", false, escapeFormat(`{${value.source}}`));
       // Values that resolve alike format alike, so they share an argument.
-      const key = canonical(value);
-      const found = Arr.findFirstIndex(args, (a) => canonical(a.value) === key);
+      const key = keyOfValue(value);
+      const found = Arr.findFirstIndex(args, (a) => keyOfValue(a.value) === key);
       const index = Option.getOrElse(found, () => {
-        args.push({ expression: part, value });
+        args.push({ declarations: context.declarations, expression: part, value });
         return args.length - 1;
       });
       const where = Value.$is("Param")(value)
