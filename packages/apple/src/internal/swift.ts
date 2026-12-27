@@ -10,6 +10,7 @@ import * as Schema from "effect/Schema";
 import * as Str from "effect/String";
 import * as Struct from "effect/Struct";
 import { Dispatch, type Resource, ResourceBody } from "./dispatch";
+import * as RelativeTime from "./relativeTime";
 import { type Selector, World } from "./tree";
 import { isNumeric, isTemporal, OptionValue, passedOn, type SwiftType, Value } from "./values";
 
@@ -57,6 +58,8 @@ export interface Scope {
   readonly names: R.ReadonlyRecord<string, string>;
   /** The support enum's name. */
   readonly support: string;
+  /** The locale the code is for. */
+  readonly locale: string;
 }
 
 const nameOf = (scope: Scope, param: string): string =>
@@ -94,6 +97,7 @@ const numberCode = (scope: Scope, value: Value): string =>
         Match.when("Double", () => nameOf(scope, v.name)),
         Match.when("Int", () => `Double(${nameOf(scope, v.name)})`),
         Match.when("Date", () => `(${nameOf(scope, v.name)}.timeIntervalSince1970 * 1000)`),
+        Match.when("[String]", () => "Double.nan"),
         Match.orElse(() => `(Double(${nameOf(scope, v.name)}) ?? Double.nan)`),
       ),
     Call: (v) => {
@@ -127,6 +131,7 @@ const stringCode = (scope: Scope, value: Value): string =>
         Match.when("String", () => nameOf(scope, v.name)),
         Match.when("Int", () => `String(${nameOf(scope, v.name)})`),
         Match.when("Double", () => `${scope.support}.plain(${nameOf(scope, v.name)})`),
+        Match.when("[String]", () => '""'),
         Match.orElse(() => `${nameOf(scope, v.name)}.description`),
       ),
     Call: (v) =>
@@ -149,6 +154,7 @@ const dateCode = (scope: Scope, value: Value, zone = ""): string =>
           "String",
           () => `${scope.support}.date(literal: ${nameOf(scope, v.name)}${zone})`,
         ),
+        Match.when("[String]", () => "Date(timeIntervalSince1970: 0)"),
         Match.orElse(() => `Date(timeIntervalSince1970: Double(${nameOf(scope, v.name)}) / 1000)`),
       ),
     Call: (v) =>
@@ -449,6 +455,77 @@ const dateTemplate = (value: Data.TaggedEnum.Value<Value, "Call">): string => {
   );
 };
 
+type Call = Data.TaggedEnum.Value<Value, "Call">;
+
+const isListParam = (scope: Scope, operand: Option.Option<Value>): boolean =>
+  Option.exists(operand, (o) => Value.$is("Param")(o) && typeOf(scope, o.name) === "[String]");
+
+/** A literal option's value if `schema` has it; `Intl`'s default otherwise, as the reference. */
+const choice = <A extends string>(
+  value: Call,
+  name: string,
+  schema: Schema.Codec<A>,
+  fallback: A,
+): A =>
+  Option.getOrElse(
+    Option.filter(literalOf(value.options, name), Schema.is(schema)),
+    () => fallback,
+  );
+
+const listWidths = { long: ".standard", short: ".short", narrow: ".narrow" };
+
+const ListType = Schema.Literals(["conjunction", "disjunction", "unit"]);
+
+/** A list's strings: its parameter, through any call that passes it on. */
+const itemsCode = (scope: Scope, value: Value): string =>
+  Value.$match(value, {
+    Literal: () => "[]",
+    Fallback: () => "[]",
+    Param: (v) => nameOf(scope, v.name),
+    Call: (v) =>
+      Option.match(v.operand, { onNone: () => "[]", onSome: (o) => itemsCode(scope, o) }),
+  });
+
+const listCode = (scope: Scope, value: Call): string => {
+  const type = choice(value, "type", ListType, "conjunction") === "disjunction" ? ".or" : ".and";
+  const width = listWidths[choice(value, "style", RelativeTime.Style, "long")];
+  return `${scope.support}.list(${itemsCode(scope, value)}, .list(type: ${type}, width: ${width}).locale(__locale))`;
+};
+
+const dictionary = (entries: ReadonlyArray<readonly [string, string]>): string =>
+  Arr.isReadonlyArrayEmpty(entries)
+    ? "[:]"
+    : `[${Arr.join(
+        Arr.map(entries, ([key, text]) => `${key}: ${swiftString(text)}`),
+        ", ",
+      )}]`;
+
+const relativeTimeCode = (scope: Scope, value: Call): string => {
+  const { past, future, named } = RelativeTime.relativeTime(
+    scope.locale,
+    choice(value, "unit", RelativeTime.Unit, "day"),
+    choice(value, "style", RelativeTime.Style, "long"),
+    choice(value, "numeric", Schema.Literals(["always", "auto"]), "always"),
+  );
+  const patterns = (each: RelativeTime.Patterns) =>
+    dictionary(Arr.map(R.toEntries(each), ([key, text]) => [swiftString(key), text] as const));
+  const names = dictionary(Arr.map(named, ([n, text]) => [String(n), text] as const));
+  return `${scope.support}.relativeTime(${numberCode(scope, value)}, past: ${patterns(past)}, future: ${patterns(future)}, named: ${names}, __localization, __locale)`;
+};
+
+const temporalCode = (scope: Scope, v: Call): string => {
+  const zone = v.options["timeZone"];
+  const input = zone !== undefined && OptionValue.$is("Literal")(zone) && zone.value === "input";
+  const zoneCode =
+    zone === undefined
+      ? "nil"
+      : OptionValue.$is("Literal")(zone)
+        ? swiftString(input ? "UTC" : zone.value)
+        : stringCode(scope, zone.value);
+  const calendar = calendars[literalOr(v.options, "calendar", "")];
+  return `${scope.support}.date(${dateCode(scope, v, input ? ', in: TimeZone(identifier: "UTC")' : "")}, template: ${swiftString(dateTemplate(v))}, timeZone: ${zoneCode}, calendar: ${calendar ?? "nil"}, locale: __locale)`;
+};
+
 /** Swift that formats a value as the reference would, in `__locale`. */
 const formatCode = (scope: Scope, value: Value): string =>
   Value.$match(value, {
@@ -458,6 +535,8 @@ const formatCode = (scope: Scope, value: Value): string =>
       Match.value(typeOf(scope, v.name)).pipe(
         Match.when("String", () => nameOf(scope, v.name)),
         Match.when("Date", () => `${nameOf(scope, v.name)}.description`),
+        // Only `:l10n:list` formats a list.
+        Match.when("[String]", () => swiftString(`{$${v.name}}`)),
         Match.orElse(
           () =>
             `${scope.support}.decimal(${numberCode(scope, v)}, ${Option.match(resolvedOf({}), {
@@ -467,20 +546,11 @@ const formatCode = (scope: Scope, value: Value): string =>
         ),
       ),
     Call: (v) => {
+      if (v.fn === "l10n:list") return listCode(scope, v);
+      if (isListParam(scope, v.operand)) return swiftString(`{${fallbackSourceOf(v)}}`);
+      if (v.fn === "l10n:relativeTime") return relativeTimeCode(scope, v);
       if (v.fn === "string") return stringCode(scope, v);
-      if (isTemporal(v.fn)) {
-        const zone = v.options["timeZone"];
-        const input =
-          zone !== undefined && OptionValue.$is("Literal")(zone) && zone.value === "input";
-        const zoneCode =
-          zone === undefined
-            ? "nil"
-            : OptionValue.$is("Literal")(zone)
-              ? swiftString(input ? "UTC" : zone.value)
-              : stringCode(scope, zone.value);
-        const calendar = calendars[literalOr(v.options, "calendar", "")];
-        return `${scope.support}.date(${dateCode(scope, v, input ? ', in: TimeZone(identifier: "UTC")' : "")}, template: ${swiftString(dateTemplate(v))}, timeZone: ${zoneCode}, calendar: ${calendar ?? "nil"}, locale: __locale)`;
-      }
+      if (isTemporal(v.fn)) return temporalCode(scope, v);
       const number = numberCode(scope, v);
       const style = (fraction: boolean) =>
         Option.match(resolvedFor(v), {
@@ -570,6 +640,15 @@ export const problemsOf = (value: Value): ReadonlyArray<string> => {
     if (value.fn === "unit" && !R.has(units, literalOr(value.options, "unit", ""))) {
       own.push(`:unit unit ${literalOr(value.options, "unit", "(none)")}`);
     }
+  }
+  if (value.fn === "l10n:list" && choice(value, "type", ListType, "conjunction") === "unit") {
+    own.push(":l10n:list type unit");
+  }
+  if (
+    value.fn !== "l10n:list" &&
+    Option.exists(value.operand, (o) => Value.$is("Call")(o) && o.fn === "l10n:list")
+  ) {
+    own.push(`:${value.fn} of a list`);
   }
   if (isTemporal(value.fn)) {
     Option.map(

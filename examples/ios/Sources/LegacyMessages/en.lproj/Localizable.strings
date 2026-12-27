@@ -11,6 +11,18 @@
 /* The home screen's heading */
 "greeting" = "Hello, ⁨%1$@⁩!";
 
+/* Who is coming */
+"guests.coming" = "⁨%1$@⁩ coming";
+
+/* One of these guests */
+"guests.either" = "⁨%1$@⁩";
+
+/* The guests, in the least space */
+"guests.narrow" = "⁨%1$@⁩";
+
+/* The guests, abbreviated */
+"guests.short" = "⁨%1$@⁩";
+
 /* Where the runner finished */
 "race.place#place:few" = "You finished %1$@rd";
 
@@ -22,6 +34,15 @@
 
 /* Where the runner finished */
 "race.place#place:two" = "You finished %1$@nd";
+
+/* When a reminder is due, in days from now */
+"reminder.due" = "Due %1$@";
+
+/* Quarters from now */
+"reminder.quarter" = "%1$@";
+
+/* Weeks from now, abbreviated */
+"reminder.weeks" = "%1$@";
 
 /* How far the trip was, to one decimal place */
 "trip.distance#km:one" = "%1$@ kilometre";

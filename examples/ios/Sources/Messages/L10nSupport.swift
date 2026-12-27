@@ -170,6 +170,36 @@ enum L10nSupport {
     value.formatted(number(style, locale))
   }
 
+  /** Joins a list, without the isolates Foundation puts around items that run against the locale's direction. */
+  static func list(_ items: [String], _ style: ListFormatStyle<StringStyle, [String]>) -> String {
+    let formatted = items.formatted(style)
+    var text = ""
+    var rest = formatted[...]
+    for item in items {
+      guard let range = rest.range(of: "\u{2068}\(item)\u{2069}", options: .literal) else { continue }
+      text += rest[..<range.lowerBound]
+      text += item
+      rest = rest[range.upperBound...]
+    }
+    return text + rest
+  }
+
+  /** A number of units from now, in the pattern of its plural category unless it has a name. */
+  static func relativeTime(
+    _ value: Double,
+    past: [String: String],
+    future: [String: String],
+    named: [Double: String],
+    _ localization: String,
+    _ locale: Locale
+  ) -> String {
+    if let name = named[value] { return name }
+    let shown = digits(abs(value), .init(fraction: 0...3, grouping: false))
+    let patterns = value.sign == .minus ? past : future
+    let pattern = patterns[category(shown, ordinal: false, localization)] ?? patterns["other"] ?? "{0}"
+    return pattern.replacingOccurrences(of: "{0}", with: decimal(abs(value), .init(fraction: 0...3), locale))
+  }
+
   static func percent(_ value: Double, _ style: NumberStyle, _ locale: Locale) -> String {
     var format = FloatingPointFormatStyle<Double>.Percent(locale: locale)
       .grouping(style.grouping ? .automatic : .never)

@@ -163,7 +163,15 @@ describe("AppleTarget", () => {
         yield* findings(
           ".local $who = {$names :l10n:list} {{{$who}, {$n :l10n:relativeTime unit=day}}}",
         ),
-        [":l10n:list", ":l10n:relativeTime"],
+        [],
+      );
+      assert.deepStrictEqual(
+        yield* findings("{$names :l10n:list type=unit} {$n :l10n:relativeTime unit=$unit}"),
+        [":l10n:list type unit", ":l10n:relativeTime option unit set by a variable"],
+      );
+      assert.deepStrictEqual(
+        yield* findings(".local $who = {$names :l10n:list} {{{$who :string}}}"),
+        [":string of a list"],
       );
     }),
   );

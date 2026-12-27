@@ -171,13 +171,13 @@ const functionOf = (
   const support = `${swift.name}Support`;
   const types = typesOf(message);
   const names = namesOf(message);
-  const scope: Scope = { types, names, support };
   const params = R.keys(types);
   const byLocale = R.map(found, (dispatch, locale) => {
     const declarations = Option.match(R.get(message.locales, locale), {
       onNone: () => [],
       onSome: (l) => l.declarations,
     });
+    const scope: Scope = { types, names, support, locale };
     return dispatchCode(
       scope,
       dispatch,
@@ -393,7 +393,7 @@ const selectionProblems = (
   );
 };
 
-/** The functions a message calls that the accessors don't format, such as `:l10n:list`. */
+/** The functions a message calls that the accessors don't format, such as a project's own. */
 const unformatted = (lowered: Lowering.Lowered): ReadonlyArray<string> =>
   Arr.filterMap(
     [...Arr.map(lowered.declarations, (d) => d.value), ...Arr.flatten(Plan.leaves(lowered.plan))],

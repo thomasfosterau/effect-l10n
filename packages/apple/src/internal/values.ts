@@ -9,9 +9,11 @@ import * as Arr from "effect/Array";
 import * as Data from "effect/Data";
 import * as Option from "effect/Option";
 import * as R from "effect/Record";
+import * as Schema from "effect/Schema";
+import { Unit as RelativeTimeUnit } from "./relativeTime";
 
 /** A Swift parameter type. */
-export type SwiftType = "String" | "Int" | "Double" | "Date";
+export type SwiftType = "String" | "Int" | "Double" | "Date" | "[String]";
 
 /** An option's value: a literal, or what a variable resolves to. */
 export type OptionValue = Data.TaggedEnum<{
@@ -119,6 +121,8 @@ const functions: R.ReadonlyRecord<
     options: ["precision", "timeZoneStyle", "hour12", "timeZone", "calendar"],
     inherit: ["timeZone", "calendar", "hour12"],
   },
+  "l10n:list": { options: ["type", "style"] },
+  "l10n:relativeTime": { options: ["unit", "numeric", "style"] },
 };
 
 /** Whether the accessors format a function; any other falls back. */
@@ -130,6 +134,9 @@ const temporal = ["datetime", "date", "time"];
 /** Whether a function formats numbers or dates and times. */
 export const isNumeric = (fn: string): boolean => Arr.contains(numeric, fn);
 export const isTemporal = (fn: string): boolean => Arr.contains(temporal, fn);
+
+/** Whether a function's operand is a number, though its result may not select. */
+const readsNumber = (fn: string): boolean => isNumeric(fn) || fn === "l10n:relativeTime";
 
 /** The options a call passes on to a function that takes it as its operand. */
 export const passedOn = (value: Value): R.ReadonlyRecord<string, OptionValue> => {
@@ -229,32 +236,47 @@ const numberLiteral = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][-+]?\d+)?$/;
 const dateTimeLiteral =
   /^(?!0000)\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])(?:T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:(?:0\d|1[0-3]):[0-5]\d|14:00))?)?$/;
 
+type Options = R.ReadonlyRecord<string, OptionValue>;
+
+const offsetFails = (options: Options): boolean => {
+  const deltas = Arr.filter(["add", "subtract"], (name) => R.has(options, name));
+  return (
+    deltas.length !== 1 ||
+    Arr.some(deltas, (name) => {
+      const o = options[name];
+      return !OptionValue.$is("Literal")(o) || !/^(?:0|[1-9]\d?)$/.test(o.value);
+    })
+  );
+};
+
+const relativeTimeFails = (options: Options): boolean => {
+  const unit = options["unit"];
+  return (
+    unit === undefined ||
+    (OptionValue.$is("Literal")(unit) && !Schema.is(RelativeTimeUnit)(unit.value))
+  );
+};
+
+/** Whether a function fails on its operand and options, for those that need more than a well-formed operand. */
+const failures: R.ReadonlyRecord<string, (operand: Value, options: Options) => boolean> = {
+  offset: (_, options) => offsetFails(options),
+  currency: (_, options) => !R.has(options, "currency"),
+  unit: (_, options) => !R.has(options, "unit") || R.has(options, "usage"),
+  "l10n:list": (operand) =>
+    !Value.$is("Param")(operand) && !(Value.$is("Call")(operand) && operand.fn === "l10n:list"),
+  "l10n:relativeTime": (_, options) => relativeTimeFails(options),
+};
+
 /** Whether the reference fails to resolve a call, as far as can be told before run time. */
-const fails = (
-  fn: string,
-  operand: Option.Option<Value>,
-  options: R.ReadonlyRecord<string, OptionValue>,
-): boolean => {
+const fails = (fn: string, operand: Option.Option<Value>, options: Options): boolean => {
   if (fn === "string") return false;
   if (Option.isNone(operand)) return true;
   const literal = Value.$is("Literal")(operand.value)
     ? Option.some(operand.value.text)
     : Option.none();
-  if (isNumeric(fn) && Option.exists(literal, (text) => !numberLiteral.test(text))) return true;
+  if (readsNumber(fn) && Option.exists(literal, (text) => !numberLiteral.test(text))) return true;
   if (isTemporal(fn) && Option.exists(literal, (text) => !dateTimeLiteral.test(text))) return true;
-  if (fn === "offset") {
-    const deltas = Arr.filter(["add", "subtract"], (name) => R.has(options, name));
-    return (
-      deltas.length !== 1 ||
-      Arr.some(deltas, (name) => {
-        const o = options[name];
-        return !OptionValue.$is("Literal")(o) || !/^(?:0|[1-9]\d?)$/.test(o.value);
-      })
-    );
-  }
-  if (fn === "currency") return !R.has(options, "currency");
-  if (fn === "unit") return !R.has(options, "unit") || R.has(options, "usage");
-  return false;
+  return Option.exists(R.get(failures, fn), (failed) => failed(operand.value, options));
 };
 
 /** What an expression in a message resolves to. */
@@ -276,13 +298,14 @@ export const resolveSelector = (
 
 /**
  * A parameter's Swift type, from the functions its source reads it through:
- * dates for date and time functions, `Int` when only integer functions read
+ * an array of strings for `:l10n:list`, dates for date and time functions, `Int` when only integer functions read
  * it, `Double` for other numbers, and `String` otherwise.
  */
 export const swiftType = (param: Ir.Param): SwiftType => {
   const fns = param.functions;
+  if (Arr.contains(fns, "l10n:list")) return "[String]";
   if (Arr.some(fns, isTemporal)) return "Date";
-  const numbers = Arr.filter(fns, isNumeric);
+  const numbers = Arr.filter(fns, readsNumber);
   if (Arr.isReadonlyArrayEmpty(numbers)) return "String";
   return Arr.every(numbers, (fn) => fn === "integer" || fn === "offset") ? "Int" : "Double";
 };
@@ -301,7 +324,7 @@ export const placement = (value: Value, locale: string): Placement => {
       const d = set.value;
       return { dir: d === "ltr" || d === "rtl" ? d : "auto", isolate: true };
     }
-    if (isNumeric(value.fn) || isTemporal(value.fn))
+    if (readsNumber(value.fn) || isTemporal(value.fn))
       return { dir: directionOf(locale), isolate: false };
     if (value.fn === "string") return { dir: "auto", isolate: false };
   }
@@ -310,7 +333,7 @@ export const placement = (value: Value, locale: string): Placement => {
 
 /** A raw parameter's direction: numbers format as `:number` in the locale. */
 export const paramPlacement = (type: SwiftType, locale: string): Placement =>
-  type === "String"
+  type === "String" || type === "[String]"
     ? { dir: "auto", isolate: false }
     : { dir: directionOf(locale), isolate: false };
 

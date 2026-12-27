@@ -76,6 +76,83 @@
         "pl": ".input {$km :number minimumFractionDigits=1 maximumFractionDigits=1} .match $km one {{{$km} kilometr}} few {{{$km} kilometry}} many {{{$km} kilometrów}} * {{{$km} kilometra}}",
         "ja": "{$km :number minimumFractionDigits=1 maximumFractionDigits=1} km"
       }
+    },
+    {
+      "id": "guests.coming",
+      "description": "Who is coming",
+      "locales": {
+        "en": "{$names :l10n:list} coming",
+        "de": "{$names :l10n:list} kommen",
+        "ar": "سيحضر {$names :l10n:list}",
+        "pl": "Przyjdą: {$names :l10n:list}",
+        "ja": "{$names :l10n:list}が来ます"
+      }
+    },
+    {
+      "id": "guests.either",
+      "description": "One of these guests",
+      "locales": {
+        "en": "{$names :l10n:list type=disjunction}",
+        "de": "{$names :l10n:list type=disjunction}",
+        "ar": "{$names :l10n:list type=disjunction}",
+        "pl": "{$names :l10n:list type=disjunction}",
+        "ja": "{$names :l10n:list type=disjunction}"
+      }
+    },
+    {
+      "id": "guests.short",
+      "description": "The guests, abbreviated",
+      "locales": {
+        "en": "{$names :l10n:list style=short}",
+        "de": "{$names :l10n:list style=short}",
+        "ar": "{$names :l10n:list style=short}",
+        "pl": "{$names :l10n:list style=short}",
+        "ja": "{$names :l10n:list style=short}"
+      }
+    },
+    {
+      "id": "guests.narrow",
+      "description": "The guests, in the least space",
+      "locales": {
+        "en": "{$names :l10n:list style=narrow}",
+        "de": "{$names :l10n:list style=narrow}",
+        "ar": "{$names :l10n:list style=narrow}",
+        "pl": "{$names :l10n:list style=narrow}",
+        "ja": "{$names :l10n:list style=narrow}"
+      }
+    },
+    {
+      "id": "reminder.due",
+      "description": "When a reminder is due, in days from now",
+      "locales": {
+        "en": "Due {$n :l10n:relativeTime unit=day numeric=auto}",
+        "de": "Fällig {$n :l10n:relativeTime unit=day numeric=auto}",
+        "ar": "الاستحقاق {$n :l10n:relativeTime unit=day numeric=auto}",
+        "pl": "Termin: {$n :l10n:relativeTime unit=day numeric=auto}",
+        "ja": "期限: {$n :l10n:relativeTime unit=day numeric=auto}"
+      }
+    },
+    {
+      "id": "reminder.weeks",
+      "description": "Weeks from now, abbreviated",
+      "locales": {
+        "en": "{$n :l10n:relativeTime unit=week style=short}",
+        "de": "{$n :l10n:relativeTime unit=week style=short}",
+        "ar": "{$n :l10n:relativeTime unit=week style=short}",
+        "pl": "{$n :l10n:relativeTime unit=week style=short}",
+        "ja": "{$n :l10n:relativeTime unit=week style=short}"
+      }
+    },
+    {
+      "id": "reminder.quarter",
+      "description": "Quarters from now",
+      "locales": {
+        "en": "{$n :l10n:relativeTime unit=quarter}",
+        "de": "{$n :l10n:relativeTime unit=quarter}",
+        "ar": "{$n :l10n:relativeTime unit=quarter}",
+        "pl": "{$n :l10n:relativeTime unit=quarter}",
+        "ja": "{$n :l10n:relativeTime unit=quarter}"
+      }
     }
   ]
 }

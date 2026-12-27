@@ -11,8 +11,29 @@
 /* The home screen's heading */
 "greeting" = "مرحبًا، ⁨%1$@⁩!";
 
+/* Who is coming */
+"guests.coming" = "سيحضر ⁨%1$@⁩";
+
+/* One of these guests */
+"guests.either" = "⁨%1$@⁩";
+
+/* The guests, in the least space */
+"guests.narrow" = "⁨%1$@⁩";
+
+/* The guests, abbreviated */
+"guests.short" = "⁨%1$@⁩";
+
 /* Where the runner finished */
 "race.place" = "حللت في المركز ⁧%1$@⁩";
+
+/* When a reminder is due, in days from now */
+"reminder.due" = "الاستحقاق ⁧%1$@⁩";
+
+/* Quarters from now */
+"reminder.quarter" = "⁧%1$@⁩";
+
+/* Weeks from now, abbreviated */
+"reminder.weeks" = "⁧%1$@⁩";
 
 /* How far the trip was, to one decimal place */
 "trip.distance#km:few" = "⁧%1$@⁩ كيلومترات";

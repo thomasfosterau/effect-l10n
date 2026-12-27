@@ -41,6 +41,12 @@ const Messages = Schema.fromJsonString(
 
 const when = DateTime.toDateUtc(DateTime.makeUnsafe("2026-03-14T12:00:00Z"));
 
+/** Every list and relative time has the same cases, whatever its options. */
+const names = Arr.map([["Ana"], ["Ana", "Ben"], ["Ana", "Ben", "Cy", "Dee"]], (each) => ({
+  names: each,
+}));
+const spans = Arr.map([-1234, -3, -2, -1, 0, 1, 1.5, 2, 5, 11, 21], (n) => ({ n }));
+
 /** The parameters each message is checked with. */
 const cases: R.ReadonlyRecord<string, ReadonlyArray<Inputs>> = {
   greeting: [{ name: "Ana" }, { name: "سارة" }],
@@ -51,6 +57,13 @@ const cases: R.ReadonlyRecord<string, ReadonlyArray<Inputs>> = {
   ),
   "download.progress": [{ done: 0.25 }],
   "race.place": Arr.map([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101, 111], (place) => ({ place })),
+  "guests.coming": names,
+  "guests.either": names,
+  "guests.short": names,
+  "guests.narrow": names,
+  "reminder.due": spans,
+  "reminder.weeks": spans,
+  "reminder.quarter": spans,
   "trip.distance": Arr.map([0, 0.5, 1, 1.04, 1.5, 2, 5.25, 21], (km) => ({ km })),
 };
 
@@ -61,7 +74,12 @@ const swiftLiteral = (value: Input): string =>
     ? `Date(timeIntervalSince1970: ${value.getTime() / 1000})`
     : P.isNumber(value)
       ? String(value)
-      : swiftString(String(value));
+      : Arr.isArray(value)
+        ? `[${Arr.join(
+            Arr.map(value, (each) => swiftString(String(each))),
+            ", ",
+          )}]`
+        : swiftString(String(value));
 
 const platform = Layer.mergeAll(NodeFileSystem.layer, NodePath.layer);
 
@@ -174,6 +192,13 @@ ${list("LegacyL10n")}
             [["done", "Double"]],
             [["place", "Int"]],
             [["km", "Double"]],
+            [["names", "[String]"]],
+            [["names", "[String]"]],
+            [["names", "[String]"]],
+            [["names", "[String]"]],
+            [["n", "Double"]],
+            [["n", "Double"]],
+            [["n", "Double"]],
           ],
         );
         assert.isTrue(Option.isSome(Arr.head(all)));
