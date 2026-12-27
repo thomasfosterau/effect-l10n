@@ -17,7 +17,23 @@ export interface SupportOptions {
   readonly ancestors: Ancestors;
   readonly sourceLocale: string;
   readonly timeZone: Option.Option<string>;
+  /** Whether there are `LocalizedStringResource` accessors. */
+  readonly resource: boolean;
 }
+
+const resourceCode = (options: SupportOptions): string =>
+  options.resource
+    ? `
+  /** The resource \`key\`, for \`localization\` unless whoever shows it sets another locale. */
+  static func resource(
+    _ key: StaticString, _ value: String.LocalizationValue, _ localization: String
+  ) -> LocalizedStringResource {
+    LocalizedStringResource(
+      key, defaultValue: value, table: table, locale: Locale(identifier: localization),
+      bundle: ${options.bundle === "main" ? "LocalizedStringResource.BundleDescription.main" : ".atURL(bundle.bundleURL)"})
+  }
+`
+    : "";
 
 const ancestorsCode = (ancestors: Ancestors): string => {
   const entries = Arr.map(
@@ -93,7 +109,7 @@ export const supportSource = (options: SupportOptions): string => `enum ${option
     }
     return text
   }
-
+${resourceCode(options)}
   /** A number as the integer a plural rule reads. */
   static func count(_ value: Double) -> Int64 {
     guard value.isFinite else { return 0 }

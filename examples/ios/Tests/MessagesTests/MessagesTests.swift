@@ -12,6 +12,25 @@ final class MessagesTests: XCTestCase {
     check(Expectations.legacy)
   }
 
+  func testAccessorsBesideResources() {
+    check(Expectations.deferred)
+  }
+
+  /// A resource shown in the locale it was made in, and in another.
+  func testResources() {
+    XCTAssertFalse(Expectations.resources.isEmpty)
+    for expectation in Expectations.resources {
+      var resource = expectation.actual()
+      XCTAssertEqual(resource.locale.identifier(.bcp47), expectation.locale)
+      resource.locale = Locale(identifier: expectation.shownIn)
+      XCTAssertEqual(
+        singleIsolates(String(localized: resource)),
+        expectation.expected,
+        "\(expectation.message) made in \(expectation.locale), shown in \(expectation.shownIn)"
+      )
+    }
+  }
+
   /// 14 March 2026 at noon in UTC is the 15th in Kiritimati, 14 hours ahead.
   func testTimeZone() throws {
     let when = Date(timeIntervalSince1970: 1_773_489_600)
@@ -23,6 +42,13 @@ final class MessagesTests: XCTestCase {
     }
     XCTAssertTrue(try day("UTC").contains("March 14, 2026"))
     XCTAssertTrue(try day("Pacific/Kiritimati").contains("March 15, 2026"))
+  }
+
+  /// Text without the isolates Foundation puts around a value that the message already isolates.
+  private func singleIsolates(_ text: String) -> String {
+    text.replacingOccurrences(
+      of: "([\u{2066}-\u{2068}])[\u{2066}-\u{2068}]([^\u{2066}-\u{2069}]*)\u{2069}\u{2069}",
+      with: "$1$2\u{2069}", options: .regularExpression)
   }
 
   private func check(_ expectations: [Expectation]) {

@@ -4,10 +4,11 @@ A Swift package whose messages come from [`messages.json`](messages.json), in En
 
 - `Sources/Messages`: the String Catalog (`Localizable.xcstrings`) and its typed accessors, `L10n`.
 - `Sources/LegacyMessages`: the same messages as `.strings` and `.stringsdict` tables, with `LegacyL10n`.
+- `Sources/DeferredMessages`: the catalog again with `swift.resource` on, so `DeferredL10nResources` returns each message as a `LocalizedStringResource`.
 - `Sources/BasketUI`: a SwiftUI view that reads them.
 - `Tests/MessagesTests`: XCTest checks of every accessor, in every localization, against what the reference MessageFormat formatter gives for the same values.
 
-Everything under `Sources/Messages`, `Sources/LegacyMessages` and `Tests/MessagesTests/Generated` is generated. It is regenerated, along with the expectations, by the Apple target's own tests, which also fail when it is out of date:
+Everything under `Sources/Messages`, `Sources/LegacyMessages`, `Sources/DeferredMessages` and `Tests/MessagesTests/Generated` is generated. It is regenerated, along with the expectations, by the Apple target's own tests, which also fail when it is out of date:
 
 ```sh
 cd packages/apple

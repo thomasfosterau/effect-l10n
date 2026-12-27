@@ -61,6 +61,8 @@ export interface Scope {
   readonly support: string;
   /** The locale the code is for. */
   readonly locale: string;
+  /** Whether the code returns text or a `LocalizedStringResource`. */
+  readonly returns: "text" | "resource";
 }
 
 const nameOf = (scope: Scope, param: string): string =>
@@ -670,13 +672,24 @@ export const problemsOf = (value: Value): ReadonlyArray<string> => {
   return [...nested, ...variables, ...own];
 };
 
-/** Swift that returns a resource's text, its values formatted first. */
+/** Swift that returns a resource's text, or the resource, its values formatted first. */
 const lookupCode = (scope: Scope, resource: Resource, counter: Option.Option<string>): string => {
   const args = Arr.map(resource.args, (a) => formatCode(scope, a.value));
   const all = [
     ...args,
-    ...Option.toArray(Option.map(counter, (c) => `${scope.support}.count(${c})`)),
+    ...Arr.map(
+      resource.counts === undefined
+        ? Option.toArray(counter)
+        : Arr.map(resource.counts, (value) => selectionCode(scope, value)),
+      (c) => `${scope.support}.count(${c})`,
+    ),
   ];
+  if (scope.returns === "resource") {
+    // The interpolated values fill in the format found for the key.
+    const values = Arr.map(all, (code) => ` \\(${code})`);
+    const key = swiftString(resource.key);
+    return `return ${scope.support}.resource(${key}, ${key.slice(0, -1)}${Arr.join(values, "")}", __localization)`;
+  }
   return `return ${scope.support}.string(${swiftString(resource.key)}, [${Arr.join(all, ", ")}], __localization)`;
 };
 

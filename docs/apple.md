@@ -38,13 +38,13 @@ export default defineConfig({
 
 The target writes to `<outDir>/apple/`. Its options:
 
-| Option          | Default                                              | What it does                                                                                                                                            |
-| --------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `formats`       | `["xcstrings"]`                                      | `xcstrings` for a String Catalog, `strings` for `<locale>.lproj/<table>.strings` and `.stringsdict`, or both                                            |
-| `table`         | `"Localizable"`                                      | The table's name                                                                                                                                        |
-| `swift`         | `{ name: "L10n", bundle: "main", access: "public" }` | The accessors' enum, the bundle the table is in (`main` for an app, `module` for a Swift package target) and their access level; `false` emits no Swift |
-| `markup`        | `"strip"`                                            | `strip` drops markup; `markdown` writes `{#b}`, `{#i}`, `{#s}`, `{#code}` and `{#link href=…}` as Markdown for `AttributedString(markdown:)`            |
-| `bidiIsolation` | `"default"`                                          | `default` wraps placeholders in Unicode isolates as the reference formatter does; `none` doesn't                                                        |
+| Option          | Default                                              | What it does                                                                                                                                                                                                                                                    |
+| --------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `formats`       | `["xcstrings"]`                                      | `xcstrings` for a String Catalog, `strings` for `<locale>.lproj/<table>.strings` and `.stringsdict`, or both                                                                                                                                                    |
+| `table`         | `"Localizable"`                                      | The table's name                                                                                                                                                                                                                                                |
+| `swift`         | `{ name: "L10n", bundle: "main", access: "public" }` | The accessors' enum, the bundle the table is in (`main` for an app, `module` for a Swift package target) and their access level; `false` emits no Swift. `resource: true` adds [accessors for `LocalizedStringResource`](#strings-resolved-when-they-are-shown) |
+| `markup`        | `"strip"`                                            | `strip` drops markup; `markdown` writes `{#b}`, `{#i}`, `{#s}`, `{#code}` and `{#link href=…}` as Markdown for `AttributedString(markdown:)`                                                                                                                    |
+| `bidiIsolation` | `"default"`                                          | `default` wraps placeholders in Unicode isolates as the reference formatter does; `none` doesn't                                                                                                                                                                |
 
 ### 3. Write messages
 
@@ -117,22 +117,43 @@ A message ID becomes nested enums and a function: `basket.items` is `L10n.Basket
 
 The accessors are `Sendable`-safe and build without warnings in Swift 6 language mode. The localization is the task-local override, else the first of `Bundle.preferredLocalizations(from:)` among the project's locales.
 
+### Strings resolved when they are shown
+
+The accessors return a `String`, in the localization of the moment. SwiftUI, App Intents and widgets also take a `LocalizedStringResource`, whose text is looked up when it is shown. With `swift: { resource: true }`, the target adds `<name>Resources`, with the same functions returning one:
+
+```swift
+Text(L10nResources.Basket.total(amount: 12.5, when: .now))
+```
+
+A resource starts in the localization its accessor was called in, and gives the same text as the `String` accessor there. If whatever shows it sets another `locale`:
+
+- **the message's text follows the new locale**, including the plural category of its first cardinal selector;
+- **values stay as they were formatted at the call**: numbers, currencies, dates, lists and relative times keep the first localization's format;
+- **choices the accessor makes stay as they were made**: `:string` selection, exact numbers, ordinals and any further plural. A choice only the new locale's translation asks for takes its default (`*`, or the category `other`).
+
+So make a resource where it will be shown when you can, rather than keeping it across a change of language.
+
+Foundation adds bidi isolates of its own around the values in a resource, so a value can be isolated twice; that shows as if it were once.
+
+The option changes the tables too: every message is passed the same arguments in every locale, each locale has an entry for every key another locale has, and regional variants have full tables, since Foundation doesn't look along a variant's chain.
+
 ### The time zone
 
 A `:date`, `:time` or `:datetime` placeholder with a `timeZone` option uses that zone. Any other uses the one `withTimeZone` set for the current task, then the config's [`timeZone`](authoring.md#the-time-zone), then the device's. With `timeZone` in the config, every device shows the project's zone, so leave it out of an app that should show each person their own time, or wrap its calls in `withTimeZone(.current)`.
 
 ## Output
 
-| File                                                                   | Contents                                                                         |
-| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `<table>.xcstrings`                                                    | Every resource in every locale, sorted, as Xcode writes catalogs                 |
-| `<locale>.lproj/<table>.strings`, `<locale>.lproj/<table>.stringsdict` | The same resources as legacy tables, with `formats: ["strings"]`                 |
-| `<name>.swift`                                                         | The typed accessors                                                              |
-| `<name>Support.swift`                                                  | Lookup, the task-local localization, and Foundation formatting as `Intl` formats |
+| File                                                                   | Contents                                                                                |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `<table>.xcstrings`                                                    | Every resource in every locale, sorted, as Xcode writes catalogs                        |
+| `<locale>.lproj/<table>.strings`, `<locale>.lproj/<table>.stringsdict` | The same resources as legacy tables, with `formats: ["strings"]`                        |
+| `<name>.swift`                                                         | The typed accessors                                                                     |
+| `<name>Resources.swift`                                                | The accessors that return a `LocalizedStringResource`, with `swift: { resource: true }` |
+| `<name>Support.swift`                                                  | Lookup, the task-local localization, and Foundation formatting as `Intl` formats        |
 
 Resources are keyed by message ID. A translation's state is `translated` when the locale has its own text and `needs_review` when it falls back to another locale's.
 
-A [regional variant](authoring.md#regional-variants) (config `variants`), such as `en-AU` over `en`, has only the resources it overrides, plus any it takes from a layer that isn't served; the accessors look the rest up in the localizations it inherits from. Foundation itself doesn't, so read the tables through the accessors. With `swift: false` every locale has the full table.
+A [regional variant](authoring.md#regional-variants) (config `variants`), such as `en-AU` over `en`, has only the resources it overrides, plus any it takes from a layer that isn't served; the accessors look the rest up in the localizations it inherits from. Foundation itself doesn't, so read the tables through the accessors. With `swift: false` or `swift: { resource: true }` every locale has the full table.
 
 ## How messages map
 
@@ -157,5 +178,3 @@ Foundation can't do everything `Intl` does. The compiler reports each case as an
 - any project's own function.
 
 The first cardinal selector stays in the resource, where Apple's plural rules read an integer count: a fractional value of a plain `:number` selector, such as `1.5`, selects as `1`. Give the selector `minimumFractionDigits` to have the accessor decide it by its digits instead.
-
-There is no `LocalizedStringResource` variant yet, so strings resolve when the accessor runs rather than when they are displayed.
