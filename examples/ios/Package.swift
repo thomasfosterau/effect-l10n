@@ -16,8 +16,8 @@ let package = Package(
     .target(
       name: "LegacyMessages",
       resources: [
-        .process("ar.lproj"), .process("de.lproj"), .process("en.lproj"), .process("ja.lproj"),
-        .process("pl.lproj"),
+        .process("ar.lproj"), .process("de.lproj"), .process("en.lproj"),
+        .process("en-AU.lproj"), .process("ja.lproj"), .process("pl.lproj"),
       ]
     ),
     .target(name: "BasketUI", dependencies: ["Messages"]),

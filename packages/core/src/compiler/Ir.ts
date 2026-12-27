@@ -8,6 +8,7 @@
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
+import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
@@ -82,6 +83,13 @@ export class Project extends Schema.Class<Project, { readonly brand: unique symb
   locales: Schema.Array(Locale),
   /** Each locale's fallback chain, itself first and the source last. */
   fallbacks: Schema.Record(Schema.String, Schema.NonEmptyArray(Locale)),
+  /**
+   * The served regional variants and their parents, if any. A variant holds
+   * only what differs from its chain, which may pass through a layer.
+   *
+   * @since 0.3.0
+   */
+  variants: Schema.optionalKey(Schema.Record(Schema.String, Locale)),
   messages: Schema.Array(Message),
 }) {}
 
@@ -142,11 +150,15 @@ const irMessage = (
  */
 export const fromProject = (project: LoadedProject): Project => {
   const translations = index(project.translations);
+  const variants = R.filter(project.variants, (_, variant) =>
+    Arr.some(project.locales, (locale) => locale === variant),
+  );
   return new Project({
     sourceLocale: project.sourceLocale,
     ...optionalKey("timeZone", Option.fromUndefinedOr(project.timeZone)),
     locales: project.locales,
     fallbacks: project.fallbacks,
+    ...optionalKey("variants", Option.liftPredicate(variants, P.not(R.isEmptyReadonlyRecord))),
     messages: Arr.filterMap(Arr.sort(project.messages, byId), (message) =>
       message.model === undefined
         ? Result.failVoid

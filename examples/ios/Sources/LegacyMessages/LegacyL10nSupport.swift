@@ -7,7 +7,9 @@ enum LegacyL10nSupport {
   /** The time zone `LegacyL10n.withTimeZone` chose for the current task. */
   static let zoneOverride = TaskLocal<TimeZone?>(wrappedValue: nil)
   static let table = "Localizable"
-  static let localizations: [String] = ["en", "de", "ar", "pl", "ja"]
+  static let localizations: [String] = ["en", "de", "ar", "pl", "ja", "en-AU"]
+  /** The localizations a regional variant inherits from, nearest first. */
+  static let ancestors: [String: [String]] = ["en-AU": ["en"]]
   static let source = "en"
   static var bundle: Bundle { Bundle.module }
 
@@ -22,17 +24,28 @@ enum LegacyL10nSupport {
     zoneOverride.get()
   }
 
+  /** The format `key` has in `localization`, or in the first one it inherits from that has it. */
+  static func format(_ key: String, _ localization: String) -> String {
+    let missing = "\u{E002}"
+    for name in [localization] + (ancestors[localization] ?? []) {
+      guard let path = bundle.path(forResource: name, ofType: "lproj"), let localized = Bundle(path: path)
+      else { continue }
+      let found = localized.localizedString(forKey: key, value: missing, table: table)
+      if found != missing { return found }
+    }
+    return bundle.localizedString(forKey: key, value: nil, table: table)
+  }
+
   /** The resource `key` in `localization`, its arguments filled in. */
   static func string(_ key: String, _ arguments: [any CVarArg], _ localization: String) -> String {
-    let localized = bundle.path(forResource: localization, ofType: "lproj").flatMap(Bundle.init(path:)) ?? bundle
-    let format = localized.localizedString(forKey: key, value: nil, table: table)
+    let template = format(key, localization)
     // Plural rules need the locale, but with one Foundation also isolates
     // `%@` arguments, which the resource already does as the reference does.
     // The arguments go through as markers, so its isolates can be told from
     // the resource's and dropped, and are put back after formatting.
     let marker = { (i: Int) in "\u{E000}\(i)\u{E001}" }
     let markers = arguments.indices.map { i -> any CVarArg in arguments[i] is String ? marker(i) : arguments[i] }
-    var text = String(format: format, locale: Locale(identifier: localization), arguments: markers)
+    var text = String(format: template, locale: Locale(identifier: localization), arguments: markers)
     let isolates = ["\u{2066}", "\u{2067}", "\u{2068}"]
     for (i, argument) in arguments.enumerated() {
       guard let value = argument as? String else { continue }
@@ -100,7 +113,7 @@ enum LegacyL10nSupport {
   static func category(_ digits: String, ordinal: Bool, _ localization: String) -> String {
     guard let o = operands(digits) else { return "other" }
     switch (ordinal, localization) {
-    case (false, "en"), (false, "de"):
+    case (false, "en"), (false, "de"), (false, "en-AU"):
       if matches(o.i, [1], []) && matches(o.v, [0], []) { return "one" }
     case (false, "ar"):
       if matches(o.n, [0], []) { return "zero" }
@@ -112,7 +125,7 @@ enum LegacyL10nSupport {
       if matches(o.i, [1], []) && matches(o.v, [0], []) { return "one" }
       if matches(o.v, [0], []) && matches(o.i % 10, [], [2...4]) && !matches(o.i % 100, [], [12...14]) { return "few" }
       if (matches(o.v, [0], []) && !matches(o.i, [1], []) && matches(o.i % 10, [], [0...1])) || (matches(o.v, [0], []) && matches(o.i % 10, [], [5...9])) || (matches(o.v, [0], []) && matches(o.i % 100, [], [12...14])) { return "many" }
-    case (true, "en"):
+    case (true, "en"), (true, "en-AU"):
       if matches(o.n.truncatingRemainder(dividingBy: 10), [1], []) && !matches(o.n.truncatingRemainder(dividingBy: 100), [11], []) { return "one" }
       if matches(o.n.truncatingRemainder(dividingBy: 10), [2], []) && !matches(o.n.truncatingRemainder(dividingBy: 100), [12], []) { return "two" }
       if matches(o.n.truncatingRemainder(dividingBy: 10), [3], []) && !matches(o.n.truncatingRemainder(dividingBy: 100), [13], []) { return "few" }
@@ -170,18 +183,23 @@ enum LegacyL10nSupport {
     value.formatted(number(style, locale))
   }
 
-  /** Joins a list, without the isolates Foundation puts around items that run against the locale's direction. */
-  static func list(_ items: [String], _ style: ListFormatStyle<StringStyle, [String]>) -> String {
-    let formatted = items.formatted(style)
-    var text = ""
-    var rest = formatted[...]
-    for item in items {
-      guard let range = rest.range(of: "\u{2068}\(item)\u{2069}", options: .literal) else { continue }
-      text += rest[..<range.lowerBound]
-      text += item
-      rest = rest[range.upperBound...]
+  /** Joins a list in its locale's patterns; `special` ones apply when the last item matches. */
+  static func list(
+    _ items: [String],
+    pair: (String, String),
+    start: String,
+    middle: String,
+    end: (String, String),
+    special: [(matches: String, pair: (String, String), end: (String, String))] = []
+  ) -> String {
+    guard let last = items.last, items.count > 1 else { return items.first ?? "" }
+    let match = special.first { last.range(of: $0.matches, options: .regularExpression) != nil }
+    let (before, after) = items.count == 2 ? match?.pair ?? pair : match?.end ?? end
+    var text = items[0]
+    for (i, item) in items.dropLast().dropFirst().enumerated() {
+      text += (i == 0 ? start : middle) + item
     }
-    return text + rest
+    return text + before + last + after
   }
 
   /** A number of units from now, in the pattern of its plural category unless it has a name. */

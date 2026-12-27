@@ -26,6 +26,7 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { type Entry, legacy, xcstrings } from "./internal/catalog";
 import { Dispatch } from "./internal/dispatch";
+import { ancestorsOf, withoutInherited } from "./internal/inheritance";
 import { dispatchFor, resourcesOf, type Types } from "./internal/resources";
 import { supportSource } from "./internal/support";
 import {
@@ -325,7 +326,10 @@ const files = Effect.fn("AppleTarget.emit")(function* (
   options: Options,
 ): Effect.fn.Return<FileTree, TargetError> {
   const found = Arr.map(project.messages, (m) => [m, dispatches(m, options)] as const);
-  const entries = Arr.map(found, ([m, d]) => entryOf(m, d));
+  const ancestors = ancestorsOf(project);
+  const full = Arr.map(found, ([m, d]) => entryOf(m, d));
+  // Only the accessors look along a variant's chain; Foundation doesn't.
+  const entries = options.swift === false ? full : Arr.map(full, withoutInherited(ancestors));
   const locales = Arr.map(project.locales, String);
   const catalog: ReadonlyArray<readonly [string, string]> = Arr.contains(
     options.formats,
@@ -354,6 +358,7 @@ const files = Effect.fn("AppleTarget.emit")(function* (
               bundle: options.swift.bundle,
               table: options.table,
               locales,
+              ancestors,
               sourceLocale: project.sourceLocale,
               timeZone: Option.fromUndefinedOr(project.timeZone),
             })}`,

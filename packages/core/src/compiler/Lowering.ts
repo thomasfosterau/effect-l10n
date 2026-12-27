@@ -115,6 +115,13 @@ export class Project extends Schema.Class<Project, { readonly brand: unique symb
   locales: Schema.Array(Locale),
   /** Each locale's fallback chain, itself first and the source last. */
   fallbacks: Schema.Record(Schema.String, Schema.NonEmptyArray(Locale)),
+  /**
+   * The served regional variants and their parents, if any. A variant holds
+   * only what differs from its chain, which may pass through a layer.
+   *
+   * @since 0.3.0
+   */
+  variants: Schema.optionalKey(Schema.Record(Schema.String, Locale)),
   messages: Schema.Array(Message),
 }) {}
 
@@ -450,5 +457,6 @@ export const project = (
     ...optionalKey("timeZone", Option.fromUndefinedOr(ir.timeZone)),
     locales: ir.locales,
     fallbacks: ir.fallbacks,
+    ...optionalKey("variants", Option.fromUndefinedOr(ir.variants)),
     messages,
   });

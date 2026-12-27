@@ -55,6 +55,14 @@ const perMessage = make({
     ),
 });
 
+/** One file, of the served regional variants. */
+const varied = make({
+  name: "varied",
+  options: Schema.Struct({}),
+  capabilities,
+  emit: (project) => Effect.succeed({ "variants.json": json(project.variants) }),
+});
+
 /** One file, naming the project's time zone. */
 const zoned = make({
   name: "zoned",
@@ -384,7 +392,7 @@ export const greeting = Message.make("Hello, {$name}!");
           variants: { "en-AU": "en-001", "en-GB": "en-001" },
           catalogs: ["*.messages.ts"],
           outDir: "generated",
-          targets: [perMessage({})],
+          targets: [perMessage({}), varied({})],
           severities: { "missing-translation": "error" },
         };
         const compiler = yield* compilerFor(root, config);
@@ -404,6 +412,8 @@ export const greeting = Message.make("Hello, {$name}!");
           [target.files["en-AU/colour.txt"], target.files["en-AU/greeting.txt"]],
           ["en-001 1\n", "en-AU 1\n"],
         );
+        const { files } = yield* targetNamed(first, "varied");
+        assert.strictEqual(files["variants.json"], json(config.variants));
 
         yield* fs.writeFileString(path.join(root, "app.messages.ts"), catalog("Colors"));
         const changed = yield* compiler.check;

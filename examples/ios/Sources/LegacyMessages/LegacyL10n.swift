@@ -167,29 +167,75 @@ public enum LegacyL10n {
     /// Who is coming
     public static func coming(names: [String]) -> String {
       let __localization = LegacyL10nSupport.localization()
-      let __locale = Locale(identifier: __localization)
-      return LegacyL10nSupport.string("guests.coming", [LegacyL10nSupport.list(names, .list(type: .and, width: .standard).locale(__locale))], __localization)
+      switch __localization {
+      case "de":
+        return LegacyL10nSupport.string("guests.coming", [LegacyL10nSupport.list(names, pair: (" und ", ""), start: ", ", middle: ", ", end: (" und ", ""))], __localization)
+      case "ar":
+        return LegacyL10nSupport.string("guests.coming", [LegacyL10nSupport.list(names, pair: (" و", ""), start: " و", middle: " و", end: (" و", ""))], __localization)
+      case "pl":
+        return LegacyL10nSupport.string("guests.coming", [LegacyL10nSupport.list(names, pair: (" i ", ""), start: ", ", middle: ", ", end: (" i ", ""))], __localization)
+      case "ja":
+        return LegacyL10nSupport.string("guests.coming", [LegacyL10nSupport.list(names, pair: ("、", ""), start: "、", middle: "、", end: ("、", ""))], __localization)
+      case "en-AU":
+        return LegacyL10nSupport.string("guests.coming", [LegacyL10nSupport.list(names, pair: (" and ", ""), start: ", ", middle: ", ", end: (" and ", ""))], __localization)
+      default:
+        return LegacyL10nSupport.string("guests.coming", [LegacyL10nSupport.list(names, pair: (" and ", ""), start: ", ", middle: ", ", end: (", and ", ""))], __localization)
+      }
     }
 
     /// One of these guests
     public static func either(names: [String]) -> String {
       let __localization = LegacyL10nSupport.localization()
-      let __locale = Locale(identifier: __localization)
-      return LegacyL10nSupport.string("guests.either", [LegacyL10nSupport.list(names, .list(type: .or, width: .standard).locale(__locale))], __localization)
+      switch __localization {
+      case "de":
+        return LegacyL10nSupport.string("guests.either", [LegacyL10nSupport.list(names, pair: (" oder ", ""), start: ", ", middle: ", ", end: (" oder ", ""))], __localization)
+      case "ar":
+        return LegacyL10nSupport.string("guests.either", [LegacyL10nSupport.list(names, pair: (" أو ", ""), start: " أو ", middle: " أو ", end: (" أو ", ""))], __localization)
+      case "pl":
+        return LegacyL10nSupport.string("guests.either", [LegacyL10nSupport.list(names, pair: (" lub ", ""), start: ", ", middle: ", ", end: (" lub ", ""))], __localization)
+      case "ja":
+        return LegacyL10nSupport.string("guests.either", [LegacyL10nSupport.list(names, pair: ("または", ""), start: "、", middle: "、", end: ("、または", ""))], __localization)
+      case "en-AU":
+        return LegacyL10nSupport.string("guests.either", [LegacyL10nSupport.list(names, pair: (" or ", ""), start: ", ", middle: ", ", end: (" or ", ""))], __localization)
+      default:
+        return LegacyL10nSupport.string("guests.either", [LegacyL10nSupport.list(names, pair: (" or ", ""), start: ", ", middle: ", ", end: (", or ", ""))], __localization)
+      }
     }
 
     /// The guests, abbreviated
     public static func short(names: [String]) -> String {
       let __localization = LegacyL10nSupport.localization()
-      let __locale = Locale(identifier: __localization)
-      return LegacyL10nSupport.string("guests.short", [LegacyL10nSupport.list(names, .list(type: .and, width: .short).locale(__locale))], __localization)
+      switch __localization {
+      case "de":
+        return LegacyL10nSupport.string("guests.short", [LegacyL10nSupport.list(names, pair: (" und ", ""), start: ", ", middle: ", ", end: (" und ", ""))], __localization)
+      case "ar":
+        return LegacyL10nSupport.string("guests.short", [LegacyL10nSupport.list(names, pair: (" و", ""), start: " و", middle: " و", end: (" و", ""))], __localization)
+      case "pl":
+        return LegacyL10nSupport.string("guests.short", [LegacyL10nSupport.list(names, pair: (" i ", ""), start: ", ", middle: ", ", end: (" i ", ""))], __localization)
+      case "ja":
+        return LegacyL10nSupport.string("guests.short", [LegacyL10nSupport.list(names, pair: ("、", ""), start: "、", middle: "、", end: ("、", ""))], __localization)
+      case "en-AU":
+        return LegacyL10nSupport.string("guests.short", [LegacyL10nSupport.list(names, pair: (" and ", ""), start: ", ", middle: ", ", end: (" and ", ""))], __localization)
+      default:
+        return LegacyL10nSupport.string("guests.short", [LegacyL10nSupport.list(names, pair: (" & ", ""), start: ", ", middle: ", ", end: (", & ", ""))], __localization)
+      }
     }
 
     /// The guests, in the least space
     public static func narrow(names: [String]) -> String {
       let __localization = LegacyL10nSupport.localization()
-      let __locale = Locale(identifier: __localization)
-      return LegacyL10nSupport.string("guests.narrow", [LegacyL10nSupport.list(names, .list(type: .and, width: .narrow).locale(__locale))], __localization)
+      switch __localization {
+      case "de":
+        return LegacyL10nSupport.string("guests.narrow", [LegacyL10nSupport.list(names, pair: (" und ", ""), start: ", ", middle: ", ", end: (" und ", ""))], __localization)
+      case "ar":
+        return LegacyL10nSupport.string("guests.narrow", [LegacyL10nSupport.list(names, pair: (" و", ""), start: " و", middle: " و", end: (" و", ""))], __localization)
+      case "pl":
+        return LegacyL10nSupport.string("guests.narrow", [LegacyL10nSupport.list(names, pair: (" i ", ""), start: ", ", middle: ", ", end: (" i ", ""))], __localization)
+      case "ja":
+        return LegacyL10nSupport.string("guests.narrow", [LegacyL10nSupport.list(names, pair: ("、", ""), start: "、", middle: "、", end: ("、", ""))], __localization)
+      default:
+        return LegacyL10nSupport.string("guests.narrow", [LegacyL10nSupport.list(names, pair: (", ", ""), start: ", ", middle: ", ", end: (", ", ""))], __localization)
+      }
     }
   }
 
@@ -225,6 +271,8 @@ public enum LegacyL10n {
         return LegacyL10nSupport.string("reminder.weeks", [LegacyL10nSupport.relativeTime(n, past: ["one": "{0} tydz. temu", "other": "{0} tyg. temu"], future: ["one": "za {0} tydz.", "other": "za {0} tyg."], named: [:], __localization, __locale)], __localization)
       case "ja":
         return LegacyL10nSupport.string("reminder.weeks", [LegacyL10nSupport.relativeTime(n, past: ["other": "{0} 週間前"], future: ["other": "{0} 週間後"], named: [:], __localization, __locale)], __localization)
+      case "en-AU":
+        return LegacyL10nSupport.string("reminder.weeks", [LegacyL10nSupport.relativeTime(n, past: ["one": "{0} wk ago", "other": "{0} wks ago"], future: ["one": "in {0} wk", "other": "in {0} wks"], named: [:], __localization, __locale)], __localization)
       default:
         return LegacyL10nSupport.string("reminder.weeks", [LegacyL10nSupport.relativeTime(n, past: ["other": "{0} wk. ago"], future: ["other": "in {0} wk."], named: [:], __localization, __locale)], __localization)
       }

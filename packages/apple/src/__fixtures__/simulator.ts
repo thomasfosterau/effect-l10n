@@ -157,19 +157,25 @@ const fill = (
     );
   });
 
-/** A resource's text in a locale, as Foundation would format it. */
+/** A resource's text in a locale, or in the first it inherits from that has it, as Foundation would format it. */
 const lookup = (
   catalog: Catalog,
   key: string,
   locale: string,
   args: ReadonlyArray<string>,
   count: Option.Option<number>,
+  ancestors: ReadonlyArray<string>,
 ): Effect.Effect<string, SimulationFailed> =>
   Effect.gen(function* () {
-    const localization = catalog.strings[key]?.localizations[locale];
-    if (localization === undefined) {
-      return yield* new SimulationFailed({ details: `no ${locale} localization of ${key}` });
-    }
+    const localization = yield* Effect.fromOption(
+      Arr.findFirst([locale, ...ancestors], (each) =>
+        Option.fromUndefinedOr(catalog.strings[key]?.localizations[each]),
+      ),
+    ).pipe(
+      Effect.mapError(
+        () => new SimulationFailed({ details: `no ${locale} localization of ${key}` }),
+      ),
+    );
     const value = localization.stringUnit.value;
     const substituted = yield* Option.match(Option.fromUndefinedOr(localization.substitutions), {
       onNone: () => Effect.succeed(value),
@@ -283,6 +289,7 @@ export const simulate = (
   locale: string,
   params: Inputs,
   options: Pick<Options, "bidiIsolation" | "markup">,
+  ancestors: ReadonlyArray<string> = [],
 ) =>
   Effect.gen(function* () {
     const lowered = yield* Effect.fromOption(R.get(message.locales, locale)).pipe(
@@ -318,5 +325,5 @@ export const simulate = (
             ),
         )
       : Option.none<number>();
-    return yield* lookup(catalog, resource.key, locale, args, count);
+    return yield* lookup(catalog, resource.key, locale, args, count, ancestors);
   });

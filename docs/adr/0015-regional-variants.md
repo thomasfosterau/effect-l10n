@@ -21,4 +21,4 @@ Options considered: objects in `locales` (`{ locale: "en-AU", extends: "en-001" 
 
 - The configuration in the issue builds with `missing-translation: error` and no findings when only overrides exist, without per-locale severities.
 - `LocaleOf<C>` stays the served locales, so typed translations and adapters see no layer.
-- Per-locale output size is up to each target. The web target's sharing of inherited implementations is separate work; the Apple target still writes every locale's full table, because its accessors look up each `.lproj` directly rather than falling back.
+- Per-locale output size is up to each target. The web target's sharing of inherited implementations is separate work; the Apple target writes only a variant's own resources, and those it takes from a layer, which has no table; its accessors look along the variant's served chain for the rest. Without accessors it writes full tables, because Foundation doesn't look along a chain.
