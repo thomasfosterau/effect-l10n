@@ -311,6 +311,16 @@ ${indent(categorySource(options.locales), "  ")}
     )
   }
 
+  /** The time zone for an identifier, or for an offset such as \`+09:00\`, which Foundation doesn't read. */
+  static func zone(named name: String) -> TimeZone? {
+    let digits = String(name.dropFirst().filter { $0 != ":" })
+    guard name.hasPrefix("+") || name.hasPrefix("-"), digits.count == 2 || digits.count == 4,
+      let hours = Int(digits.prefix(2)), let minutes = Int(digits.count == 4 ? digits.suffix(2) : "0")
+    else { return TimeZone(identifier: name) }
+    let seconds = (hours * 60 + minutes) * 60
+    return TimeZone(secondsFromGMT: name.hasPrefix("-") ? -seconds : seconds)
+  }
+
   /** A date formatted from a skeleton, as \`Intl.DateTimeFormat\` formats its fields. */
   static func date(
     _ value: Date,
@@ -326,7 +336,7 @@ ${indent(categorySource(options.locales), "  ")}
       chosen.locale = locale
       formatter.calendar = chosen
     }
-    if let zone = timeZone.flatMap(TimeZone.init(identifier:)) ?? self.timeZone() { formatter.timeZone = zone }
+    if let zone = timeZone.flatMap(zone(named:)) ?? self.timeZone() { formatter.timeZone = zone }
     formatter.setLocalizedDateFormatFromTemplate(template)
     return formatter.string(from: value)
   }

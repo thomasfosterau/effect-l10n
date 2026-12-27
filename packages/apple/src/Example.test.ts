@@ -68,6 +68,7 @@ const cases: R.ReadonlyRecord<string, ReadonlyArray<Inputs>> = {
   "photos.saved": Arr.map([0, 0.01, 0.0149, 0.015, 0.02, 0.05, 0.07, 0.22, 1, 1.005], (part) => ({
     part,
   })),
+  "launch.time": [{}],
   "race.place": Arr.map([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101, 111], (place) => ({ place })),
   "guests.coming": names,
   "guests.either": names,
@@ -280,6 +281,7 @@ ${resources}
               ],
               [["done", "Double"]],
               [["part", "Double"]],
+              [],
               [["place", "Int"]],
               [["km", "Double"]],
               [["names", "[String]"]],

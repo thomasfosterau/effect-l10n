@@ -14,6 +14,7 @@ import {
   Dispatch,
   fallbackSourceOf,
   hasKnownDigits,
+  inputZone,
   isTemporal,
   type ListPatterns,
   listPatternsOf,
@@ -379,20 +380,6 @@ const relativeTimeCode = (scope: Scope, value: Call): string => {
     `localization = ${localizationName}`,
   ]);
 };
-
-const literalOffset = /T.*?(Z|[+-]\d\d:\d\d)$/;
-
-/** The zone a date's literal names, or UTC. */
-const inputZone = (value: Value): string =>
-  Value.$match(value, {
-    Literal: ({ text }) => {
-      const offset = literalOffset.exec(text)?.[1];
-      return offset === undefined || offset === "Z" ? "UTC" : offset;
-    },
-    Param: () => "UTC",
-    Fallback: () => "UTC",
-    Call: ({ operand }) => Option.match(operand, { onNone: () => "UTC", onSome: inputZone }),
-  });
 
 const temporalCode = (scope: Scope, v: Call): string => {
   const zone = v.options["timeZone"];

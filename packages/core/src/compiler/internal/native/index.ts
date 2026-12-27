@@ -12,7 +12,7 @@ export {
   splitBranches,
 } from "./calls";
 export { check, type Limits } from "./check";
-export { dateSkeleton } from "./dates";
+export { dateSkeleton, inputZone } from "./dates";
 export { Dispatch, type Format, type Resource, ResourceBody } from "./dispatch";
 export {
   categoryOf,

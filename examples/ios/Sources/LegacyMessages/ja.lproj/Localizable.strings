@@ -26,6 +26,9 @@
 /* The guests, abbreviated */
 "guests.short" = "⁨%1$@⁩";
 
+/* When the launch was, on the clock where it happened */
+"launch.time" = "%1$@に打ち上げ";
+
 /* Who invited how many guests */
 "party.invite" = "⁨%1$@⁩さんが%2$@人のゲストを招待しました";
 

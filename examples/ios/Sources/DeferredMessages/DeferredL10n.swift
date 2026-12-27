@@ -141,6 +141,15 @@ public enum DeferredL10n {
     }
   }
 
+  public enum Launch {
+    /// When the launch was, on the clock where it happened
+    public static func time() -> String {
+      let __localization = DeferredL10nSupport.localization()
+      let __locale = Locale(identifier: __localization)
+      return DeferredL10nSupport.string("launch.time", [DeferredL10nSupport.date(DeferredL10nSupport.date(literal: "2026-01-02T15:04:06+09:00", in: TimeZone(identifier: "UTC")), template: "Hmm", timeZone: "+09:00", calendar: nil, locale: __locale), DeferredL10nSupport.date(DeferredL10nSupport.date(literal: "2026-01-02T15:04:06+09:00"), template: "Hmm", timeZone: "+05:30", calendar: nil, locale: __locale)], __localization)
+    }
+  }
+
   public enum Race {
     /// Where the runner finished
     public static func place(place: Int) -> String {

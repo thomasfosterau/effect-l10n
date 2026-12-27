@@ -285,6 +285,10 @@ describe("AppleTarget", () => {
       const sources = [
         { id: "at", locales: { en: "{|2026-01-02T15:04:06| :time}" } },
         { id: "input", locales: { en: "{|2026-01-02T15:04:06| :time timeZone=input}" } },
+        {
+          id: "offset",
+          locales: { en: "{|2026-01-02T15:04:06+09:00| :time timeZone=input}" },
+        },
       ];
       const support = (yield* emit(sources, {}, { timeZone: "Asia/Tokyo" }))["L10nSupport.swift"];
       assert.include(support, 'zoneOverride.get() ?? TimeZone(identifier: "Asia/Tokyo")');
@@ -296,6 +300,7 @@ describe("AppleTarget", () => {
         swift,
         'date(literal: "2026-01-02T15:04:06", in: TimeZone(identifier: "UTC")), template: "jmm", timeZone: "UTC"',
       );
+      assert.include(swift, 'template: "jmm", timeZone: "+09:00"');
     }),
   );
 

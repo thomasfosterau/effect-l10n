@@ -502,6 +502,48 @@
         }
       }
     },
+    "launch.time" : {
+      "comment" : "When the launch was, on the clock where it happened",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انطلق في ⁧%1$@⁩"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start um %1$@ in Tanegashima, %2$@ in Delhi"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launched at %1$@ in Tanegashima, %2$@ in Delhi"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Launched at %1$@ in Tanegashima, %2$@ in Delhi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@に打ち上げ"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start o %1$@"
+          }
+        }
+      }
+    },
     "party.invite" : {
       "comment" : "Who invited how many guests",
       "extractionState" : "manual",

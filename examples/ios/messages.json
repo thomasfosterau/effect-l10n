@@ -68,6 +68,17 @@
       }
     },
     {
+      "id": "launch.time",
+      "description": "When the launch was, on the clock where it happened",
+      "locales": {
+        "en": "Launched at {|2026-01-02T15:04:06+09:00| :time timeZone=input hour12=false} in Tanegashima, {|2026-01-02T15:04:06+09:00| :time timeZone=|+05:30| hour12=false} in Delhi",
+        "de": "Start um {|2026-01-02T15:04:06+09:00| :time timeZone=input hour12=false} in Tanegashima, {|2026-01-02T15:04:06+09:00| :time timeZone=|+05:30| hour12=false} in Delhi",
+        "ar": "انطلق في {|2026-01-02T15:04:06+09:00| :time timeZone=input hour12=false}",
+        "pl": "Start o {|2026-01-02T15:04:06+09:00| :time timeZone=input hour12=false}",
+        "ja": "{|2026-01-02T15:04:06+09:00| :time timeZone=input hour12=false}に打ち上げ"
+      }
+    },
+    {
       "id": "race.place",
       "description": "Where the runner finished",
       "locales": {
