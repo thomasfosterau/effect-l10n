@@ -38,6 +38,8 @@ const tag = Schema.decodeSync(Locale);
 export interface Source {
   readonly id: string;
   readonly locales: R.ReadonlyRecord<string, string>;
+  /** The locale each locale's text is from, where it isn't its own. */
+  readonly from?: R.ReadonlyRecord<string, string>;
   readonly description?: string;
 }
 
@@ -65,7 +67,7 @@ const irMessage = Effect.fn("irMessage")(function* (source: Source) {
       (message, locale) =>
         new Ir.LocaleMessage({
           locale: tag(locale),
-          from: tag(locale),
+          from: tag(source.from?.[locale] ?? locale),
           source: source.locales[locale] ?? "",
           message,
         }),
