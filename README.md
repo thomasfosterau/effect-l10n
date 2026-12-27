@@ -13,6 +13,7 @@ An [Effect](https://effect.website) library and CLI for internationalisation and
 | [`@thomasfosterau/effect-l10n-web`](packages/web)       | The web target: an ES module per message, a locale runtime with strategies, URL helpers and SSR middleware                                                                                                                    |
 | [`@thomasfosterau/effect-l10n-apple`](packages/apple)   | The Apple target: String Catalogs or `.strings` / `.stringsdict`, and typed Swift accessors                                                                                                                                   |
 | [`@thomasfosterau/effect-l10n-svelte`](packages/svelte) | The Svelte adapter, with SvelteKit wiring                                                                                                                                                                                     |
+| [`@thomasfosterau/effect-l10n-vite`](packages/vite)     | The Vite plugin: compiles messages in Vite, with hot updates, to files or virtual modules                                                                                                                                     |
 | `@thomasfosterau/effect-l10n-<name>`                    | Platform targets and bundler plugins, each its own package as its milestone starts                                                                                                                                            |
 
 Install: `vp add @thomasfosterau/effect-l10n effect` (`effect` is a peer).
@@ -21,7 +22,7 @@ Install: `vp add @thomasfosterau/effect-l10n effect` (`effect` is a peer).
 
 - [Authoring messages, catalogs and translations](docs/authoring.md)
 - [The compiler](docs/compiler.md), [the CLI](docs/cli.md) and [diagnostics](docs/diagnostics.md)
-- [The web target](docs/web.md) and [its Svelte adapter](docs/adapters.md)
+- [The web target](docs/web.md), its [Vite plugin](docs/vite.md) and [Svelte adapter](docs/adapters.md)
 - [The Apple target](docs/apple.md)
 - [Design decisions (ADRs)](docs/adr/README.md)
 - [Contributing](docs/CONTRIBUTING.md) and [publishing](docs/PUBLISHING.md)
