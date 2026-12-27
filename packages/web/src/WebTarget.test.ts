@@ -65,6 +65,10 @@ const samples: ReadonlyArray<readonly [string, (n: number) => R.ReadonlyRecord<s
       (count) => ({ count, names: Arr.take(["Ana", "Ben", "Cy", "Dee"], count % 5) }),
     ],
     [
+      "{$names :l10n:list}; {$names :l10n:list type=disjunction style=short}; {$names :l10n:list type=unit style=narrow}",
+      (count) => ({ names: Arr.take(["דנה", "Ana", "12", "سارة", "\u200FBen"], count % 6) }),
+    ],
+    [
       ".local $n = {$count :integer} {{{$count :l10n:relativeTime unit=day}; {$n :l10n:relativeTime unit=week numeric=auto style=short}; {|-1| :l10n:relativeTime unit=$unit numeric=auto}; {$count :l10n:relativeTime}}}",
       (count) => ({ count: count - 3, unit: ["year", "quarter", "hour", "x"][count % 4] }),
     ],

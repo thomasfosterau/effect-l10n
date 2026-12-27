@@ -184,7 +184,7 @@ const functionOf = (
   found: Found,
   sourceLocale: string,
   swift: SwiftOptions,
-  returns: Scope["returns"],
+  { returns, bidiIsolation }: Pick<Scope, "returns" | "bidiIsolation">,
 ): string => {
   const support = `${swift.name}Support`;
   const types = typesOf(message);
@@ -195,7 +195,7 @@ const functionOf = (
       onNone: () => [],
       onSome: (l) => l.declarations,
     });
-    const scope: Scope = { types, names, support, locale, returns };
+    const scope: Scope = { types, names, support, locale, returns, bidiIsolation };
     return dispatchCode(
       scope,
       dispatch,
@@ -289,7 +289,7 @@ const accessorsOf = Effect.fnUntraced(function* (
   project: Lowering.Project,
   found: ReadonlyArray<readonly [Lowering.Message, Found]>,
   swift: SwiftOptions,
-  returns: Scope["returns"],
+  output: Pick<Scope, "returns" | "bidiIsolation">,
 ): Effect.fn.Return<ReadonlyArray<Accessor>, TargetError> {
   const accessors = Arr.map(found, ([message, dispatch]): Accessor => {
     const [path, fn] = pathOf(message.id);
@@ -297,7 +297,7 @@ const accessorsOf = Effect.fnUntraced(function* (
       path,
       key: Arr.join([...path, fn], "."),
       id: message.id,
-      code: functionOf(message, dispatch, project.sourceLocale, swift, returns),
+      code: functionOf(message, dispatch, project.sourceLocale, swift, output),
     };
   });
   const helperClash = Arr.findFirst(
@@ -383,11 +383,18 @@ const swiftFiles = Effect.fnUntraced(function* (
   project: Lowering.Project,
   found: ReadonlyArray<readonly [Lowering.Message, Found]>,
   swift: SwiftOptions,
+  bidiIsolation: Options["bidiIsolation"],
 ): Effect.fn.Return<FileTree, TargetError> {
-  const text = yield* accessorsOf(project, found, swift, "text");
+  const text = yield* accessorsOf(project, found, swift, {
+    returns: "text",
+    bidiIsolation,
+  });
   const files = { [`${swift.name}.swift`]: accessorsSource(project, text, swift) };
   if (!swift.resource) return files;
-  const resources = yield* accessorsOf(project, found, swift, "resource");
+  const resources = yield* accessorsOf(project, found, swift, {
+    returns: "resource",
+    bidiIsolation,
+  });
   return { ...files, [`${swift.name}Resources.swift`]: resourcesSource(resources, swift) };
 });
 
@@ -424,7 +431,7 @@ const files = Effect.fn("AppleTarget.emit")(function* (
     options.swift === false
       ? []
       : [
-          ...R.toEntries(yield* swiftFiles(project, found, options.swift)),
+          ...R.toEntries(yield* swiftFiles(project, found, options.swift, options.bidiIsolation)),
           [
             `${options.swift.name}Support.swift`,
             `${header}import Foundation\n\n${supportSource({

@@ -12,9 +12,55 @@ import { Numeric } from "../options";
 
 const style = Schema.Literals(["long", "short", "narrow"]);
 
+interface ListPart {
+  readonly type: string;
+  readonly value: string;
+}
+
+/**
+ * What a list needs in a locale of each direction: how to tell an item that
+ * runs the other way, by its first strong character; the isolate it goes in;
+ * and what the list starts with then, so that it still runs the locale's way
+ * when only its isolated items have strong characters.
+ */
+const directions = {
+  ltr: {
+    other:
+      /^[^\p{L}\u061C\u200E\u200F]*(?=[\u0590-\u08FF\u200F\uFB1D-\uFDFF\uFE70-\uFEFF\u{10800}-\u{10FFF}\u{1E800}-\u{1EFFF}])[\p{L}\u061C\u200F]/u,
+    isolate: "\u2067",
+    start: [],
+  },
+  rtl: {
+    other:
+      /^[^\p{L}\u061C\u200E\u200F]*(?![\u0590-\u08FF\u200F\uFB1D-\uFDFF\uFE70-\uFEFF\u{10800}-\u{10FFF}\u{1E800}-\u{1EFFF}])[\p{L}\u200E]/u,
+    isolate: "\u2066",
+    start: [{ type: "literal", value: "\u200F" }],
+  },
+} as const;
+
+/** A list's parts, with each item that runs against the locale in an isolate. */
+const isolateItems = (parts: ReadonlyArray<ListPart>, locale: string): ReadonlyArray<ListPart> => {
+  const { isolate, other, start } = directions[localeDirection(locale) === "rtl" ? "rtl" : "ltr"];
+  const isOther = (part: ListPart) => part.type === "element" && other.test(part.value);
+  if (parts.length < 2 || !Arr.some(parts, isOther)) return parts;
+  return [
+    ...start,
+    ...Arr.flatMap(parts, (part) =>
+      isOther(part)
+        ? [
+            { type: "bidiIsolation", value: isolate },
+            part,
+            { type: "bidiIsolation", value: "\u2069" },
+          ]
+        : [part],
+    ),
+  ];
+};
+
 /**
  * `:l10n:list`: formats an array of strings as a list, "Ana, Ben and Cy",
- * with `Intl.ListFormat`. It doesn't select.
+ * with `Intl.ListFormat`. Unless the message has no bidi isolates, an item
+ * that runs the other way from the locale goes in one. It doesn't select.
  */
 export const list = MessageFunction.make({
   name: "l10n:list",
@@ -36,7 +82,9 @@ export const list = MessageFunction.make({
           () => new UnsupportedOperation({ function: "l10n:list", operation: "these options" }),
         ).pipe(
           Result.map((format) => {
-            const parts = format.formatToParts(operand);
+            const items = format.formatToParts(operand);
+            const parts =
+              context.bidiIsolation === "none" ? items : isolateItems(items, context.locale);
             return {
               type: "l10n:list",
               value: Arr.join(

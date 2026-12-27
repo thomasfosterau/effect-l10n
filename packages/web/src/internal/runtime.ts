@@ -69,6 +69,8 @@ export interface RuntimeOptions {
     }>;
   };
   readonly layout: Layout;
+  /** The project's own functions. */
+  readonly functions: R.ReadonlyRecord<string, string>;
 }
 
 /** What the generated code embeds as JSON. */
@@ -286,6 +288,9 @@ ${joined(modules(options), "code")}
 `;
 };
 
+/** The types the default functions give their parts. */
+const partTypes = ["string", "number", "datetime", "l10n:list", "l10n:relativeTime"];
+
 /** Generated `runtime.d.ts`. */
 export const runtimeDeclarations = (
   locales: ReadonlyArray<string>,
@@ -300,6 +305,9 @@ export type Locale = ${union(locales)};
 
 /** A strategy the runtime reads the locale from. */
 export type Strategy = ${union(Arr.dedupe(options.strategy))};
+
+/** What a formatted placeholder's part can be: a type a default function gives, or one of the project's own functions. */
+export type PartType = ${union(Arr.dedupe([...partTypes, ...R.keys(options.functions)]))};
 
 /** The project's locales. */
 export declare const locales: readonly [${Arr.join(Arr.map(locales, json), ", ")}];

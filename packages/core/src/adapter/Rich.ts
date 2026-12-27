@@ -28,8 +28,8 @@ interface Open<M extends string> {
   readonly children: Array<Node<M>>;
 }
 
-const text = (part: Exclude<Part, { readonly type: "markup" }>): string =>
-  part.type === "fallback" ? `{${part.source}}` : part.value;
+const text = (part: Exclude<Part, { readonly kind: string }>): string =>
+  "source" in part ? `{${part.source}}` : part.value;
 
 const append = <M extends string>(children: Array<Node<M>>, value: string): void => {
   const last = children.at(-1);
@@ -68,7 +68,7 @@ export const tree = <M extends string>(parts: ReadonlyArray<Part<M>>): ReadonlyA
     }
   };
   for (const part of parts) {
-    if (part.type === "markup") markup(part);
+    if ("kind" in part) markup(part);
     else append(children(), text(part));
   }
   while (stack.length > 0) close();

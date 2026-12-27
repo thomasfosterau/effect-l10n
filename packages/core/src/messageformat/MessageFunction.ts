@@ -95,6 +95,8 @@ export interface FunctionContext {
   readonly locale: string;
   /** The zone dates and times are in unless an option names one; the host's if unset. */
   readonly timeZone?: string;
+  /** Whether the message is formatted with bidi isolates; `default` if unset. */
+  readonly bidiIsolation?: "default" | "none";
   readonly intl: IntlCache;
 }
 

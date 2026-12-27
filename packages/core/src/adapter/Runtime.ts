@@ -8,6 +8,8 @@
 
 /**
  * A formatted part of a message, as `.parts()` returns it. `M` is its markup's names.
+ * A placeholder's `type` depends on the project's functions, so tell parts apart by
+ * the properties only one kind has: `kind` for markup and `source` for a fallback.
  *
  * @since 0.1.0
  * @category models
@@ -24,7 +26,7 @@ export type Part<M extends string = string> =
   | { readonly type: "fallback"; readonly source: string }
   | { readonly type: "bidiIsolation"; readonly value: string }
   | {
-      readonly type: "string" | "number" | "datetime";
+      readonly type: string;
       readonly value: string;
       readonly parts: ReadonlyArray<{ readonly type: string; readonly value: string }>;
       readonly locale: string;

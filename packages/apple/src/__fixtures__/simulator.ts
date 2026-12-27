@@ -5,7 +5,7 @@
 // those values is checked on macOS instead.
 import type * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
 import * as DataModel from "@thomasfosterau/effect-l10n/messageformat/DataModel";
-import { formatToString } from "@thomasfosterau/effect-l10n/messageformat/Formatter";
+import { formatToParts, type Part } from "@thomasfosterau/effect-l10n/messageformat/Formatter";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -207,20 +207,36 @@ const lookup = (
     return yield* fill(substituted, args);
   });
 
+const textOf = (part: Part): string =>
+  "source" in part ? `{${part.source}}` : "value" in part ? part.value : "";
+
 /** What a resource's arguments format as, with the reference formatter. */
-const argsOf = (resource: Resource, locale: string, params: Inputs) =>
+const argsOf = (
+  resource: Resource,
+  locale: string,
+  params: Inputs,
+  bidiIsolation: Options["bidiIsolation"],
+) =>
   Effect.forEach(
     resource.args,
     (arg) =>
       Effect.map(
-        formatToString(
+        formatToParts(
           new DataModel.PatternMessage({
             declarations: arg.declarations,
             pattern: [arg.expression],
           }),
-          { locale, bidiIsolation: "none", params },
+          { locale, bidiIsolation, params },
         ),
-        (formatted) => formatted.value,
+        ({ value: parts }) =>
+          Arr.join(
+            // The string in the catalog has the placeholder's own isolates.
+            Arr.map(
+              Arr.filter(parts, (part) => part.type !== "bidiIsolation"),
+              textOf,
+            ),
+            "",
+          ),
       ),
     { concurrency: 1 },
   );
@@ -324,7 +340,7 @@ export const simulate = (
     const shared = shownIn === undefined ? {} : shareResources(message, types, own);
     const dispatch = shared[locale]?.dispatch ?? dispatchFor(message, lowered, types, options);
     const [resource, counts] = yield* walk(dispatch, {});
-    const args = yield* argsOf(resource, locale, params);
+    const args = yield* argsOf(resource, locale, params, options.bidiIsolation);
     const numbers =
       resource.counts !== undefined
         ? Arr.map(resource.counts, (value) => selectionOf(value, nfcParams))
