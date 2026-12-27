@@ -1,0 +1,38 @@
+// The split layout's message: each locale's implementation is a module that
+// `loadLocale` imports, and formatting in a locale not yet loaded throws.
+import { type Message, registerLoader } from "./generated";
+import { type Impl, messageOf, own, resolve } from "./internal";
+
+/** A message whose locales are modules of their own, loaded by 'loadLocale'. */
+export const $split = <P, M extends string>(
+  loaders: Readonly<Record<string, () => Promise<{ readonly default: Impl }>>>,
+): Message<P, M> => {
+  const impls: Record<string, Impl> = {};
+  const pending: Record<string, Promise<void>> = {};
+  registerLoader((requested) => {
+    const locale = resolve(loaders, requested);
+    if (own(impls, locale)) return undefined;
+    if (!own(pending, locale))
+      pending[locale] = loaders[locale]!().then(
+        (module) => {
+          impls[locale] = module.default;
+        },
+        (error) => {
+          delete pending[locale];
+          throw error;
+        },
+      );
+    return pending[locale];
+  });
+  return messageOf(loaders, (l) => {
+    if (!own(impls, l))
+      throw new Error(
+        "effect-l10n: locale " +
+          JSON.stringify(l) +
+          " is not loaded; await loadLocale(" +
+          JSON.stringify(l) +
+          ") first",
+      );
+    return impls[l]!;
+  });
+};

@@ -6,7 +6,8 @@
     "packages/*/src/**/__fixtures__/**/*.ts",
     "vite.config.ts",
     "vite.package.ts",
-    "packages/*/vite.config.ts"
+    "packages/*/vite.config.ts",
+    "packages/web/src/runtime/*.ts"
   ],
   "ignorePatterns": ["packages/*/src/**/__golden__/**", "examples/**"],
   "ignoreDependencies": ["@arethetypeswrong/cli", "@sveltejs/package", "effect"],
@@ -128,11 +129,13 @@
         "alchemy.run.ts",
         "vite.config.ts",
         "vite.package.ts",
-        "packages/*/vite.config.ts"
+        "packages/*/vite.config.ts",
+        "packages/web/embed.ts"
       ]
     }
   },
   "health": {
+    "ignore": ["packages/web/src/runtime/**"],
     "maxCyclomatic": 20,
     "maxCognitive": 15,
     "maxCrap": 30,
