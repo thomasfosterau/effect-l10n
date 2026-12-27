@@ -168,28 +168,28 @@ public enum L10n {
     public static func coming(names: [String]) -> String {
       let __localization = L10nSupport.localization()
       let __locale = Locale(identifier: __localization)
-      return L10nSupport.string("guests.coming", [names.formatted(.list(type: .and, width: .standard).locale(__locale))], __localization)
+      return L10nSupport.string("guests.coming", [L10nSupport.list(names, .list(type: .and, width: .standard).locale(__locale))], __localization)
     }
 
     /// One of these guests
     public static func either(names: [String]) -> String {
       let __localization = L10nSupport.localization()
       let __locale = Locale(identifier: __localization)
-      return L10nSupport.string("guests.either", [names.formatted(.list(type: .or, width: .standard).locale(__locale))], __localization)
+      return L10nSupport.string("guests.either", [L10nSupport.list(names, .list(type: .or, width: .standard).locale(__locale))], __localization)
     }
 
     /// The guests, abbreviated
     public static func short(names: [String]) -> String {
       let __localization = L10nSupport.localization()
       let __locale = Locale(identifier: __localization)
-      return L10nSupport.string("guests.short", [names.formatted(.list(type: .and, width: .short).locale(__locale))], __localization)
+      return L10nSupport.string("guests.short", [L10nSupport.list(names, .list(type: .and, width: .short).locale(__locale))], __localization)
     }
 
     /// The guests, in the least space
     public static func narrow(names: [String]) -> String {
       let __localization = L10nSupport.localization()
       let __locale = Locale(identifier: __localization)
-      return L10nSupport.string("guests.narrow", [names.formatted(.list(type: .and, width: .narrow).locale(__locale))], __localization)
+      return L10nSupport.string("guests.narrow", [L10nSupport.list(names, .list(type: .and, width: .narrow).locale(__locale))], __localization)
     }
   }
 

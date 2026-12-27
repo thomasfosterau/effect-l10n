@@ -168,28 +168,28 @@ public enum LegacyL10n {
     public static func coming(names: [String]) -> String {
       let __localization = LegacyL10nSupport.localization()
       let __locale = Locale(identifier: __localization)
-      return LegacyL10nSupport.string("guests.coming", [names.formatted(.list(type: .and, width: .standard).locale(__locale))], __localization)
+      return LegacyL10nSupport.string("guests.coming", [LegacyL10nSupport.list(names, .list(type: .and, width: .standard).locale(__locale))], __localization)
     }
 
     /// One of these guests
     public static func either(names: [String]) -> String {
       let __localization = LegacyL10nSupport.localization()
       let __locale = Locale(identifier: __localization)
-      return LegacyL10nSupport.string("guests.either", [names.formatted(.list(type: .or, width: .standard).locale(__locale))], __localization)
+      return LegacyL10nSupport.string("guests.either", [LegacyL10nSupport.list(names, .list(type: .or, width: .standard).locale(__locale))], __localization)
     }
 
     /// The guests, abbreviated
     public static func short(names: [String]) -> String {
       let __localization = LegacyL10nSupport.localization()
       let __locale = Locale(identifier: __localization)
-      return LegacyL10nSupport.string("guests.short", [names.formatted(.list(type: .and, width: .short).locale(__locale))], __localization)
+      return LegacyL10nSupport.string("guests.short", [LegacyL10nSupport.list(names, .list(type: .and, width: .short).locale(__locale))], __localization)
     }
 
     /// The guests, in the least space
     public static func narrow(names: [String]) -> String {
       let __localization = LegacyL10nSupport.localization()
       let __locale = Locale(identifier: __localization)
-      return LegacyL10nSupport.string("guests.narrow", [names.formatted(.list(type: .and, width: .narrow).locale(__locale))], __localization)
+      return LegacyL10nSupport.string("guests.narrow", [LegacyL10nSupport.list(names, .list(type: .and, width: .narrow).locale(__locale))], __localization)
     }
   }
 

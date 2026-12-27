@@ -489,7 +489,7 @@ const itemsCode = (scope: Scope, value: Value): string =>
 const listCode = (scope: Scope, value: Call): string => {
   const type = choice(value, "type", ListType, "conjunction") === "disjunction" ? ".or" : ".and";
   const width = listWidths[choice(value, "style", RelativeTime.Style, "long")];
-  return `${itemsCode(scope, value)}.formatted(.list(type: ${type}, width: ${width}).locale(__locale))`;
+  return `${scope.support}.list(${itemsCode(scope, value)}, .list(type: ${type}, width: ${width}).locale(__locale))`;
 };
 
 const dictionary = (entries: ReadonlyArray<readonly [string, string]>): string =>
