@@ -275,6 +275,15 @@ const renderNamespace = (
   );
 };
 
+/** The enums a message's accessor is in, and its name. */
+const pathOf = (id: string): readonly [ReadonlyArray<string>, string] => {
+  const segments = id.split(".");
+  return [
+    Arr.map(Arr.dropRight(segments, 1), (s) => swiftIdentifier(s, true)),
+    swiftIdentifier(Option.getOrElse(Arr.last(segments), () => id)),
+  ];
+};
+
 /** Each message's accessor, in the enums its ID names. */
 const accessorsOf = Effect.fnUntraced(function* (
   project: Lowering.Project,
@@ -283,9 +292,7 @@ const accessorsOf = Effect.fnUntraced(function* (
   returns: Scope["returns"],
 ): Effect.fn.Return<ReadonlyArray<Accessor>, TargetError> {
   const accessors = Arr.map(found, ([message, dispatch]): Accessor => {
-    const segments = message.id.split(".");
-    const path = Arr.map(Arr.dropRight(segments, 1), (s) => swiftIdentifier(s, true));
-    const fn = swiftIdentifier(Option.getOrElse(Arr.last(segments), () => message.id));
+    const [path, fn] = pathOf(message.id);
     return {
       path,
       key: Arr.join([...path, fn], "."),
@@ -315,6 +322,19 @@ const accessorsOf = Effect.fnUntraced(function* (
   }
   return accessors;
 });
+
+/**
+ * What Swift can call a message: its accessor, in whichever enum, or its key
+ * in the table. After a dot, a keyword needs no backticks.
+ */
+const callNames = (id: string, { swift }: Options): ReadonlyArray<string> => {
+  const [path, fn] = pathOf(id);
+  const accessor = Arr.isReadonlyArrayEmpty(path) ? `.${fn}` : Arr.join([...path, fn], ".");
+  return [
+    `"${id}"`,
+    ...(swift === false ? [] : Arr.dedupe([accessor, accessor.replaceAll("`", "")])),
+  ];
+};
 
 /** The accessors' Swift source. */
 const accessorsSource = (
@@ -507,6 +527,7 @@ export const target: Target<typeof Options> = {
   },
   emit: (project, options) => files(project, options),
   check,
+  accessors: callNames,
 };
 
 /**

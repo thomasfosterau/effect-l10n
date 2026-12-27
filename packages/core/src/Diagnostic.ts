@@ -358,6 +358,24 @@ export class TooLong extends Schema.TaggedError<TooLong, { readonly brand: uniqu
 }
 
 /**
+ * `unused-message`: nothing in the code the config's `usedIn` lists names a
+ * message, by any target's accessor for it.
+ *
+ * @category reasons
+ * @since 0.3.0
+ */
+export class UnusedMessage extends Schema.TaggedError<
+  UnusedMessage,
+  { readonly brand: unique symbol }
+>()("UnusedMessage", {}) {
+  /** effect-l10n's name for this finding. */
+  readonly code = "unused-message";
+  override get message(): string {
+    return "Nothing in the code usedIn lists uses this message";
+  }
+}
+
+/**
  * `unsupported-feature`: a target can't express part of a message, even
  * by moving it to its accessors (which it doesn't generate).
  *
@@ -453,6 +471,7 @@ export const Reason = Schema.Union([
   MarkupMismatch,
   Untranslated,
   TooLong,
+  UnusedMessage,
   UnsupportedFeature,
   UnknownTarget,
   TargetFailed,
@@ -544,6 +563,7 @@ export const Code = Schema.Literals([
   "markup-mismatch",
   "untranslated",
   "too-long",
+  "unused-message",
   "unsupported-feature",
   "unknown-target",
   "target-failed",

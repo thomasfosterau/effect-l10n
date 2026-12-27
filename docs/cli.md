@@ -17,7 +17,7 @@ effect-l10n compile
 | `init`      | Writes `effect-l10n.config.ts`, a sample catalog and an empty translation file per locale besides the source locale |
 | `compile`   | Builds every target once and writes its files                                                                       |
 | `watch`     | Builds, then builds again after each change under the project root, until interrupted with Ctrl+C                   |
-| `validate`  | Loads and compiles the project without writing anything; for CI                                                     |
+| `validate`  | Loads and compiles the project without writing anything, and looks for unused messages; for CI                      |
 | `translate` | Asks the config's `translator` to draft every missing or stale translation, and writes the drafts                   |
 | `review`    | Records that a person has reviewed translations as they are                                                         |
 | `status`    | Counts each locale's translations: current, new, stale and missing                                                  |

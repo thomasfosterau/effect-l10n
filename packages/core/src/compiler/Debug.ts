@@ -46,6 +46,7 @@ export const target: Target<typeof Options> = {
     markup: "keep",
     hasAccessors: true,
   },
+  accessors: () => [],
   emit: (project, options) =>
     Schema.encodeEffect(Json)(project).pipe(
       Effect.map((json) => ({ [options.file]: `${json}\n` })),

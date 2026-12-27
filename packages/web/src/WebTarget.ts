@@ -515,6 +515,7 @@ export const target: Target<typeof Options> = {
   // A function it doesn't implement falls back, as the reference does for
   // an unknown one: formatting it is reported as unsupported in lowering.
   emit: (project, options) => Effect.succeed(files(project, options)),
+  accessors: (id) => [identifierOf(id)],
 };
 
 /**

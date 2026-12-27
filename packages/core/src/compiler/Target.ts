@@ -49,6 +49,10 @@ export class TargetError extends Schema.TaggedError<
  *   same project gives byte-identical files.
  * - `check`: what it can't express in each lowered message beyond what its
  *   capabilities say, which the compiler reports as `unsupported-feature`.
+ * - `accessors`: what an app's code can call a message, given its ID, such
+ *   as `checkout_total` or `Checkout.total`; a dot may have space around it.
+ *   The compiler looks for them in the config's `usedIn`, and can't report an
+ *   `unused-message` in a project with a target that doesn't say.
  *
  * @category models
  * @since 0.1.0
@@ -62,6 +66,7 @@ export interface Target<S extends OptionsSchema = OptionsSchema> {
     options: S["Type"],
   ) => Effect.Effect<FileTree, TargetError>;
   readonly check?: (message: Lowering.Message, options: S["Type"]) => ReadonlyArray<Unsupported>;
+  readonly accessors?: (id: string, options: S["Type"]) => ReadonlyArray<string>;
 }
 
 /**

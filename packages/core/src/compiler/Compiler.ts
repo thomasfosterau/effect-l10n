@@ -24,6 +24,7 @@ import type * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as SchemaIssue from "effect/SchemaIssue";
 import * as Stream from "effect/Stream";
+import * as Struct from "effect/Struct";
 import { type Config, ConfigError, ProjectConfig, type Target as ConfigTarget } from "../Config";
 import {
   Diagnostic,
@@ -33,11 +34,13 @@ import {
   TargetFailed,
   UnknownTarget,
   UnsupportedFeature,
+  UnusedMessage,
 } from "../Diagnostic";
 import { optionalKey } from "../internal/optional";
 import { ModuleLoader, ModuleLoadError } from "../ModuleLoader";
 import { load, Project, TranslationFileError } from "../Project";
 import * as Report from "../Report";
+import { unusedMessages } from "./internal/usage";
 import * as Ir from "./Ir";
 import * as Lowering from "./Lowering";
 import { type FileTree, isTarget, type Target } from "./Target";
@@ -159,7 +162,8 @@ export class BuildResult extends Schema.Class<BuildResult, { readonly brand: uni
  * built, so none of its operations need services.
  *
  * - `compile`: a loaded project's output, without writing it.
- * - `check`: loads the project and compiles it, without writing anything.
+ * - `check`: loads the project and compiles it, without writing anything,
+ *   and looks for unused messages in the config's `usedIn`.
  * - `build`: loads the project, compiles it, and writes the output.
  * - `changes`: an element once it is watching, then one after each burst of
  *   changes under the root (debounced), ignoring the output directory. It
@@ -219,7 +223,8 @@ export class Compiler extends Context.Service<
  * - `cwd`: the project root, the current directory by default.
  * - `config`: the config file, `effect-l10n.config.ts` in `cwd` by default.
  * - `outDir`: overrides the config's `outDir`.
- * - `targets`: builds only the config's targets with these names.
+ * - `targets`: builds only the config's targets with these names, without
+ *   looking for unused messages, which another target's code may use.
  * - `debounce`: how long watch mode waits after a change.
  *
  * @category models
@@ -256,6 +261,7 @@ const override = (
       onNone: () =>
         Effect.succeed({
           ...withOutDir,
+          usedIn: [],
           targets: Arr.filter(config.targets, (t) => Arr.contains(targets, t.target)),
         }),
     },
@@ -478,6 +484,8 @@ const make = Effect.fnUntraced(function* (options: {
     });
   });
 
+  const output = path.resolve(root, config.outDir);
+
   const loadProject = load(root).pipe(
     Effect.provideService(ProjectConfig, config),
     Effect.provideService(ModuleLoader, loader),
@@ -486,7 +494,72 @@ const make = Effect.fnUntraced(function* (options: {
     Effect.mapError((reason) => new CompileError({ reason })),
   );
 
-  const check = Effect.flatMap(loadProject, compile).pipe(Effect.withSpan("Compiler.check"));
+  const list = (pattern: string) =>
+    Effect.map(
+      fs.glob(pattern, { root, exclude: ["**/node_modules/**", "**/*.d.ts"] }),
+      Arr.map((file) => path.resolve(root, file)),
+    );
+  const listAll = (patterns: ReadonlyArray<string>) =>
+    Effect.map(Effect.forEach(patterns, list, { concurrency: 1 }), Arr.flatten);
+
+  /** The app's code: what `usedIn` matches, less the catalogs, output and declarations. */
+  const readUsedIn = Effect.fnUntraced(
+    function* () {
+      const catalogs = yield* listAll(config.catalogs);
+      const matched = Arr.dedupe(yield* listAll(config.usedIn));
+      const code = Arr.filter(
+        Arr.difference(matched, catalogs),
+        (file) => !file.startsWith(`${output}${path.sep}`),
+      );
+      return yield* Effect.forEach(code, (file) => fs.readFileString(file), { concurrency: 8 });
+    },
+    Effect.mapError((error) => new ConfigError({ details: `usedIn: ${error.message}` })),
+    Effect.filterOrFail(
+      Arr.isReadonlyArrayNonEmpty,
+      () => new ConfigError({ details: "usedIn matches no files" }),
+    ),
+    Effect.mapError((reason) => new CompileError({ reason })),
+  );
+
+  /** What each target's code calls a message, if every target can say. */
+  const accessors = Option.all(
+    Arr.map(config.targets, ({ options: encoded, plugin }) => {
+      if (!isTarget(plugin) || plugin.accessors === undefined) return Option.none();
+      const { accessors: of } = plugin;
+      return Option.map(
+        Schema.decodeUnknownOption(plugin.options)(encoded),
+        (decoded) => (id: string) => of(id, decoded),
+      );
+    }),
+  );
+
+  const withUnused = Effect.fn("Compiler.withUnused")(function* (project: Project) {
+    if (
+      Arr.isReadonlyArrayEmpty(config.usedIn) ||
+      Option.isNone(accessors) ||
+      overrides["unused-message"] === "off"
+    ) {
+      return project;
+    }
+    const unused = unusedMessages(yield* readUsedIn(), project.messages, ({ id }) =>
+      Arr.flatMap(accessors.value, (of) => of(id)),
+    );
+    const found = Arr.flatMap(unused, ({ id, file }) =>
+      Option.toArray(
+        report(overrides, "warning", new UnusedMessage({}), {
+          messageId: id,
+          ...optionalKey("file", Option.fromUndefinedOr(file)),
+        }),
+      ),
+    );
+    return new Project(Struct.assign(project, { diagnostics: [...project.diagnostics, ...found] }));
+  });
+
+  const check = loadProject.pipe(
+    Effect.flatMap(withUnused),
+    Effect.flatMap(compile),
+    Effect.withSpan("Compiler.check"),
+  );
 
   const build = Effect.gen(function* () {
     const result = yield* Effect.flatMap(loadProject, compile);
@@ -498,7 +571,6 @@ const make = Effect.fnUntraced(function* (options: {
     return new BuildResult({ project: result.project, targets });
   }).pipe(Effect.withSpan("Compiler.build"));
 
-  const output = path.resolve(root, config.outDir);
   const ignored = (file: string) => {
     const full = path.resolve(root, file);
     return (

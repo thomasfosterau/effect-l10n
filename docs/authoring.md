@@ -201,6 +201,24 @@ export default defineConfig({
 
 `severities` changes any finding's severity, or turns it `off`. Its keys are the codes in [diagnostics](diagnostics.md), and an unknown code, such as a typo, is a type error and a `ConfigError`. See [ADR 0017](adr/0017-strict-translations.md).
 
+### Unused messages
+
+List the app's own code in `usedIn`, as globs relative to the config, and `validate` reports a message that nothing in it uses as an `unused-message` warning:
+
+```ts
+export default defineConfig({
+  // ...
+  usedIn: ["src/**/*.{ts,svelte}", "../ios/Sources/**/*.swift"],
+});
+```
+
+A message is used when the code names it as one of the config's targets does: `basket_items` for the web, `Basket.items` or the key `"basket.items"` for Apple. This is a search of the text, not of the program:
+
+- A name in a comment, or one that means something else, also counts, so a short ID such as `title` is seldom reported.
+- A name built at run time, such as ``m[`status_${state}`]``, or a Swift enum behind a `typealias`, isn't seen. Its messages are reported though they are used; naming them in a comment there is enough to stop that.
+
+The catalogs, the output directory, `node_modules` and `.d.ts` files are never searched, whatever the globs match. `validate --target` doesn't look, because the other targets' code may use the message, and neither does a project with a target that has no `accessors` ([the compiler](compiler.md#writing-a-target)). See [ADR 0025](adr/0025-unused-messages.md).
+
 ## Machine translation
 
 A config's `translator` drafts translations with a model. It is a `Translator` service: one function from a request to the drafted text and the `agent` (`provider` and `model`) that wrote it. Wrap any model client in one:
