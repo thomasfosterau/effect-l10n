@@ -50,6 +50,7 @@ export default packageConfig(
     "node/NodeCompiler": "src/node/NodeCompiler.ts",
     "cli/index": "src/cli/index.ts",
     "cli/Cli": "src/cli/Cli.ts",
+    "cli/Flat": "src/cli/Flat.ts",
     "cli/Init": "src/cli/Init.ts",
     "cli/Migrate": "src/cli/Migrate.ts",
     "cli/Output": "src/cli/Output.ts",

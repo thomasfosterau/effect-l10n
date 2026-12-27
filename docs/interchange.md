@@ -2,6 +2,34 @@
 
 `@thomasfosterau/effect-l10n/interchange` converts messages from other formats, one at a time or a file at a time. It imports only the MessageFormat 2 engine, and reads no files itself.
 
+## Translation tools
+
+Many translation tools take key/value JSON: one flat object per locale, from a message's ID to its text.
+
+```sh
+effect-l10n export 'flat/{locale}.json'
+# upload flat/, translate, download it again
+effect-l10n import 'flat/{locale}.json'
+```
+
+```json
+{
+  "checkout.total": "Summe: {$amount :currency currency=EUR}",
+  "greeting": "Hallo, {$name}!"
+}
+```
+
+The texts are MessageFormat 2, so the tool or its translators must keep what is in braces. Messages marked `doNotTranslate` aren't exported.
+
+Flat files have no room for a translation's state, so `import` works out what happened from the text:
+
+- **The same text** as the project has is left as it is, with its state and hashes. That includes one that is stale: if a translator decided that it still fits, record that with [`review`](cli.md).
+- **A new or changed text** is imported as `translated`, or as `--state` says.
+- **The source text itself**, which some tools put where there is no translation, is imported as `new`.
+- **An empty text** counts as no translation, and nothing is ever deleted.
+
+Each imported translation records the hash of the text it was made from, which `import` reads from the source locale's file. So keep that file with the others: if the source changed in the project after the export, the translation then shows as stale. Without the file, `import` takes the project's source text of today.
+
 ## Moving a project
 
 [`effect-l10n migrate`](cli.md) reads a formatjs, Paraglide or i18next project's files into an effect-l10n project:

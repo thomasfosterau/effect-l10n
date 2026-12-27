@@ -226,6 +226,10 @@
       "types": "./dist/cli/Cli.d.ts",
       "default": "./dist/cli/Cli.js"
     },
+    "./cli/Flat": {
+      "types": "./dist/cli/Flat.d.ts",
+      "default": "./dist/cli/Flat.js"
+    },
     "./cli/Init": {
       "types": "./dist/cli/Init.d.ts",
       "default": "./dist/cli/Init.js"
