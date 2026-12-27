@@ -29,6 +29,7 @@ Each record states one decision: the context that forced it, the decision, and i
 | [0023](0023-required-review.md)            | A project or message can require a person's review                | Accepted                                                  |
 | [0024](0024-localized-string-resources.md) | `LocalizedStringResource` accessors                               | Accepted                                                  |
 | [0025](0025-unused-messages.md)            | Unused messages are found by searching the app's text             | Accepted                                                  |
+| [0026](0026-other-bundlers.md)             | Plugins for other bundlers share one session                      | Accepted                                                  |
 
 ## Writing a new one
 

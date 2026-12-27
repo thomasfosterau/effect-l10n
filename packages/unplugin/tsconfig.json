@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // The bundlers' own declarations name DOM types.
+    "lib": ["ES2022", "ES2023.Intl", "DOM"],
+    "types": ["node"]
+  },
+  "include": ["src", "vite.config.ts"]
+}

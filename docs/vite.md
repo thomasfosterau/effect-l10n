@@ -3,7 +3,7 @@
 > [!WARNING]
 > Experimental, and not published yet: the options will change before 1.0.
 
-`@thomasfosterau/effect-l10n-vite` compiles a project's messages as part of Vite: when a build or the dev server starts, and again as you edit them. It needs Vite 8, or Vite+, and replaces running `effect-l10n compile` or `watch` beside it.
+`@thomasfosterau/effect-l10n-vite` compiles a project's messages as part of Vite: when a build or the dev server starts, and again as you edit them. For webpack, Rspack, esbuild and Next.js, see [the other bundlers](bundlers.md). It needs Vite 8, or Vite+, and replaces running `effect-l10n compile` or `watch` beside it.
 
 ```ts
 // vite.config.ts

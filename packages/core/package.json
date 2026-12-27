@@ -218,6 +218,18 @@
       "types": "./dist/compiler/Target.d.ts",
       "default": "./dist/compiler/Target.js"
     },
+    "./bundler": {
+      "types": "./dist/bundler/index.d.ts",
+      "default": "./dist/bundler/index.js"
+    },
+    "./bundler/Session": {
+      "types": "./dist/bundler/Session.d.ts",
+      "default": "./dist/bundler/Session.js"
+    },
+    "./bundler/VirtualModules": {
+      "types": "./dist/bundler/VirtualModules.d.ts",
+      "default": "./dist/bundler/VirtualModules.js"
+    },
     "./cli": {
       "types": "./dist/cli/index.d.ts",
       "default": "./dist/cli/index.js"

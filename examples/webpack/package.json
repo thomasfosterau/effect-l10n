@@ -1,0 +1,21 @@
+{
+  "name": "@thomasfosterau/effect-l10n-example-webpack",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node build.ts --watch",
+    "build": "node build.ts && tsc --noEmit -p tsconfig.json",
+    "test:unit": "vp test run"
+  },
+  "devDependencies": {
+    "@thomasfosterau/effect-l10n": "workspace:*",
+    "@thomasfosterau/effect-l10n-unplugin": "workspace:*",
+    "@thomasfosterau/effect-l10n-web": "workspace:*",
+    "@types/node": "catalog:",
+    "@typescript/native": "catalog:",
+    "effect": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:",
+    "webpack": "catalog:"
+  }
+}
