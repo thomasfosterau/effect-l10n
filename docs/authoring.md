@@ -149,13 +149,14 @@ Until the interchange formats land, other translations are JSON files, one per l
     "checkout.total": {
       "source": "Summe: {$amount :currency currency=EUR}",
       "state": "reviewed",
-      "sourceHash": "1a2b3c4d"
+      "sourceHash": "1:c41b7f0e96d2a853",
+      "contextHash": "1:cbf29ce484222325"
     }
   }
 }
 ```
 
-`sourceHash` is the hash of the text the translation was made from: the source message, or for a regional variant or layer the text its chain would otherwise give. Without one, the translation counts as current.
+`sourceHash` is the hash of the text the translation was made from: the source message, or for a regional variant or layer the text its chain would otherwise give. It is of the parsed message, so changing only how a message is written, such as its spacing or quoting, leaves its translations current. `contextHash` is the hash of the message's `context`, so that a change to it marks the translation stale too, and the finding says which changed. Without a hash, that part counts as current. `Translation.hashSource` and `Translation.hashContext` make them; [ADR 0021](adr/0021-source-hashes.md) specifies the format, and how hashes from 0.2.0 and earlier are read.
 
 Each translation is checked against its source message: `unknown-variable` and `selector-mismatch` are errors; `missing-variable`, `missing-plural-category` (for the target locale's CLDR categories), `stale-translation` and `extra-translation` are warnings. A file for a locale the config doesn't list in `locales` or `layers` is an `unknown-locale` error, and a second translation of a message in one locale is a `duplicate-translation` warning that names the file used instead.
 
@@ -202,13 +203,14 @@ A request has the source and target locale and the text, and, where the project 
 instructions: { all: "Keep product names in English.", locales: { de: "Address the reader as Sie." } },
 ```
 
-`effect-l10n translate` (or `Translator.fill`) drafts every missing translation, and every stale one that is still `new`, for the served locales; it leaves `translated`, `reviewed` and `final` translations, any in a TypeScript module, and `doNotTranslate` messages alone. A regional variant's draft starts from its parent's text. Each draft is checked against its source like any translation, and one with an error is reported, not written. A draft replaces a stale translation in the JSON file it is in, and otherwise goes to `<dir>/<locale>.json`. The command saves each draft as it arrives, so one stopped part-way keeps what it has and the next run continues from there; `Translator.fillStream` does the same from code. A draft is written with state `new`, the `sourceHash` of the text it was made from, and an `origin`:
+`effect-l10n translate` (or `Translator.fill`) drafts every missing translation, and every stale one that is still `new`, for the served locales; it leaves `translated`, `reviewed` and `final` translations, any in a TypeScript module, and `doNotTranslate` messages alone. A regional variant's draft starts from its parent's text. Each draft is checked against its source like any translation, and one with an error is reported, not written. A draft replaces a stale translation in the JSON file it is in, and otherwise goes to `<dir>/<locale>.json`. The command saves each draft as it arrives, so one stopped part-way keeps what it has and the next run continues from there; `Translator.fillStream` does the same from code. A draft is written with state `new`, the `sourceHash` of the text it was made from, the message's `contextHash`, and an `origin`:
 
 ```json
 "checkout.total": {
   "source": "Summe: {$amount :currency currency=EUR}",
   "state": "new",
-  "sourceHash": "1a2b3c4d",
+  "sourceHash": "1:c41b7f0e96d2a853",
+  "contextHash": "1:cbf29ce484222325",
   "origin": { "agent": { "provider": "example", "model": "example-model" }, "at": "2026-12-17T00:00:00.000Z" }
 }
 ```

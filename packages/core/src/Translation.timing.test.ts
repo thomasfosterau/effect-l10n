@@ -29,6 +29,7 @@ const project = (messages: number, locales: number) => {
       maxLength: 40,
     };
   });
+  const hashes = Arr.map(sources, (source) => hashSource(source.source));
   const translations = Arr.flatMap(targets, (locale) =>
     Arr.filterMap(sources, (source, i) =>
       i % 10 === 0
@@ -40,7 +41,7 @@ const project = (messages: number, locales: number) => {
               source: source.source,
               message: source.message,
               state: "translated",
-              sourceHash: hashSource(source.source),
+              sourceHash: hashes[i] ?? "",
             }),
           ),
     ),

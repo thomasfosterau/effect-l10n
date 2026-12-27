@@ -7,12 +7,12 @@
  */
 import * as Arr from "effect/Array";
 import type * as DateTime from "effect/DateTime";
-import * as Hash from "effect/Hash";
 import * as Option from "effect/Option";
 import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 import * as Catalog from "./Catalog";
 import { MessageId } from "./Catalog";
 import {
@@ -29,6 +29,7 @@ import {
   UnknownVariable,
 } from "./Diagnostic";
 import { optionalKey } from "./internal/optional";
+import { hashModel, hashSource as hashSourceText, hashText, isHashOf } from "./internal/sourceHash";
 import { pluralType, selectors } from "./internal/selectors";
 import { Locale } from "./Locale";
 import * as DataModel from "./messageformat/DataModel";
@@ -131,6 +132,11 @@ export class Translation extends Schema.Class<Translation, { readonly brand: uni
    * give. Absent means it was never recorded, and counts as current.
    */
   sourceHash: Schema.optionalKey(Schema.String),
+  /**
+   * {@link hashContext} of the message's context when it was translated.
+   * Absent means it was never recorded, and counts as current.
+   */
+  contextHash: Schema.optionalKey(Schema.String),
   /** The machine that wrote it, for a machine translation. */
   origin: Schema.optionalKey(Origin),
   /** The file the project loader read it from, relative to the translations directory. */
@@ -139,13 +145,22 @@ export class Translation extends Schema.Class<Translation, { readonly brand: uni
 
 /**
  * A stable hash of a source message, stored with its translations to tell
- * when they go stale.
+ * when they go stale. It is of the parsed message, so two ways to write the
+ * same one, with other spacing or quoting, have the same hash.
  *
  * @category models
  * @since 0.1.0
  */
-export const hashSource = (source: string): string =>
-  (Hash.string(source) >>> 0).toString(16).padStart(8, "0");
+export const hashSource: (source: string) => string = hashSourceText;
+
+/**
+ * A stable hash of a message's context, stored with its translations to
+ * tell when it changes. No context is the same as an empty one.
+ *
+ * @category models
+ * @since 0.3.0
+ */
+export const hashContext = (context = ""): string => hashText(context);
 
 /**
  * One entry of a translation file: the source alone, or with its state and
@@ -160,6 +175,7 @@ export const FileEntry = Schema.Union([
     source: Schema.String,
     state: Schema.optionalKey(State),
     sourceHash: Schema.optionalKey(Schema.String),
+    contextHash: Schema.optionalKey(Schema.String),
     origin: Schema.optionalKey(Origin),
   }),
 ]);
@@ -454,6 +470,8 @@ export interface Source {
   readonly doNotTranslate: boolean;
   /** The most characters a translation may take, from `Message.make`. */
   readonly maxLength?: number;
+  /** What translators are told about where it is used, from `Message.make`. */
+  readonly context?: string;
 }
 
 /**
@@ -496,22 +514,26 @@ export const lookup = (
 const variables = (message: DataModel.Message): ReadonlyArray<string> =>
   Arr.map(params(message), (param) => param.name);
 
-interface Facts {
-  readonly variables: ReadonlyArray<string>;
-  readonly hash: string;
-}
-
 // A source is checked against each locale's translation of it, so what
-// validation needs from it is worked out once.
-const sourceFacts = /* @__PURE__ */ new WeakMap<Source, Facts>();
-
-const factsOf = (source: Source): Facts => {
-  const cached = sourceFacts.get(source);
-  if (cached !== undefined) return cached;
-  const facts = { variables: variables(source.message), hash: hashSource(source.source) };
-  sourceFacts.set(source, facts);
-  return facts;
+// validation needs from it is worked out once, when it is first needed.
+const once = <A>(f: (source: Source) => A): ((source: Source) => A) => {
+  const cache = new WeakMap<Source, { readonly value: A }>();
+  return (source) => {
+    const cached = cache.get(source);
+    if (cached !== undefined) return cached.value;
+    const value = f(source);
+    cache.set(source, { value });
+    return value;
+  };
 };
+
+const sourceVariables = /* @__PURE__ */ once((source) => variables(source.message));
+const hashOf = /* @__PURE__ */ once((source) => hashModel(source.message));
+const contextHashOf = /* @__PURE__ */ once((source) => hashContext(source.context));
+
+/** The hash of the text a translation of `source` is made from. */
+const basisHash = (source: Source, basis: string): string =>
+  basis === source.source ? hashOf(source) : hashSource(basis);
 
 const missingCategories = (
   message: DataModel.SelectMessage,
@@ -597,12 +619,32 @@ const lengthDiagnostic = (source: Source, translation: Translation): Option.Opti
     return length > maxLength ? Option.some(new TooLong({ length, maxLength })) : Option.none();
   });
 
+/** What changed since a translation was made, if anything it recorded did. */
+const staleness = (
+  source: Source,
+  translation: Translation,
+  basis: string,
+): Option.Option<StaleTranslation> => {
+  const { sourceHash, contextHash } = translation;
+  const changed = Arr.getSomes([
+    sourceHash === undefined || isHashOf(sourceHash, basis, basisHash(source, basis))
+      ? Option.none()
+      : Option.some("text" as const),
+    contextHash === undefined || contextHash === contextHashOf(source)
+      ? Option.none()
+      : Option.some("context" as const),
+  ]);
+  return Arr.isReadonlyArrayEmpty(changed)
+    ? Option.none()
+    : Option.some(new StaleTranslation({ changed }));
+};
+
 /**
  * Every finding about one translation of a source message: variables it
  * reads that the source doesn't, or never reads; selectors read through
  * another function; the target locale's plural categories it has no
- * variant for; text longer than the source's `maxLength`; and a `basis`
- * that changed since it was translated. The basis is the text it was made
+ * variant for; text longer than the source's `maxLength`; and a `basis` or
+ * context that changed since it was translated. The basis is the text it was made
  * from: the source message unless given.
  *
  * @category validation
@@ -615,8 +657,7 @@ export const validate = (
   basis: string = source.source,
 ): ReadonlyArray<Diagnostic> => {
   const location = { messageId: translation.messageId, locale: translation.locale };
-  const facts = factsOf(source);
-  const expected = facts.variables;
+  const expected = sourceVariables(source);
   const actual = variables(translation.message);
   const errors = [
     ...Arr.map(
@@ -638,10 +679,9 @@ export const validate = (
     Option.flatMap(lengthDiagnostic(source, translation), (reason) =>
       report(overrides, "warning", reason, location),
     ),
-    translation.sourceHash === undefined ||
-    translation.sourceHash === (basis === source.source ? facts.hash : hashSource(basis))
-      ? Option.none()
-      : report(overrides, "warning", new StaleTranslation({}), location),
+    Option.flatMap(staleness(source, translation, basis), (reason) =>
+      report(overrides, "warning", reason, location),
+    ),
   ];
   return Arr.getSomes([...errors, ...warnings]);
 };
@@ -676,6 +716,53 @@ const inherited = (
     locale === sourceLocale ? Option.none() : lookup(translations, locale, messageId),
   );
 
+/** The text a translation is made from: the source message, or what a partial locale would inherit. */
+const basisOf = (
+  source: Source,
+  translation: Translation,
+  indexed: Index,
+  locales: Locales,
+): string =>
+  Arr.contains(locales.partial, translation.locale)
+    ? Option.match(
+        Option.flatMap(R.get(locales.chains, translation.locale), (chain) =>
+          inherited(indexed, source.id, Arr.drop(chain, 1), locales.sourceLocale),
+        ),
+        { onNone: () => source.source, onSome: (parent) => parent.source },
+      )
+    : source.source;
+
+/**
+ * Translations with each current `sourceHash` in the format
+ * {@link hashSource} gives, so that saving one updates its file. A hash that
+ * no longer matches is left as it is.
+ *
+ * @category workflow
+ * @since 0.3.0
+ */
+export const updateHashes = (
+  sources: ReadonlyArray<Source>,
+  translations: ReadonlyArray<Translation>,
+  locales: Locales,
+): ReadonlyArray<Translation> => {
+  const byId = R.fromEntries(Arr.map(sources, (source) => [source.id, source]));
+  const indexed = index(translations);
+  return Arr.map(translations, (translation) => {
+    const { sourceHash } = translation;
+    if (sourceHash === undefined) return translation;
+    return Option.match(R.get(byId, translation.messageId), {
+      onNone: () => translation,
+      onSome: (source) => {
+        const basis = basisOf(source, translation, indexed, locales);
+        const current = basisHash(source, basis);
+        return sourceHash !== current && isHashOf(sourceHash, basis, current)
+          ? new Translation(Struct.assign(translation, { sourceHash: current }))
+          : translation;
+      },
+    });
+  });
+};
+
 /**
  * Every finding about a project's translations: each one's {@link validate}
  * findings, translations of removed messages, and messages a locale's whole
@@ -697,15 +784,6 @@ export const validateAll = (
   // One reason serves every finding: a reason is an error, slow to make.
   const missingTranslation = new MissingTranslation({});
   const isPartial = (locale: string) => Arr.contains(locales.partial, locale);
-  const basisOf = (source: Source, translation: Translation): string =>
-    isPartial(translation.locale)
-      ? Option.match(
-          Option.flatMap(R.get(locales.chains, translation.locale), (chain) =>
-            inherited(indexed, source.id, Arr.drop(chain, 1), locales.sourceLocale),
-          ),
-          { onNone: () => source.source, onSome: (parent) => parent.source },
-        )
-      : source.source;
   const checked = Arr.flatMap(translations, (translation) =>
     Option.match(R.get(byId, translation.messageId), {
       onNone: () =>
@@ -715,7 +793,8 @@ export const validateAll = (
             locale: translation.locale,
           }),
         ),
-      onSome: (source) => validate(source, translation, overrides, basisOf(source, translation)),
+      onSome: (source) =>
+        validate(source, translation, overrides, basisOf(source, translation, indexed, locales)),
     }),
   );
   const checkedLocales = Arr.filter(
@@ -775,6 +854,7 @@ export const review = (
         messageId: translation.messageId,
         locale: translation.locale,
         ...optionalKey("sourceHash", Option.fromUndefinedOr(translation.sourceHash)),
+        ...optionalKey("contextHash", Option.fromUndefinedOr(translation.contextHash)),
         ...optionalKey("file", Option.fromUndefinedOr(translation.file)),
         source: text,
         message,

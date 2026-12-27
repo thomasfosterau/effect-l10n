@@ -32,6 +32,7 @@ import {
   Agent,
   File,
   type FileEntry,
+  hashContext,
   hashSource,
   index,
   type Index,
@@ -149,7 +150,7 @@ export const translateText = Effect.fn("Translator.translateText")(function* (
 
 /**
  * A translation the translator should write: a locale with none of a
- * message along its chain, or one whose basis changed since (`stale`).
+ * message along its chain, or one whose basis or context changed since (`stale`).
  * `basis` is the text to translate from: the source message, or for a
  * partial locale the text its chain would otherwise give.
  *
@@ -186,6 +187,7 @@ const sourcesOf = (project: Project): ReadonlyArray<Source> =>
           message: message.model,
           doNotTranslate: message.message.doNotTranslate ?? false,
           ...optionalKey("maxLength", Option.fromUndefinedOr(message.message.maxLength)),
+          ...optionalKey("context", Option.fromUndefinedOr(message.message.context)),
         }),
   );
 
@@ -403,8 +405,8 @@ const filler = (translator: Translator["Service"], project: Project, options: Fi
  * Asks the translator for every {@link gaps} entry and checks each reply
  * like any translation: a reply that isn't valid MessageFormat 2, or reads
  * a variable or selector its source doesn't, is dropped with its findings.
- * The rest are drafts in state `new`, with their basis's `sourceHash` and
- * their origin: the agent and the time.
+ * The rest are drafts in state `new`, with their basis's `sourceHash`,
+ * the message's `contextHash` and their origin: the agent and the time.
  *
  * @category translation
  * @since 0.1.0
@@ -462,6 +464,7 @@ const draftOf = (gap: Gap, reply: Reply, now: number): Filled => {
         message,
         state: "new",
         sourceHash: hashSource(gap.basis),
+        contextHash: hashContext(gap.source.context),
         origin: { agent: reply.agent, at: DateTime.makeUnsafe(now) },
         ...optionalKey("file", Option.fromUndefinedOr(gap.previous?.file)),
       });
@@ -480,6 +483,7 @@ const entryOf = (translation: Translation): FileEntry => ({
   source: translation.source,
   state: translation.state,
   ...optionalKey("sourceHash", Option.fromUndefinedOr(translation.sourceHash)),
+  ...optionalKey("contextHash", Option.fromUndefinedOr(translation.contextHash)),
   ...optionalKey("origin", Option.fromUndefinedOr(translation.origin)),
 });
 

@@ -7,6 +7,7 @@
  * @since 0.1.0
  */
 import * as Arr from "effect/Array";
+import * as Effect from "effect/Effect";
 import * as Context from "effect/Context";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -231,8 +232,11 @@ export class DuplicateTranslation extends Schema.TaggedError<
   }
 }
 
+const stale = Schema.Array(Schema.Literals(["text", "context"]));
+
 /**
- * `stale-translation`: the source message changed after it was translated.
+ * `stale-translation`: the source message's `text`, its `context`, or both
+ * `changed` after it was translated.
  *
  * @category reasons
  * @since 0.1.0
@@ -240,11 +244,26 @@ export class DuplicateTranslation extends Schema.TaggedError<
 export class StaleTranslation extends Schema.TaggedError<
   StaleTranslation,
   { readonly brand: unique symbol }
->()("StaleTranslation", {}) {
+>()("StaleTranslation", {
+  changed: stale.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(["text" as const])),
+    Schema.withConstructorDefault(Effect.succeed(["text" as const])),
+  ),
+}) {
   /** effect-l10n's name for this finding. */
   readonly code = "stale-translation";
   override get message(): string {
-    return "The source message changed since this was translated";
+    const [text, context] = [
+      Arr.contains(this.changed, "text"),
+      Arr.contains(this.changed, "context"),
+    ];
+    return `${
+      text && context
+        ? "The source message and its context"
+        : context
+          ? "The source message's context"
+          : "The source message"
+    } changed since this was translated`;
   }
 }
 

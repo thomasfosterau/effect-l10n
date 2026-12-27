@@ -16,7 +16,15 @@ import { Locale } from "./Locale";
 import { Message } from "./Message";
 import { parseResult } from "./messageformat/Parser";
 import { Project, ProjectMessage } from "./Project";
-import { File, hashSource, type Origin, review, type State, Translation } from "./Translation";
+import {
+  File,
+  hashContext,
+  hashSource,
+  type Origin,
+  review,
+  type State,
+  Translation,
+} from "./Translation";
 import {
   fill,
   fillStream,
@@ -50,6 +58,7 @@ const translation = (
   fields: {
     readonly state?: State;
     readonly sourceHash?: string;
+    readonly contextHash?: string;
     readonly origin?: Origin;
     readonly file?: string;
   } = {},
@@ -112,6 +121,7 @@ describe("gaps", () => {
         message("brand", "Acme", { doNotTranslate: true }),
         message("title", "Welcome"),
         message("draft", "Draft"),
+        message("save", "Save", { context: "A button" }),
       ],
       [
         translation("farewell", "de", "Auf Wiedersehen", {
@@ -123,11 +133,12 @@ describe("gaps", () => {
           sourceHash: hashSource("Hi"),
         }),
         translation("draft", "de", "Entwurf", { state: "stale" }),
+        translation("save", "de", "Sparen", { state: "new", contextHash: hashContext() }),
       ],
     );
     assert.sameMembers(
       Arr.map(gaps(loaded), (g) => `${g.kind} ${g.locale} ${g.messageId}`),
-      ["missing de greeting", "stale de farewell", "stale de draft"],
+      ["missing de greeting", "stale de farewell", "stale de draft", "stale de save"],
     );
   });
 
