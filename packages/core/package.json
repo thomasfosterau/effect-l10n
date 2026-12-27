@@ -33,6 +33,7 @@
   },
   "files": [
     "dist",
+    "schema",
     "README.md",
     "LICENSE.md"
   ],
@@ -204,7 +205,8 @@
     "./node/NodeCompiler": {
       "types": "./dist/node/NodeCompiler.d.ts",
       "default": "./dist/node/NodeCompiler.js"
-    }
+    },
+    "./schema/translations.json": "./schema/translations.json"
   },
   "publishConfig": {
     "access": "public"

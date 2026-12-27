@@ -1,6 +1,7 @@
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { assert, describe, it } from "@effect/vitest";
+import { memoryLayer } from "@thomasfosterau/effect-l10n-testing";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -317,6 +318,7 @@ describe("review", () => {
 });
 
 const readFile = Schema.decodeUnknownEffect(Schema.fromJsonString(File));
+const writeFile = Schema.encodeEffect(Schema.fromJsonString(File));
 
 describe("save", () => {
   it.layer(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer))((scoped) => {
@@ -343,6 +345,26 @@ describe("save", () => {
           title: "Willkommen",
         });
       }).pipe(Effect.scoped),
+    );
+  });
+
+  it.layer(Layer.merge(memoryLayer({}), Path.layer))((scoped) => {
+    scoped.effect.prop(
+      "changes nothing in a file but the translation it is given",
+      [File],
+      ([before]) =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          yield* fs.makeDirectory("/t", { recursive: true });
+          yield* fs.writeFileString("/t/de.json", yield* writeFile(before));
+          yield* save([translation("greeting", "de", "Hallo", { file: "de.json" })], "/t");
+          const after = yield* readFile(yield* fs.readFileString("/t/de.json"));
+          assert.deepStrictEqual(after, {
+            ...before,
+            locale: "de",
+            messages: { ...before.messages, greeting: { source: "Hallo", state: "translated" } },
+          });
+        }),
     );
   });
 });
