@@ -1,0 +1,6268 @@
+[
+  { "locale": "en", "name": "date weekday short", "template": "EEE", "expected": "Sat" },
+  { "locale": "en", "name": "date weekday medium", "template": "EEE", "expected": "Sat" },
+  { "locale": "en", "name": "date weekday long", "template": "EEEE", "expected": "Saturday" },
+  { "locale": "en", "name": "date day-weekday short", "template": "dEEE", "expected": "14 Sat" },
+  { "locale": "en", "name": "date day-weekday medium", "template": "dEEE", "expected": "14 Sat" },
+  {
+    "locale": "en",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "14 Saturday"
+  },
+  { "locale": "en", "name": "date month-day short", "template": "Md", "expected": "3/14" },
+  { "locale": "en", "name": "date month-day medium", "template": "MMMd", "expected": "Mar 14" },
+  { "locale": "en", "name": "date month-day long", "template": "MMMMd", "expected": "March 14" },
+  {
+    "locale": "en",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "Sat, 3/14"
+  },
+  {
+    "locale": "en",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "Sat, Mar 14"
+  },
+  {
+    "locale": "en",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "Saturday, March 14"
+  },
+  {
+    "locale": "en",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "3/14/2026"
+  },
+  {
+    "locale": "en",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "Mar 14, 2026"
+  },
+  {
+    "locale": "en",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "March 14, 2026"
+  },
+  {
+    "locale": "en",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "Sat, 3/14/2026"
+  },
+  {
+    "locale": "en",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "Sat, Mar 14, 2026"
+  },
+  {
+    "locale": "en",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "Saturday, March 14, 2026"
+  },
+  { "locale": "en", "name": "time hour", "template": "j", "expected": "3 PM" },
+  { "locale": "en", "name": "time minute", "template": "jmm", "expected": "3:06 PM" },
+  { "locale": "en", "name": "time second", "template": "jmmss", "expected": "3:06:07 PM" },
+  {
+    "locale": "en",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "3/14/2026, 3:06 PM"
+  },
+  {
+    "locale": "en",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "Mar 14, 2026, 3:06 PM"
+  },
+  {
+    "locale": "en",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "March 14, 2026 at 3:06 PM"
+  },
+  { "locale": "en-AU", "name": "date weekday short", "template": "EEE", "expected": "Sat" },
+  { "locale": "en-AU", "name": "date weekday medium", "template": "EEE", "expected": "Sat" },
+  { "locale": "en-AU", "name": "date weekday long", "template": "EEEE", "expected": "Saturday" },
+  { "locale": "en-AU", "name": "date day-weekday short", "template": "dEEE", "expected": "Sat 14" },
+  {
+    "locale": "en-AU",
+    "name": "date day-weekday medium",
+    "template": "dEEE",
+    "expected": "Sat 14"
+  },
+  {
+    "locale": "en-AU",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "Saturday 14"
+  },
+  { "locale": "en-AU", "name": "date month-day short", "template": "Md", "expected": "14/3" },
+  { "locale": "en-AU", "name": "date month-day medium", "template": "MMMd", "expected": "14 Mar" },
+  { "locale": "en-AU", "name": "date month-day long", "template": "MMMMd", "expected": "14 March" },
+  {
+    "locale": "en-AU",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "Sat, 14/3"
+  },
+  {
+    "locale": "en-AU",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "Sat, 14 Mar"
+  },
+  {
+    "locale": "en-AU",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "Saturday 14 March"
+  },
+  {
+    "locale": "en-AU",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14/03/2026"
+  },
+  {
+    "locale": "en-AU",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 Mar 2026"
+  },
+  {
+    "locale": "en-AU",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 March 2026"
+  },
+  {
+    "locale": "en-AU",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "Sat, 14/03/2026"
+  },
+  {
+    "locale": "en-AU",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "Sat, 14 Mar 2026"
+  },
+  {
+    "locale": "en-AU",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "Saturday 14 March 2026"
+  },
+  { "locale": "en-AU", "name": "time hour", "template": "j", "expected": "3 pm" },
+  { "locale": "en-AU", "name": "time minute", "template": "jmm", "expected": "3:06 pm" },
+  { "locale": "en-AU", "name": "time second", "template": "jmmss", "expected": "3:06:07 pm" },
+  {
+    "locale": "en-AU",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14/03/2026, 3:06 pm"
+  },
+  {
+    "locale": "en-AU",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 Mar 2026, 3:06 pm"
+  },
+  {
+    "locale": "en-AU",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 March 2026 at 3:06 pm"
+  },
+  { "locale": "en-GB", "name": "date weekday short", "template": "EEE", "expected": "Sat" },
+  { "locale": "en-GB", "name": "date weekday medium", "template": "EEE", "expected": "Sat" },
+  { "locale": "en-GB", "name": "date weekday long", "template": "EEEE", "expected": "Saturday" },
+  { "locale": "en-GB", "name": "date day-weekday short", "template": "dEEE", "expected": "Sat 14" },
+  {
+    "locale": "en-GB",
+    "name": "date day-weekday medium",
+    "template": "dEEE",
+    "expected": "Sat 14"
+  },
+  {
+    "locale": "en-GB",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "Saturday 14"
+  },
+  { "locale": "en-GB", "name": "date month-day short", "template": "Md", "expected": "14/03" },
+  { "locale": "en-GB", "name": "date month-day medium", "template": "MMMd", "expected": "14 Mar" },
+  { "locale": "en-GB", "name": "date month-day long", "template": "MMMMd", "expected": "14 March" },
+  {
+    "locale": "en-GB",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "Sat 14/03"
+  },
+  {
+    "locale": "en-GB",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "Sat 14 Mar"
+  },
+  {
+    "locale": "en-GB",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "Saturday 14 March"
+  },
+  {
+    "locale": "en-GB",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14/03/2026"
+  },
+  {
+    "locale": "en-GB",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 Mar 2026"
+  },
+  {
+    "locale": "en-GB",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 March 2026"
+  },
+  {
+    "locale": "en-GB",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "Sat, 14/03/2026"
+  },
+  {
+    "locale": "en-GB",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "Sat, 14 Mar 2026"
+  },
+  {
+    "locale": "en-GB",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "Saturday, 14 March 2026"
+  },
+  { "locale": "en-GB", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "en-GB", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "en-GB", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "en-GB",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14/03/2026, 15:06"
+  },
+  {
+    "locale": "en-GB",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 Mar 2026, 15:06"
+  },
+  {
+    "locale": "en-GB",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 March 2026 at 15:06"
+  },
+  { "locale": "en-CA", "name": "date weekday short", "template": "EEE", "expected": "Sat" },
+  { "locale": "en-CA", "name": "date weekday medium", "template": "EEE", "expected": "Sat" },
+  { "locale": "en-CA", "name": "date weekday long", "template": "EEEE", "expected": "Saturday" },
+  { "locale": "en-CA", "name": "date day-weekday short", "template": "dEEE", "expected": "Sat 14" },
+  {
+    "locale": "en-CA",
+    "name": "date day-weekday medium",
+    "template": "dEEE",
+    "expected": "Sat 14"
+  },
+  {
+    "locale": "en-CA",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "Saturday 14"
+  },
+  { "locale": "en-CA", "name": "date month-day short", "template": "Md", "expected": "03-14" },
+  { "locale": "en-CA", "name": "date month-day medium", "template": "MMMd", "expected": "Mar 14" },
+  { "locale": "en-CA", "name": "date month-day long", "template": "MMMMd", "expected": "March 14" },
+  {
+    "locale": "en-CA",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "Sat, 03-14"
+  },
+  {
+    "locale": "en-CA",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "Sat, Mar 14"
+  },
+  {
+    "locale": "en-CA",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "Saturday, March 14"
+  },
+  {
+    "locale": "en-CA",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "2026-03-14"
+  },
+  {
+    "locale": "en-CA",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "Mar 14, 2026"
+  },
+  {
+    "locale": "en-CA",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "March 14, 2026"
+  },
+  {
+    "locale": "en-CA",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "Sat, 2026-03-14"
+  },
+  {
+    "locale": "en-CA",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "Sat, Mar 14, 2026"
+  },
+  {
+    "locale": "en-CA",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "Saturday, March 14, 2026"
+  },
+  { "locale": "en-CA", "name": "time hour", "template": "j", "expected": "3 p.m." },
+  { "locale": "en-CA", "name": "time minute", "template": "jmm", "expected": "3:06 p.m." },
+  { "locale": "en-CA", "name": "time second", "template": "jmmss", "expected": "3:06:07 p.m." },
+  {
+    "locale": "en-CA",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "2026-03-14, 3:06 p.m."
+  },
+  {
+    "locale": "en-CA",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "Mar 14, 2026, 3:06 p.m."
+  },
+  {
+    "locale": "en-CA",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "March 14, 2026 at 3:06 p.m."
+  },
+  { "locale": "en-IN", "name": "date weekday short", "template": "EEE", "expected": "Sat" },
+  { "locale": "en-IN", "name": "date weekday medium", "template": "EEE", "expected": "Sat" },
+  { "locale": "en-IN", "name": "date weekday long", "template": "EEEE", "expected": "Saturday" },
+  { "locale": "en-IN", "name": "date day-weekday short", "template": "dEEE", "expected": "Sat 14" },
+  {
+    "locale": "en-IN",
+    "name": "date day-weekday medium",
+    "template": "dEEE",
+    "expected": "Sat 14"
+  },
+  {
+    "locale": "en-IN",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "Saturday 14"
+  },
+  { "locale": "en-IN", "name": "date month-day short", "template": "Md", "expected": "14/03" },
+  { "locale": "en-IN", "name": "date month-day medium", "template": "MMMd", "expected": "14 Mar" },
+  { "locale": "en-IN", "name": "date month-day long", "template": "MMMMd", "expected": "14 March" },
+  {
+    "locale": "en-IN",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "Sat, 14/03"
+  },
+  {
+    "locale": "en-IN",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "Sat, 14 Mar"
+  },
+  {
+    "locale": "en-IN",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "Saturday, 14 March"
+  },
+  {
+    "locale": "en-IN",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14/3/2026"
+  },
+  {
+    "locale": "en-IN",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 Mar 2026"
+  },
+  {
+    "locale": "en-IN",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 March 2026"
+  },
+  {
+    "locale": "en-IN",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "Sat, 14/3/2026"
+  },
+  {
+    "locale": "en-IN",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "Sat, 14 Mar, 2026"
+  },
+  {
+    "locale": "en-IN",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "Saturday, 14 March 2026"
+  },
+  { "locale": "en-IN", "name": "time hour", "template": "j", "expected": "3 pm" },
+  { "locale": "en-IN", "name": "time minute", "template": "jmm", "expected": "3:06 pm" },
+  { "locale": "en-IN", "name": "time second", "template": "jmmss", "expected": "3:06:07 pm" },
+  {
+    "locale": "en-IN",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14/3/2026, 3:06 pm"
+  },
+  {
+    "locale": "en-IN",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 Mar 2026, 3:06 pm"
+  },
+  {
+    "locale": "en-IN",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 March 2026 at 3:06 pm"
+  },
+  { "locale": "de", "name": "date weekday short", "template": "EEE", "expected": "Sa" },
+  { "locale": "de", "name": "date weekday medium", "template": "EEE", "expected": "Sa" },
+  { "locale": "de", "name": "date weekday long", "template": "EEEE", "expected": "Samstag" },
+  { "locale": "de", "name": "date day-weekday short", "template": "dEEE", "expected": "Sa., 14." },
+  { "locale": "de", "name": "date day-weekday medium", "template": "dEEE", "expected": "Sa., 14." },
+  {
+    "locale": "de",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "Samstag, 14."
+  },
+  { "locale": "de", "name": "date month-day short", "template": "Md", "expected": "14.3." },
+  { "locale": "de", "name": "date month-day medium", "template": "MMMd", "expected": "14. März" },
+  { "locale": "de", "name": "date month-day long", "template": "MMMMd", "expected": "14. März" },
+  {
+    "locale": "de",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "Sa., 14.3."
+  },
+  {
+    "locale": "de",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "Sa., 14. März"
+  },
+  {
+    "locale": "de",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "Samstag, 14. März"
+  },
+  {
+    "locale": "de",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14.3.2026"
+  },
+  {
+    "locale": "de",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14. März 2026"
+  },
+  {
+    "locale": "de",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14. März 2026"
+  },
+  {
+    "locale": "de",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "Sa., 14.3.2026"
+  },
+  {
+    "locale": "de",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "Sa., 14. März 2026"
+  },
+  {
+    "locale": "de",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "Samstag, 14. März 2026"
+  },
+  { "locale": "de", "name": "time hour", "template": "j", "expected": "15 Uhr" },
+  { "locale": "de", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "de", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "de",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14.3.2026, 15:06"
+  },
+  {
+    "locale": "de",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14. März 2026, 15:06"
+  },
+  {
+    "locale": "de",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14. März 2026 um 15:06"
+  },
+  { "locale": "de-AT", "name": "date weekday short", "template": "EEE", "expected": "Sa" },
+  { "locale": "de-AT", "name": "date weekday medium", "template": "EEE", "expected": "Sa" },
+  { "locale": "de-AT", "name": "date weekday long", "template": "EEEE", "expected": "Samstag" },
+  {
+    "locale": "de-AT",
+    "name": "date day-weekday short",
+    "template": "dEEE",
+    "expected": "Sa., 14."
+  },
+  {
+    "locale": "de-AT",
+    "name": "date day-weekday medium",
+    "template": "dEEE",
+    "expected": "Sa., 14."
+  },
+  {
+    "locale": "de-AT",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "Samstag, 14."
+  },
+  { "locale": "de-AT", "name": "date month-day short", "template": "Md", "expected": "14.3." },
+  {
+    "locale": "de-AT",
+    "name": "date month-day medium",
+    "template": "MMMd",
+    "expected": "14. März"
+  },
+  { "locale": "de-AT", "name": "date month-day long", "template": "MMMMd", "expected": "14. März" },
+  {
+    "locale": "de-AT",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "Sa., 14.3."
+  },
+  {
+    "locale": "de-AT",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "Sa., 14. März"
+  },
+  {
+    "locale": "de-AT",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "Samstag, 14. März"
+  },
+  {
+    "locale": "de-AT",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14.3.2026"
+  },
+  {
+    "locale": "de-AT",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14. März 2026"
+  },
+  {
+    "locale": "de-AT",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14. März 2026"
+  },
+  {
+    "locale": "de-AT",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "Sa., 14.3.2026"
+  },
+  {
+    "locale": "de-AT",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "Sa., 14. März 2026"
+  },
+  {
+    "locale": "de-AT",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "Samstag, 14. März 2026"
+  },
+  { "locale": "de-AT", "name": "time hour", "template": "j", "expected": "15 Uhr" },
+  { "locale": "de-AT", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "de-AT", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "de-AT",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14.3.2026, 15:06"
+  },
+  {
+    "locale": "de-AT",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14. März 2026, 15:06"
+  },
+  {
+    "locale": "de-AT",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14. März 2026 um 15:06"
+  },
+  { "locale": "de-CH", "name": "date weekday short", "template": "EEE", "expected": "Sa" },
+  { "locale": "de-CH", "name": "date weekday medium", "template": "EEE", "expected": "Sa" },
+  { "locale": "de-CH", "name": "date weekday long", "template": "EEEE", "expected": "Samstag" },
+  {
+    "locale": "de-CH",
+    "name": "date day-weekday short",
+    "template": "dEEE",
+    "expected": "Sa., 14."
+  },
+  {
+    "locale": "de-CH",
+    "name": "date day-weekday medium",
+    "template": "dEEE",
+    "expected": "Sa., 14."
+  },
+  {
+    "locale": "de-CH",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "Samstag, 14."
+  },
+  { "locale": "de-CH", "name": "date month-day short", "template": "Md", "expected": "14.3." },
+  {
+    "locale": "de-CH",
+    "name": "date month-day medium",
+    "template": "MMMd",
+    "expected": "14. März"
+  },
+  { "locale": "de-CH", "name": "date month-day long", "template": "MMMMd", "expected": "14. März" },
+  {
+    "locale": "de-CH",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "Sa., 14.3."
+  },
+  {
+    "locale": "de-CH",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "Sa., 14. März"
+  },
+  {
+    "locale": "de-CH",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "Samstag, 14. März"
+  },
+  {
+    "locale": "de-CH",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14.3.2026"
+  },
+  {
+    "locale": "de-CH",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14. März 2026"
+  },
+  {
+    "locale": "de-CH",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14. März 2026"
+  },
+  {
+    "locale": "de-CH",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "Sa., 14.3.2026"
+  },
+  {
+    "locale": "de-CH",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "Sa., 14. März 2026"
+  },
+  {
+    "locale": "de-CH",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "Samstag, 14. März 2026"
+  },
+  { "locale": "de-CH", "name": "time hour", "template": "j", "expected": "15 Uhr" },
+  { "locale": "de-CH", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "de-CH", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "de-CH",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14.3.2026, 15:06"
+  },
+  {
+    "locale": "de-CH",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14. März 2026, 15:06"
+  },
+  {
+    "locale": "de-CH",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14. März 2026 um 15:06"
+  },
+  { "locale": "fr", "name": "date weekday short", "template": "EEE", "expected": "sam." },
+  { "locale": "fr", "name": "date weekday medium", "template": "EEE", "expected": "sam." },
+  { "locale": "fr", "name": "date weekday long", "template": "EEEE", "expected": "samedi" },
+  { "locale": "fr", "name": "date day-weekday short", "template": "dEEE", "expected": "sam. 14" },
+  { "locale": "fr", "name": "date day-weekday medium", "template": "dEEE", "expected": "sam. 14" },
+  { "locale": "fr", "name": "date day-weekday long", "template": "dEEEE", "expected": "samedi 14" },
+  { "locale": "fr", "name": "date month-day short", "template": "Md", "expected": "14/03" },
+  { "locale": "fr", "name": "date month-day medium", "template": "MMMd", "expected": "14 mars" },
+  { "locale": "fr", "name": "date month-day long", "template": "MMMMd", "expected": "14 mars" },
+  {
+    "locale": "fr",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "sam. 14/03"
+  },
+  {
+    "locale": "fr",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "sam. 14 mars"
+  },
+  {
+    "locale": "fr",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "samedi 14 mars"
+  },
+  {
+    "locale": "fr",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14/03/2026"
+  },
+  {
+    "locale": "fr",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 mars 2026"
+  },
+  {
+    "locale": "fr",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 mars 2026"
+  },
+  {
+    "locale": "fr",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "sam. 14/03/2026"
+  },
+  {
+    "locale": "fr",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "sam. 14 mars 2026"
+  },
+  {
+    "locale": "fr",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "samedi 14 mars 2026"
+  },
+  { "locale": "fr", "name": "time hour", "template": "j", "expected": "15 h" },
+  { "locale": "fr", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "fr", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "fr",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14/03/2026 15:06"
+  },
+  {
+    "locale": "fr",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 mars 2026, 15:06"
+  },
+  {
+    "locale": "fr",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 mars 2026 à 15:06"
+  },
+  { "locale": "fr-CA", "name": "date weekday short", "template": "EEE", "expected": "sam." },
+  { "locale": "fr-CA", "name": "date weekday medium", "template": "EEE", "expected": "sam." },
+  { "locale": "fr-CA", "name": "date weekday long", "template": "EEEE", "expected": "samedi" },
+  {
+    "locale": "fr-CA",
+    "name": "date day-weekday short",
+    "template": "dEEE",
+    "expected": "sam. 14"
+  },
+  {
+    "locale": "fr-CA",
+    "name": "date day-weekday medium",
+    "template": "dEEE",
+    "expected": "sam. 14"
+  },
+  {
+    "locale": "fr-CA",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "samedi 14"
+  },
+  { "locale": "fr-CA", "name": "date month-day short", "template": "Md", "expected": "03-14" },
+  { "locale": "fr-CA", "name": "date month-day medium", "template": "MMMd", "expected": "14 mars" },
+  { "locale": "fr-CA", "name": "date month-day long", "template": "MMMMd", "expected": "14 mars" },
+  {
+    "locale": "fr-CA",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "sam. 03-14"
+  },
+  {
+    "locale": "fr-CA",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "sam. 14 mars"
+  },
+  {
+    "locale": "fr-CA",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "samedi 14 mars"
+  },
+  {
+    "locale": "fr-CA",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "2026-03-14"
+  },
+  {
+    "locale": "fr-CA",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 mars 2026"
+  },
+  {
+    "locale": "fr-CA",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 mars 2026"
+  },
+  {
+    "locale": "fr-CA",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "sam. 2026-03-14"
+  },
+  {
+    "locale": "fr-CA",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "sam. 14 mars 2026"
+  },
+  {
+    "locale": "fr-CA",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "samedi 14 mars 2026"
+  },
+  { "locale": "fr-CA", "name": "time hour", "template": "j", "expected": "15 h" },
+  { "locale": "fr-CA", "name": "time minute", "template": "jmm", "expected": "15 h 06" },
+  { "locale": "fr-CA", "name": "time second", "template": "jmmss", "expected": "15 h 06 min 07 s" },
+  {
+    "locale": "fr-CA",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "2026-03-14 15 h 06"
+  },
+  {
+    "locale": "fr-CA",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 mars 2026, 15 h 06"
+  },
+  {
+    "locale": "fr-CA",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 mars 2026 à 15 h 06"
+  },
+  { "locale": "es", "name": "date weekday short", "template": "EEE", "expected": "sáb" },
+  { "locale": "es", "name": "date weekday medium", "template": "EEE", "expected": "sáb" },
+  { "locale": "es", "name": "date weekday long", "template": "EEEE", "expected": "sábado" },
+  { "locale": "es", "name": "date day-weekday short", "template": "dEEE", "expected": "sáb 14" },
+  { "locale": "es", "name": "date day-weekday medium", "template": "dEEE", "expected": "sáb 14" },
+  { "locale": "es", "name": "date day-weekday long", "template": "dEEEE", "expected": "sábado 14" },
+  { "locale": "es", "name": "date month-day short", "template": "Md", "expected": "14/3" },
+  { "locale": "es", "name": "date month-day medium", "template": "MMMd", "expected": "14 mar" },
+  { "locale": "es", "name": "date month-day long", "template": "MMMMd", "expected": "14 de marzo" },
+  {
+    "locale": "es",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "sáb, 14/3"
+  },
+  {
+    "locale": "es",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "sáb, 14 mar"
+  },
+  {
+    "locale": "es",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "sábado, 14 de marzo"
+  },
+  {
+    "locale": "es",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14/3/2026"
+  },
+  {
+    "locale": "es",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 mar 2026"
+  },
+  {
+    "locale": "es",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 de marzo de 2026"
+  },
+  {
+    "locale": "es",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "sáb, 14/3/2026"
+  },
+  {
+    "locale": "es",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "sáb, 14 mar 2026"
+  },
+  {
+    "locale": "es",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "sábado, 14 de marzo de 2026"
+  },
+  { "locale": "es", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "es", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "es", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "es",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14/3/2026, 15:06"
+  },
+  {
+    "locale": "es",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 mar 2026, 15:06"
+  },
+  {
+    "locale": "es",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 de marzo de 2026 a las 15:06"
+  },
+  { "locale": "es-MX", "name": "date weekday short", "template": "EEE", "expected": "sáb" },
+  { "locale": "es-MX", "name": "date weekday medium", "template": "EEE", "expected": "sáb" },
+  { "locale": "es-MX", "name": "date weekday long", "template": "EEEE", "expected": "sábado" },
+  { "locale": "es-MX", "name": "date day-weekday short", "template": "dEEE", "expected": "sáb 14" },
+  {
+    "locale": "es-MX",
+    "name": "date day-weekday medium",
+    "template": "dEEE",
+    "expected": "sáb 14"
+  },
+  {
+    "locale": "es-MX",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "sábado 14"
+  },
+  { "locale": "es-MX", "name": "date month-day short", "template": "Md", "expected": "14/3" },
+  { "locale": "es-MX", "name": "date month-day medium", "template": "MMMd", "expected": "14 mar" },
+  {
+    "locale": "es-MX",
+    "name": "date month-day long",
+    "template": "MMMMd",
+    "expected": "14 de marzo"
+  },
+  {
+    "locale": "es-MX",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "sáb, 14/3"
+  },
+  {
+    "locale": "es-MX",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "sáb 14 de mar"
+  },
+  {
+    "locale": "es-MX",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "sábado, 14 de marzo"
+  },
+  {
+    "locale": "es-MX",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14/3/2026"
+  },
+  {
+    "locale": "es-MX",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 mar 2026"
+  },
+  {
+    "locale": "es-MX",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 de marzo de 2026"
+  },
+  {
+    "locale": "es-MX",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "sáb, 14/3/2026"
+  },
+  {
+    "locale": "es-MX",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "sáb, 14 de mar de 2026"
+  },
+  {
+    "locale": "es-MX",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "sábado, 14 de marzo de 2026"
+  },
+  { "locale": "es-MX", "name": "time hour", "template": "j", "expected": "3 p.m." },
+  { "locale": "es-MX", "name": "time minute", "template": "jmm", "expected": "3:06 p.m." },
+  { "locale": "es-MX", "name": "time second", "template": "jmmss", "expected": "3:06:07 p.m." },
+  {
+    "locale": "es-MX",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14/3/2026, 3:06 p.m."
+  },
+  {
+    "locale": "es-MX",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 mar 2026, 3:06 p.m."
+  },
+  {
+    "locale": "es-MX",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 de marzo de 2026 a las 3:06 p.m."
+  },
+  { "locale": "es-419", "name": "date weekday short", "template": "EEE", "expected": "sáb" },
+  { "locale": "es-419", "name": "date weekday medium", "template": "EEE", "expected": "sáb" },
+  { "locale": "es-419", "name": "date weekday long", "template": "EEEE", "expected": "sábado" },
+  {
+    "locale": "es-419",
+    "name": "date day-weekday short",
+    "template": "dEEE",
+    "expected": "sáb 14"
+  },
+  {
+    "locale": "es-419",
+    "name": "date day-weekday medium",
+    "template": "dEEE",
+    "expected": "sáb 14"
+  },
+  {
+    "locale": "es-419",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "sábado 14"
+  },
+  { "locale": "es-419", "name": "date month-day short", "template": "Md", "expected": "14/3" },
+  { "locale": "es-419", "name": "date month-day medium", "template": "MMMd", "expected": "14 mar" },
+  {
+    "locale": "es-419",
+    "name": "date month-day long",
+    "template": "MMMMd",
+    "expected": "14 de marzo"
+  },
+  {
+    "locale": "es-419",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "sáb, 14/3"
+  },
+  {
+    "locale": "es-419",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "sáb, 14 mar"
+  },
+  {
+    "locale": "es-419",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "sábado, 14 de marzo"
+  },
+  {
+    "locale": "es-419",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14/3/2026"
+  },
+  {
+    "locale": "es-419",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 mar 2026"
+  },
+  {
+    "locale": "es-419",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 de marzo de 2026"
+  },
+  {
+    "locale": "es-419",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "sáb 14/3/2026"
+  },
+  {
+    "locale": "es-419",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "sáb, 14 mar 2026"
+  },
+  {
+    "locale": "es-419",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "sábado, 14 de marzo de 2026"
+  },
+  { "locale": "es-419", "name": "time hour", "template": "j", "expected": "3 p.m." },
+  { "locale": "es-419", "name": "time minute", "template": "jmm", "expected": "3:06 p.m." },
+  { "locale": "es-419", "name": "time second", "template": "jmmss", "expected": "3:06:07 p.m." },
+  {
+    "locale": "es-419",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14/3/2026, 3:06 p.m."
+  },
+  {
+    "locale": "es-419",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 mar 2026, 3:06 p.m."
+  },
+  {
+    "locale": "es-419",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 de marzo de 2026 a las 3:06 p.m."
+  },
+  { "locale": "it", "name": "date weekday short", "template": "EEE", "expected": "sab" },
+  { "locale": "it", "name": "date weekday medium", "template": "EEE", "expected": "sab" },
+  { "locale": "it", "name": "date weekday long", "template": "EEEE", "expected": "sabato" },
+  { "locale": "it", "name": "date day-weekday short", "template": "dEEE", "expected": "sab 14" },
+  { "locale": "it", "name": "date day-weekday medium", "template": "dEEE", "expected": "sab 14" },
+  { "locale": "it", "name": "date day-weekday long", "template": "dEEEE", "expected": "sabato 14" },
+  { "locale": "it", "name": "date month-day short", "template": "Md", "expected": "14/03" },
+  { "locale": "it", "name": "date month-day medium", "template": "MMMd", "expected": "14 mar" },
+  { "locale": "it", "name": "date month-day long", "template": "MMMMd", "expected": "14 marzo" },
+  {
+    "locale": "it",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "sab 14/03"
+  },
+  {
+    "locale": "it",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "sab 14 mar"
+  },
+  {
+    "locale": "it",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "sabato 14 marzo"
+  },
+  {
+    "locale": "it",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14/03/2026"
+  },
+  {
+    "locale": "it",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 mar 2026"
+  },
+  {
+    "locale": "it",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 marzo 2026"
+  },
+  {
+    "locale": "it",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "sab 14/03/2026"
+  },
+  {
+    "locale": "it",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "sab 14 mar 2026"
+  },
+  {
+    "locale": "it",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "sabato 14 marzo 2026"
+  },
+  { "locale": "it", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "it", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "it", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "it",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14/03/2026, 15:06"
+  },
+  {
+    "locale": "it",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 mar 2026, 15:06"
+  },
+  {
+    "locale": "it",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 marzo 2026 alle ore 15:06"
+  },
+  { "locale": "pt-BR", "name": "date weekday short", "template": "EEE", "expected": "sáb." },
+  { "locale": "pt-BR", "name": "date weekday medium", "template": "EEE", "expected": "sáb." },
+  { "locale": "pt-BR", "name": "date weekday long", "template": "EEEE", "expected": "sábado" },
+  {
+    "locale": "pt-BR",
+    "name": "date day-weekday short",
+    "template": "dEEE",
+    "expected": "sáb., 14"
+  },
+  {
+    "locale": "pt-BR",
+    "name": "date day-weekday medium",
+    "template": "dEEE",
+    "expected": "sáb., 14"
+  },
+  {
+    "locale": "pt-BR",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "sábado, 14"
+  },
+  { "locale": "pt-BR", "name": "date month-day short", "template": "Md", "expected": "14/03" },
+  {
+    "locale": "pt-BR",
+    "name": "date month-day medium",
+    "template": "MMMd",
+    "expected": "14 de mar."
+  },
+  {
+    "locale": "pt-BR",
+    "name": "date month-day long",
+    "template": "MMMMd",
+    "expected": "14 de março"
+  },
+  {
+    "locale": "pt-BR",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "sáb., 14/03"
+  },
+  {
+    "locale": "pt-BR",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "sáb., 14 de mar."
+  },
+  {
+    "locale": "pt-BR",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "sábado, 14 de março"
+  },
+  {
+    "locale": "pt-BR",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14/03/2026"
+  },
+  {
+    "locale": "pt-BR",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 de mar. de 2026"
+  },
+  {
+    "locale": "pt-BR",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 de março de 2026"
+  },
+  {
+    "locale": "pt-BR",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "sáb., 14/03/2026"
+  },
+  {
+    "locale": "pt-BR",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "sáb., 14 de mar. de 2026"
+  },
+  {
+    "locale": "pt-BR",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "sábado, 14 de março de 2026"
+  },
+  { "locale": "pt-BR", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "pt-BR", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "pt-BR", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "pt-BR",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14/03/2026, 15:06"
+  },
+  {
+    "locale": "pt-BR",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 de mar. de 2026, 15:06"
+  },
+  {
+    "locale": "pt-BR",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 de março de 2026 às 15:06"
+  },
+  { "locale": "pt-PT", "name": "date weekday short", "template": "EEE", "expected": "sábado" },
+  { "locale": "pt-PT", "name": "date weekday medium", "template": "EEE", "expected": "sábado" },
+  { "locale": "pt-PT", "name": "date weekday long", "template": "EEEE", "expected": "sábado" },
+  {
+    "locale": "pt-PT",
+    "name": "date day-weekday short",
+    "template": "dEEE",
+    "expected": "sábado, 14"
+  },
+  {
+    "locale": "pt-PT",
+    "name": "date day-weekday medium",
+    "template": "dEEE",
+    "expected": "sábado, 14"
+  },
+  {
+    "locale": "pt-PT",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "sábado, 14"
+  },
+  { "locale": "pt-PT", "name": "date month-day short", "template": "Md", "expected": "14/03" },
+  { "locale": "pt-PT", "name": "date month-day medium", "template": "MMMd", "expected": "14/03" },
+  {
+    "locale": "pt-PT",
+    "name": "date month-day long",
+    "template": "MMMMd",
+    "expected": "14 de março"
+  },
+  {
+    "locale": "pt-PT",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "sábado, 14/03"
+  },
+  {
+    "locale": "pt-PT",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "sábado, 14/03"
+  },
+  {
+    "locale": "pt-PT",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "sábado, 14 de março"
+  },
+  {
+    "locale": "pt-PT",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14/03/2026"
+  },
+  {
+    "locale": "pt-PT",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14/03/2026"
+  },
+  {
+    "locale": "pt-PT",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 de março de 2026"
+  },
+  {
+    "locale": "pt-PT",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "sábado, 14/03/2026"
+  },
+  {
+    "locale": "pt-PT",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "sábado, 14/03/2026"
+  },
+  {
+    "locale": "pt-PT",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "sábado, 14 de março de 2026"
+  },
+  { "locale": "pt-PT", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "pt-PT", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "pt-PT", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "pt-PT",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14/03/2026, 15:06"
+  },
+  {
+    "locale": "pt-PT",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14/03/2026, 15:06"
+  },
+  {
+    "locale": "pt-PT",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 de março de 2026 às 15:06"
+  },
+  { "locale": "nl", "name": "date weekday short", "template": "EEE", "expected": "za" },
+  { "locale": "nl", "name": "date weekday medium", "template": "EEE", "expected": "za" },
+  { "locale": "nl", "name": "date weekday long", "template": "EEEE", "expected": "zaterdag" },
+  { "locale": "nl", "name": "date day-weekday short", "template": "dEEE", "expected": "za 14" },
+  { "locale": "nl", "name": "date day-weekday medium", "template": "dEEE", "expected": "za 14" },
+  {
+    "locale": "nl",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "zaterdag 14"
+  },
+  { "locale": "nl", "name": "date month-day short", "template": "Md", "expected": "14-3" },
+  { "locale": "nl", "name": "date month-day medium", "template": "MMMd", "expected": "14 mrt" },
+  { "locale": "nl", "name": "date month-day long", "template": "MMMMd", "expected": "14 maart" },
+  {
+    "locale": "nl",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "za 14-3"
+  },
+  {
+    "locale": "nl",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "za 14 mrt"
+  },
+  {
+    "locale": "nl",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "zaterdag 14 maart"
+  },
+  {
+    "locale": "nl",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14-3-2026"
+  },
+  {
+    "locale": "nl",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 mrt 2026"
+  },
+  {
+    "locale": "nl",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 maart 2026"
+  },
+  {
+    "locale": "nl",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "za 14-3-2026"
+  },
+  {
+    "locale": "nl",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "za 14 mrt 2026"
+  },
+  {
+    "locale": "nl",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "zaterdag 14 maart 2026"
+  },
+  { "locale": "nl", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "nl", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "nl", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "nl",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14-3-2026, 15:06"
+  },
+  {
+    "locale": "nl",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 mrt 2026, 15:06"
+  },
+  {
+    "locale": "nl",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 maart 2026 om 15:06"
+  },
+  { "locale": "sv", "name": "date weekday short", "template": "EEE", "expected": "lör" },
+  { "locale": "sv", "name": "date weekday medium", "template": "EEE", "expected": "lör" },
+  { "locale": "sv", "name": "date weekday long", "template": "EEEE", "expected": "lördag" },
+  { "locale": "sv", "name": "date day-weekday short", "template": "dEEE", "expected": "lör 14" },
+  { "locale": "sv", "name": "date day-weekday medium", "template": "dEEE", "expected": "lör 14" },
+  { "locale": "sv", "name": "date day-weekday long", "template": "dEEEE", "expected": "lördag 14" },
+  { "locale": "sv", "name": "date month-day short", "template": "Md", "expected": "14/3" },
+  { "locale": "sv", "name": "date month-day medium", "template": "MMMd", "expected": "14 mars" },
+  { "locale": "sv", "name": "date month-day long", "template": "MMMMd", "expected": "14 mars" },
+  {
+    "locale": "sv",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "lör 14/3"
+  },
+  {
+    "locale": "sv",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "lör 14 mars"
+  },
+  {
+    "locale": "sv",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "lördag 14 mars"
+  },
+  {
+    "locale": "sv",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "2026-03-14"
+  },
+  {
+    "locale": "sv",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 mars 2026"
+  },
+  {
+    "locale": "sv",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 mars 2026"
+  },
+  {
+    "locale": "sv",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "lör, 2026-03-14"
+  },
+  {
+    "locale": "sv",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "lör 14 mars 2026"
+  },
+  {
+    "locale": "sv",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "lördag 14 mars 2026"
+  },
+  { "locale": "sv", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "sv", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "sv", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "sv",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "2026-03-14 15:06"
+  },
+  {
+    "locale": "sv",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 mars 2026 15:06"
+  },
+  {
+    "locale": "sv",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 mars 2026 kl. 15:06"
+  },
+  { "locale": "da", "name": "date weekday short", "template": "EEE", "expected": "lør." },
+  { "locale": "da", "name": "date weekday medium", "template": "EEE", "expected": "lør." },
+  { "locale": "da", "name": "date weekday long", "template": "EEEE", "expected": "lørdag" },
+  {
+    "locale": "da",
+    "name": "date day-weekday short",
+    "template": "dEEE",
+    "expected": "lør. den 14."
+  },
+  {
+    "locale": "da",
+    "name": "date day-weekday medium",
+    "template": "dEEE",
+    "expected": "lør. den 14."
+  },
+  {
+    "locale": "da",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "lørdag den 14."
+  },
+  { "locale": "da", "name": "date month-day short", "template": "Md", "expected": "14.3" },
+  { "locale": "da", "name": "date month-day medium", "template": "MMMd", "expected": "14. mar." },
+  { "locale": "da", "name": "date month-day long", "template": "MMMMd", "expected": "14. marts" },
+  {
+    "locale": "da",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "lør. 14.3"
+  },
+  {
+    "locale": "da",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "lør. 14. mar."
+  },
+  {
+    "locale": "da",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "lørdag 14. marts"
+  },
+  {
+    "locale": "da",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14.3.2026"
+  },
+  {
+    "locale": "da",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14. mar. 2026"
+  },
+  {
+    "locale": "da",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14. marts 2026"
+  },
+  {
+    "locale": "da",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "lør. 14.3.2026"
+  },
+  {
+    "locale": "da",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "lør. 14. mar. 2026"
+  },
+  {
+    "locale": "da",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "lørdag den 14. marts 2026"
+  },
+  { "locale": "da", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "da", "name": "time minute", "template": "jmm", "expected": "15.06" },
+  { "locale": "da", "name": "time second", "template": "jmmss", "expected": "15.06.07" },
+  {
+    "locale": "da",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14.3.2026, 15.06"
+  },
+  {
+    "locale": "da",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14. mar. 2026, 15.06"
+  },
+  {
+    "locale": "da",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14. marts 2026 kl. 15.06"
+  },
+  { "locale": "nb", "name": "date weekday short", "template": "EEE", "expected": "lør." },
+  { "locale": "nb", "name": "date weekday medium", "template": "EEE", "expected": "lør." },
+  { "locale": "nb", "name": "date weekday long", "template": "EEEE", "expected": "lørdag" },
+  { "locale": "nb", "name": "date day-weekday short", "template": "dEEE", "expected": "lør. 14." },
+  { "locale": "nb", "name": "date day-weekday medium", "template": "dEEE", "expected": "lør. 14." },
+  {
+    "locale": "nb",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "lørdag 14."
+  },
+  { "locale": "nb", "name": "date month-day short", "template": "Md", "expected": "14.3." },
+  { "locale": "nb", "name": "date month-day medium", "template": "MMMd", "expected": "14. mars" },
+  { "locale": "nb", "name": "date month-day long", "template": "MMMMd", "expected": "14. mars" },
+  {
+    "locale": "nb",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "lør. 14.3."
+  },
+  {
+    "locale": "nb",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "lør. 14. mars"
+  },
+  {
+    "locale": "nb",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "lørdag 14. mars"
+  },
+  {
+    "locale": "nb",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14.3.2026"
+  },
+  {
+    "locale": "nb",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14. mars 2026"
+  },
+  {
+    "locale": "nb",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14. mars 2026"
+  },
+  {
+    "locale": "nb",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "lør. 14.3.2026"
+  },
+  {
+    "locale": "nb",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "lør. 14. mars 2026"
+  },
+  {
+    "locale": "nb",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "lørdag 14. mars 2026"
+  },
+  { "locale": "nb", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "nb", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "nb", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "nb",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14.3.2026, 15:06"
+  },
+  {
+    "locale": "nb",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14. mars 2026, 15:06"
+  },
+  {
+    "locale": "nb",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14. mars 2026 kl. 15:06"
+  },
+  { "locale": "fi", "name": "date weekday short", "template": "EEE", "expected": "la" },
+  { "locale": "fi", "name": "date weekday medium", "template": "EEE", "expected": "la" },
+  { "locale": "fi", "name": "date weekday long", "template": "EEEE", "expected": "lauantai" },
+  { "locale": "fi", "name": "date day-weekday short", "template": "dEEE", "expected": "la 14." },
+  { "locale": "fi", "name": "date day-weekday medium", "template": "dEEE", "expected": "la 14." },
+  {
+    "locale": "fi",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "lauantaina 14."
+  },
+  { "locale": "fi", "name": "date month-day short", "template": "Md", "expected": "14.3." },
+  { "locale": "fi", "name": "date month-day medium", "template": "MMMd", "expected": "14.3." },
+  {
+    "locale": "fi",
+    "name": "date month-day long",
+    "template": "MMMMd",
+    "expected": "14. maaliskuuta"
+  },
+  {
+    "locale": "fi",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "la 14.3."
+  },
+  {
+    "locale": "fi",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "la 14.3."
+  },
+  {
+    "locale": "fi",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "lauantai 14. maaliskuuta"
+  },
+  {
+    "locale": "fi",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14.3.2026"
+  },
+  {
+    "locale": "fi",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14.3.2026"
+  },
+  {
+    "locale": "fi",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14. maaliskuuta 2026"
+  },
+  {
+    "locale": "fi",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "la 14.3.2026"
+  },
+  {
+    "locale": "fi",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "la 14.3.2026"
+  },
+  {
+    "locale": "fi",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "lauantaina 14. maaliskuuta 2026"
+  },
+  { "locale": "fi", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "fi", "name": "time minute", "template": "jmm", "expected": "15.06" },
+  { "locale": "fi", "name": "time second", "template": "jmmss", "expected": "15.06.07" },
+  {
+    "locale": "fi",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14.3.2026 klo 15.06"
+  },
+  {
+    "locale": "fi",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14.3.2026 klo 15.06"
+  },
+  {
+    "locale": "fi",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14. maaliskuuta 2026 klo 15.06"
+  },
+  { "locale": "is", "name": "date weekday short", "template": "EEE", "expected": "lau." },
+  { "locale": "is", "name": "date weekday medium", "template": "EEE", "expected": "lau." },
+  { "locale": "is", "name": "date weekday long", "template": "EEEE", "expected": "laugardagur" },
+  { "locale": "is", "name": "date day-weekday short", "template": "dEEE", "expected": "lau. 14." },
+  { "locale": "is", "name": "date day-weekday medium", "template": "dEEE", "expected": "lau. 14." },
+  {
+    "locale": "is",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "laugardagur 14."
+  },
+  { "locale": "is", "name": "date month-day short", "template": "Md", "expected": "14.3." },
+  { "locale": "is", "name": "date month-day medium", "template": "MMMd", "expected": "14. mar." },
+  { "locale": "is", "name": "date month-day long", "template": "MMMMd", "expected": "14. mars" },
+  {
+    "locale": "is",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "lau., 14.3."
+  },
+  {
+    "locale": "is",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "lau., 14. mar."
+  },
+  {
+    "locale": "is",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "laugardagur, 14. mars"
+  },
+  {
+    "locale": "is",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14.3.2026"
+  },
+  {
+    "locale": "is",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14. mar. 2026"
+  },
+  {
+    "locale": "is",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14. mars 2026"
+  },
+  {
+    "locale": "is",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "lau., 14.3.2026"
+  },
+  {
+    "locale": "is",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "lau., 14. mar. 2026"
+  },
+  {
+    "locale": "is",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "laugardagur, 14. mars 2026"
+  },
+  { "locale": "is", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "is", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "is", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "is",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14.3.2026, 15:06"
+  },
+  {
+    "locale": "is",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14. mar. 2026, 15:06"
+  },
+  {
+    "locale": "is",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14. mars 2026 kl. 15:06"
+  },
+  { "locale": "pl", "name": "date weekday short", "template": "EEE", "expected": "sob." },
+  { "locale": "pl", "name": "date weekday medium", "template": "EEE", "expected": "sob." },
+  { "locale": "pl", "name": "date weekday long", "template": "EEEE", "expected": "sobota" },
+  { "locale": "pl", "name": "date day-weekday short", "template": "dEEE", "expected": "sob., 14" },
+  { "locale": "pl", "name": "date day-weekday medium", "template": "dEEE", "expected": "sob., 14" },
+  {
+    "locale": "pl",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "sobota, 14"
+  },
+  { "locale": "pl", "name": "date month-day short", "template": "Md", "expected": "14.03" },
+  { "locale": "pl", "name": "date month-day medium", "template": "MMMd", "expected": "14 mar" },
+  { "locale": "pl", "name": "date month-day long", "template": "MMMMd", "expected": "14 marca" },
+  {
+    "locale": "pl",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "sob., 14.03"
+  },
+  {
+    "locale": "pl",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "sob., 14 mar"
+  },
+  {
+    "locale": "pl",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "sobota, 14 marca"
+  },
+  {
+    "locale": "pl",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14.03.2026"
+  },
+  {
+    "locale": "pl",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 mar 2026"
+  },
+  {
+    "locale": "pl",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 marca 2026"
+  },
+  {
+    "locale": "pl",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "sob., 14.03.2026"
+  },
+  {
+    "locale": "pl",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "sob., 14 mar 2026"
+  },
+  {
+    "locale": "pl",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "sobota, 14 marca 2026"
+  },
+  { "locale": "pl", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "pl", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "pl", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "pl",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14.03.2026, 15:06"
+  },
+  {
+    "locale": "pl",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 mar 2026, 15:06"
+  },
+  {
+    "locale": "pl",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 marca 2026 15:06"
+  },
+  { "locale": "cs", "name": "date weekday short", "template": "EEE", "expected": "so" },
+  { "locale": "cs", "name": "date weekday medium", "template": "EEE", "expected": "so" },
+  { "locale": "cs", "name": "date weekday long", "template": "EEEE", "expected": "sobota" },
+  { "locale": "cs", "name": "date day-weekday short", "template": "dEEE", "expected": "so 14." },
+  { "locale": "cs", "name": "date day-weekday medium", "template": "dEEE", "expected": "so 14." },
+  {
+    "locale": "cs",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "sobota 14."
+  },
+  { "locale": "cs", "name": "date month-day short", "template": "Md", "expected": "14. 3." },
+  { "locale": "cs", "name": "date month-day medium", "template": "MMMd", "expected": "14. 3." },
+  { "locale": "cs", "name": "date month-day long", "template": "MMMMd", "expected": "14. března" },
+  {
+    "locale": "cs",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "so 14. 3."
+  },
+  {
+    "locale": "cs",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "so 14. 3."
+  },
+  {
+    "locale": "cs",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "sobota 14. března"
+  },
+  {
+    "locale": "cs",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14. 3. 2026"
+  },
+  {
+    "locale": "cs",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14. 3. 2026"
+  },
+  {
+    "locale": "cs",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14. března 2026"
+  },
+  {
+    "locale": "cs",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "so 14. 3. 2026"
+  },
+  {
+    "locale": "cs",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "so 14. 3. 2026"
+  },
+  {
+    "locale": "cs",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "sobota 14. března 2026"
+  },
+  { "locale": "cs", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "cs", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "cs", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "cs",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14. 3. 2026 15:06"
+  },
+  {
+    "locale": "cs",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14. 3. 2026 15:06"
+  },
+  {
+    "locale": "cs",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14. března 2026 v 15:06"
+  },
+  { "locale": "sk", "name": "date weekday short", "template": "EEE", "expected": "so" },
+  { "locale": "sk", "name": "date weekday medium", "template": "EEE", "expected": "so" },
+  { "locale": "sk", "name": "date weekday long", "template": "EEEE", "expected": "sobota" },
+  { "locale": "sk", "name": "date day-weekday short", "template": "dEEE", "expected": "so 14." },
+  { "locale": "sk", "name": "date day-weekday medium", "template": "dEEE", "expected": "so 14." },
+  {
+    "locale": "sk",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "sobota 14."
+  },
+  { "locale": "sk", "name": "date month-day short", "template": "Md", "expected": "14. 3." },
+  { "locale": "sk", "name": "date month-day medium", "template": "MMMd", "expected": "14. 3." },
+  { "locale": "sk", "name": "date month-day long", "template": "MMMMd", "expected": "14. marca" },
+  {
+    "locale": "sk",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "so 14. 3."
+  },
+  {
+    "locale": "sk",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "so 14. 3."
+  },
+  {
+    "locale": "sk",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "sobota 14. marca"
+  },
+  {
+    "locale": "sk",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14. 3. 2026"
+  },
+  {
+    "locale": "sk",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14. 3. 2026"
+  },
+  {
+    "locale": "sk",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14. marca 2026"
+  },
+  {
+    "locale": "sk",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "so 14. 3. 2026"
+  },
+  {
+    "locale": "sk",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "so 14. 3. 2026"
+  },
+  {
+    "locale": "sk",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "sobota 14. marca 2026"
+  },
+  { "locale": "sk", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "sk", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "sk", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "sk",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14. 3. 2026 15:06"
+  },
+  {
+    "locale": "sk",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14. 3. 2026, 15:06"
+  },
+  {
+    "locale": "sk",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14. marca 2026 o 15:06"
+  },
+  { "locale": "hu", "name": "date weekday short", "template": "EEE", "expected": "Szo" },
+  { "locale": "hu", "name": "date weekday medium", "template": "EEE", "expected": "Szo" },
+  { "locale": "hu", "name": "date weekday long", "template": "EEEE", "expected": "szombat" },
+  { "locale": "hu", "name": "date day-weekday short", "template": "dEEE", "expected": "14., Szo" },
+  { "locale": "hu", "name": "date day-weekday medium", "template": "dEEE", "expected": "14., Szo" },
+  {
+    "locale": "hu",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "14., szombat"
+  },
+  { "locale": "hu", "name": "date month-day short", "template": "Md", "expected": "3. 14." },
+  { "locale": "hu", "name": "date month-day medium", "template": "MMMd", "expected": "márc. 14." },
+  { "locale": "hu", "name": "date month-day long", "template": "MMMMd", "expected": "március 14." },
+  {
+    "locale": "hu",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "3. 14., Szo"
+  },
+  {
+    "locale": "hu",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "márc. 14., Szo"
+  },
+  {
+    "locale": "hu",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "március 14., szombat"
+  },
+  {
+    "locale": "hu",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "2026. 03. 14."
+  },
+  {
+    "locale": "hu",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "2026. márc. 14."
+  },
+  {
+    "locale": "hu",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "2026. március 14."
+  },
+  {
+    "locale": "hu",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "2026. 03. 14., Szo"
+  },
+  {
+    "locale": "hu",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "2026. márc. 14., Szo"
+  },
+  {
+    "locale": "hu",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "2026. március 14., szombat"
+  },
+  { "locale": "hu", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "hu", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "hu", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "hu",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "2026. 03. 14. 15:06"
+  },
+  {
+    "locale": "hu",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "2026. márc. 14. 15:06"
+  },
+  {
+    "locale": "hu",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "2026. március 14. 15:06"
+  },
+  { "locale": "ro", "name": "date weekday short", "template": "EEE", "expected": "sâm." },
+  { "locale": "ro", "name": "date weekday medium", "template": "EEE", "expected": "sâm." },
+  { "locale": "ro", "name": "date weekday long", "template": "EEEE", "expected": "sâmbătă" },
+  { "locale": "ro", "name": "date day-weekday short", "template": "dEEE", "expected": "sâm. 14" },
+  { "locale": "ro", "name": "date day-weekday medium", "template": "dEEE", "expected": "sâm. 14" },
+  {
+    "locale": "ro",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "sâmbătă 14"
+  },
+  { "locale": "ro", "name": "date month-day short", "template": "Md", "expected": "14.03" },
+  { "locale": "ro", "name": "date month-day medium", "template": "MMMd", "expected": "14 mar." },
+  { "locale": "ro", "name": "date month-day long", "template": "MMMMd", "expected": "14 martie" },
+  {
+    "locale": "ro",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "sâm., 14.03"
+  },
+  {
+    "locale": "ro",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "sâm., 14 mar."
+  },
+  {
+    "locale": "ro",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "sâmbătă, 14 martie"
+  },
+  {
+    "locale": "ro",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14.03.2026"
+  },
+  {
+    "locale": "ro",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 mar. 2026"
+  },
+  {
+    "locale": "ro",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 martie 2026"
+  },
+  {
+    "locale": "ro",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "sâm., 14.03.2026"
+  },
+  {
+    "locale": "ro",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "sâm., 14 mar. 2026"
+  },
+  {
+    "locale": "ro",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "sâmbătă, 14 martie 2026"
+  },
+  { "locale": "ro", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "ro", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "ro", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "ro",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14.03.2026, 15:06"
+  },
+  {
+    "locale": "ro",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 mar. 2026, 15:06"
+  },
+  {
+    "locale": "ro",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 martie 2026 la 15:06"
+  },
+  { "locale": "bg", "name": "date weekday short", "template": "EEE", "expected": "сб" },
+  { "locale": "bg", "name": "date weekday medium", "template": "EEE", "expected": "сб" },
+  { "locale": "bg", "name": "date weekday long", "template": "EEEE", "expected": "събота" },
+  { "locale": "bg", "name": "date day-weekday short", "template": "dEEE", "expected": "сб, 14" },
+  { "locale": "bg", "name": "date day-weekday medium", "template": "dEEE", "expected": "сб, 14" },
+  {
+    "locale": "bg",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "събота, 14"
+  },
+  { "locale": "bg", "name": "date month-day short", "template": "Md", "expected": "14.03" },
+  { "locale": "bg", "name": "date month-day medium", "template": "MMMd", "expected": "14.03" },
+  { "locale": "bg", "name": "date month-day long", "template": "MMMMd", "expected": "14 март" },
+  {
+    "locale": "bg",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "сб, 14.03"
+  },
+  {
+    "locale": "bg",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "сб, 14.03"
+  },
+  {
+    "locale": "bg",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "събота, 14 март"
+  },
+  {
+    "locale": "bg",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14.03.2026 г."
+  },
+  {
+    "locale": "bg",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14.03.2026 г."
+  },
+  {
+    "locale": "bg",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 март 2026 г."
+  },
+  {
+    "locale": "bg",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "сб, 14.03.2026 г."
+  },
+  {
+    "locale": "bg",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "сб, 14.03.2026 г."
+  },
+  {
+    "locale": "bg",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "събота, 14 март 2026 г."
+  },
+  { "locale": "bg", "name": "time hour", "template": "j", "expected": "15 ч." },
+  { "locale": "bg", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "bg", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "bg",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14.03.2026 г., 15:06"
+  },
+  {
+    "locale": "bg",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14.03.2026 г., 15:06"
+  },
+  {
+    "locale": "bg",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 март 2026 г. в 15:06"
+  },
+  { "locale": "hr", "name": "date weekday short", "template": "EEE", "expected": "sub" },
+  { "locale": "hr", "name": "date weekday medium", "template": "EEE", "expected": "sub" },
+  { "locale": "hr", "name": "date weekday long", "template": "EEEE", "expected": "subota" },
+  { "locale": "hr", "name": "date day-weekday short", "template": "dEEE", "expected": "sub, 14." },
+  { "locale": "hr", "name": "date day-weekday medium", "template": "dEEE", "expected": "sub, 14." },
+  {
+    "locale": "hr",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "subota, 14."
+  },
+  { "locale": "hr", "name": "date month-day short", "template": "Md", "expected": "14. 03." },
+  { "locale": "hr", "name": "date month-day medium", "template": "MMMd", "expected": "14. ožu" },
+  { "locale": "hr", "name": "date month-day long", "template": "MMMMd", "expected": "14. ožujka" },
+  {
+    "locale": "hr",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "sub, 14. 03."
+  },
+  {
+    "locale": "hr",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "sub, 14. ožu"
+  },
+  {
+    "locale": "hr",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "subota, 14. ožujka"
+  },
+  {
+    "locale": "hr",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14. 03. 2026."
+  },
+  {
+    "locale": "hr",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14. ožu 2026."
+  },
+  {
+    "locale": "hr",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14. ožujka 2026."
+  },
+  {
+    "locale": "hr",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "sub, 14. 03. 2026."
+  },
+  {
+    "locale": "hr",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "sub, 14. ožu 2026."
+  },
+  {
+    "locale": "hr",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "subota, 14. ožujka 2026."
+  },
+  { "locale": "hr", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "hr", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "hr", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "hr",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14. 03. 2026. 15:06"
+  },
+  {
+    "locale": "hr",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14. ožu 2026. 15:06"
+  },
+  {
+    "locale": "hr",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14. ožujka 2026. u 15:06"
+  },
+  { "locale": "sl", "name": "date weekday short", "template": "EEE", "expected": "sob." },
+  { "locale": "sl", "name": "date weekday medium", "template": "EEE", "expected": "sob." },
+  { "locale": "sl", "name": "date weekday long", "template": "EEEE", "expected": "sobota" },
+  { "locale": "sl", "name": "date day-weekday short", "template": "dEEE", "expected": "sob., 14." },
+  {
+    "locale": "sl",
+    "name": "date day-weekday medium",
+    "template": "dEEE",
+    "expected": "sob., 14."
+  },
+  {
+    "locale": "sl",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "sobota, 14."
+  },
+  { "locale": "sl", "name": "date month-day short", "template": "Md", "expected": "14. 3." },
+  { "locale": "sl", "name": "date month-day medium", "template": "MMMd", "expected": "14. mar." },
+  { "locale": "sl", "name": "date month-day long", "template": "MMMMd", "expected": "14. marec" },
+  {
+    "locale": "sl",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "sob., 14. 3."
+  },
+  {
+    "locale": "sl",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "sob., 14. mar."
+  },
+  {
+    "locale": "sl",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "sobota, 14. marec"
+  },
+  {
+    "locale": "sl",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14. 3. 2026"
+  },
+  {
+    "locale": "sl",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14. mar. 2026"
+  },
+  {
+    "locale": "sl",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14. marec 2026"
+  },
+  {
+    "locale": "sl",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "sob., 14. 3. 2026"
+  },
+  {
+    "locale": "sl",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "sob., 14. mar. 2026"
+  },
+  {
+    "locale": "sl",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "sobota, 14. marec 2026"
+  },
+  { "locale": "sl", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "sl", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "sl", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "sl",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14. 3. 2026, 15:06"
+  },
+  {
+    "locale": "sl",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14. mar. 2026, 15:06"
+  },
+  {
+    "locale": "sl",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14. marec 2026 ob 15:06"
+  },
+  { "locale": "sr", "name": "date weekday short", "template": "EEE", "expected": "суб" },
+  { "locale": "sr", "name": "date weekday medium", "template": "EEE", "expected": "суб" },
+  { "locale": "sr", "name": "date weekday long", "template": "EEEE", "expected": "субота" },
+  { "locale": "sr", "name": "date day-weekday short", "template": "dEEE", "expected": "суб 14." },
+  { "locale": "sr", "name": "date day-weekday medium", "template": "dEEE", "expected": "суб 14." },
+  {
+    "locale": "sr",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "субота 14."
+  },
+  { "locale": "sr", "name": "date month-day short", "template": "Md", "expected": "14. 3." },
+  { "locale": "sr", "name": "date month-day medium", "template": "MMMd", "expected": "14. мар" },
+  { "locale": "sr", "name": "date month-day long", "template": "MMMMd", "expected": "14. март" },
+  {
+    "locale": "sr",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "суб, 14. 3."
+  },
+  {
+    "locale": "sr",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "суб 14. мар"
+  },
+  {
+    "locale": "sr",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "субота, 14. март"
+  },
+  {
+    "locale": "sr",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14. 3. 2026."
+  },
+  {
+    "locale": "sr",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14. мар 2026."
+  },
+  {
+    "locale": "sr",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14. март 2026."
+  },
+  {
+    "locale": "sr",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "суб, 14. 3. 2026."
+  },
+  {
+    "locale": "sr",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "суб, 14. мар 2026."
+  },
+  {
+    "locale": "sr",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "субота, 14. март 2026."
+  },
+  { "locale": "sr", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "sr", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "sr", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "sr",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14. 3. 2026. 15:06"
+  },
+  {
+    "locale": "sr",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14. мар 2026. 15:06"
+  },
+  {
+    "locale": "sr",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14. март 2026. 15:06"
+  },
+  { "locale": "uk", "name": "date weekday short", "template": "EEE", "expected": "сб" },
+  { "locale": "uk", "name": "date weekday medium", "template": "EEE", "expected": "сб" },
+  { "locale": "uk", "name": "date weekday long", "template": "EEEE", "expected": "субота" },
+  { "locale": "uk", "name": "date day-weekday short", "template": "dEEE", "expected": "сб, 14" },
+  { "locale": "uk", "name": "date day-weekday medium", "template": "dEEE", "expected": "сб, 14" },
+  {
+    "locale": "uk",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "субота, 14"
+  },
+  { "locale": "uk", "name": "date month-day short", "template": "Md", "expected": "14.03" },
+  { "locale": "uk", "name": "date month-day medium", "template": "MMMd", "expected": "14 бер." },
+  { "locale": "uk", "name": "date month-day long", "template": "MMMMd", "expected": "14 березня" },
+  {
+    "locale": "uk",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "сб, 14.03"
+  },
+  {
+    "locale": "uk",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "сб, 14 бер."
+  },
+  {
+    "locale": "uk",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "субота, 14 березня"
+  },
+  {
+    "locale": "uk",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14.03.2026"
+  },
+  {
+    "locale": "uk",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 бер. 2026 р."
+  },
+  {
+    "locale": "uk",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 березня 2026 р."
+  },
+  {
+    "locale": "uk",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "сб, 14.03.2026"
+  },
+  {
+    "locale": "uk",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "сб, 14 бер. 2026 р."
+  },
+  {
+    "locale": "uk",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "субота, 14 березня 2026 р."
+  },
+  { "locale": "uk", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "uk", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "uk", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "uk",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14.03.2026, 15:06"
+  },
+  {
+    "locale": "uk",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 бер. 2026 р., 15:06"
+  },
+  {
+    "locale": "uk",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 березня 2026 р. о 15:06"
+  },
+  { "locale": "ru", "name": "date weekday short", "template": "EEE", "expected": "сб" },
+  { "locale": "ru", "name": "date weekday medium", "template": "EEE", "expected": "сб" },
+  { "locale": "ru", "name": "date weekday long", "template": "EEEE", "expected": "суббота" },
+  { "locale": "ru", "name": "date day-weekday short", "template": "dEEE", "expected": "сб, 14" },
+  { "locale": "ru", "name": "date day-weekday medium", "template": "dEEE", "expected": "сб, 14" },
+  {
+    "locale": "ru",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "суббота, 14"
+  },
+  { "locale": "ru", "name": "date month-day short", "template": "Md", "expected": "14.03" },
+  { "locale": "ru", "name": "date month-day medium", "template": "MMMd", "expected": "14 мар." },
+  { "locale": "ru", "name": "date month-day long", "template": "MMMMd", "expected": "14 марта" },
+  {
+    "locale": "ru",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "сб, 14.03"
+  },
+  {
+    "locale": "ru",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "сб, 14 мар."
+  },
+  {
+    "locale": "ru",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "суббота, 14 марта"
+  },
+  {
+    "locale": "ru",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14.03.2026"
+  },
+  {
+    "locale": "ru",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 мар. 2026 г."
+  },
+  {
+    "locale": "ru",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 марта 2026 г."
+  },
+  {
+    "locale": "ru",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "сб, 14.03.2026"
+  },
+  {
+    "locale": "ru",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "сб, 14 мар. 2026 г."
+  },
+  {
+    "locale": "ru",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "суббота, 14 марта 2026 г."
+  },
+  { "locale": "ru", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "ru", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "ru", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "ru",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14.03.2026, 15:06"
+  },
+  {
+    "locale": "ru",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 мар. 2026 г., 15:06"
+  },
+  {
+    "locale": "ru",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 марта 2026 г. в 15:06"
+  },
+  { "locale": "lt", "name": "date weekday short", "template": "EEE", "expected": "št" },
+  { "locale": "lt", "name": "date weekday medium", "template": "EEE", "expected": "št" },
+  { "locale": "lt", "name": "date weekday long", "template": "EEEE", "expected": "šeštadienis" },
+  { "locale": "lt", "name": "date day-weekday short", "template": "dEEE", "expected": "14, št" },
+  { "locale": "lt", "name": "date day-weekday medium", "template": "dEEE", "expected": "14, št" },
+  {
+    "locale": "lt",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "14, šeštadienis"
+  },
+  { "locale": "lt", "name": "date month-day short", "template": "Md", "expected": "03-14" },
+  { "locale": "lt", "name": "date month-day medium", "template": "MMMd", "expected": "03-14" },
+  { "locale": "lt", "name": "date month-day long", "template": "MMMMd", "expected": "kovo 14 d." },
+  {
+    "locale": "lt",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "03-14, št"
+  },
+  {
+    "locale": "lt",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "03-14, št"
+  },
+  {
+    "locale": "lt",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "kovo 14 d., šeštadienis"
+  },
+  {
+    "locale": "lt",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "2026-03-14"
+  },
+  {
+    "locale": "lt",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "2026-03-14"
+  },
+  {
+    "locale": "lt",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "2026 m. kovo 14 d."
+  },
+  {
+    "locale": "lt",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "2026-03-14, št"
+  },
+  {
+    "locale": "lt",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "2026-03-14, št"
+  },
+  {
+    "locale": "lt",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "2026 m. kovo 14 d., šeštadienis"
+  },
+  { "locale": "lt", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "lt", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "lt", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "lt",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "2026-03-14 15:06"
+  },
+  {
+    "locale": "lt",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "2026-03-14 15:06"
+  },
+  {
+    "locale": "lt",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "2026 m. kovo 14 d. 15:06"
+  },
+  { "locale": "lv", "name": "date weekday short", "template": "EEE", "expected": "Sestd." },
+  { "locale": "lv", "name": "date weekday medium", "template": "EEE", "expected": "Sestd." },
+  { "locale": "lv", "name": "date weekday long", "template": "EEEE", "expected": "Sestdiena" },
+  {
+    "locale": "lv",
+    "name": "date day-weekday short",
+    "template": "dEEE",
+    "expected": "sestd., 14."
+  },
+  {
+    "locale": "lv",
+    "name": "date day-weekday medium",
+    "template": "dEEE",
+    "expected": "sestd., 14."
+  },
+  {
+    "locale": "lv",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "sestdiena, 14."
+  },
+  { "locale": "lv", "name": "date month-day short", "template": "Md", "expected": "14.03." },
+  { "locale": "lv", "name": "date month-day medium", "template": "MMMd", "expected": "14. marts" },
+  { "locale": "lv", "name": "date month-day long", "template": "MMMMd", "expected": "14. marts" },
+  {
+    "locale": "lv",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "sestd., 14.03."
+  },
+  {
+    "locale": "lv",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "sestd., 14. marts"
+  },
+  {
+    "locale": "lv",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "sestdiena, 14. marts"
+  },
+  {
+    "locale": "lv",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14.03.2026."
+  },
+  {
+    "locale": "lv",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "2026. g. 14. marts"
+  },
+  {
+    "locale": "lv",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "2026. gada 14. marts"
+  },
+  {
+    "locale": "lv",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "sestd., 14.03.2026."
+  },
+  {
+    "locale": "lv",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "sestd., 2026. g. 14. marts"
+  },
+  {
+    "locale": "lv",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "sestdiena, 2026. gada 14. marts"
+  },
+  { "locale": "lv", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "lv", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "lv", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "lv",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14.03.2026. 15:06"
+  },
+  {
+    "locale": "lv",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "2026. g. 14. marts 15:06"
+  },
+  {
+    "locale": "lv",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "2026. gada 14. marts 15:06"
+  },
+  { "locale": "et", "name": "date weekday short", "template": "EEE", "expected": "L" },
+  { "locale": "et", "name": "date weekday medium", "template": "EEE", "expected": "L" },
+  { "locale": "et", "name": "date weekday long", "template": "EEEE", "expected": "laupäev" },
+  { "locale": "et", "name": "date day-weekday short", "template": "dEEE", "expected": "L, 14" },
+  { "locale": "et", "name": "date day-weekday medium", "template": "dEEE", "expected": "L, 14" },
+  {
+    "locale": "et",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "laupäev, 14"
+  },
+  { "locale": "et", "name": "date month-day short", "template": "Md", "expected": "14.3" },
+  { "locale": "et", "name": "date month-day medium", "template": "MMMd", "expected": "14. märts" },
+  { "locale": "et", "name": "date month-day long", "template": "MMMMd", "expected": "14. märts" },
+  {
+    "locale": "et",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "L, 14.3"
+  },
+  {
+    "locale": "et",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "L, 14. märts"
+  },
+  {
+    "locale": "et",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "laupäev, 14. märts"
+  },
+  {
+    "locale": "et",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14.3.2026"
+  },
+  {
+    "locale": "et",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14. märts 2026"
+  },
+  {
+    "locale": "et",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14. märts 2026"
+  },
+  {
+    "locale": "et",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "L, 14.3.2026"
+  },
+  {
+    "locale": "et",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "L, 14. märts 2026"
+  },
+  {
+    "locale": "et",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "laupäev, 14. märts 2026"
+  },
+  { "locale": "et", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "et", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "et", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "et",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14.3.2026, 15:06"
+  },
+  {
+    "locale": "et",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14. märts 2026, 15:06"
+  },
+  {
+    "locale": "et",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14. märts 2026, kell 15:06"
+  },
+  { "locale": "el", "name": "date weekday short", "template": "EEE", "expected": "Σάβ" },
+  { "locale": "el", "name": "date weekday medium", "template": "EEE", "expected": "Σάβ" },
+  { "locale": "el", "name": "date weekday long", "template": "EEEE", "expected": "Σάββατο" },
+  { "locale": "el", "name": "date day-weekday short", "template": "dEEE", "expected": "Σάβ 14" },
+  { "locale": "el", "name": "date day-weekday medium", "template": "dEEE", "expected": "Σάβ 14" },
+  {
+    "locale": "el",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "Σάββατο 14"
+  },
+  { "locale": "el", "name": "date month-day short", "template": "Md", "expected": "14/3" },
+  { "locale": "el", "name": "date month-day medium", "template": "MMMd", "expected": "14 Μαρ" },
+  { "locale": "el", "name": "date month-day long", "template": "MMMMd", "expected": "14 Μαρτίου" },
+  {
+    "locale": "el",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "Σάβ 14/3"
+  },
+  {
+    "locale": "el",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "Σάβ 14 Μαρ"
+  },
+  {
+    "locale": "el",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "Σάββατο 14 Μαρτίου"
+  },
+  {
+    "locale": "el",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14/3/2026"
+  },
+  {
+    "locale": "el",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 Μαρ 2026"
+  },
+  {
+    "locale": "el",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 Μαρτίου 2026"
+  },
+  {
+    "locale": "el",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "Σάβ 14/3/2026"
+  },
+  {
+    "locale": "el",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "Σάβ 14 Μαρ 2026"
+  },
+  {
+    "locale": "el",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "Σάββατο 14 Μαρτίου 2026"
+  },
+  { "locale": "el", "name": "time hour", "template": "j", "expected": "3 μ.μ." },
+  { "locale": "el", "name": "time minute", "template": "jmm", "expected": "3:06 μ.μ." },
+  { "locale": "el", "name": "time second", "template": "jmmss", "expected": "3:06:07 μ.μ." },
+  {
+    "locale": "el",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14/3/2026, 3:06 μ.μ."
+  },
+  {
+    "locale": "el",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 Μαρ 2026, 3:06 μ.μ."
+  },
+  {
+    "locale": "el",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 Μαρτίου 2026 στις 3:06 μ.μ."
+  },
+  { "locale": "tr", "name": "date weekday short", "template": "EEE", "expected": "Cmt" },
+  { "locale": "tr", "name": "date weekday medium", "template": "EEE", "expected": "Cmt" },
+  { "locale": "tr", "name": "date weekday long", "template": "EEEE", "expected": "Cumartesi" },
+  { "locale": "tr", "name": "date day-weekday short", "template": "dEEE", "expected": "14 Cmt" },
+  { "locale": "tr", "name": "date day-weekday medium", "template": "dEEE", "expected": "14 Cmt" },
+  {
+    "locale": "tr",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "14 Cumartesi"
+  },
+  { "locale": "tr", "name": "date month-day short", "template": "Md", "expected": "14/3" },
+  { "locale": "tr", "name": "date month-day medium", "template": "MMMd", "expected": "14 Mar" },
+  { "locale": "tr", "name": "date month-day long", "template": "MMMMd", "expected": "14 Mart" },
+  {
+    "locale": "tr",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "14/3 Cmt"
+  },
+  {
+    "locale": "tr",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "14 Mar Cmt"
+  },
+  {
+    "locale": "tr",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "14 Mart Cumartesi"
+  },
+  {
+    "locale": "tr",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14.03.2026"
+  },
+  {
+    "locale": "tr",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 Mar 2026"
+  },
+  {
+    "locale": "tr",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 Mart 2026"
+  },
+  {
+    "locale": "tr",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "14.3.2026 Cmt"
+  },
+  {
+    "locale": "tr",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "14 Mar 2026 Cmt"
+  },
+  {
+    "locale": "tr",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "14 Mart 2026 Cumartesi"
+  },
+  { "locale": "tr", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "tr", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "tr", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "tr",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14.03.2026 15:06"
+  },
+  {
+    "locale": "tr",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 Mar 2026 15:06"
+  },
+  {
+    "locale": "tr",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 Mart 2026 15:06"
+  },
+  { "locale": "ca", "name": "date weekday short", "template": "EEE", "expected": "ds." },
+  { "locale": "ca", "name": "date weekday medium", "template": "EEE", "expected": "ds." },
+  { "locale": "ca", "name": "date weekday long", "template": "EEEE", "expected": "dissabte" },
+  { "locale": "ca", "name": "date day-weekday short", "template": "dEEE", "expected": "ds. 14" },
+  { "locale": "ca", "name": "date day-weekday medium", "template": "dEEE", "expected": "ds. 14" },
+  {
+    "locale": "ca",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "dissabte 14"
+  },
+  { "locale": "ca", "name": "date month-day short", "template": "Md", "expected": "14/3" },
+  { "locale": "ca", "name": "date month-day medium", "template": "MMMd", "expected": "14 de març" },
+  { "locale": "ca", "name": "date month-day long", "template": "MMMMd", "expected": "14 de març" },
+  {
+    "locale": "ca",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "ds. 14/3"
+  },
+  {
+    "locale": "ca",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "ds., 14 de març"
+  },
+  {
+    "locale": "ca",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "dissabte, 14 de març"
+  },
+  {
+    "locale": "ca",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14/3/2026"
+  },
+  {
+    "locale": "ca",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 de març del 2026"
+  },
+  {
+    "locale": "ca",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 de març del 2026"
+  },
+  {
+    "locale": "ca",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "ds., 14/3/2026"
+  },
+  {
+    "locale": "ca",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "ds., 14 de març 2026"
+  },
+  {
+    "locale": "ca",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "dissabte, 14 de març del 2026"
+  },
+  { "locale": "ca", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "ca", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "ca", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  { "locale": "ca", "name": "datetime short", "template": "yMdjmm", "expected": "14/3/2026 15:06" },
+  {
+    "locale": "ca",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 de març del 2026, 15:06"
+  },
+  {
+    "locale": "ca",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 de març del 2026, a les 15:06"
+  },
+  { "locale": "eu", "name": "date weekday short", "template": "EEE", "expected": "lr." },
+  { "locale": "eu", "name": "date weekday medium", "template": "EEE", "expected": "lr." },
+  { "locale": "eu", "name": "date weekday long", "template": "EEEE", "expected": "larunbata" },
+  { "locale": "eu", "name": "date day-weekday short", "template": "dEEE", "expected": "14, lr." },
+  { "locale": "eu", "name": "date day-weekday medium", "template": "dEEE", "expected": "14, lr." },
+  {
+    "locale": "eu",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "14, larunbata"
+  },
+  { "locale": "eu", "name": "date month-day short", "template": "Md", "expected": "3/14" },
+  { "locale": "eu", "name": "date month-day medium", "template": "MMMd", "expected": "mar. 14(a)" },
+  {
+    "locale": "eu",
+    "name": "date month-day long",
+    "template": "MMMMd",
+    "expected": "martxoaren 14(a)"
+  },
+  {
+    "locale": "eu",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "3/14, lr."
+  },
+  {
+    "locale": "eu",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "mar. 14(a), lr."
+  },
+  {
+    "locale": "eu",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "martxoa 14(a), larunbata"
+  },
+  {
+    "locale": "eu",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "2026/3/14"
+  },
+  {
+    "locale": "eu",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "2026 mar. 14(a)"
+  },
+  {
+    "locale": "eu",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "2026(e)ko martxoaren 14(a)"
+  },
+  {
+    "locale": "eu",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "2026/3/14, lr."
+  },
+  {
+    "locale": "eu",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "2026 mar. 14(a), lr."
+  },
+  {
+    "locale": "eu",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "2026(e)ko martxoaren 14(a), larunbata"
+  },
+  { "locale": "eu", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "eu", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "eu", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "eu",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "2026/3/14 (15:06)"
+  },
+  {
+    "locale": "eu",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "2026 mar. 14(a) (15:06)"
+  },
+  {
+    "locale": "eu",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "2026(e)ko martxoaren 14(a) (15:06)"
+  },
+  { "locale": "gl", "name": "date weekday short", "template": "EEE", "expected": "sáb." },
+  { "locale": "gl", "name": "date weekday medium", "template": "EEE", "expected": "sáb." },
+  { "locale": "gl", "name": "date weekday long", "template": "EEEE", "expected": "sábado" },
+  { "locale": "gl", "name": "date day-weekday short", "template": "dEEE", "expected": "sáb. 14" },
+  { "locale": "gl", "name": "date day-weekday medium", "template": "dEEE", "expected": "sáb. 14" },
+  { "locale": "gl", "name": "date day-weekday long", "template": "dEEEE", "expected": "sábado 14" },
+  { "locale": "gl", "name": "date month-day short", "template": "Md", "expected": "14/3" },
+  { "locale": "gl", "name": "date month-day medium", "template": "MMMd", "expected": "14 de mar." },
+  { "locale": "gl", "name": "date month-day long", "template": "MMMMd", "expected": "14 de marzo" },
+  {
+    "locale": "gl",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "sáb., 14/3"
+  },
+  {
+    "locale": "gl",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "sáb., 14 de mar."
+  },
+  {
+    "locale": "gl",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "sábado, 14 de marzo"
+  },
+  {
+    "locale": "gl",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14/3/2026"
+  },
+  {
+    "locale": "gl",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 de mar. de 2026"
+  },
+  {
+    "locale": "gl",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 de marzo de 2026"
+  },
+  {
+    "locale": "gl",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "sáb., 14/3/2026"
+  },
+  {
+    "locale": "gl",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "sáb., 14 de mar. de 2026"
+  },
+  {
+    "locale": "gl",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "sábado, 14 de marzo de 2026"
+  },
+  { "locale": "gl", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "gl", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "gl", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "gl",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14/3/2026, 15:06"
+  },
+  {
+    "locale": "gl",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 de mar. de 2026, 15:06"
+  },
+  {
+    "locale": "gl",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 de marzo de 2026, 15:06"
+  },
+  { "locale": "ar", "name": "date weekday short", "template": "EEE", "expected": "السبت" },
+  { "locale": "ar", "name": "date weekday medium", "template": "EEE", "expected": "السبت" },
+  { "locale": "ar", "name": "date weekday long", "template": "EEEE", "expected": "السبت" },
+  { "locale": "ar", "name": "date day-weekday short", "template": "dEEE", "expected": "السبت، 14" },
+  {
+    "locale": "ar",
+    "name": "date day-weekday medium",
+    "template": "dEEE",
+    "expected": "السبت، 14"
+  },
+  { "locale": "ar", "name": "date day-weekday long", "template": "dEEEE", "expected": "السبت، 14" },
+  { "locale": "ar", "name": "date month-day short", "template": "Md", "expected": "14‏/3" },
+  { "locale": "ar", "name": "date month-day medium", "template": "MMMd", "expected": "14 مارس" },
+  { "locale": "ar", "name": "date month-day long", "template": "MMMMd", "expected": "14 مارس" },
+  {
+    "locale": "ar",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "السبت، 14‏/3"
+  },
+  {
+    "locale": "ar",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "السبت، 14 مارس"
+  },
+  {
+    "locale": "ar",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "السبت، 14 مارس"
+  },
+  {
+    "locale": "ar",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14‏/3‏/2026"
+  },
+  {
+    "locale": "ar",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 مارس 2026"
+  },
+  {
+    "locale": "ar",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 مارس 2026"
+  },
+  {
+    "locale": "ar",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "السبت، 14‏/3‏/2026"
+  },
+  {
+    "locale": "ar",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "السبت، 14 مارس 2026"
+  },
+  {
+    "locale": "ar",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "السبت، 14 مارس 2026"
+  },
+  { "locale": "ar", "name": "time hour", "template": "j", "expected": "3 م" },
+  { "locale": "ar", "name": "time minute", "template": "jmm", "expected": "3:06 م" },
+  { "locale": "ar", "name": "time second", "template": "jmmss", "expected": "3:06:07 م" },
+  {
+    "locale": "ar",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14‏/3‏/2026، 3:06 م"
+  },
+  {
+    "locale": "ar",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 مارس 2026، 3:06 م"
+  },
+  {
+    "locale": "ar",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 مارس 2026 في 3:06 م"
+  },
+  { "locale": "ar-EG", "name": "date weekday short", "template": "EEE", "expected": "السبت" },
+  { "locale": "ar-EG", "name": "date weekday medium", "template": "EEE", "expected": "السبت" },
+  { "locale": "ar-EG", "name": "date weekday long", "template": "EEEE", "expected": "السبت" },
+  {
+    "locale": "ar-EG",
+    "name": "date day-weekday short",
+    "template": "dEEE",
+    "expected": "السبت، ١٤"
+  },
+  {
+    "locale": "ar-EG",
+    "name": "date day-weekday medium",
+    "template": "dEEE",
+    "expected": "السبت، ١٤"
+  },
+  {
+    "locale": "ar-EG",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "السبت، ١٤"
+  },
+  { "locale": "ar-EG", "name": "date month-day short", "template": "Md", "expected": "١٤‏/٣" },
+  { "locale": "ar-EG", "name": "date month-day medium", "template": "MMMd", "expected": "١٤ مارس" },
+  { "locale": "ar-EG", "name": "date month-day long", "template": "MMMMd", "expected": "١٤ مارس" },
+  {
+    "locale": "ar-EG",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "السبت، ١٤‏/٣"
+  },
+  {
+    "locale": "ar-EG",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "السبت، ١٤ مارس"
+  },
+  {
+    "locale": "ar-EG",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "السبت، ١٤ مارس"
+  },
+  {
+    "locale": "ar-EG",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "١٤‏/٣‏/٢٠٢٦"
+  },
+  {
+    "locale": "ar-EG",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "١٤ مارس ٢٠٢٦"
+  },
+  {
+    "locale": "ar-EG",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "١٤ مارس ٢٠٢٦"
+  },
+  {
+    "locale": "ar-EG",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "السبت، ١٤‏/٣‏/٢٠٢٦"
+  },
+  {
+    "locale": "ar-EG",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "السبت، ١٤ مارس ٢٠٢٦"
+  },
+  {
+    "locale": "ar-EG",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "السبت، ١٤ مارس ٢٠٢٦"
+  },
+  { "locale": "ar-EG", "name": "time hour", "template": "j", "expected": "٣ م" },
+  { "locale": "ar-EG", "name": "time minute", "template": "jmm", "expected": "٣:٠٦ م" },
+  { "locale": "ar-EG", "name": "time second", "template": "jmmss", "expected": "٣:٠٦:٠٧ م" },
+  {
+    "locale": "ar-EG",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "١٤‏/٣‏/٢٠٢٦، ٣:٠٦ م"
+  },
+  {
+    "locale": "ar-EG",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "١٤ مارس ٢٠٢٦، ٣:٠٦ م"
+  },
+  {
+    "locale": "ar-EG",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "١٤ مارس ٢٠٢٦ في ٣:٠٦ م"
+  },
+  { "locale": "he", "name": "date weekday short", "template": "EEE", "expected": "שבת" },
+  { "locale": "he", "name": "date weekday medium", "template": "EEE", "expected": "שבת" },
+  { "locale": "he", "name": "date weekday long", "template": "EEEE", "expected": "יום שבת" },
+  { "locale": "he", "name": "date day-weekday short", "template": "dEEE", "expected": "שבת ה-14" },
+  { "locale": "he", "name": "date day-weekday medium", "template": "dEEE", "expected": "שבת ה-14" },
+  {
+    "locale": "he",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "יום שבת ה-14"
+  },
+  { "locale": "he", "name": "date month-day short", "template": "Md", "expected": "14.3" },
+  { "locale": "he", "name": "date month-day medium", "template": "MMMd", "expected": "14 במרץ" },
+  { "locale": "he", "name": "date month-day long", "template": "MMMMd", "expected": "14 במרץ" },
+  {
+    "locale": "he",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "שבת, 14.3"
+  },
+  {
+    "locale": "he",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "שבת, 14 במרץ"
+  },
+  {
+    "locale": "he",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "יום שבת, 14 במרץ"
+  },
+  {
+    "locale": "he",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14.3.2026"
+  },
+  {
+    "locale": "he",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 במרץ 2026"
+  },
+  {
+    "locale": "he",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 במרץ 2026"
+  },
+  {
+    "locale": "he",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "שבת, 14.3.2026"
+  },
+  {
+    "locale": "he",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "שבת, 14 במרץ 2026"
+  },
+  {
+    "locale": "he",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "יום שבת, 14 במרץ 2026"
+  },
+  { "locale": "he", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "he", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "he", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "he",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14.3.2026, 15:06"
+  },
+  {
+    "locale": "he",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 במרץ 2026, 15:06"
+  },
+  {
+    "locale": "he",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 במרץ 2026 בשעה 15:06"
+  },
+  { "locale": "fa", "name": "date weekday short", "template": "EEE", "expected": "شنبه" },
+  { "locale": "fa", "name": "date weekday medium", "template": "EEE", "expected": "شنبه" },
+  { "locale": "fa", "name": "date weekday long", "template": "EEEE", "expected": "شنبه" },
+  { "locale": "fa", "name": "date day-weekday short", "template": "dEEE", "expected": "شنبه ۲۳م" },
+  { "locale": "fa", "name": "date day-weekday medium", "template": "dEEE", "expected": "شنبه ۲۳م" },
+  { "locale": "fa", "name": "date day-weekday long", "template": "dEEEE", "expected": "شنبه ۲۳م" },
+  { "locale": "fa", "name": "date month-day short", "template": "Md", "expected": "۱۲/۲۳" },
+  { "locale": "fa", "name": "date month-day medium", "template": "MMMd", "expected": "۲۳ اسفند" },
+  { "locale": "fa", "name": "date month-day long", "template": "MMMMd", "expected": "۲۳ اسفند" },
+  {
+    "locale": "fa",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "شنبه ۱۲/۲۳"
+  },
+  {
+    "locale": "fa",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "شنبه ۲۳ اسفند"
+  },
+  {
+    "locale": "fa",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "شنبه ۲۳ اسفند"
+  },
+  {
+    "locale": "fa",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "۱۴۰۴/۱۲/۲۳"
+  },
+  {
+    "locale": "fa",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "۲۳ اسفند ۱۴۰۴"
+  },
+  {
+    "locale": "fa",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "۲۳ اسفند ۱۴۰۴"
+  },
+  {
+    "locale": "fa",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "شنبه ۱۴۰۴/۱۲/۲۳"
+  },
+  {
+    "locale": "fa",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "۱۴۰۴ اسفند ۲۳, شنبه"
+  },
+  {
+    "locale": "fa",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "۱۴۰۴ اسفند ۲۳, شنبه"
+  },
+  { "locale": "fa", "name": "time hour", "template": "j", "expected": "۱۵" },
+  { "locale": "fa", "name": "time minute", "template": "jmm", "expected": "۱۵:۰۶" },
+  { "locale": "fa", "name": "time second", "template": "jmmss", "expected": "۱۵:۰۶:۰۷" },
+  {
+    "locale": "fa",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "۱۴۰۴/۱۲/۲۳, ۱۵:۰۶"
+  },
+  {
+    "locale": "fa",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "۲۳ اسفند ۱۴۰۴، ۱۵:۰۶"
+  },
+  {
+    "locale": "fa",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "۲۳ اسفند ۱۴۰۴ ساعت ۱۵:۰۶"
+  },
+  { "locale": "ur", "name": "date weekday short", "template": "EEE", "expected": "ہفتہ" },
+  { "locale": "ur", "name": "date weekday medium", "template": "EEE", "expected": "ہفتہ" },
+  { "locale": "ur", "name": "date weekday long", "template": "EEEE", "expected": "ہفتہ" },
+  { "locale": "ur", "name": "date day-weekday short", "template": "dEEE", "expected": "14 ہفتہ" },
+  { "locale": "ur", "name": "date day-weekday medium", "template": "dEEE", "expected": "14 ہفتہ" },
+  { "locale": "ur", "name": "date day-weekday long", "template": "dEEEE", "expected": "14 ہفتہ" },
+  { "locale": "ur", "name": "date month-day short", "template": "Md", "expected": "14/3" },
+  { "locale": "ur", "name": "date month-day medium", "template": "MMMd", "expected": "14 مارچ" },
+  { "locale": "ur", "name": "date month-day long", "template": "MMMMd", "expected": "14 مارچ" },
+  {
+    "locale": "ur",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "ہفتہ، 14/3"
+  },
+  {
+    "locale": "ur",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "ہفتہ، 14 مارچ"
+  },
+  {
+    "locale": "ur",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "ہفتہ، 14 مارچ"
+  },
+  {
+    "locale": "ur",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14/3/2026"
+  },
+  {
+    "locale": "ur",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 مارچ، 2026"
+  },
+  {
+    "locale": "ur",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 مارچ، 2026"
+  },
+  {
+    "locale": "ur",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "ہفتہ، 14/3/2026"
+  },
+  {
+    "locale": "ur",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "ہفتہ، 14 مارچ، 2026"
+  },
+  {
+    "locale": "ur",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "ہفتہ، 14 مارچ، 2026"
+  },
+  { "locale": "ur", "name": "time hour", "template": "j", "expected": "3 PM" },
+  { "locale": "ur", "name": "time minute", "template": "jmm", "expected": "3:06 PM" },
+  { "locale": "ur", "name": "time second", "template": "jmmss", "expected": "3:06:07 PM" },
+  {
+    "locale": "ur",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14/3/2026، 3:06 PM"
+  },
+  {
+    "locale": "ur",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 مارچ، 2026، 3:06 PM"
+  },
+  {
+    "locale": "ur",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 مارچ، 2026 کو 3:06 PM"
+  },
+  { "locale": "hi", "name": "date weekday short", "template": "EEE", "expected": "शनि" },
+  { "locale": "hi", "name": "date weekday medium", "template": "EEE", "expected": "शनि" },
+  { "locale": "hi", "name": "date weekday long", "template": "EEEE", "expected": "शनिवार" },
+  { "locale": "hi", "name": "date day-weekday short", "template": "dEEE", "expected": "शनि 14" },
+  { "locale": "hi", "name": "date day-weekday medium", "template": "dEEE", "expected": "शनि 14" },
+  { "locale": "hi", "name": "date day-weekday long", "template": "dEEEE", "expected": "शनिवार 14" },
+  { "locale": "hi", "name": "date month-day short", "template": "Md", "expected": "14/3" },
+  { "locale": "hi", "name": "date month-day medium", "template": "MMMd", "expected": "14 मार्च" },
+  { "locale": "hi", "name": "date month-day long", "template": "MMMMd", "expected": "14 मार्च" },
+  {
+    "locale": "hi",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "शनि, 14/3"
+  },
+  {
+    "locale": "hi",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "शनि, 14 मार्च"
+  },
+  {
+    "locale": "hi",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "शनिवार, 14 मार्च"
+  },
+  {
+    "locale": "hi",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14/3/2026"
+  },
+  {
+    "locale": "hi",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 मार्च 2026"
+  },
+  {
+    "locale": "hi",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 मार्च 2026"
+  },
+  {
+    "locale": "hi",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "शनि, 14/3/2026"
+  },
+  {
+    "locale": "hi",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "शनि, 14 मार्च 2026"
+  },
+  {
+    "locale": "hi",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "शनिवार, 14 मार्च 2026"
+  },
+  { "locale": "hi", "name": "time hour", "template": "j", "expected": "3 pm" },
+  { "locale": "hi", "name": "time minute", "template": "jmm", "expected": "3:06 pm" },
+  { "locale": "hi", "name": "time second", "template": "jmmss", "expected": "3:06:07 pm" },
+  {
+    "locale": "hi",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14/3/2026, 3:06 pm"
+  },
+  {
+    "locale": "hi",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 मार्च 2026, 3:06 pm"
+  },
+  {
+    "locale": "hi",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 मार्च 2026 को 3:06 pm बजे"
+  },
+  { "locale": "bn", "name": "date weekday short", "template": "EEE", "expected": "শনি" },
+  { "locale": "bn", "name": "date weekday medium", "template": "EEE", "expected": "শনি" },
+  { "locale": "bn", "name": "date weekday long", "template": "EEEE", "expected": "শনিবার" },
+  { "locale": "bn", "name": "date day-weekday short", "template": "dEEE", "expected": "১৪ শনি" },
+  { "locale": "bn", "name": "date day-weekday medium", "template": "dEEE", "expected": "১৪ শনি" },
+  { "locale": "bn", "name": "date day-weekday long", "template": "dEEEE", "expected": "১৪ শনিবার" },
+  { "locale": "bn", "name": "date month-day short", "template": "Md", "expected": "১৪/৩" },
+  { "locale": "bn", "name": "date month-day medium", "template": "MMMd", "expected": "১৪ মার্চ" },
+  { "locale": "bn", "name": "date month-day long", "template": "MMMMd", "expected": "১৪ মার্চ" },
+  {
+    "locale": "bn",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "শনি, ১৪-৩"
+  },
+  {
+    "locale": "bn",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "শনি ১৪ মার্চ"
+  },
+  {
+    "locale": "bn",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "শনিবার ১৪ মার্চ"
+  },
+  {
+    "locale": "bn",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "১৪/৩/২০২৬"
+  },
+  {
+    "locale": "bn",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "১৪ মার্চ, ২০২৬"
+  },
+  {
+    "locale": "bn",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "১৪ মার্চ, ২০২৬"
+  },
+  {
+    "locale": "bn",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "শনি, ১৪/৩/২০২৬"
+  },
+  {
+    "locale": "bn",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "শনি, ১৪ মার্চ, ২০২৬"
+  },
+  {
+    "locale": "bn",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "শনিবার, ১৪ মার্চ, ২০২৬"
+  },
+  { "locale": "bn", "name": "time hour", "template": "j", "expected": "৩ PM" },
+  { "locale": "bn", "name": "time minute", "template": "jmm", "expected": "৩:০৬ PM" },
+  { "locale": "bn", "name": "time second", "template": "jmmss", "expected": "৩:০৬:০৭ PM" },
+  {
+    "locale": "bn",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "১৪/৩/২০২৬, ৩:০৬ PM"
+  },
+  {
+    "locale": "bn",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "১৪ মার্চ, ২০২৬, ৩:০৬ PM"
+  },
+  {
+    "locale": "bn",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "১৪ মার্চ, ২০২৬ এ ৩:০৬ PM"
+  },
+  { "locale": "ta", "name": "date weekday short", "template": "EEE", "expected": "சனி" },
+  { "locale": "ta", "name": "date weekday medium", "template": "EEE", "expected": "சனி" },
+  { "locale": "ta", "name": "date weekday long", "template": "EEEE", "expected": "சனி" },
+  { "locale": "ta", "name": "date day-weekday short", "template": "dEEE", "expected": "14 சனி" },
+  { "locale": "ta", "name": "date day-weekday medium", "template": "dEEE", "expected": "14 சனி" },
+  { "locale": "ta", "name": "date day-weekday long", "template": "dEEEE", "expected": "14 சனி" },
+  { "locale": "ta", "name": "date month-day short", "template": "Md", "expected": "14/3" },
+  { "locale": "ta", "name": "date month-day medium", "template": "MMMd", "expected": "மார். 14" },
+  { "locale": "ta", "name": "date month-day long", "template": "MMMMd", "expected": "14 மார்ச்" },
+  {
+    "locale": "ta",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "14-03, சனி"
+  },
+  {
+    "locale": "ta",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "மார். 14, சனி"
+  },
+  {
+    "locale": "ta",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "மார்ச் 14, சனி"
+  },
+  {
+    "locale": "ta",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14/3/2026"
+  },
+  {
+    "locale": "ta",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 மார்., 2026"
+  },
+  {
+    "locale": "ta",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 மார்ச், 2026"
+  },
+  {
+    "locale": "ta",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "சனி, 14/3/2026"
+  },
+  {
+    "locale": "ta",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "சனி, 14 மார்., 2026"
+  },
+  {
+    "locale": "ta",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "சனி, 14 மார்ச், 2026"
+  },
+  { "locale": "ta", "name": "time hour", "template": "j", "expected": "3 PM" },
+  { "locale": "ta", "name": "time minute", "template": "jmm", "expected": "3:06 PM" },
+  { "locale": "ta", "name": "time second", "template": "jmmss", "expected": "3:06:07 PM" },
+  {
+    "locale": "ta",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14/3/2026, 3:06 PM"
+  },
+  {
+    "locale": "ta",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 மார்., 2026, 3:06 PM"
+  },
+  {
+    "locale": "ta",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 மார்ச், 2026 அன்று 3:06 PM"
+  },
+  { "locale": "te", "name": "date weekday short", "template": "EEE", "expected": "శని" },
+  { "locale": "te", "name": "date weekday medium", "template": "EEE", "expected": "శని" },
+  { "locale": "te", "name": "date weekday long", "template": "EEEE", "expected": "శనివారం" },
+  { "locale": "te", "name": "date day-weekday short", "template": "dEEE", "expected": "14, శని" },
+  { "locale": "te", "name": "date day-weekday medium", "template": "dEEE", "expected": "14, శని" },
+  { "locale": "te", "name": "date day-weekday long", "template": "dEEEE", "expected": "14, శనివారం" },
+  { "locale": "te", "name": "date month-day short", "template": "Md", "expected": "14/3" },
+  { "locale": "te", "name": "date month-day medium", "template": "MMMd", "expected": "14 మార్చి" },
+  { "locale": "te", "name": "date month-day long", "template": "MMMMd", "expected": "14 మార్చి" },
+  {
+    "locale": "te",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "14/3, శని"
+  },
+  {
+    "locale": "te",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "14 మార్చి, శని"
+  },
+  {
+    "locale": "te",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "14 మార్చి, శనివారం"
+  },
+  {
+    "locale": "te",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14/3/2026"
+  },
+  {
+    "locale": "te",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14, మార్చి 2026"
+  },
+  {
+    "locale": "te",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 మార్చి, 2026"
+  },
+  {
+    "locale": "te",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "14/3/2026, శని"
+  },
+  {
+    "locale": "te",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "14 మార్చి, 2026, శని"
+  },
+  {
+    "locale": "te",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "14, మార్చి 2026, శనివారం"
+  },
+  { "locale": "te", "name": "time hour", "template": "j", "expected": "3 PM" },
+  { "locale": "te", "name": "time minute", "template": "jmm", "expected": "3:06 PM" },
+  { "locale": "te", "name": "time second", "template": "jmmss", "expected": "3:06:07 PM" },
+  {
+    "locale": "te",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14/3/2026 3:06 PM"
+  },
+  {
+    "locale": "te",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14, మార్చి 2026 3:06 PM"
+  },
+  {
+    "locale": "te",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 మార్చి, 2026 3:06 PMకి"
+  },
+  { "locale": "th", "name": "date weekday short", "template": "EEE", "expected": "เสาร์" },
+  { "locale": "th", "name": "date weekday medium", "template": "EEE", "expected": "เสาร์" },
+  { "locale": "th", "name": "date weekday long", "template": "EEEE", "expected": "วันเสาร์" },
+  { "locale": "th", "name": "date day-weekday short", "template": "dEEE", "expected": "เสาร์ 14" },
+  { "locale": "th", "name": "date day-weekday medium", "template": "dEEE", "expected": "เสาร์ 14" },
+  { "locale": "th", "name": "date day-weekday long", "template": "dEEEE", "expected": "วันเสาร์ 14" },
+  { "locale": "th", "name": "date month-day short", "template": "Md", "expected": "14/3" },
+  { "locale": "th", "name": "date month-day medium", "template": "MMMd", "expected": "14 มี.ค." },
+  { "locale": "th", "name": "date month-day long", "template": "MMMMd", "expected": "14 มีนาคม" },
+  {
+    "locale": "th",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "เสาร์ 14/3"
+  },
+  {
+    "locale": "th",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "เสาร์ 14 มี.ค."
+  },
+  {
+    "locale": "th",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "วันเสาร์ที่ 14 มีนาคม"
+  },
+  {
+    "locale": "th",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14/3/2569"
+  },
+  {
+    "locale": "th",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 มี.ค. 2569"
+  },
+  {
+    "locale": "th",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 มีนาคม 2569"
+  },
+  {
+    "locale": "th",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "เสาร์ 14/3/2569"
+  },
+  {
+    "locale": "th",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "เสาร์ 14 มี.ค. 2569"
+  },
+  {
+    "locale": "th",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "วันเสาร์ที่ 14 มีนาคม 2569"
+  },
+  { "locale": "th", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "th", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "th", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  { "locale": "th", "name": "datetime short", "template": "yMdjmm", "expected": "14/3/2569 15:06" },
+  {
+    "locale": "th",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 มี.ค. 2569 15:06"
+  },
+  {
+    "locale": "th",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 มีนาคม 2569 เวลา 15:06"
+  },
+  { "locale": "vi", "name": "date weekday short", "template": "EEE", "expected": "Thứ 7" },
+  { "locale": "vi", "name": "date weekday medium", "template": "EEE", "expected": "Thứ 7" },
+  { "locale": "vi", "name": "date weekday long", "template": "EEEE", "expected": "Thứ Bảy" },
+  {
+    "locale": "vi",
+    "name": "date day-weekday short",
+    "template": "dEEE",
+    "expected": "Thứ 7, ngày 14"
+  },
+  {
+    "locale": "vi",
+    "name": "date day-weekday medium",
+    "template": "dEEE",
+    "expected": "Thứ 7, ngày 14"
+  },
+  {
+    "locale": "vi",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "Thứ Bảy, ngày 14"
+  },
+  { "locale": "vi", "name": "date month-day short", "template": "Md", "expected": "14/3" },
+  { "locale": "vi", "name": "date month-day medium", "template": "MMMd", "expected": "14 thg 3" },
+  { "locale": "vi", "name": "date month-day long", "template": "MMMMd", "expected": "14 tháng 3" },
+  {
+    "locale": "vi",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "Thứ 7, 14/3"
+  },
+  {
+    "locale": "vi",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "Thứ 7, 14 thg 3"
+  },
+  {
+    "locale": "vi",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "Thứ Bảy, 14 tháng 3"
+  },
+  {
+    "locale": "vi",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14/3/2026"
+  },
+  {
+    "locale": "vi",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 thg 3, 2026"
+  },
+  {
+    "locale": "vi",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 tháng 3, 2026"
+  },
+  {
+    "locale": "vi",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "Thứ 7, 14/3/2026"
+  },
+  {
+    "locale": "vi",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "Thứ 7, 14 thg 3, 2026"
+  },
+  {
+    "locale": "vi",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "Thứ Bảy, 14 tháng 3, 2026"
+  },
+  { "locale": "vi", "name": "time hour", "template": "j", "expected": "15 giờ" },
+  { "locale": "vi", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "vi", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  { "locale": "vi", "name": "datetime short", "template": "yMdjmm", "expected": "15:06 14/3/2026" },
+  {
+    "locale": "vi",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "15:06 14 thg 3, 2026"
+  },
+  {
+    "locale": "vi",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "lúc 15:06 14 tháng 3, 2026"
+  },
+  { "locale": "id", "name": "date weekday short", "template": "EEE", "expected": "Sab" },
+  { "locale": "id", "name": "date weekday medium", "template": "EEE", "expected": "Sab" },
+  { "locale": "id", "name": "date weekday long", "template": "EEEE", "expected": "Sabtu" },
+  { "locale": "id", "name": "date day-weekday short", "template": "dEEE", "expected": "Sab, 14" },
+  { "locale": "id", "name": "date day-weekday medium", "template": "dEEE", "expected": "Sab, 14" },
+  { "locale": "id", "name": "date day-weekday long", "template": "dEEEE", "expected": "Sabtu, 14" },
+  { "locale": "id", "name": "date month-day short", "template": "Md", "expected": "14/3" },
+  { "locale": "id", "name": "date month-day medium", "template": "MMMd", "expected": "14 Mar" },
+  { "locale": "id", "name": "date month-day long", "template": "MMMMd", "expected": "14 Maret" },
+  {
+    "locale": "id",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "Sab, 14/3"
+  },
+  {
+    "locale": "id",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "Sab, 14 Mar"
+  },
+  {
+    "locale": "id",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "Sabtu, 14 Maret"
+  },
+  {
+    "locale": "id",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14/3/2026"
+  },
+  {
+    "locale": "id",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 Mar 2026"
+  },
+  {
+    "locale": "id",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 Maret 2026"
+  },
+  {
+    "locale": "id",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "Sab, 14/3/2026"
+  },
+  {
+    "locale": "id",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "Sab, 14 Mar 2026"
+  },
+  {
+    "locale": "id",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "Sabtu, 14 Maret 2026"
+  },
+  { "locale": "id", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "id", "name": "time minute", "template": "jmm", "expected": "15.06" },
+  { "locale": "id", "name": "time second", "template": "jmmss", "expected": "15.06.07" },
+  {
+    "locale": "id",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14/3/2026, 15.06"
+  },
+  {
+    "locale": "id",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 Mar 2026, 15.06"
+  },
+  {
+    "locale": "id",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 Maret 2026 pukul 15.06"
+  },
+  { "locale": "ms", "name": "date weekday short", "template": "EEE", "expected": "Sab" },
+  { "locale": "ms", "name": "date weekday medium", "template": "EEE", "expected": "Sab" },
+  { "locale": "ms", "name": "date weekday long", "template": "EEEE", "expected": "Sabtu" },
+  { "locale": "ms", "name": "date day-weekday short", "template": "dEEE", "expected": "14 Sab" },
+  { "locale": "ms", "name": "date day-weekday medium", "template": "dEEE", "expected": "14 Sab" },
+  { "locale": "ms", "name": "date day-weekday long", "template": "dEEEE", "expected": "14 Sabtu" },
+  { "locale": "ms", "name": "date month-day short", "template": "Md", "expected": "14-3" },
+  { "locale": "ms", "name": "date month-day medium", "template": "MMMd", "expected": "14 Mac" },
+  { "locale": "ms", "name": "date month-day long", "template": "MMMMd", "expected": "14 Mac" },
+  {
+    "locale": "ms",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "Sab, 14-3"
+  },
+  {
+    "locale": "ms",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "Sab, 14 Mac"
+  },
+  {
+    "locale": "ms",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "Sabtu, 14 Mac"
+  },
+  {
+    "locale": "ms",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14/3/2026"
+  },
+  {
+    "locale": "ms",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 Mac 2026"
+  },
+  {
+    "locale": "ms",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 Mac 2026"
+  },
+  {
+    "locale": "ms",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "Sab, 14/3/2026"
+  },
+  {
+    "locale": "ms",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "Sab, 14 Mac 2026"
+  },
+  {
+    "locale": "ms",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "Sabtu, 14 Mac 2026"
+  },
+  { "locale": "ms", "name": "time hour", "template": "j", "expected": "3 PTG" },
+  { "locale": "ms", "name": "time minute", "template": "jmm", "expected": "3:06 PTG" },
+  { "locale": "ms", "name": "time second", "template": "jmmss", "expected": "3:06:07 PTG" },
+  {
+    "locale": "ms",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14/3/2026, 3:06 PTG"
+  },
+  {
+    "locale": "ms",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 Mac 2026, 3:06 PTG"
+  },
+  {
+    "locale": "ms",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 Mac 2026 pada 3:06 PTG"
+  },
+  { "locale": "fil", "name": "date weekday short", "template": "EEE", "expected": "Sab" },
+  { "locale": "fil", "name": "date weekday medium", "template": "EEE", "expected": "Sab" },
+  { "locale": "fil", "name": "date weekday long", "template": "EEEE", "expected": "Sabado" },
+  { "locale": "fil", "name": "date day-weekday short", "template": "dEEE", "expected": "14 Sab" },
+  { "locale": "fil", "name": "date day-weekday medium", "template": "dEEE", "expected": "14 Sab" },
+  {
+    "locale": "fil",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "14 Sabado"
+  },
+  { "locale": "fil", "name": "date month-day short", "template": "Md", "expected": "3/14" },
+  { "locale": "fil", "name": "date month-day medium", "template": "MMMd", "expected": "Mar 14" },
+  { "locale": "fil", "name": "date month-day long", "template": "MMMMd", "expected": "Marso 14" },
+  {
+    "locale": "fil",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "Sab, 3/14"
+  },
+  {
+    "locale": "fil",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "Sab, Mar 14"
+  },
+  {
+    "locale": "fil",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "Sabado, Marso 14"
+  },
+  {
+    "locale": "fil",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "3/14/2026"
+  },
+  {
+    "locale": "fil",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "Mar 14, 2026"
+  },
+  {
+    "locale": "fil",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "Marso 14, 2026"
+  },
+  {
+    "locale": "fil",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "Sab, 3/14/2026"
+  },
+  {
+    "locale": "fil",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "Sab, Mar 14, 2026"
+  },
+  {
+    "locale": "fil",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "Sabado, Marso 14, 2026"
+  },
+  { "locale": "fil", "name": "time hour", "template": "j", "expected": "3 PM" },
+  { "locale": "fil", "name": "time minute", "template": "jmm", "expected": "3:06 PM" },
+  { "locale": "fil", "name": "time second", "template": "jmmss", "expected": "3:06:07 PM" },
+  {
+    "locale": "fil",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "3/14/2026, 3:06 PM"
+  },
+  {
+    "locale": "fil",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "Mar 14, 2026, 3:06 PM"
+  },
+  {
+    "locale": "fil",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "Marso 14, 2026 nang 3:06 PM"
+  },
+  { "locale": "ja", "name": "date weekday short", "template": "EEE", "expected": "土" },
+  { "locale": "ja", "name": "date weekday medium", "template": "EEE", "expected": "土" },
+  { "locale": "ja", "name": "date weekday long", "template": "EEEE", "expected": "土曜日" },
+  { "locale": "ja", "name": "date day-weekday short", "template": "dEEE", "expected": "14日(土)" },
+  { "locale": "ja", "name": "date day-weekday medium", "template": "dEEE", "expected": "14日(土)" },
+  {
+    "locale": "ja",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "14日土曜日"
+  },
+  { "locale": "ja", "name": "date month-day short", "template": "Md", "expected": "3/14" },
+  { "locale": "ja", "name": "date month-day medium", "template": "MMMd", "expected": "3月14日" },
+  { "locale": "ja", "name": "date month-day long", "template": "MMMMd", "expected": "3月14日" },
+  {
+    "locale": "ja",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "3/14(土)"
+  },
+  {
+    "locale": "ja",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "3月14日(土)"
+  },
+  {
+    "locale": "ja",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "3月14日土曜日"
+  },
+  {
+    "locale": "ja",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "2026/3/14"
+  },
+  {
+    "locale": "ja",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "2026年3月14日"
+  },
+  {
+    "locale": "ja",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "2026年3月14日"
+  },
+  {
+    "locale": "ja",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "2026/3/14(土)"
+  },
+  {
+    "locale": "ja",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "2026年3月14日(土)"
+  },
+  {
+    "locale": "ja",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "2026年3月14日土曜日"
+  },
+  { "locale": "ja", "name": "time hour", "template": "j", "expected": "15時" },
+  { "locale": "ja", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "ja", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  { "locale": "ja", "name": "datetime short", "template": "yMdjmm", "expected": "2026/3/14 15:06" },
+  {
+    "locale": "ja",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "2026年3月14日 15:06"
+  },
+  {
+    "locale": "ja",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "2026年3月14日 15:06"
+  },
+  { "locale": "ko", "name": "date weekday short", "template": "EEE", "expected": "토" },
+  { "locale": "ko", "name": "date weekday medium", "template": "EEE", "expected": "토" },
+  { "locale": "ko", "name": "date weekday long", "template": "EEEE", "expected": "토요일" },
+  { "locale": "ko", "name": "date day-weekday short", "template": "dEEE", "expected": "14일 (토)" },
+  {
+    "locale": "ko",
+    "name": "date day-weekday medium",
+    "template": "dEEE",
+    "expected": "14일 (토)"
+  },
+  {
+    "locale": "ko",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "14일 토요일"
+  },
+  { "locale": "ko", "name": "date month-day short", "template": "Md", "expected": "3. 14." },
+  { "locale": "ko", "name": "date month-day medium", "template": "MMMd", "expected": "3월 14일" },
+  { "locale": "ko", "name": "date month-day long", "template": "MMMMd", "expected": "3월 14일" },
+  {
+    "locale": "ko",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "3. 14. (토)"
+  },
+  {
+    "locale": "ko",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "3월 14일 (토)"
+  },
+  {
+    "locale": "ko",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "3월 14일 토요일"
+  },
+  {
+    "locale": "ko",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "2026. 3. 14."
+  },
+  {
+    "locale": "ko",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "2026년 3월 14일"
+  },
+  {
+    "locale": "ko",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "2026년 3월 14일"
+  },
+  {
+    "locale": "ko",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "2026. 3. 14. (토)"
+  },
+  {
+    "locale": "ko",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "2026년 3월 14일 (토)"
+  },
+  {
+    "locale": "ko",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "2026년 3월 14일 토요일"
+  },
+  { "locale": "ko", "name": "time hour", "template": "j", "expected": "오후 3시" },
+  { "locale": "ko", "name": "time minute", "template": "jmm", "expected": "오후 3:06" },
+  { "locale": "ko", "name": "time second", "template": "jmmss", "expected": "오후 3:06:07" },
+  {
+    "locale": "ko",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "2026. 3. 14. 오후 3:06"
+  },
+  {
+    "locale": "ko",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "2026년 3월 14일 오후 3:06"
+  },
+  {
+    "locale": "ko",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "2026년 3월 14일 오후 3:06"
+  },
+  { "locale": "zh-Hans", "name": "date weekday short", "template": "EEE", "expected": "周六" },
+  { "locale": "zh-Hans", "name": "date weekday medium", "template": "EEE", "expected": "周六" },
+  { "locale": "zh-Hans", "name": "date weekday long", "template": "EEEE", "expected": "星期六" },
+  {
+    "locale": "zh-Hans",
+    "name": "date day-weekday short",
+    "template": "dEEE",
+    "expected": "14日周六"
+  },
+  {
+    "locale": "zh-Hans",
+    "name": "date day-weekday medium",
+    "template": "dEEE",
+    "expected": "14日周六"
+  },
+  {
+    "locale": "zh-Hans",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "14日星期六"
+  },
+  { "locale": "zh-Hans", "name": "date month-day short", "template": "Md", "expected": "3/14" },
+  {
+    "locale": "zh-Hans",
+    "name": "date month-day medium",
+    "template": "MMMd",
+    "expected": "3月14日"
+  },
+  {
+    "locale": "zh-Hans",
+    "name": "date month-day long",
+    "template": "MMMMd",
+    "expected": "3月14日"
+  },
+  {
+    "locale": "zh-Hans",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "3/14周六"
+  },
+  {
+    "locale": "zh-Hans",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "3月14日周六"
+  },
+  {
+    "locale": "zh-Hans",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "3月14日星期六"
+  },
+  {
+    "locale": "zh-Hans",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "2026/3/14"
+  },
+  {
+    "locale": "zh-Hans",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "2026年3月14日"
+  },
+  {
+    "locale": "zh-Hans",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "2026年3月14日"
+  },
+  {
+    "locale": "zh-Hans",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "2026/3/14周六"
+  },
+  {
+    "locale": "zh-Hans",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "2026年3月14日周六"
+  },
+  {
+    "locale": "zh-Hans",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "2026年3月14日星期六"
+  },
+  { "locale": "zh-Hans", "name": "time hour", "template": "j", "expected": "15时" },
+  { "locale": "zh-Hans", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "zh-Hans", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "zh-Hans",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "2026/3/14 15:06"
+  },
+  {
+    "locale": "zh-Hans",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "2026年3月14日 15:06"
+  },
+  {
+    "locale": "zh-Hans",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "2026年3月14日 15:06"
+  },
+  { "locale": "zh-Hant", "name": "date weekday short", "template": "EEE", "expected": "週六" },
+  { "locale": "zh-Hant", "name": "date weekday medium", "template": "EEE", "expected": "週六" },
+  { "locale": "zh-Hant", "name": "date weekday long", "template": "EEEE", "expected": "星期六" },
+  {
+    "locale": "zh-Hant",
+    "name": "date day-weekday short",
+    "template": "dEEE",
+    "expected": "14 週六"
+  },
+  {
+    "locale": "zh-Hant",
+    "name": "date day-weekday medium",
+    "template": "dEEE",
+    "expected": "14 週六"
+  },
+  {
+    "locale": "zh-Hant",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "14 星期六"
+  },
+  { "locale": "zh-Hant", "name": "date month-day short", "template": "Md", "expected": "3/14" },
+  {
+    "locale": "zh-Hant",
+    "name": "date month-day medium",
+    "template": "MMMd",
+    "expected": "3月14日"
+  },
+  {
+    "locale": "zh-Hant",
+    "name": "date month-day long",
+    "template": "MMMMd",
+    "expected": "3月14日"
+  },
+  {
+    "locale": "zh-Hant",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "3/14（週六）"
+  },
+  {
+    "locale": "zh-Hant",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "3月14日週六"
+  },
+  {
+    "locale": "zh-Hant",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "3月14日星期六"
+  },
+  {
+    "locale": "zh-Hant",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "2026/3/14"
+  },
+  {
+    "locale": "zh-Hant",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "2026年3月14日"
+  },
+  {
+    "locale": "zh-Hant",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "2026年3月14日"
+  },
+  {
+    "locale": "zh-Hant",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "2026/3/14（週六）"
+  },
+  {
+    "locale": "zh-Hant",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "2026年3月14日週六"
+  },
+  {
+    "locale": "zh-Hant",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "2026年3月14日星期六"
+  },
+  { "locale": "zh-Hant", "name": "time hour", "template": "j", "expected": "下午3時" },
+  { "locale": "zh-Hant", "name": "time minute", "template": "jmm", "expected": "下午3:06" },
+  { "locale": "zh-Hant", "name": "time second", "template": "jmmss", "expected": "下午3:06:07" },
+  {
+    "locale": "zh-Hant",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "2026/3/14 下午3:06"
+  },
+  {
+    "locale": "zh-Hant",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "2026年3月14日 下午3:06"
+  },
+  {
+    "locale": "zh-Hant",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "2026年3月14日 下午3:06"
+  },
+  { "locale": "zh-HK", "name": "date weekday short", "template": "EEE", "expected": "週六" },
+  { "locale": "zh-HK", "name": "date weekday medium", "template": "EEE", "expected": "週六" },
+  { "locale": "zh-HK", "name": "date weekday long", "template": "EEEE", "expected": "星期六" },
+  {
+    "locale": "zh-HK",
+    "name": "date day-weekday short",
+    "template": "dEEE",
+    "expected": "14 週六"
+  },
+  {
+    "locale": "zh-HK",
+    "name": "date day-weekday medium",
+    "template": "dEEE",
+    "expected": "14 週六"
+  },
+  {
+    "locale": "zh-HK",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "14 星期六"
+  },
+  { "locale": "zh-HK", "name": "date month-day short", "template": "Md", "expected": "14/3" },
+  { "locale": "zh-HK", "name": "date month-day medium", "template": "MMMd", "expected": "3月14日" },
+  { "locale": "zh-HK", "name": "date month-day long", "template": "MMMMd", "expected": "3月14日" },
+  {
+    "locale": "zh-HK",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "14/3（週六）"
+  },
+  {
+    "locale": "zh-HK",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "3月14日週六"
+  },
+  {
+    "locale": "zh-HK",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "3月14日星期六"
+  },
+  {
+    "locale": "zh-HK",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14/3/2026"
+  },
+  {
+    "locale": "zh-HK",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "2026年3月14日"
+  },
+  {
+    "locale": "zh-HK",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "2026年3月14日"
+  },
+  {
+    "locale": "zh-HK",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "14/3/2026（週六）"
+  },
+  {
+    "locale": "zh-HK",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "2026年3月14日週六"
+  },
+  {
+    "locale": "zh-HK",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "2026年3月14日星期六"
+  },
+  { "locale": "zh-HK", "name": "time hour", "template": "j", "expected": "下午3時" },
+  { "locale": "zh-HK", "name": "time minute", "template": "jmm", "expected": "下午3:06" },
+  { "locale": "zh-HK", "name": "time second", "template": "jmmss", "expected": "下午3:06:07" },
+  {
+    "locale": "zh-HK",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14/3/2026 下午3:06"
+  },
+  {
+    "locale": "zh-HK",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "2026年3月14日 下午3:06"
+  },
+  {
+    "locale": "zh-HK",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "2026年3月14日 下午3:06"
+  },
+  { "locale": "sw", "name": "date weekday short", "template": "EEE", "expected": "Jumamosi" },
+  { "locale": "sw", "name": "date weekday medium", "template": "EEE", "expected": "Jumamosi" },
+  { "locale": "sw", "name": "date weekday long", "template": "EEEE", "expected": "Jumamosi" },
+  {
+    "locale": "sw",
+    "name": "date day-weekday short",
+    "template": "dEEE",
+    "expected": "Jumamosi 14"
+  },
+  {
+    "locale": "sw",
+    "name": "date day-weekday medium",
+    "template": "dEEE",
+    "expected": "Jumamosi 14"
+  },
+  {
+    "locale": "sw",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "Jumamosi 14"
+  },
+  { "locale": "sw", "name": "date month-day short", "template": "Md", "expected": "14/3" },
+  { "locale": "sw", "name": "date month-day medium", "template": "MMMd", "expected": "14 Mac" },
+  { "locale": "sw", "name": "date month-day long", "template": "MMMMd", "expected": "14 Machi" },
+  {
+    "locale": "sw",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "Jumamosi, 14/3"
+  },
+  {
+    "locale": "sw",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "Jumamosi, 14 Mac"
+  },
+  {
+    "locale": "sw",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "Jumamosi, 14 Machi"
+  },
+  {
+    "locale": "sw",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14/3/2026"
+  },
+  {
+    "locale": "sw",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 Mac 2026"
+  },
+  {
+    "locale": "sw",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 Machi 2026"
+  },
+  {
+    "locale": "sw",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "Jumamosi, 14/3/2026"
+  },
+  {
+    "locale": "sw",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "Jumamosi, 14 Mac 2026"
+  },
+  {
+    "locale": "sw",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "Jumamosi, 14 Machi 2026"
+  },
+  { "locale": "sw", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "sw", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "sw", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "sw",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14/3/2026, 15:06"
+  },
+  {
+    "locale": "sw",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 Mac 2026, 15:06"
+  },
+  {
+    "locale": "sw",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 Machi 2026, 15:06"
+  },
+  { "locale": "af", "name": "date weekday short", "template": "EEE", "expected": "Sa." },
+  { "locale": "af", "name": "date weekday medium", "template": "EEE", "expected": "Sa." },
+  { "locale": "af", "name": "date weekday long", "template": "EEEE", "expected": "Saterdag" },
+  { "locale": "af", "name": "date day-weekday short", "template": "dEEE", "expected": "Sa. 14" },
+  { "locale": "af", "name": "date day-weekday medium", "template": "dEEE", "expected": "Sa. 14" },
+  {
+    "locale": "af",
+    "name": "date day-weekday long",
+    "template": "dEEEE",
+    "expected": "Saterdag 14"
+  },
+  { "locale": "af", "name": "date month-day short", "template": "Md", "expected": "14-03" },
+  { "locale": "af", "name": "date month-day medium", "template": "MMMd", "expected": "14 Mrt." },
+  { "locale": "af", "name": "date month-day long", "template": "MMMMd", "expected": "14 Maart" },
+  {
+    "locale": "af",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "Sa. 14/3"
+  },
+  {
+    "locale": "af",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "Sa. 14 Mrt."
+  },
+  {
+    "locale": "af",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "Saterdag 14 Maart"
+  },
+  {
+    "locale": "af",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "2026-03-14"
+  },
+  {
+    "locale": "af",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 Mrt. 2026"
+  },
+  {
+    "locale": "af",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 Maart 2026"
+  },
+  {
+    "locale": "af",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "Sa. 2026-03-14"
+  },
+  {
+    "locale": "af",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "Sa. 14 Mrt. 2026"
+  },
+  {
+    "locale": "af",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "Saterdag 14 Maart 2026"
+  },
+  { "locale": "af", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "af", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "af", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "af",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "2026-03-14 15:06"
+  },
+  {
+    "locale": "af",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 Mrt. 2026 15:06"
+  },
+  {
+    "locale": "af",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 Maart 2026 om 15:06"
+  },
+  { "locale": "ka", "name": "date weekday short", "template": "EEE", "expected": "შაბ" },
+  { "locale": "ka", "name": "date weekday medium", "template": "EEE", "expected": "შაბ" },
+  { "locale": "ka", "name": "date weekday long", "template": "EEEE", "expected": "შაბათი" },
+  { "locale": "ka", "name": "date day-weekday short", "template": "dEEE", "expected": "14 შაბ" },
+  { "locale": "ka", "name": "date day-weekday medium", "template": "dEEE", "expected": "14 შაბ" },
+  { "locale": "ka", "name": "date day-weekday long", "template": "dEEEE", "expected": "14 შაბათი" },
+  { "locale": "ka", "name": "date month-day short", "template": "Md", "expected": "14.3" },
+  { "locale": "ka", "name": "date month-day medium", "template": "MMMd", "expected": "14 მარ" },
+  { "locale": "ka", "name": "date month-day long", "template": "MMMMd", "expected": "14 მარტი" },
+  {
+    "locale": "ka",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "შაბ, 14.3"
+  },
+  {
+    "locale": "ka",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "შაბ, 14 მარ"
+  },
+  {
+    "locale": "ka",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "შაბათი, 14 მარტი"
+  },
+  {
+    "locale": "ka",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14.3.2026"
+  },
+  {
+    "locale": "ka",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 მარ. 2026"
+  },
+  {
+    "locale": "ka",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 მარტი, 2026"
+  },
+  {
+    "locale": "ka",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "შაბ, 14.3.2026"
+  },
+  {
+    "locale": "ka",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "შაბ, 14 მარ. 2026"
+  },
+  {
+    "locale": "ka",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "შაბათი, 14 მარტი, 2026"
+  },
+  { "locale": "ka", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "ka", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "ka", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "ka",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14.3.2026, 15:06"
+  },
+  {
+    "locale": "ka",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 მარ. 2026, 15:06"
+  },
+  {
+    "locale": "ka",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 მარტი, 2026, 15:06"
+  },
+  { "locale": "hy", "name": "date weekday short", "template": "EEE", "expected": "շբթ" },
+  { "locale": "hy", "name": "date weekday medium", "template": "EEE", "expected": "շբթ" },
+  { "locale": "hy", "name": "date weekday long", "template": "EEEE", "expected": "շաբաթ" },
+  { "locale": "hy", "name": "date day-weekday short", "template": "dEEE", "expected": "14, շբթ" },
+  { "locale": "hy", "name": "date day-weekday medium", "template": "dEEE", "expected": "14, շբթ" },
+  { "locale": "hy", "name": "date day-weekday long", "template": "dEEEE", "expected": "14, շաբաթ" },
+  { "locale": "hy", "name": "date month-day short", "template": "Md", "expected": "14.03" },
+  { "locale": "hy", "name": "date month-day medium", "template": "MMMd", "expected": "14 մրտ" },
+  { "locale": "hy", "name": "date month-day long", "template": "MMMMd", "expected": "մարտի 14" },
+  {
+    "locale": "hy",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "14.03, շբթ"
+  },
+  {
+    "locale": "hy",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "մրտ 14, շբթ"
+  },
+  {
+    "locale": "hy",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "մարտի 14, շաբաթ"
+  },
+  {
+    "locale": "hy",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14.03.2026"
+  },
+  {
+    "locale": "hy",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 մրտ, 2026 թ."
+  },
+  {
+    "locale": "hy",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 մարտի, 2026 թ."
+  },
+  {
+    "locale": "hy",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "14.03.2026, շբթ"
+  },
+  {
+    "locale": "hy",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "2026 թ. մրտ 14, շբթ"
+  },
+  {
+    "locale": "hy",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "2026 թ. մարտի 14, շաբաթ"
+  },
+  { "locale": "hy", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "hy", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "hy", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "hy",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14.03.2026, 15:06"
+  },
+  {
+    "locale": "hy",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 մրտ, 2026 թ., 15:06"
+  },
+  {
+    "locale": "hy",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 մարտի, 2026 թ., 15:06"
+  },
+  { "locale": "az", "name": "date weekday short", "template": "EEE", "expected": "Ş." },
+  { "locale": "az", "name": "date weekday medium", "template": "EEE", "expected": "Ş." },
+  { "locale": "az", "name": "date weekday long", "template": "EEEE", "expected": "şənbə" },
+  { "locale": "az", "name": "date day-weekday short", "template": "dEEE", "expected": "14 Ş." },
+  { "locale": "az", "name": "date day-weekday medium", "template": "dEEE", "expected": "14 Ş." },
+  { "locale": "az", "name": "date day-weekday long", "template": "dEEEE", "expected": "14 şənbə" },
+  { "locale": "az", "name": "date month-day short", "template": "Md", "expected": "14.03" },
+  { "locale": "az", "name": "date month-day medium", "template": "MMMd", "expected": "14 mar" },
+  { "locale": "az", "name": "date month-day long", "template": "MMMMd", "expected": "14 mart" },
+  {
+    "locale": "az",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "14.03, Ş."
+  },
+  {
+    "locale": "az",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "14 mar, Ş."
+  },
+  {
+    "locale": "az",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "14 mart, şənbə"
+  },
+  {
+    "locale": "az",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14.03.2026"
+  },
+  {
+    "locale": "az",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 mar 2026"
+  },
+  {
+    "locale": "az",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 mart 2026"
+  },
+  {
+    "locale": "az",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "14.03.2026, Ş."
+  },
+  {
+    "locale": "az",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "14 mar 2026, Ş."
+  },
+  {
+    "locale": "az",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "14 mart 2026, şənbə"
+  },
+  { "locale": "az", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "az", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "az", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "az",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14.03.2026, 15:06"
+  },
+  {
+    "locale": "az",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 mar 2026, 15:06"
+  },
+  {
+    "locale": "az",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 mart 2026/15:06"
+  },
+  { "locale": "kk", "name": "date weekday short", "template": "EEE", "expected": "сб" },
+  { "locale": "kk", "name": "date weekday medium", "template": "EEE", "expected": "сб" },
+  { "locale": "kk", "name": "date weekday long", "template": "EEEE", "expected": "сенбі" },
+  { "locale": "kk", "name": "date day-weekday short", "template": "dEEE", "expected": "14, сб" },
+  { "locale": "kk", "name": "date day-weekday medium", "template": "dEEE", "expected": "14, сб" },
+  { "locale": "kk", "name": "date day-weekday long", "template": "dEEEE", "expected": "14, сенбі" },
+  { "locale": "kk", "name": "date month-day short", "template": "Md", "expected": "14.03" },
+  { "locale": "kk", "name": "date month-day medium", "template": "MMMd", "expected": "14 нау." },
+  { "locale": "kk", "name": "date month-day long", "template": "MMMMd", "expected": "14 наурыз" },
+  {
+    "locale": "kk",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "14.03, сб"
+  },
+  {
+    "locale": "kk",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "14 нау., сб"
+  },
+  {
+    "locale": "kk",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "14 наурыз, сенбі"
+  },
+  {
+    "locale": "kk",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14.03.2026"
+  },
+  {
+    "locale": "kk",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "2026 ж. 14 нау."
+  },
+  {
+    "locale": "kk",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "2026 ж. 14 наурыз"
+  },
+  {
+    "locale": "kk",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "14.03.2026, сб"
+  },
+  {
+    "locale": "kk",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "2026 ж. 14 нау., сб"
+  },
+  {
+    "locale": "kk",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "2026 ж. 14 наурыз, сенбі"
+  },
+  { "locale": "kk", "name": "time hour", "template": "j", "expected": "15" },
+  { "locale": "kk", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "kk", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "kk",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14.03.2026, 15:06"
+  },
+  {
+    "locale": "kk",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "2026 ж. 14 нау., 15:06"
+  },
+  {
+    "locale": "kk",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "2026 ж. 14 наурыз, 15:06"
+  },
+  { "locale": "mn", "name": "date weekday short", "template": "EEE", "expected": "Бя" },
+  { "locale": "mn", "name": "date weekday medium", "template": "EEE", "expected": "Бя" },
+  { "locale": "mn", "name": "date weekday long", "template": "EEEE", "expected": "Бямба" },
+  { "locale": "mn", "name": "date day-weekday short", "template": "dEEE", "expected": "14. Бя" },
+  { "locale": "mn", "name": "date day-weekday medium", "template": "dEEE", "expected": "14. Бя" },
+  { "locale": "mn", "name": "date day-weekday long", "template": "dEEEE", "expected": "14. бямба" },
+  { "locale": "mn", "name": "date month-day short", "template": "Md", "expected": "III/14" },
+  {
+    "locale": "mn",
+    "name": "date month-day medium",
+    "template": "MMMd",
+    "expected": "3-р сарын 14"
+  },
+  {
+    "locale": "mn",
+    "name": "date month-day long",
+    "template": "MMMMd",
+    "expected": "гуравдугаар сарын 14"
+  },
+  {
+    "locale": "mn",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "III/14. Бя"
+  },
+  {
+    "locale": "mn",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "3-р сарын 14. Бя"
+  },
+  {
+    "locale": "mn",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "гуравдугаар сарын 14. бямба"
+  },
+  {
+    "locale": "mn",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "2026.03.14"
+  },
+  {
+    "locale": "mn",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "2026 оны 3-р сарын 14"
+  },
+  {
+    "locale": "mn",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "2026 оны гуравдугаар сарын 14"
+  },
+  {
+    "locale": "mn",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "2026.03.14. Бя"
+  },
+  {
+    "locale": "mn",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "2026 оны 3-р сарын 14. Бя"
+  },
+  {
+    "locale": "mn",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "2026 оны гуравдугаар сарын 14, бямба гараг"
+  },
+  { "locale": "mn", "name": "time hour", "template": "j", "expected": "15 ц" },
+  { "locale": "mn", "name": "time minute", "template": "jmm", "expected": "15:06" },
+  { "locale": "mn", "name": "time second", "template": "jmmss", "expected": "15:06:07" },
+  {
+    "locale": "mn",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "2026.03.14 15:06"
+  },
+  {
+    "locale": "mn",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "2026 оны 3-р сарын 14 15:06"
+  },
+  {
+    "locale": "mn",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "2026 оны гуравдугаар сарын 14 15:06"
+  },
+  { "locale": "my", "name": "date weekday short", "template": "EEE", "expected": "စနေ" },
+  { "locale": "my", "name": "date weekday medium", "template": "EEE", "expected": "စနေ" },
+  { "locale": "my", "name": "date weekday long", "template": "EEEE", "expected": "စနေ" },
+  { "locale": "my", "name": "date day-weekday short", "template": "dEEE", "expected": "၁၄ ရက် စနေ" },
+  {
+    "locale": "my",
+    "name": "date day-weekday medium",
+    "template": "dEEE",
+    "expected": "၁၄ ရက် စနေ"
+  },
+  { "locale": "my", "name": "date day-weekday long", "template": "dEEEE", "expected": "၁၄ ရက် စနေ" },
+  { "locale": "my", "name": "date month-day short", "template": "Md", "expected": "၁၄/၃" },
+  { "locale": "my", "name": "date month-day medium", "template": "MMMd", "expected": "မတ် ၁၄" },
+  { "locale": "my", "name": "date month-day long", "template": "MMMMd", "expected": "မတ် ၁၄" },
+  {
+    "locale": "my",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "၁၄/၃ စနေ"
+  },
+  {
+    "locale": "my",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "မတ် ၁၄ စနေ"
+  },
+  {
+    "locale": "my",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "မတ် ၁၄ စနေ"
+  },
+  {
+    "locale": "my",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "၁၄/၃/၂၀၂၆"
+  },
+  {
+    "locale": "my",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "၂၀၂၆ မတ် ၁၄"
+  },
+  {
+    "locale": "my",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "၂၀၂၆ မတ် ၁၄"
+  },
+  {
+    "locale": "my",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "၁၄/၃/၂၀၂၆ စနေ"
+  },
+  {
+    "locale": "my",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "၂၀၂၆ မတ် ၁၄ စနေ"
+  },
+  {
+    "locale": "my",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "၂၀၂၆ မတ် ၁၄ စနေ"
+  },
+  { "locale": "my", "name": "time hour", "template": "j", "expected": "၁၅" },
+  { "locale": "my", "name": "time minute", "template": "jmm", "expected": "၁၅:၀၆" },
+  { "locale": "my", "name": "time second", "template": "jmmss", "expected": "၁၅:၀၆:၀၇" },
+  { "locale": "my", "name": "datetime short", "template": "yMdjmm", "expected": "၁၄/၃/၂၀၂၆ ၁၅:၀၆" },
+  {
+    "locale": "my",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "၂၀၂၆ မတ် ၁၄ ၁၅:၀၆"
+  },
+  {
+    "locale": "my",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "၂၀၂၆ မတ် ၁၄ ၁၅:၀၆"
+  },
+  { "locale": "km", "name": "date weekday short", "template": "EEE", "expected": "សៅរ៍" },
+  { "locale": "km", "name": "date weekday medium", "template": "EEE", "expected": "សៅរ៍" },
+  { "locale": "km", "name": "date weekday long", "template": "EEEE", "expected": "សៅរ៍" },
+  { "locale": "km", "name": "date day-weekday short", "template": "dEEE", "expected": "14 សៅរ៍" },
+  { "locale": "km", "name": "date day-weekday medium", "template": "dEEE", "expected": "14 សៅរ៍" },
+  { "locale": "km", "name": "date day-weekday long", "template": "dEEEE", "expected": "14 សៅរ៍" },
+  { "locale": "km", "name": "date month-day short", "template": "Md", "expected": "14/3" },
+  { "locale": "km", "name": "date month-day medium", "template": "MMMd", "expected": "14 មីនា" },
+  { "locale": "km", "name": "date month-day long", "template": "MMMMd", "expected": "14 មីនា" },
+  {
+    "locale": "km",
+    "name": "date month-day-weekday short",
+    "template": "MdEEE",
+    "expected": "សៅរ៍ 14/3"
+  },
+  {
+    "locale": "km",
+    "name": "date month-day-weekday medium",
+    "template": "MMMdEEE",
+    "expected": "សៅរ៍ 14 មីនា"
+  },
+  {
+    "locale": "km",
+    "name": "date month-day-weekday long",
+    "template": "MMMMdEEEE",
+    "expected": "សៅរ៍ 14 មីនា"
+  },
+  {
+    "locale": "km",
+    "name": "date year-month-day short",
+    "template": "yMd",
+    "expected": "14/3/2026"
+  },
+  {
+    "locale": "km",
+    "name": "date year-month-day medium",
+    "template": "yMMMd",
+    "expected": "14 មីនា 2026"
+  },
+  {
+    "locale": "km",
+    "name": "date year-month-day long",
+    "template": "yMMMMd",
+    "expected": "14 មីនា 2026"
+  },
+  {
+    "locale": "km",
+    "name": "date year-month-day-weekday short",
+    "template": "yMdEEE",
+    "expected": "សៅរ៍ 14/3/2026"
+  },
+  {
+    "locale": "km",
+    "name": "date year-month-day-weekday medium",
+    "template": "yMMMdEEE",
+    "expected": "សៅរ៍ 14 មីនា 2026"
+  },
+  {
+    "locale": "km",
+    "name": "date year-month-day-weekday long",
+    "template": "yMMMMdEEEE",
+    "expected": "សៅរ៍ 14 មីនា 2026"
+  },
+  { "locale": "km", "name": "time hour", "template": "j", "expected": "3 PM" },
+  { "locale": "km", "name": "time minute", "template": "jmm", "expected": "3:06 PM" },
+  { "locale": "km", "name": "time second", "template": "jmmss", "expected": "3:06:07 PM" },
+  {
+    "locale": "km",
+    "name": "datetime short",
+    "template": "yMdjmm",
+    "expected": "14/3/2026, 3:06 PM"
+  },
+  {
+    "locale": "km",
+    "name": "datetime medium",
+    "template": "yMMMdjmm",
+    "expected": "14 មីនា 2026, 3:06 PM"
+  },
+  {
+    "locale": "km",
+    "name": "datetime long",
+    "template": "yMMMMdjmm",
+    "expected": "14 មីនា 2026 នៅ​ម៉ោង 3:06 PM"
+  }
+]

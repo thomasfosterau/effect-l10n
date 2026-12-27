@@ -54,6 +54,8 @@ jobs:
           fi
           xcodebuild -version && swift --version
           xcodebuild -version | grep -xF "Xcode $XCODE_VERSION"
+      - name: Survey the dates
+        run: swift survey/main.swift survey/expected.json
       - name: Compile the String Catalog
         run: |
           xcrun xcstringstool compile Sources/Messages/Localizable.xcstrings --output-directory "$RUNNER_TEMP/xcstrings"
