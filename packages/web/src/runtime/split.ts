@@ -7,6 +7,7 @@ import { type Impl, messageOf, own, resolve } from "./internal";
 /** A message whose locales are modules of their own, loaded by 'loadLocale'. */
 export const $split = <P, M extends string>(
   loaders: Readonly<Record<string, () => Promise<{ readonly default: Impl }>>>,
+  formats?: Readonly<Record<string, string>>,
 ): Message<P, M> => {
   const impls: Record<string, Impl> = {};
   const pending: Record<string, Promise<void>> = {};
@@ -25,15 +26,19 @@ export const $split = <P, M extends string>(
       );
     return pending[locale];
   });
-  return messageOf(loaders, (l) => {
-    if (!own(impls, l))
-      throw new Error(
-        "effect-l10n: locale " +
-          JSON.stringify(l) +
-          " is not loaded; await loadLocale(" +
-          JSON.stringify(l) +
-          ") first",
-      );
-    return impls[l]!;
-  });
+  return messageOf(
+    loaders,
+    (l) => {
+      if (!own(impls, l))
+        throw new Error(
+          "effect-l10n: locale " +
+            JSON.stringify(l) +
+            " is not loaded; await loadLocale(" +
+            JSON.stringify(l) +
+            ") first",
+        );
+      return impls[l]!;
+    },
+    formats,
+  );
 };

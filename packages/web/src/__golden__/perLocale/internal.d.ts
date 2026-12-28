@@ -94,7 +94,7 @@ export declare const $sw: (v: Value, keys: ReadonlyArray<string>, cases: Readonl
 /** The first plan that matches. */
 export declare const $ch: (plans: ReadonlyArray<() => string | undefined>) => string | undefined;
 /** A message with every locale's implementation inlined. */
-export declare const $message: <P, M extends string>(impls: Readonly<Record<string, Impl>>) => Message<P, M>;
+export declare const $message: <P, M extends string>(impls: Readonly<Record<string, Impl>>, formats?: Readonly<Record<string, string>>) => Message<P, M>;
 export declare const $number: Def;
 export declare const $integer: Def;
 export declare const $offset: Def;
@@ -108,4 +108,4 @@ export declare const $time: Def;
 export declare const $l10n_list: Def;
 export declare const $l10n_relativeTime: Def;
 /** A message in one locale, with its direction resolved when it was emitted. */
-export declare const $fixed: <P, M extends string>(l: string, d: "ltr" | "rtl", impl: Impl) => Message<P, M>;
+export declare const $fixed: <P, M extends string>(l: string, d: "ltr" | "rtl", impl: Impl, requested?: string) => Message<P, M>;

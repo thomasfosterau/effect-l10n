@@ -38,6 +38,34 @@ export const chainsOf = (
     }),
   );
 
+const languageAndScript = (locale: string): string => {
+  const { language, script } = new Intl.Locale(locale).maximize();
+  return `${language}-${script}`;
+};
+
+/**
+ * The locale a locale's text formats in: its own, unless the text is from
+ * another language or script, when it is that text's locale. Regional
+ * inheritance keeps the requested locale, so `en-AU` text from `en-001`
+ * still formats as Australian.
+ */
+export const formatLocaleOf = (locale: string, from: string): string =>
+  languageAndScript(locale) === languageAndScript(from) ? locale : from;
+
+/**
+ * A message's locales whose text formats in another locale, by locale.
+ * Decided here, from each text's own locale: the runtime can't tell a
+ * missing translation from one that compiles to the same code as its
+ * fallback, and the two format differently.
+ */
+export const formatLocalesOf = (
+  locales: R.ReadonlyRecord<string, { readonly from: string }>,
+): R.ReadonlyRecord<string, string> =>
+  R.filterMap(locales, ({ from }, locale) => {
+    const format = formatLocaleOf(locale, from);
+    return format === locale ? Result.failVoid : Result.succeed(format);
+  });
+
 /**
  * A message's implementations by locale, keeping only those the runtime
  * can't reach along the locale's chain: a locale whose code is the code its
