@@ -344,19 +344,22 @@ const resolve = (impls, l) => {
 };
 /**
  * A message over its locales: called for its string, or through '.parts' for its parts.
+ * 'formats' names the locale a locale's text formats in, where that isn't
+ * the locale itself.
  */
-const messageOf = (locales, impl) => {
+const messageOf = (locales, impl, formats) => {
     const at = (s, params, options) => {
         const requested = options === undefined || options.locale === undefined ? getLocale() : options.locale;
         const l = isLocale(requested) ? requested : baseLocale;
-        return run(impl(resolve(locales, l)), l, own(dirs, l) ? dirs[l] : "ltr", s, params, options);
+        const f = formats !== undefined && own(formats, l) ? formats[l] : l;
+        return run(impl(resolve(locales, l)), f, own(dirs, f) ? dirs[f] : "ltr", s, params, options);
     };
     const format = (params, options) => at(true, params, options);
     format.parts = (params, options) => at(false, params, options);
     return format;
 };
 /** A message with every locale's implementation inlined. */
-export const $message = (impls) => messageOf(impls, (l) => impls[l]);
+export const $message = (impls, formats) => messageOf(impls, (l) => impls[l], formats);
 const numberLiteral = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][-+]?\d+)?$/;
 const numeric = (v) => {
     const n = typeof v === "number" ? v : typeof v === "string" && numberLiteral.test(v) ? Number(v) : NaN;
@@ -818,11 +821,11 @@ export const $l10n_relativeTime = {
         },
 };
 /** A message in one locale, with its direction resolved when it was emitted. */
-export const $fixed = (l, d, impl) => {
+export const $fixed = (l, d, impl, requested = l) => {
     const at = (s, params, options) => {
-        if (options !== undefined && options.locale !== undefined && options.locale !== l)
+        if (options !== undefined && options.locale !== undefined && options.locale !== requested)
             throw new Error("effect-l10n: this build has only the locale " +
-                JSON.stringify(l) +
+                JSON.stringify(requested) +
                 ", not " +
                 JSON.stringify(options.locale));
         return run(impl, l, d, s, params, options);
