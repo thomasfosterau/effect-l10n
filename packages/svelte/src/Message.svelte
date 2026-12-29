@@ -34,10 +34,16 @@
 
 {#snippet render(nodes: ReadonlyArray<Node<M>>)}
   {#each nodes as node}
-    {#if node.type === "text"}{node.value}{:else}
+    {#if node.type === "text"}
+      {node.value}
+    {:else}
       {@const snippet = snippets[node.name]}
       {#snippet children()}{@render render(node.children)}{/snippet}
-      {#if snippet === undefined}{@render children()}{:else}{@render snippet(children, node.options)}{/if}
+      {#if snippet === undefined}
+        {@render children()}
+      {:else}
+        {@render snippet(children, node.options)}
+      {/if}
     {/if}
   {/each}
 {/snippet}

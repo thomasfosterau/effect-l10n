@@ -4,7 +4,17 @@
   import Direct from "./Direct.svelte";
   import Page from "./Page.svelte";
 
-  let { initial, navigate, url, document: doc }: { initial?: "en" | "de"; navigate?: (href: string) => void; url?: () => string; document?: boolean } = $props();
+  let {
+    initial,
+    navigate,
+    url,
+    document: doc,
+  }: {
+    initial?: "en" | "de";
+    navigate?: (href: string) => void;
+    url?: () => string;
+    document?: boolean;
+  } = $props();
 
   // svelte-ignore state_referenced_locally
   l10n.provide({ initial, navigate, url, document: doc });

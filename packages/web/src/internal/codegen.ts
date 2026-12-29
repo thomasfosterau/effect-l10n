@@ -253,11 +253,8 @@ export const hoist = (codes: ReadonlyArray<string>): Hoisted => {
     Arr.map(sites, (site, index) => [site, index] as const),
   );
   const name = (site: string) =>
-    `s${Option.match(MutableHashMap.get(indices, site), {
-      onNone: () => {
-        throw new UnknownHoistedSite({ site });
-      },
-      onSome: (index) => index,
+    `s${Option.getOrElse(MutableHashMap.get(indices, site), () => {
+      throw new UnknownHoistedSite({ site });
     })}`;
   return {
     sites: Arr.map(sites, (site, i) => `const s${i} = /* @__PURE__ */ ${site};`),
