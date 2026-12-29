@@ -36,8 +36,12 @@ enum DeferredL10nSupport {
     return bundle.localizedString(forKey: key, value: nil, table: table)
   }
 
-  /** The resource `key` in `localization`, its arguments filled in. */
-  static func string(_ key: String, _ arguments: [any CVarArg], _ localization: String) -> String {
+  /**
+   The resource `key` in `localization`, its arguments filled in. Plural rules and
+   the isolates around arguments read `formatLocale` when the text is from another
+   language or script than `localization`.
+   */
+  static func string(_ key: String, _ arguments: [any CVarArg], _ localization: String, _ formatLocale: String? = nil) -> String {
     let template = format(key, localization)
     // Plural rules need the locale, but with one Foundation also isolates
     // `%@` arguments, which the resource already does as the reference does.
@@ -45,7 +49,7 @@ enum DeferredL10nSupport {
     // the resource's and dropped, and are put back after formatting.
     let marker = { (i: Int) in "\u{E000}\(i)\u{E001}" }
     let markers = arguments.indices.map { i -> any CVarArg in arguments[i] is String ? marker(i) : arguments[i] }
-    var text = String(format: template, locale: Locale(identifier: localization), arguments: markers)
+    var text = String(format: template, locale: Locale(identifier: formatLocale ?? localization), arguments: markers)
     let isolates = ["\u{2066}", "\u{2067}", "\u{2068}"]
     for (i, argument) in arguments.enumerated() {
       guard let value = argument as? String else { continue }
