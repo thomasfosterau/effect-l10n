@@ -7,5 +7,11 @@
   const locale = l10n.useLocale();
 </script>
 
-<p>{$locale} <Message message={welcome} params={{ name: "Ana" }}>{#snippet b(children)}<strong>{@render children()}</strong>{/snippet}</Message> <Message message={plain} params={{}} /></p>
+<p>
+  {$locale}
+  <Message message={welcome} params={{ name: "Ana" }}>
+    {#snippet b(children)}<strong>{@render children()}</strong>{/snippet}
+  </Message>
+  <Message message={plain} params={{}} />
+</p>
 <button type="button" onclick={() => locale.set("de")}>de</button>

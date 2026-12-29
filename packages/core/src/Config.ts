@@ -270,10 +270,7 @@ const variantProblem = (config: {
   const known = [...config.locales, ...config.layers];
   const parentOf = (locale: string) => R.get(config.variants, locale);
   const cycles = (locale: string, seen: ReadonlyArray<string>): boolean =>
-    Option.match(parentOf(locale), {
-      onNone: () => false,
-      onSome: (p) => Arr.contains(seen, p) || cycles(p, [...seen, p]),
-    });
+    Option.exists(parentOf(locale), (p) => Arr.contains(seen, p) || cycles(p, [...seen, p]));
   return Arr.findFirst(R.toEntries(config.variants), ([variant, parent]) =>
     variant === config.sourceLocale
       ? Option.some(`variants has ${variant}, the source locale`)

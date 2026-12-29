@@ -9,7 +9,11 @@
   let { data, children }: { data: { locale: Locale }; children: Snippet } = $props();
 
   // svelte-ignore state_referenced_locally
-  const locale = provide({ initial: data.locale, navigate: (href) => goto(href), url: () => page.url.href });
+  const locale = provide({
+    initial: data.locale,
+    navigate: (href) => goto(href),
+    url: () => page.url.href,
+  });
 </script>
 
 {@render children()}

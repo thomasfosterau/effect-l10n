@@ -25,14 +25,14 @@ catalog:
   # and the oxlint / tsrs versions vite-plus bundles (its README's supported
   # versions table) and fails `vp install` on any other: bump it with them.
   # From vite-plus 1.7, type-aware lint runs on tsrs, not oxlint-tsgolint.
-  "@effect/tsgo": 0.73.4
+  "@effect/tsgo": 0.80.0
   # Node layers for the core's `./node` and `./cli` and the testing package,
   # without @effect/platform-node's `redis` peer.
   "@effect/platform-node-shared": 4.1.5
   "@effect/vitest": 4.1.5
   "@enfect/oxlint": ^0.10.0
   # Must equal the vitest vite-plus pins.
-  "@vitest/coverage-istanbul": 5.1.1
+  "@vitest/coverage-istanbul": 5.1.2
   # The native targets' plural rules are checked against this CLDR release:
   # keep it at the CLDR version of Node's ICU (`process.versions.cldr`).
   cldr-core: 48.0.0
@@ -73,12 +73,12 @@ catalog:
   # (the native `tsc` the `check` tasks run). Exact: @typescript/native must
   # match @effect/tsgo's patch.
   typescript: "npm:@typescript/typescript6@6.0.2"
-  "@typescript/native": "npm:typescript@7.0.2"
+  "@typescript/native": "npm:typescript@7.1.2"
   # `vite` and `vitest` must equal what this vite-plus pins; `vp migrate`
   # re-pins them.
-  vite-plus: 1.8.0
-  vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
-  vitest: 5.1.1
+  vite-plus: 1.12.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
+  vitest: 5.1.2
 
 # Peer ranges published packages declare. Raising a floor is a breaking change;
 # raise it only when a dependency requires it, naming that dependency.
@@ -126,7 +126,7 @@ permissions:
     skills: [fallow]
 
 skills:
-  dirs: [.claude/skills]
+  dirs: [.claude/skills, .agents/skills]
 
 # Hold new releases for 24 hours; Dependabot's cooldown matches it.
 minimumReleaseAge: 1440

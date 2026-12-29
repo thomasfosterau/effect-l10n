@@ -60,7 +60,11 @@ A root `+layout.server.ts` returns `{ locale: getLocale() }`, and `+layout.svelt
   import { page } from "$app/state";
 
   let { data, children } = $props();
-  const locale = provide({ initial: data.locale, navigate: (href) => goto(href), url: () => page.url.href });
+  const locale = provide({
+    initial: data.locale,
+    navigate: (href) => goto(href),
+    url: () => page.url.href,
+  });
 </script>
 ```
 

@@ -471,10 +471,7 @@ describe("FunctionRegistry", () => {
       Effect.gen(function* () {
         assert.isTrue(Option.isSome(yield* get("string")));
         const found = yield* get("ns:gender");
-        const custom = Option.match(found, {
-          onNone: () => assert.fail("ns:gender is missing"),
-          onSome: (registered) => registered,
-        });
+        const custom = Option.getOrElse(found, () => assert.fail("ns:gender is missing"));
         const called = call("ns:gender", Option.some(input("feminine")), {}, "en", custom);
         assert.deepStrictEqual(select(called, ["feminine", "other"]), selection(["feminine"], []));
       }),
