@@ -43,7 +43,13 @@ export const dispatchInLocale = (
     message,
     formatLocaleOfLowered(lowered) === String(lowered.locale)
       ? lowered
-      : new Lowering.Lowered({ ...lowered, locale: lowered.from }),
+      : new Lowering.Lowered({
+          locale: lowered.from,
+          from: lowered.from,
+          declarations: lowered.declarations,
+          plan: lowered.plan,
+          preformat: lowered.preformat,
+        }),
     options,
   );
 

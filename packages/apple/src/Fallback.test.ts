@@ -4,6 +4,7 @@ import { assert, describe, it } from "@effect/vitest";
 import type * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
 import * as Testing from "@thomasfosterau/effect-l10n/compiler/Testing";
 import * as Arr from "effect/Array";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
@@ -57,7 +58,7 @@ const settings: Testing.Settings = { variants: { "en-001": "en", "en-AU": "en-00
 const messageOf = (lowered: Lowering.Project, id: string) =>
   Effect.fromOption(Arr.findFirst(lowered.messages, (m) => m.id === id));
 
-const d = new Date("2006-01-02T00:00:00Z");
+const d = DateTime.toDateUtc(DateTime.makeUnsafe("2006-01-02T00:00:00Z"));
 
 describe("cross-language fallback text", () => {
   it.layer(Layer.mergeAll(platform, Testing.reference))((scoped) => {
