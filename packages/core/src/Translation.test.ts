@@ -251,6 +251,14 @@ describe("validateAll", () => {
       ],
     );
   });
+
+  it("applies severity overrides to missing translations", () => {
+    const locales = { sourceLocale: "en", chains: { de: ["de", "en"] }, partial: [] };
+    assert.deepStrictEqual(validateAll([items], [], locales, { "missing-translation": "off" }), []);
+    const [finding] = validateAll([items], [], locales, { "missing-translation": "warning" });
+    assert.strictEqual(finding?.code, "missing-translation");
+    assert.strictEqual(finding?.severity, "warning");
+  });
 });
 
 const where = (diagnostics: ReadonlyArray<Diagnostic>) =>
