@@ -82,6 +82,8 @@ export interface Scope {
   readonly support: string;
   /** The locale the code is for. */
   readonly locale: string;
+  /** The locale the code's text formats in: its own, or the locale the text is from. */
+  readonly format: string;
   /** Whether the code returns text or a `LocalizedStringResource`. */
   readonly returns: "text" | "resource";
   /** Whether a list isolates the items that run the other way. */
@@ -91,6 +93,15 @@ export interface Scope {
 const nameOf = (scope: Scope, param: string): string =>
   scope.names[param] ?? swiftIdentifier(param);
 const typeOf = (scope: Scope, param: string): ParamType => scope.types[param] ?? "text";
+
+/**
+ * The expression for the locale the code's text formats in: the runtime's
+ * localization when the text is the locale's own, else the text's locale,
+ * which the accessor passes wherever Foundation would otherwise pick by the
+ * app's language.
+ */
+const formatExpr = (scope: Scope): string =>
+  scope.format === scope.locale ? "__localization" : swiftString(scope.format);
 
 const numberLiteral = (text: string): string => {
   const n = Number(text);
@@ -291,7 +302,7 @@ const itemsCode = (scope: Scope, value: Value): string =>
   });
 
 const listCode = (scope: Scope, value: Call): string => {
-  const patterns = listPatternsOf(value, scope.locale);
+  const patterns = listPatternsOf(value, scope.format);
   const last = ([before, after]: ListPatterns.Last) =>
     `(${swiftString(before)}, ${swiftString(after)})`;
   const special = Arr.map(
@@ -305,7 +316,7 @@ const listCode = (scope: Scope, value: Call): string => {
     `middle: ${swiftString(patterns.middle)}`,
     `end: ${last(patterns.end)}`,
     ...(Arr.isReadonlyArrayEmpty(special) ? [] : [`special: [${Arr.join(special, ", ")}]`]),
-    ...(directionOf(scope.locale) === "rtl" ? ["rightToLeft: true"] : []),
+    ...(directionOf(scope.format) === "rtl" ? ["rightToLeft: true"] : []),
     ...(scope.bidiIsolation === "none" ? ["isolating: false"] : []),
   ];
   return `${scope.support}.list(${Arr.join(args, ", ")})`;
@@ -320,11 +331,11 @@ const dictionary = (entries: ReadonlyArray<readonly [string, string]>): string =
       )}]`;
 
 const relativeTimeCode = (scope: Scope, value: Call): string => {
-  const { past, future, named } = relativeTimeOf(value, scope.locale);
+  const { past, future, named } = relativeTimeOf(value, scope.format);
   const patterns = (each: RelativeTime.Patterns) =>
     dictionary(Arr.map(R.toEntries(each), ([key, text]) => [swiftString(key), text] as const));
   const names = dictionary(Arr.map(named, ([n, text]) => [String(n), text] as const));
-  return `${scope.support}.relativeTime(${numberCode(scope, value)}, past: ${patterns(past)}, future: ${patterns(future)}, named: ${names}, __localization, __locale)`;
+  return `${scope.support}.relativeTime(${numberCode(scope, value)}, past: ${patterns(past)}, future: ${patterns(future)}, named: ${names}, ${formatExpr(scope)}, __locale)`;
 };
 
 const temporalCode = (scope: Scope, v: Call): string => {
@@ -423,9 +434,9 @@ const lookupCode = (scope: Scope, resource: Resource, counter: Option.Option<str
     // The interpolated values fill in the format found for the key.
     const values = Arr.map(all, (code) => ` \\(${code})`);
     const key = swiftString(resource.key);
-    return `return ${scope.support}.resource(${key}, ${key.slice(0, -1)}${Arr.join(values, "")}", __localization)`;
+    return `return ${scope.support}.resource(${key}, ${key.slice(0, -1)}${Arr.join(values, "")}", ${formatExpr(scope)})`;
   }
-  return `return ${scope.support}.string(${swiftString(resource.key)}, [${Arr.join(all, ", ")}], __localization)`;
+  return `return ${scope.support}.string(${swiftString(resource.key)}, [${Arr.join(all, ", ")}], __localization${scope.format === scope.locale ? "" : `, ${swiftString(scope.format)}`})`;
 };
 
 /** Code indented by `by`, its blank lines left blank. */
@@ -488,7 +499,7 @@ export const dispatchCode = (
   );
   const rest =
     plural && categories.length > 1
-      ? `switch ${scope.support}.category(${digits}, ordinal: ${selector.how === "ordinal"}, __localization) {\n${Arr.join(
+      ? `switch ${scope.support}.category(${digits}, ordinal: ${selector.how === "ordinal"}, ${formatExpr(scope)}) {\n${Arr.join(
           Arr.map(categories, ({ category, tree }) =>
             category === "other"
               ? `default:\n${indent(sub(tree, extra))}`

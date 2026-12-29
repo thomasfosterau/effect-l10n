@@ -4,8 +4,6 @@
 // rules (as Foundation does), and fills in values formatted by the reference
 // formatter. The Swift formatting of those values is checked on macOS instead.
 import {
-  dispatchesOf,
-  dispatchFor,
   evaluate,
   formatArgs,
   type Inputs,
@@ -22,6 +20,7 @@ import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
 import type { Options } from "../AppleTarget";
+import { dispatchInLocale, dispatchesIn, formatLocaleOf } from "../internal/fallback";
 import { resourceOptions } from "../internal/format";
 
 export class SimulationFailed extends Schema.TaggedError<
@@ -80,11 +79,16 @@ const fill = (
     );
   });
 
-/** A resource's text in a locale, or in the first it inherits from that has it, as Foundation would format it. */
+/**
+ * A resource's text in a locale, or in the first it inherits from that has
+ * it, as Foundation would format it: plural rules read `formatLocale`, the
+ * locale the looked-up text is from when that is another language or script.
+ */
 const lookup = (
   catalog: Catalog,
   key: string,
   locale: string,
+  formatLocale: string,
   args: ReadonlyArray<string>,
   counts: ReadonlyArray<number>,
   ancestors: ReadonlyArray<string>,
@@ -108,7 +112,7 @@ const lookup = (
           ([name, sub]) =>
             Effect.gen(function* () {
               const n = counts[sub.argNum - args.length - 1] ?? Number.NaN;
-              const category = new Intl.PluralRules(locale).select(countOf(n));
+              const category = new Intl.PluralRules(formatLocale).select(countOf(n));
               const chosen = sub.variations.plural[category] ?? sub.variations.plural["other"];
               if (chosen === undefined) {
                 return yield* new SimulationFailed({
@@ -150,23 +154,31 @@ export const simulate = (
     const lowered = yield* Effect.fromOption(R.get(message.locales, locale)).pipe(
       Effect.mapError(() => new SimulationFailed({ details: `no ${locale} in ${message.id}` })),
     );
+    // A text from another language or script formats in its own locale.
+    const format = formatLocaleOf(locale, String(lowered.from));
     const names = R.keys(typesOf(message));
     const resources = resourceOptions(options);
     const nfcParams = R.mapKeys(params, (k) => k.normalize("NFC"));
     const numberOf = (selector: string) =>
       selectionOf(resolveSelector(lowered.declarations, names, selector), nfcParams);
     const shared =
-      shownIn === undefined ? {} : shareResources(message, dispatchesOf(message, resources));
-    const dispatch = shared[locale]?.dispatch ?? dispatchFor(message, lowered, resources);
-    const resource = yield* Effect.fromOption(evaluate(message, locale, dispatch, params)).pipe(
-      Effect.mapError(() => new SimulationFailed({ details: `no branch of ${message.id}` })),
-    );
-    const args = yield* formatArgs(resource, locale, params, options.bidiIsolation);
+      shownIn === undefined ? {} : shareResources(message, dispatchesIn(message, resources));
+    const dispatch = shared[locale]?.dispatch ?? dispatchInLocale(message, lowered, resources);
+    const resource = yield* Effect.fromOption(
+      evaluate(message, locale, dispatch, params, format),
+    ).pipe(Effect.mapError(() => new SimulationFailed({ details: `no branch of ${message.id}` })));
+    const args = yield* formatArgs(resource, format, params, options.bidiIsolation);
     const numbers =
       resource.counts !== undefined
         ? Arr.map(resource.counts, (value) => selectionOf(value, nfcParams))
         : P.isTagged(resource.body, "Plural")
           ? [numberOf(resource.body.selector.name)]
           : [];
-    return yield* lookup(catalog, resource.key, shownIn ?? locale, args, numbers, ancestors);
+    const shown = shownIn ?? locale;
+    const shownLowered = R.get(message.locales, shown);
+    const pluralLocale = Option.match(shownLowered, {
+      onNone: () => format,
+      onSome: (l) => formatLocaleOf(shown, String(l.from)),
+    });
+    return yield* lookup(catalog, resource.key, shown, pluralLocale, args, numbers, ancestors);
   });

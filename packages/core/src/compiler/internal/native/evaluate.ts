@@ -122,12 +122,17 @@ const isIn = (selector: Selector, n: number, locale: string) => {
     });
 };
 
-/** The resource an accessor's decisions lead to, the first world a value is in deciding each. */
+/**
+ * The resource an accessor's decisions lead to, the first world a value is
+ * in deciding each. `categoryLocale` picks a plural or ordinal category:
+ * the locale whose text it is when that differs from `locale`.
+ */
 export const evaluate = (
   message: Lowering.Message,
   locale: string,
   dispatch: Dispatch,
   params: Inputs,
+  categoryLocale: string = locale,
 ): Option.Option<Resource> => {
   const declarations = message.locales[locale]?.declarations ?? [];
   const named = R.mapKeys(params, (name) => name.normalize("NFC"));
@@ -140,7 +145,7 @@ export const evaluate = (
         const holds =
           selector.how === "string"
             ? (world: World) => !World.$is("Equals")(world) || world.key === text
-            : isIn(selector, selectionOf(value, named), locale);
+            : isIn(selector, selectionOf(value, named), categoryLocale);
         return Option.flatMap(
           Arr.findFirst(branches, ({ world }) => holds(world)),
           (branch) => go(branch.tree),

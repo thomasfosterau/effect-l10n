@@ -153,6 +153,8 @@ A `:date`, `:time` or `:datetime` placeholder with a `timeZone` option uses that
 
 Resources are keyed by message ID. A translation's state is `translated` when the locale has its own text and `needs_review` when it falls back to another locale's.
 
+When a locale's entry holds text from another language or script — a `needs_review` fallback, or a `doNotTranslate` message — the accessor formats that text in the text's own locale: it picks the plural form by the text's plural rules (Foundation would pick it by the app's language), formats numbers and dates as that locale formats them, and the text runs in its own direction. English text served in `fr` says “0 items”, and in `ar` it runs left to right. Within a language, regional inheritance is unchanged: `en-AU` text inherited from `en-001` still dates as Australian, and a translation identical to its source still formats in its own locale.
+
 A [regional variant](authoring.md#regional-variants) (config `variants`), such as `en-AU` over `en`, has only the resources it overrides, plus any it takes from a layer that isn't served; the accessors look the rest up in the localizations it inherits from. Foundation itself doesn't, so read the tables through the accessors. With `swift: false` or `swift: { resource: true }` every locale has the full table.
 
 ## How messages map
