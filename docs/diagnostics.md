@@ -54,6 +54,8 @@ The project loader (`Project.load`) reports every finding above for each source 
 
 `too-long` counts text by grapheme cluster, so an accented letter or an emoji sequence is one character; each placeholder by the length of its source, so `{$name}` counts 7; and markup not at all.
 
+One more rule is planned but not implemented: `no-raw-strings-in-ui` would flag raw string literals in UI code that should be messages. It belongs in an oxlint/ESLint plugin (a separate package), not in `validate` or compile.
+
 A config that doesn't decode fails the load with `ConfigError`, a module that doesn't load with `ModuleLoadError` (with its line and column when the runtime gives them), and a malformed translation file with `TranslationFileError`.
 
 ## Compiler diagnostics
