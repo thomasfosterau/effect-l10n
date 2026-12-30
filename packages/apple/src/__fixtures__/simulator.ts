@@ -158,7 +158,7 @@ export const simulate = (
     // A text from another language or script formats in its own locale.
     const format = Lowering.formatLocale(lowered);
     const names = R.keys(typesOf(message));
-    const resources = resourceOptions(options);
+    const resources = resourceOptions(options, shownIn !== undefined);
     const nfcParams = R.mapKeys(params, (k) => k.normalize("NFC"));
     const numberOf = (selector: string) =>
       selectionOf(resolveSelector(lowered.declarations, names, selector), nfcParams);
@@ -176,10 +176,7 @@ export const simulate = (
           ? [numberOf(resource.body.selector.name)]
           : [];
     const shown = shownIn ?? locale;
-    const shownLowered = R.get(message.locales, shown);
-    const pluralLocale = Option.match(shownLowered, {
-      onNone: () => format,
-      onSome: Lowering.formatLocale,
-    });
+    // Foundation picks a resource's category by the locale it is shown in.
+    const pluralLocale = shownIn ?? format;
     return yield* lookup(catalog, resource.key, shown, pluralLocale, args, numbers, ancestors);
   });

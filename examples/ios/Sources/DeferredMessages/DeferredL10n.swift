@@ -48,10 +48,22 @@ public enum DeferredL10n {
       switch __localization {
       case "de", "ar", "pl", "ja":
         let __locale = Locale(identifier: "en")
-        return DeferredL10nSupport.string("basket.added", [DeferredL10nSupport.decimal(Double(count).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale), DeferredL10nSupport.date(when, template: "yMMMMd", timeZone: nil, calendar: nil, locale: __locale), DeferredL10nSupport.count(Double(count).rounded(.towardZero))], __localization, "en")
+        let __s0 = Double(count).rounded(.towardZero)
+        switch DeferredL10nSupport.category(DeferredL10nSupport.digits(__s0, .init(integer: 1, fraction: 0...0, grouping: false, rounding: .toNearestOrAwayFromZero)), ordinal: false, "en") {
+        case "one":
+          return DeferredL10nSupport.string("basket.added#count:one", [DeferredL10nSupport.decimal(Double(count).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale), DeferredL10nSupport.date(when, template: "yMMMMd", timeZone: nil, calendar: nil, locale: __locale)], __localization, "en")
+        default:
+          return DeferredL10nSupport.string("basket.added#count:other", [DeferredL10nSupport.decimal(Double(count).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale), DeferredL10nSupport.date(when, template: "yMMMMd", timeZone: nil, calendar: nil, locale: __locale)], __localization, "en")
+        }
       default:
         let __locale = Locale(identifier: __localization)
-        return DeferredL10nSupport.string("basket.added", [DeferredL10nSupport.decimal(Double(count).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale), DeferredL10nSupport.date(when, template: "yMMMMd", timeZone: nil, calendar: nil, locale: __locale), DeferredL10nSupport.count(Double(count).rounded(.towardZero))], __localization)
+        let __s0 = Double(count).rounded(.towardZero)
+        switch DeferredL10nSupport.category(DeferredL10nSupport.digits(__s0, .init(integer: 1, fraction: 0...0, grouping: false, rounding: .toNearestOrAwayFromZero)), ordinal: false, __localization) {
+        case "one":
+          return DeferredL10nSupport.string("basket.added#count:one", [DeferredL10nSupport.decimal(Double(count).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale), DeferredL10nSupport.date(when, template: "yMMMMd", timeZone: nil, calendar: nil, locale: __locale)], __localization)
+        default:
+          return DeferredL10nSupport.string("basket.added#count:other", [DeferredL10nSupport.decimal(Double(count).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale), DeferredL10nSupport.date(when, template: "yMMMMd", timeZone: nil, calendar: nil, locale: __locale)], __localization)
+        }
       }
     }
   }

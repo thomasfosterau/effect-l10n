@@ -187,6 +187,10 @@ export type Types = R.ReadonlyRecord<string, ParamType>;
 export const typesOf = (message: Lowering.Message): Types =>
   R.fromEntries(Arr.map(message.params, (p) => [p.name.normalize("NFC"), paramType(p)] as const));
 
+/** Whether a text fell back to another language or script in any locale. */
+export const crossesLanguages = (message: Lowering.Message): boolean =>
+  Arr.some(R.values(message.locales), (each) => Lowering.formatLocale(each) !== each.locale);
+
 /** Every locale a project's texts format in: its own, and any a text fell back to. */
 export const formatLocalesOf = (project: Lowering.Project): ReadonlyArray<string> =>
   Arr.dedupe<ReadonlyArray<string>>([

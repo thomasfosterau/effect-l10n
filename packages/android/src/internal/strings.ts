@@ -1,11 +1,11 @@
 // Resource text as Android reads it: its escapes, its format specifiers,
 // and markup as HTML for `Html.fromHtml`.
 import {
+  crossesLanguages,
   type Format,
   markupOption,
   type ResourceOptions,
 } from "@thomasfosterau/effect-l10n/compiler/internal/native";
-import * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
 import type * as DataModel from "@thomasfosterau/effect-l10n/messageformat/DataModel";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
@@ -140,7 +140,5 @@ export const resourceOptions = (
   // The accessor passes `<plurals>` a category it has decided itself, which a
   // table in another language may not have. Every table has the same resources,
   // so a message with such a text in one has a string per category in all.
-  holds: (_, message) =>
-    !hasAccessors ||
-    Arr.every(R.values(message.locales), (each) => Lowering.formatLocale(each) === each.locale),
+  holds: (_, message) => !hasAccessors || !crossesLanguages(message),
 });
