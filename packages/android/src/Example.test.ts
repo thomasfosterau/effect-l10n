@@ -4,6 +4,7 @@
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { assert, describe, it } from "@effect/vitest";
+import * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
 import * as Testing from "@thomasfosterau/effect-l10n/compiler/Testing";
 import {
   coerceAll,
@@ -89,9 +90,12 @@ const expectationsOf = Effect.fn("expectationsOf")(function* (
           ([locale, params]) =>
             Effect.gen(function* () {
               const coerced = coerceAll(message, params);
-              const from = message.locales[locale]?.from ?? locale;
-              const source = yield* parse(sample.locales[from] ?? "");
-              const expected = (yield* formatToString(source, { locale, params: coerced })).value;
+              const own = yield* Effect.fromOption(R.get(message.locales, locale));
+              const source = yield* parse(sample.locales[own.from] ?? "");
+              const expected = (yield* formatToString(source, {
+                locale: Lowering.formatLocale(own),
+                params: coerced,
+              })).value;
               const simulated = yield* simulate(app, message.id, locale, coerced);
               assert.strictEqual(simulated, expected, `${sample.id} in ${locale}`);
               const segments = sample.id.split(".");

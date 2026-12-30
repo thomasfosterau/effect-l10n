@@ -86,6 +86,25 @@ export class Lowered extends Schema.Class<Lowered, { readonly brand: unique symb
   preformat: Schema.Array(Preformat),
 }) {}
 
+/** A locale's language and script, `en-Latn`, the script the likely one if it names none. */
+const languageAndScript = (locale: Locale): string => {
+  const { language, script } = new Intl.Locale(locale).maximize();
+  return `${language}-${script}`;
+};
+
+/**
+ * The locale a message's text formats in: its plural categories, numbers,
+ * dates and direction. A text that fell back to another language or script
+ * formats in its own locale, so English shown in a French app has English
+ * plurals. Within a language, the requested locale stays: `en-AU` text from
+ * `en-001` has Australian dates.
+ *
+ * @category formatting
+ * @since 0.3.0
+ */
+export const formatLocale = ({ locale, from }: Pick<Lowered, "locale" | "from">): Locale =>
+  locale === from || languageAndScript(locale) === languageAndScript(from) ? locale : from;
+
 /**
  * A message lowered for a target, in every locale.
  *

@@ -434,7 +434,7 @@ const lookupCode = (scope: Scope, resource: Resource, counter: Option.Option<str
     // The interpolated values fill in the format found for the key.
     const values = Arr.map(all, (code) => ` \\(${code})`);
     const key = swiftString(resource.key);
-    return `return ${scope.support}.resource(${key}, ${key.slice(0, -1)}${Arr.join(values, "")}", ${formatExpr(scope)})`;
+    return `return ${scope.support}.resource(${key}, ${key.slice(0, -1)}${Arr.join(values, "")}", __localization)`;
   }
   return `return ${scope.support}.string(${swiftString(resource.key)}, [${Arr.join(all, ", ")}], __localization${scope.format === scope.locale ? "" : `, ${swiftString(scope.format)}`})`;
 };

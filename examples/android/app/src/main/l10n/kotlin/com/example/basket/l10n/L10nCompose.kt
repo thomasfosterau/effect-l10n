@@ -24,6 +24,12 @@ public fun L10n.Basket.items(count: Int): String =
 public fun L10n.Basket.total(amount: Double, `when`: Instant): String =
     total(LocalResources.current, amount, `when`)
 
+/** What was added to the basket, and when: not translated yet */
+@Composable
+@ReadOnlyComposable
+public fun L10n.Basket.added(count: Int, `when`: Instant): String =
+    added(LocalResources.current, count, `when`)
+
 /** Who invited how many guests */
 @Composable
 @ReadOnlyComposable

@@ -54,6 +54,35 @@ public object L10n {
             val _l = L10nSupport.localization(res)
             return L10nSupport.text(res, R.string.basket_total, L10nSupport.currency(amount, "EUR", L10nSupport.Display.SYMBOL, L10nSupport.NumberStyle(fraction = 2..2), _l), L10nSupport.date(`when`, "yMMMMd", zone = null, localization = _l), L10nSupport.date(`when`, "MMMMd", zone = null, localization = _l))
         }
+
+        /** What was added to the basket, and when: not translated yet */
+        public fun added(res: Resources, count: Int, `when`: Instant): String {
+            val _l = L10nSupport.localization(res)
+            when (_l) {
+                "de", "ar", "pl", "ja" -> {
+                    val _s0 = count.toDouble()
+                    when (L10nSupport.cardinal(L10nSupport.digits(_s0, L10nSupport.NumberStyle(fraction = 0..0, grouping = false)), "en")) {
+                        "one" -> {
+                            return L10nSupport.text(res, R.string.basket_added__count_one, L10nSupport.decimal(count.toDouble(), L10nSupport.NumberStyle(fraction = 0..0), "en"), L10nSupport.date(`when`, "yMMMMd", zone = null, localization = "en"))
+                        }
+                        else -> {
+                            return L10nSupport.text(res, R.string.basket_added__count_other, L10nSupport.decimal(count.toDouble(), L10nSupport.NumberStyle(fraction = 0..0), "en"), L10nSupport.date(`when`, "yMMMMd", zone = null, localization = "en"))
+                        }
+                    }
+                }
+                else -> {
+                    val _s0 = count.toDouble()
+                    when (L10nSupport.cardinal(L10nSupport.digits(_s0, L10nSupport.NumberStyle(fraction = 0..0, grouping = false)), _l)) {
+                        "one" -> {
+                            return L10nSupport.text(res, R.string.basket_added__count_one, L10nSupport.decimal(count.toDouble(), L10nSupport.NumberStyle(fraction = 0..0), _l), L10nSupport.date(`when`, "yMMMMd", zone = null, localization = _l))
+                        }
+                        else -> {
+                            return L10nSupport.text(res, R.string.basket_added__count_other, L10nSupport.decimal(count.toDouble(), L10nSupport.NumberStyle(fraction = 0..0), _l), L10nSupport.date(`when`, "yMMMMd", zone = null, localization = _l))
+                        }
+                    }
+                }
+            }
+        }
     }
 
     public object Party {

@@ -4,6 +4,7 @@
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { assert, describe, it } from "@effect/vitest";
+import * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
 import * as Testing from "@thomasfosterau/effect-l10n/compiler/Testing";
 import {
   coerceAll,
@@ -60,6 +61,8 @@ const cases: R.ReadonlyRecord<string, ReadonlyArray<Inputs>> = {
   greeting: [{ name: "Ana" }, { name: "سارة" }],
   "basket.items": Arr.map([0, 1, 2, 3, 5, 11, 22, 100, 1234], (count) => ({ count })),
   "basket.total": [{ amount: 1234.5, when }],
+  // Only in English, whose plurals and dates it has in every language.
+  "basket.added": Arr.map([0, 1, 2, 21], (count) => ({ count, when })),
   "party.invite": Arr.flatMap(["female", "male", "other"], (gender) =>
     Arr.map([1, 2, 5, 22], (guests) => ({ host: "Sam", gender, guests })),
   ),
@@ -137,12 +140,12 @@ describe("the iOS example", () => {
                   Effect.gen(function* () {
                     const coerced = coerceAll(message, params);
                     const inherited = locale === "en-AU" ? ["en"] : [];
-                    const text = Arr.findFirst([locale, ...inherited], (l) =>
-                      R.get(source.locales, l),
-                    );
-                    const parsed = yield* parse(Option.getOrElse(text, () => ""));
-                    const expected = (yield* formatToString(parsed, { locale, params: coerced }))
-                      .value;
+                    const own = yield* Effect.fromOption(R.get(message.locales, locale));
+                    const parsed = yield* parse(source.locales[own.from] ?? "");
+                    const expected = (yield* formatToString(parsed, {
+                      locale: Lowering.formatLocale(own),
+                      params: coerced,
+                    })).value;
                     const simulated = yield* simulate(
                       decoded,
                       message,
@@ -272,6 +275,10 @@ ${resources}
               [["count", "Int"]],
               [
                 ["amount", "Double"],
+                ["when", "Date"],
+              ],
+              [
+                ["count", "Int"],
                 ["when", "Date"],
               ],
               [

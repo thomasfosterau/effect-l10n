@@ -1,6 +1,7 @@
 // Resource strings as Foundation format strings (`%1$@`), and markup as
 // Markdown for `AttributedString(markdown:)`.
 import {
+  crossesLanguages,
   type Format,
   markupOption,
   type ResourceOptions,
@@ -55,15 +56,20 @@ const markdownOf = (part: DataModel.Markup, before: DataModel.Pattern): string =
 
 const same = (text: string): string => text;
 
-/** How the Apple target writes messages into its resources. */
-export const resourceOptions = (options: {
-  readonly bidiIsolation: "default" | "none";
-  readonly markup: MarkupMode;
-}): ResourceOptions => ({
+/**
+ * How the Apple target writes messages into its resources. `deferred` is
+ * whether a `LocalizedStringResource` reads them too.
+ */
+export const resourceOptions = (
+  options: { readonly bidiIsolation: "default" | "none"; readonly markup: MarkupMode },
+  deferred: boolean,
+): ResourceOptions => ({
   bidiIsolation: options.bidiIsolation,
   text: options.markup === "markdown" ? escapeMarkdown : same,
   value: same,
   markup: options.markup === "markdown" ? markdownOf : () => "",
-  // Apple's plural rules read an integer count.
-  holds: (selector) => !selector.digits,
+  // Apple's plural rules read an integer count. For a `LocalizedStringResource`
+  // they are those of the locale it is shown in, whose text may be in another
+  // language, so the accessor decides for a message with such a text.
+  holds: (selector, message) => !selector.digits && !(deferred && crossesLanguages(message)),
 });

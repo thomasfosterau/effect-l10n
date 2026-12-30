@@ -1,6 +1,7 @@
 // Resource text as Android reads it: its escapes, its format specifiers,
 // and markup as HTML for `Html.fromHtml`.
 import {
+  crossesLanguages,
   type Format,
   markupOption,
   type ResourceOptions,
@@ -124,15 +125,20 @@ const htmlOf = (part: DataModel.Markup, before: DataModel.Pattern): string => {
 
 const same = (text: string): string => text;
 
-/** How the Android target writes messages into its resources. */
-export const resourceOptions = (options: {
-  readonly bidiIsolation: "default" | "none";
-  readonly markup: MarkupMode;
-}): ResourceOptions => ({
+/**
+ * How the Android target writes messages into its resources. Without
+ * accessors, every plural is a `<plurals>` that the app reads itself.
+ */
+export const resourceOptions = (
+  options: { readonly bidiIsolation: "default" | "none"; readonly markup: MarkupMode },
+  hasAccessors = true,
+): ResourceOptions => ({
   bidiIsolation: options.bidiIsolation,
   text: options.markup === "html" ? htmlText : same,
   value: options.markup === "html" ? htmlText : same,
   markup: options.markup === "html" ? htmlOf : () => "",
-  // The accessor passes `<plurals>` a category it has decided itself.
-  holds: () => true,
+  // The accessor passes `<plurals>` a category it has decided itself, which a
+  // table in another language may not have. Every table has the same resources,
+  // so a message with such a text in one has a string per category in all.
+  holds: (_, message) => !hasAccessors || !crossesLanguages(message),
 });

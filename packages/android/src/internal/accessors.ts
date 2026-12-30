@@ -1,8 +1,9 @@
 // The generated Kotlin files: an object of accessors nested as the message
 // IDs are, the support object they call, and their Compose variants.
-import type * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
+import * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
 import {
   commentOf,
+  formatLocalesOf,
   type Nested,
   namesOf,
   nest,
@@ -156,17 +157,20 @@ const bodyOf = (
 ): string => {
   const params = R.keys(types);
   const byLocale = R.map(locales, ({ dispatch }, locale) => {
+    const lowered = message.locales[locale];
+    const formatLocale = lowered === undefined ? locale : Lowering.formatLocale(lowered);
     const scope: Scope = {
       types,
       names: paramNames,
       support: `${context.kotlin.name}Support`,
-      locale,
+      locale: formatLocale,
+      isOwn: formatLocale === locale,
       resourceId: (key) =>
         `R.${Arr.contains(plurals, key) ? "plurals" : "string"}.${names[key] ?? key}`,
       isPlural: (key) => Arr.contains(plurals, key),
       bidiIsolation: context.bidiIsolation,
     };
-    const declarations = message.locales[locale]?.declarations ?? [];
+    const declarations = lowered?.declarations ?? [];
     return dispatchCode(scope, dispatch, (selector) =>
       resolveSelector(declarations, params, selector.name),
     );
@@ -300,7 +304,7 @@ ${access} object ${name} {
       localization: `R.string.${markers.localization}`,
       categories: `R.plurals.${markers.categories}`,
     },
-    locales: project.locales,
+    locales: formatLocalesOf(project),
     timeZone: zone,
     html,
   });

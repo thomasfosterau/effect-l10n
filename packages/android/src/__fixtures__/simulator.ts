@@ -13,7 +13,7 @@ import {
   selectionOf,
   typesOf,
 } from "@thomasfosterau/effect-l10n/compiler/internal/native";
-import type * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
+import * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
 import type { FileTree } from "@thomasfosterau/effect-l10n/compiler/Target";
 import { androidQualifier, Locale } from "@thomasfosterau/effect-l10n/Locale";
 import * as Arr from "effect/Array";
@@ -146,7 +146,9 @@ export const simulate = Effect.fn("simulate")(function* (
     app.tables[`res/values-${androidQualifier(tag(locale))}/strings.xml`] ??
     app.tables["res/values/strings.xml"];
   const name = names[resource.key] ?? "";
-  const declarations = message.locales[locale]?.declarations ?? [];
+  const lowered = message.locales[locale];
+  const declarations = lowered?.declarations ?? [];
+  const spoken = lowered === undefined ? locale : Lowering.formatLocale(lowered);
   const text = Arr.contains(plurals, resource.key)
     ? table?.plurals[name]?.[
         ResourceBody.$match(resource.body, {
@@ -158,7 +160,7 @@ export const simulate = Effect.fn("simulate")(function* (
                 resolveSelector(declarations, R.keys(typesOf(message)), selector.name),
                 R.mapKeys(params, (k) => k.normalize("NFC")),
               ),
-              locale,
+              spoken,
             ),
         })
       ]
@@ -166,5 +168,5 @@ export const simulate = Effect.fn("simulate")(function* (
   const found = yield* Effect.fromOption(Option.fromUndefinedOr(text)).pipe(
     Effect.mapError(missing(`no ${name} in ${locale}`)),
   );
-  return yield* fill(found, yield* formatArgs(resource, locale, params, app.bidiIsolation));
+  return yield* fill(found, yield* formatArgs(resource, spoken, params, app.bidiIsolation));
 });

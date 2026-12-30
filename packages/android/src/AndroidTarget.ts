@@ -141,7 +141,7 @@ const files = Effect.fn("AndroidTarget.emit")(function* (
   options: Options,
 ): Effect.fn.Return<FileTree, TargetError> {
   const compiled = Arr.map(project.messages, (m) =>
-    compile(m, resourceOptions(options), options.prefix),
+    compile(m, resourceOptions(options, options.kotlin !== false), options.prefix),
   );
   const markers = markersOf(options);
   const clash = Option.orElse(resourceClash(compiled, markers), () =>
@@ -216,7 +216,11 @@ export const target: Target<typeof Options> = {
   },
   emit: (project, options) => files(project, options),
   check: (message, options) => [
-    ...checkNative(message, dispatchesOf(message, resourceOptions(options)), limits),
+    ...checkNative(
+      message,
+      dispatchesOf(message, resourceOptions(options, options.kotlin !== false)),
+      limits,
+    ),
     ...(options.markup === "html" ? markupProblems(message) : []),
   ],
   accessors: (id, options) => {

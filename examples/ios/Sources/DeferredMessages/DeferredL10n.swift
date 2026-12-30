@@ -41,6 +41,31 @@ public enum DeferredL10n {
       let __locale = Locale(identifier: __localization)
       return DeferredL10nSupport.string("basket.total", [DeferredL10nSupport.currency(amount, code: "EUR", presentation: .standard, hidden: false, accounting: false, .init(integer: 1, fraction: 2...2, rounding: .toNearestOrAwayFromZero), __locale), DeferredL10nSupport.date(when, template: "yMMMMd", timeZone: nil, calendar: nil, locale: __locale), DeferredL10nSupport.date(when, template: "MMMMd", timeZone: nil, calendar: nil, locale: __locale)], __localization)
     }
+
+    /// What was added to the basket, and when: not translated yet
+    public static func added(count: Int, when: Date) -> String {
+      let __localization = DeferredL10nSupport.localization()
+      switch __localization {
+      case "de", "ar", "pl", "ja":
+        let __locale = Locale(identifier: "en")
+        let __s0 = Double(count).rounded(.towardZero)
+        switch DeferredL10nSupport.category(DeferredL10nSupport.digits(__s0, .init(integer: 1, fraction: 0...0, grouping: false, rounding: .toNearestOrAwayFromZero)), ordinal: false, "en") {
+        case "one":
+          return DeferredL10nSupport.string("basket.added#count:one", [DeferredL10nSupport.decimal(Double(count).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale), DeferredL10nSupport.date(when, template: "yMMMMd", timeZone: nil, calendar: nil, locale: __locale)], __localization, "en")
+        default:
+          return DeferredL10nSupport.string("basket.added#count:other", [DeferredL10nSupport.decimal(Double(count).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale), DeferredL10nSupport.date(when, template: "yMMMMd", timeZone: nil, calendar: nil, locale: __locale)], __localization, "en")
+        }
+      default:
+        let __locale = Locale(identifier: __localization)
+        let __s0 = Double(count).rounded(.towardZero)
+        switch DeferredL10nSupport.category(DeferredL10nSupport.digits(__s0, .init(integer: 1, fraction: 0...0, grouping: false, rounding: .toNearestOrAwayFromZero)), ordinal: false, __localization) {
+        case "one":
+          return DeferredL10nSupport.string("basket.added#count:one", [DeferredL10nSupport.decimal(Double(count).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale), DeferredL10nSupport.date(when, template: "yMMMMd", timeZone: nil, calendar: nil, locale: __locale)], __localization)
+        default:
+          return DeferredL10nSupport.string("basket.added#count:other", [DeferredL10nSupport.decimal(Double(count).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale), DeferredL10nSupport.date(when, template: "yMMMMd", timeZone: nil, calendar: nil, locale: __locale)], __localization)
+        }
+      }
+    }
   }
 
   public enum Party {

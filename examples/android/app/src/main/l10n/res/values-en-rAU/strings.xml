@@ -17,6 +17,9 @@
     </plurals>
     <!-- The basket's total and the day it was last changed -->
     <string name="basket_total">Total: %1$s on %2$s</string>
+    <!-- What was added to the basket, and when: not translated yet -->
+    <string name="basket_added__count_one">%1$s item added on %2$s</string>
+    <string name="basket_added__count_other">%1$s items added on %2$s</string>
     <!-- Who invited how many guests -->
     <plurals name="party_invite__gender_female">
         <item quantity="one">\u2068%1$s\u2069 invited one guest to her party</item>

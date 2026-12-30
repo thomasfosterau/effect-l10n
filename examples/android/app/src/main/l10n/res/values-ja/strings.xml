@@ -15,6 +15,9 @@
     </plurals>
     <!-- The basket's total and the day it was last changed -->
     <string name="basket_total">合計: %2$sに%1$s</string>
+    <!-- What was added to the basket, and when: not translated yet -->
+    <string name="basket_added__count_one">%1$s item added on %2$s</string>
+    <string name="basket_added__count_other">%1$s items added on %2$s</string>
     <!-- Who invited how many guests -->
     <plurals name="party_invite__gender_female">
         <item quantity="other">\u2068%1$s\u2069さんが%2$s人のゲストを招待しました</item>

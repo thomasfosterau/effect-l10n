@@ -29,8 +29,10 @@ export { literalOf, literalOr, pluralResolved, resolvedFor, resolvedOf } from ".
 export { type Condition, type Relation, type Rule, rulesOf } from "./plurals";
 export * as RelativeTime from "./relativeTime";
 export {
+  crossesLanguages,
   dispatchesOf,
   dispatchFor,
+  formatLocalesOf,
   markupOption,
   type ResourceOptions,
   resourcesOf,

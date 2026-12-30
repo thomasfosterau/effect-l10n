@@ -18,7 +18,7 @@ const platform = Layer.mergeAll(NodeFileSystem.layer, NodePath.layer);
 
 const harness = (bidiIsolation: "default" | "none") => ({
   target,
-  options: { kotlin: false as const, bidiIsolation },
+  options: { kotlin: { package: "com.example.l10n" }, bidiIsolation },
   bidiIsolation,
   params: (message: Lowering.Message, params: Testing.Params) =>
     Option.some(coerceAll(message, params)),
@@ -67,6 +67,35 @@ const readSuites = Effect.fn("readSuites")(function* () {
   });
 });
 
+/** English messages, each in languages that have no translation of it. */
+const untranslated: ReadonlyArray<Testing.Case> = Arr.flatMap(
+  [
+    [".input {$n :integer} .match $n one {{{$n} item}} * {{{$n} items}}", {}],
+    [".input {$n :number select=ordinal} .match $n one {{{$n}st}} two {{{$n}nd}} * {{{$n}th}}", {}],
+    [
+      "{$who}: {$n :currency currency=EUR}, {$n :l10n:relativeTime unit=day}, {$names :l10n:list}",
+      { who: "Ana", names: ["Ana", "سارة", "Ben"] },
+    ],
+  ] as const,
+  ([en, params], i) => {
+    const source = { id: `untranslated${i}`, locales: { en } };
+    return Arr.map(
+      Arr.cartesian(["fr", "lv", "ar", "ja", "pl", "en-AU"], [0, 1, 2, 3, 21]),
+      ([locale, n]): Testing.Case => ({ source, locale, params: { ...params, n } }),
+    );
+  },
+);
+
+/** Has every language, so that the project serves them all. */
+const served: Testing.Case = {
+  source: {
+    id: "served",
+    locales: { en: "en", fr: "fr", lv: "lv", ar: "ar", ja: "ja", pl: "pl", "en-AU": "en-AU" },
+  },
+  locale: "en",
+  params: {},
+};
+
 describe("the Android target against the reference formatter", () => {
   it.layer(Layer.mergeAll(platform, Testing.reference))((scoped) => {
     scoped.effect(
@@ -80,6 +109,13 @@ describe("the Android target against the reference formatter", () => {
         }),
       // Thousands of cases: around 4 seconds on a CI runner, near the default timeout.
       30_000,
+    );
+
+    scoped.effect("formats text from another language in its own", () =>
+      Effect.gen(function* () {
+        const report = yield* Testing.compare(harness("default"), [served, ...untranslated]);
+        assert.deepStrictEqual(report, { compared: 91, skipped: 0, mismatches: [] });
+      }),
     );
 
     scoped.effect("matches the reference on the conformance suite's messages", () =>

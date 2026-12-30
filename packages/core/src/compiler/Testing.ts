@@ -350,7 +350,9 @@ export interface Report {
 /**
  * Compiles the cases' messages as one project and formats each case with the
  * output and with the reference formatter. It skips a message in a locale
- * where lowering or the target's `check` reports something unsupported.
+ * where lowering or the target's `check` reports something unsupported. A
+ * case in a locale the message has no text in compares the text it falls back
+ * to, in the locale {@link Lowering.formatLocale} gives.
  *
  * @example
  * ```ts
@@ -399,9 +401,10 @@ export const compare = Effect.fn("Testing.compare")(function* <
   const found = yield* Effect.forEach(
     runnable,
     Effect.fnUntraced(function* ({ source, locale, params }) {
-      const text = source.locales[locale] ?? "";
+      const own = messages[source.id]?.message.locales[locale];
+      const text = source.locales[own?.from ?? locale] ?? "";
       const { value: expected } = yield* formatToString(yield* parse(text), {
-        locale,
+        locale: own === undefined ? locale : Lowering.formatLocale(own),
         bidiIsolation: harness.bidiIsolation ?? "default",
         params,
       });

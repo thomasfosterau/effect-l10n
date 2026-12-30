@@ -319,13 +319,15 @@ const build = (
 };
 
 /**
- * A lowered message's tree in one locale. `holds` says whether the
- * target's resources can hold a cardinal selector.
+ * A lowered message's tree for one locale's text, with the plural categories
+ * of `locale`, which the text formats in. `holds` says whether the target's
+ * resources can hold a cardinal selector.
  */
 export const treeOf = (
   lowered: Lowering.Lowered,
   infoOf: (name: string) => SelectorInfo,
   holds: (selector: Selector) => boolean,
+  locale: string,
 ): Tree => {
   const selectors = Arr.map(selectorsOf(lowered.plan), (s): Selector => {
     const info = infoOf(s.name);
@@ -343,7 +345,7 @@ export const treeOf = (
       onSome: (r) => r.name !== s.name,
     }),
   );
-  return build(Option.some(lowered.plan), accessor, resource, lowered.locale);
+  return build(Option.some(lowered.plan), accessor, resource, locale);
 };
 
 /** A world's part of a resource key; a key that is a literal `*` is quoted. */

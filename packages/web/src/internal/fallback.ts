@@ -2,6 +2,7 @@
 // each locale's chain as the runtime walks it, the locales of a message with
 // an implementation of their own, and the CLDR parents negotiation needs
 // beyond truncation.
+import * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
 import { parentLocales } from "@thomasfosterau/effect-l10n/Locale";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
@@ -38,20 +39,6 @@ export const chainsOf = (
     }),
   );
 
-const languageAndScript = (locale: string): string => {
-  const { language, script } = new Intl.Locale(locale).maximize();
-  return `${language}-${script}`;
-};
-
-/**
- * The locale a locale's text formats in: its own, unless the text is from
- * another language or script, when it is that text's locale. Regional
- * inheritance keeps the requested locale, so `en-AU` text from `en-001`
- * still formats as Australian.
- */
-export const formatLocaleOf = (locale: string, from: string): string =>
-  languageAndScript(locale) === languageAndScript(from) ? locale : from;
-
 /**
  * A message's locales whose text formats in another locale, by locale.
  * Decided here, from each text's own locale: the runtime can't tell a
@@ -59,10 +46,10 @@ export const formatLocaleOf = (locale: string, from: string): string =>
  * fallback, and the two format differently.
  */
 export const formatLocalesOf = (
-  locales: R.ReadonlyRecord<string, { readonly from: string }>,
+  locales: Lowering.Message["locales"],
 ): R.ReadonlyRecord<string, string> =>
-  R.filterMap(locales, ({ from }, locale) => {
-    const format = formatLocaleOf(locale, from);
+  R.filterMap(locales, (lowered, locale) => {
+    const format = Lowering.formatLocale(lowered);
     return format === locale ? Result.failVoid : Result.succeed(format);
   });
 

@@ -129,7 +129,7 @@ A resource starts in the localization its accessor was called in, and gives the 
 
 - **the message's text follows the new locale**, including the plural category of its first cardinal selector;
 - **values stay as they were formatted at the call**: numbers, currencies, dates, lists and relative times keep the first localization's format;
-- **choices the accessor makes stay as they were made**: `:string` selection, exact numbers, ordinals and any further plural. A choice only the new locale's translation asks for takes its default (`*`, or the category `other`).
+- **choices the accessor makes stay as they were made**: `:string` selection, exact numbers, ordinals and any further plural. A choice only the new locale's translation asks for takes its default (`*`, or the category `other`). The first plural is one of them too when the message isn't translated into every language, because Foundation would choose by the new locale, whatever language its text is in.
 
 So make a resource where it will be shown when you can, rather than keeping it across a change of language.
 
