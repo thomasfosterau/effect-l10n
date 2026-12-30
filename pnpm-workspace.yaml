@@ -40,7 +40,7 @@ catalog:
   # The singleton the workspace builds against; published ranges are in
   # `catalogs.peers`.
   effect: 4.1.5
-  fallow: 3.48.0
+  fallow: 4.1.0
   # The web target's benchmarks compare against these (packages/web/bench).
   "@formatjs/icu-messageformat-parser": ^3.5.23
   "@formatjs/intl": ^6.2.1
