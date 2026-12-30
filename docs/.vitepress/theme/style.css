@@ -1,0 +1,12 @@
+/* Long types and file names wrap, so that a table's last column stays in view. */
+.vp-doc td code {
+  overflow-wrap: anywhere;
+}
+
+.vp-doc td:last-child {
+  min-width: 14rem;
+}
+
+.vp-doc td:first-child code {
+  white-space: nowrap;
+}

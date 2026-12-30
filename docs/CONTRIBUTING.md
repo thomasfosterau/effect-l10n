@@ -39,6 +39,14 @@ Every external version lives in the `pnpm-workspace.yaml` catalog; never edit on
 - **Comments.** A file-level comment only for real context, in under 50 words; doc comments where they add to IntelliSense (Effect's `@since` / `@category` tags); inline comments only for what the code can't say. No references to issues, PRs or history.
 - **Tests** follow the shared [testing policy](https://github.com/thomasfosterau/create/blob/trunk/docs/testing.md), sit beside the code as `src/**/*.test.ts` and import from `vite-plus/test`, or `@effect/vitest` for Effect code (`it.effect`, `it.layer`, `it.prop`). Test logic and edge cases, not what the type system checks. Assert on tagged errors, not messages. Parsers and serialisers get a round-trip property (`it.prop`). `packages/core/src/messageformat/Fuzz.test.ts` feeds the message parser seeded mutations of valid input and lists the seeds that fail: run it for longer after changing the parser or serializer (`FUZZ_RUNS=20000`). A bug it finds gets a test of its own. Target output is checked with golden-file trees from `@thomasfosterau/effect-l10n-testing`, and against the reference formatter with [the compiler's test kit](targets.md#testing-it). `examples/vite` and `examples/nextjs` run in Chromium: `vp exec playwright install chromium` in either, or name one with `CHROMIUM_PATH`.
 
+## Documentation
+
+The pages in `docs/` are plain Markdown that reads the same on GitHub and on the site ([ADR 0028](adr/0028-documentation-site.md)). From `docs/`, `vp run dev` serves the site as you edit, `vp run build` builds it and fails on a dead link, and `vp run check` type-checks the samples. A new page goes in the sidebar in `docs/.vitepress/config.ts`.
+
+- A `ts` or `js` sample is a module of its own. Put what the page leaves out in a comment that starts `<!-- sample` just before it; `docs/internal/samples.ts` says how. A sample can import the messages and the web output of `docs/samples/`.
+- `docs/config.md` is generated: describe a config or option key with `annotateKey` in its schema, then run `vp test run -u` in `docs/`.
+- The API reference comes from the modules' doc comments when the site is built.
+
 ## Adding a package
 
 Code that needs nothing beyond `effect` and `@effect/platform-node-shared` joins `packages/core` as a new subpath ([ADR 0013](adr/0013-node-code-in-core.md)): a directory under `src/` with an `index.ts`, its `exports` entry, its `vp pack` entry in `packages/core/vite.config.ts`, and a zone and rule in `.fallowrc.json`. Code that brings another dependency is a separate package, `@thomasfosterau/effect-l10n-<name>` in `packages/<name>` ([ADR 0007](adr/0007-single-core-package.md)): copy `packages/testing`'s shape with `packages/core`'s published metadata, keep it `"private": true` until its first public API, and add its row to the README, its `#check` edge on the root `check` task and its zone in `.fallowrc.json`.

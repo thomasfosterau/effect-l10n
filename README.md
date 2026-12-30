@@ -22,8 +22,9 @@ Install: `vp add @thomasfosterau/effect-l10n effect` (`effect` is a peer).
 
 ## More
 
+- [Getting started](docs/getting-started.md), [a MessageFormat 2 primer](docs/messageformat.md), [translating](docs/translating.md) and [moving from another library](docs/migrating.md)
 - [Authoring messages, catalogs and translations](docs/authoring.md)
-- [The compiler](docs/compiler.md), [the CLI](docs/cli.md) and [diagnostics](docs/diagnostics.md)
+- [The compiler](docs/compiler.md), [the CLI](docs/cli.md), [config](docs/config.md) and [diagnostics](docs/diagnostics.md)
 - [Converting messages from other formats](docs/interchange.md)
 - [The web target](docs/web.md), its [Vite plugin](docs/vite.md), [plugins for other bundlers](docs/bundlers.md) and [Svelte adapter](docs/adapters.md)
 - [The Apple target](docs/apple.md)

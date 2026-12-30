@@ -69,10 +69,19 @@ const withDefault = <S extends Schema.Top>(schema: S, value: S["Encoded"]) =>
  * @since 0.1.0
  */
 export const SwiftOptions = Schema.Struct({
-  name: withDefault(Schema.String, "L10n"),
-  bundle: withDefault(Schema.Literals(["main", "module"]), "main"),
-  access: withDefault(Schema.Literals(["public", "internal"]), "public"),
-  resource: withDefault(Schema.Boolean, false),
+  name: withDefault(Schema.String, "L10n").annotateKey({
+    description: "The accessors' enum; the support code is `<name>Support`",
+  }),
+  bundle: withDefault(Schema.Literals(["main", "module"]), "main").annotateKey({
+    description:
+      "The bundle the table is in: `main` for an app, `module` for a Swift package target",
+  }),
+  access: withDefault(Schema.Literals(["public", "internal"]), "public").annotateKey({
+    description: "The accessors' access level",
+  }),
+  resource: withDefault(Schema.Boolean, false).annotateKey({
+    description: "Also emit accessors that return a `LocalizedStringResource`",
+  }),
 });
 
 /**
@@ -96,11 +105,24 @@ export type SwiftOptions = typeof SwiftOptions.Type;
  * @since 0.1.0
  */
 export const Options = Schema.Struct({
-  formats: withDefault(Schema.Array(Schema.Literals(["xcstrings", "strings"])), ["xcstrings"]),
-  table: withDefault(Schema.String, "Localizable"),
-  swift: withDefault(Schema.Union([Schema.Literal(false), SwiftOptions]), {}),
-  markup: withDefault(Schema.Literals(["strip", "markdown"]), "strip"),
-  bidiIsolation: withDefault(Schema.Literals(["default", "none"]), "default"),
+  formats: withDefault(Schema.Array(Schema.Literals(["xcstrings", "strings"])), [
+    "xcstrings",
+  ]).annotateKey({
+    description:
+      "`xcstrings` for a String Catalog, `strings` for `<locale>.lproj/<table>.strings` and `.stringsdict`, or both",
+  }),
+  table: withDefault(Schema.String, "Localizable").annotateKey({ description: "The table's name" }),
+  swift: withDefault(Schema.Union([Schema.Literal(false), SwiftOptions]), {}).annotateKey({
+    description: "The accessors' settings; `false` emits no Swift",
+  }),
+  markup: withDefault(Schema.Literals(["strip", "markdown"]), "strip").annotateKey({
+    description:
+      "`strip` drops markup; `markdown` writes `{#b}`, `{#i}`, `{#s}`, `{#code}` and `{#link href=…}` as Markdown for `AttributedString(markdown:)`",
+  }),
+  bidiIsolation: withDefault(Schema.Literals(["default", "none"]), "default").annotateKey({
+    description:
+      "`default` wraps placeholders in Unicode isolates as the reference formatter does; `none` doesn't",
+  }),
 });
 
 /**

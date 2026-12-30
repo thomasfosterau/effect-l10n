@@ -18,6 +18,8 @@ export default defineConfig({
 });
 ```
 
+[Config](config.md#the-web-target) lists the target's options.
+
 ## Output
 
 The compiler writes it to `<outDir>/web/` (`generated/l10n/web/` by default):
@@ -125,6 +127,11 @@ Bundlers drop the messages an app doesn't import, and the functions no imported 
 
 `.parts()` returns the formatted parts instead of a string, markup included, so a framework can render it. The markup names are typed:
 
+<!-- sample
+import * as m from "./generated/l10n/web/messages.js";
+import type { Part } from "./generated/l10n/web/runtime.js";
+-->
+
 ```ts
 const parts = m.checkout_total.parts({ amount: 12.5, when: new Date() });
 // Array<Part<"b">>
@@ -194,6 +201,19 @@ A `:date`, `:time` or `:datetime` placeholder with a `timeZone` option uses that
 
 On the server, pass the request's zone to the [middleware](#server-side-rendering). To show each reader their own time, keep their zone in a cookie, render with it, and give the page the zone it was rendered in:
 
+<!-- sample
+import { setTimeZone } from "./generated/l10n/web/runtime.js";
+import { middleware } from "./generated/l10n/web/server.js";
+
+declare const request: Request;
+declare const timeZoneCookie: (request: Request) => string | undefined;
+declare const render: (options: {
+  locale: string;
+  dir: string;
+  timeZone: string | undefined;
+}) => Response;
+-->
+
 ```ts
 // The server. `timeZoneCookie` reads the cookie; a zone Intl doesn't know is ignored.
 middleware(request, ({ locale, dir, timeZone }) => render({ locale, dir, timeZone }), {
@@ -216,6 +236,10 @@ With the `url` strategy, `url` sets how a URL carries the locale:
 - `pathnames`: localised paths by canonical path, `{ "/about": { de: "/ueber-uns" } }`, in `prefix` and `domain` mode.
 - `mode: "pattern"`: routes from `patterns`, each a canonical [`URLPattern`](https://developer.mozilla.org/docs/Web/API/URLPattern) pathname and its pathname in each locale. The groups carry over, so `/blog/:slug` ↔ `/de/artikel/:slug`:
 
+  <!-- sample
+  import { web } from "@thomasfosterau/effect-l10n-web/WebTarget";
+  -->
+
   ```ts
   web({
     strategy: ["url", "cookie", "baseLocale"],
@@ -236,6 +260,10 @@ The runtime then exports `localizeUrl(url, { locale })` and `deLocalizeUrl(url)`
 ## Custom functions
 
 The web target implements the default functions, drafts included, and `:l10n:list` and `:l10n:relativeTime` ([Authoring](authoring.md#messages)); `internal.js` exports each as its own binding, so an app ships only the functions its messages call. For a project's own function, give its JavaScript in `functions`, by MessageFormat name: the source of a definition object, which `internal.js` embeds beside the defaults, so it can't import or close over anything. One named after a default function replaces it.
+
+<!-- sample
+import { web } from "@thomasfosterau/effect-l10n-web/WebTarget";
+-->
 
 ```ts
 web({

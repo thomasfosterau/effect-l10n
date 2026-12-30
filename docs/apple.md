@@ -36,15 +36,7 @@ export default defineConfig({
 });
 ```
 
-The target writes to `<outDir>/apple/`. Its options:
-
-| Option          | Default                                              | What it does                                                                                                                                                                                                                                                    |
-| --------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `formats`       | `["xcstrings"]`                                      | `xcstrings` for a String Catalog, `strings` for `<locale>.lproj/<table>.strings` and `.stringsdict`, or both                                                                                                                                                    |
-| `table`         | `"Localizable"`                                      | The table's name                                                                                                                                                                                                                                                |
-| `swift`         | `{ name: "L10n", bundle: "main", access: "public" }` | The accessors' enum, the bundle the table is in (`main` for an app, `module` for a Swift package target) and their access level; `false` emits no Swift. `resource: true` adds [accessors for `LocalizedStringResource`](#strings-resolved-when-they-are-shown) |
-| `markup`        | `"strip"`                                            | `strip` drops markup; `markdown` writes `{#b}`, `{#i}`, `{#s}`, `{#code}` and `{#link href=…}` as Markdown for `AttributedString(markdown:)`                                                                                                                    |
-| `bidiIsolation` | `"default"`                                          | `default` wraps placeholders in Unicode isolates as the reference formatter does; `none` doesn't                                                                                                                                                                |
+The target writes to `<outDir>/apple/`. [Config](config.md#the-apple-target) lists its options: which tables to write, the accessors' name, bundle and access level, what to do with markup, and bidi isolation. `swift: false` emits no Swift, and `swift: { resource: true }` adds [accessors for `LocalizedStringResource`](#strings-resolved-when-they-are-shown).
 
 ### 3. Write messages
 
