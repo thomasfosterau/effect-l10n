@@ -58,10 +58,14 @@ const Hostname = Schema.String.check(
  * @since 0.1.0
  */
 export const CookieOptions = Schema.Struct({
-  name: withDefault(CookieName, "l10n-locale"),
+  name: withDefault(CookieName, "l10n-locale").annotateKey({ description: "The cookie's name" }),
   /** In seconds; 400 days, the most browsers keep, by default. */
-  maxAge: withDefault(Schema.Int.check(Schema.isGreaterThan(0)), 34_560_000),
-  domain: Schema.optionalKey(Hostname),
+  maxAge: withDefault(Schema.Int.check(Schema.isGreaterThan(0)), 34_560_000).annotateKey({
+    description: "How long it lasts, in seconds; 400 days, the most browsers keep, by default",
+  }),
+  domain: Schema.optionalKey(Hostname).annotateKey({
+    description: "The domain it is for; without it, the page's host",
+  }),
 });
 
 /**
@@ -109,14 +113,26 @@ export type UrlPattern = typeof UrlPattern.Type;
  * @since 0.1.0
  */
 export const UrlOptions = Schema.Struct({
-  mode: withDefault(Schema.Literals(["prefix", "domain", "pattern"]), "prefix"),
-  prefixBaseLocale: withDefault(Schema.Boolean, false),
-  domains: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+  mode: withDefault(Schema.Literals(["prefix", "domain", "pattern"]), "prefix").annotateKey({
+    description: "A path `prefix` (`/de/about`), a `domain` per locale, or `pattern`s",
+  }),
+  prefixBaseLocale: withDefault(Schema.Boolean, false).annotateKey({
+    description: "Whether the base locale has a prefix too",
+  }),
+  domains: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)).annotateKey({
+    description: "Each locale's host, for `domain` mode",
+  }),
   pathnames: withDefault(
     Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.String)),
     {},
-  ),
-  patterns: withDefault(Schema.Array(UrlPattern), []),
+  ).annotateKey({
+    description:
+      "Localised paths, by canonical path and then locale, for `prefix` and `domain` mode",
+  }),
+  patterns: withDefault(Schema.Array(UrlPattern), []).annotateKey({
+    description:
+      "Routes for `pattern` mode: each a `pattern`, and that pathname `localized` by locale",
+  }),
 });
 
 /**
@@ -153,14 +169,30 @@ export const Options = Schema.Struct({
     "globalVariable",
     "preferredLanguage",
     "baseLocale",
-  ]),
-  cookie: withDefault(CookieOptions, {}),
-  localStorageKey: withDefault(Schema.String, "l10n-locale"),
-  url: withDefault(UrlOptions, {}),
-  output: withDefault(Schema.Literals(["js", "ts"]), "js"),
-  functions: withDefault(Schema.Record(Schema.String, Schema.String), {}),
-  layout: withDefault(Schema.Literals(["inline", "split", "perLocale"]), "inline"),
-  bidiIsolation: withDefault(Schema.Literals(["default", "none"]), "default"),
+  ]).annotateKey({ description: "Where the runtime looks for the locale, in order" }),
+  cookie: withDefault(CookieOptions, {}).annotateKey({
+    description: "The `cookie` strategy's settings",
+  }),
+  localStorageKey: withDefault(Schema.String, "l10n-locale").annotateKey({
+    description: "The key the `localStorage` strategy keeps the locale under",
+  }),
+  url: withDefault(UrlOptions, {}).annotateKey({
+    description: "How the `url` strategy puts the locale in a URL",
+  }),
+  output: withDefault(Schema.Literals(["js", "ts"]), "js").annotateKey({
+    description: "`js` for `.js` with `.d.ts`, or `ts` for TypeScript message modules",
+  }),
+  functions: withDefault(Schema.Record(Schema.String, Schema.String), {}).annotateKey({
+    description: "JavaScript for the project's own functions, by MessageFormat name",
+  }),
+  layout: withDefault(Schema.Literals(["inline", "split", "perLocale"]), "inline").annotateKey({
+    description:
+      "Where a message's locales go: all in its module, one module per locale loaded on demand, or a tree per locale as well",
+  }),
+  bidiIsolation: withDefault(Schema.Literals(["default", "none"]), "default").annotateKey({
+    description:
+      "`default` wraps placeholders in Unicode isolates as the reference formatter does; `none` doesn't. A call's own option wins",
+  }),
 }).check(
   Schema.makeFilter(
     (options) =>

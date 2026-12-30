@@ -47,8 +47,19 @@ In SvelteKit, the `handle` hook resolves each request's locale from the URL, the
 
 ```ts
 // src/hooks.server.ts
+import type { Handle } from "@sveltejs/kit/hooks";
+import * as SvelteKit from "@thomasfosterau/effect-l10n-svelte/SvelteKit";
+import * as server from "../generated/l10n/web/server.js";
+
 export const handle: Handle = SvelteKit.handle(server);
+```
+
+```ts
 // src/hooks.ts
+import type { Reroute } from "@sveltejs/kit/hooks";
+import * as SvelteKit from "@thomasfosterau/effect-l10n-svelte/SvelteKit";
+import * as runtime from "../generated/l10n/web/runtime.js";
+
 export const reroute: Reroute = SvelteKit.reroute(runtime);
 ```
 
@@ -75,6 +86,10 @@ Set `trailingSlash: "ignore"` in the root layout: the runtime's URL for a locale
 ## Testing components
 
 `inLocale(runtime, locale, component)` gives a component that renders in a locale, in place of the root layout that calls `provide`, and takes the same props. The locale is only the test's: nothing is written to a cookie or the URL, `setLocale` changes it without a reload, and unmounting restores the runtime's own, so tests in one file can use different locales.
+
+<!-- sample
+import { expect } from "vite-plus/test";
+-->
 
 ```ts
 import { withoutIsolates } from "@thomasfosterau/effect-l10n/adapter/Testing";

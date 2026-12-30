@@ -109,9 +109,15 @@ const TimeZone = Schema.String.check(
 );
 
 const Translations = Schema.Struct({
-  format: Schema.Literals(["json", "xliff2"]),
-  dir: Schema.String,
-  modules: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
+  format: Schema.Literals(["json", "xliff2"]).annotateKey({
+    description: "The translation files' format; `xliff2` isn't read yet",
+  }),
+  dir: Schema.String.annotateKey({
+    description: "The directory they are in, relative to the config",
+  }),
+  modules: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))).annotateKey({
+    description: "Whether to load TypeScript translation modules too, which runs them",
+  }),
 });
 
 /**
@@ -124,8 +130,12 @@ const Translations = Schema.Struct({
 export const Instructions = Schema.Union([
   Schema.String,
   Schema.Struct({
-    all: Schema.optionalKey(Schema.String),
-    locales: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+    all: Schema.optionalKey(Schema.String).annotateKey({
+      description: "Guidance for every locale",
+    }),
+    locales: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)).annotateKey({
+      description: "Guidance for some locales, which follows `all`",
+    }),
   }),
 ]);
 
@@ -145,35 +155,72 @@ export type Instructions = typeof Instructions.Type;
  * @since 0.1.0
  */
 export const Config = Schema.Struct({
-  sourceLocale: Locale,
-  locales: Schema.NonEmptyArray(Locale),
-  layers: Schema.Array(Locale).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
+  sourceLocale: Locale.annotateKey({
+    description: "The locale the catalogs are written in; one of `locales`",
+  }),
+  locales: Schema.NonEmptyArray(Locale).annotateKey({ description: "The locales the app serves" }),
+  layers: Schema.Array(Locale)
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed([])))
+    .annotateKey({
+      description: "Locales that hold text their variants share and aren't served themselves",
+    }),
   variants: Schema.Record(Schema.String, Locale).pipe(
     Schema.withDecodingDefaultKey(Effect.succeed({})),
+    Schema.annotateKey({
+      description: "Regional variants and their parents; a variant holds only what differs",
+    }),
   ),
   fallbacks: Schema.Record(Schema.String, Schema.Array(Locale)).pipe(
     Schema.withDecodingDefaultKey(Effect.succeed({})),
+    Schema.annotateKey({
+      description: "The locales to fall back along, for a locale whose CLDR parents aren't right",
+    }),
   ),
-  pseudoLocales: Schema.Array(PseudoLocale).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
-  catalogs: Schema.NonEmptyArray(Schema.String),
-  outDir: Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed("generated/l10n"))),
+  pseudoLocales: Schema.Array(PseudoLocale)
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed([])))
+    .annotateKey({ description: "Pseudo-locales to generate, for development only" }),
+  catalogs: Schema.NonEmptyArray(Schema.String).annotateKey({
+    description: "Globs of the modules that export the messages, relative to the config",
+  }),
+  outDir: Schema.String.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed("generated/l10n")),
+  ).annotateKey({ description: "Where the output goes, in a directory per target" }),
   translations: Translations.pipe(
     Schema.withDecodingDefaultKey(
       Effect.succeed({ format: "json" as const, dir: "translations", modules: false }),
     ),
+    Schema.annotateKey({
+      description: "Where the translations are; JSON files in `translations/` without it",
+    }),
   ),
   functions: Schema.Array(Schema.declare(isFunction, { expected: "a MessageFunction" })).pipe(
     Schema.withDecodingDefaultKey(Effect.succeed([])),
+    Schema.annotateKey({ description: "The project's own MessageFormat functions" }),
   ),
   targets: Schema.Array(Schema.declare(isTarget, { expected: "a target" })).pipe(
     Schema.withDecodingDefaultKey(Effect.succeed([])),
+    Schema.annotateKey({ description: "What to compile the messages to, such as `web({ … })`" }),
   ),
-  usedIn: Schema.Array(Schema.String).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
-  requiresReview: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
-  timeZone: Schema.optionalKey(TimeZone),
-  severities: Severities.pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
-  translator: Schema.optionalKey(Schema.declare(isTranslator, { expected: "a Translator" })),
-  instructions: Schema.optionalKey(Instructions),
+  usedIn: Schema.Array(Schema.String)
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed([])))
+    .annotateKey({
+      description: "Globs of the app's own code, for `validate` to find unused messages",
+    }),
+  requiresReview: Schema.Boolean.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(false)),
+  ).annotateKey({ description: "Whether a person must review every translation before it ships" }),
+  timeZone: Schema.optionalKey(TimeZone).annotateKey({
+    description: "The IANA time zone dates and times are in; without it, the host's",
+  }),
+  severities: Severities.pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))).annotateKey({
+    description: "Severity overrides, by diagnostic code",
+  }),
+  translator: Schema.optionalKey(
+    Schema.declare(isTranslator, { expected: "a Translator" }),
+  ).annotateKey({ description: "The service that `translate` drafts translations with" }),
+  instructions: Schema.optionalKey(Instructions).annotateKey({
+    description: "Guidance for the translator, such as a glossary or a tone",
+  }),
 }).check(
   Schema.makeFilter(
     (config) =>

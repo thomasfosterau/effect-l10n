@@ -1,6 +1,6 @@
 # Authoring
 
-How a project's source messages, catalogs, config and translations fit together. The API reference is in each module's doc comments.
+How a project's source messages, catalogs, config and translations fit together. [Config](config.md) lists every config key, and the API reference is in each module's doc comments.
 
 ## Messages
 
@@ -67,6 +67,10 @@ Locales are canonical BCP 47 tags. A locale without a translation falls back alo
 
 A regional variant holds only the messages that differ from its parent. Text several variants share goes in a layer: a locale with translations that isn't served itself.
 
+<!-- sample
+import { defineConfig } from "@thomasfosterau/effect-l10n/Config";
+-->
+
 ```ts
 export default defineConfig({
   sourceLocale: "en",
@@ -82,6 +86,10 @@ Here `translations/en-001.json` holds `colour` once for Australia and Britain, `
 ### Pseudo-locales
 
 A pseudo-locale is the source text made strange, to show untranslated strings, cramped layouts and left-to-right assumptions before any translation exists. `pseudoLocales` generates them, and every target serves them like any other locale:
+
+<!-- sample
+import { defineConfig } from "@thomasfosterau/effect-l10n/Config";
+-->
 
 ```ts
 export default defineConfig({
@@ -102,6 +110,11 @@ Only literal text changes: variables, functions, markup and selectors stay as th
 
 A date or time placeholder formats in the zone its `timeZone` option names, and otherwise in the host's. `timeZone` in the config sets the zone for those without the option, so that a server and a browser render the same text:
 
+<!-- sample
+import { defineConfig } from "@thomasfosterau/effect-l10n/Config";
+import { rest } from "./rest";
+-->
+
 ```ts
 export default defineConfig({
   // ...
@@ -118,6 +131,11 @@ Translations live in `translations.dir`: JSON files, which suit tools and transl
 ### In TypeScript
 
 Opt in explicitly in `effect-l10n.config.ts` (or pass `--translation-modules` to `effect-l10n init`):
+
+<!-- sample
+import { defineConfig } from "@thomasfosterau/effect-l10n/Config";
+import { rest } from "./rest";
+-->
 
 ```ts
 export default defineConfig({
@@ -141,6 +159,12 @@ export default Translation.make(catalog, "de", {
 
 A translation can also be built with `Mf`: a fragment, or a function that receives the source's parameters as variables, which formats them its own way if it likes. Either is held to the source's variables like a string:
 
+<!-- sample
+import * as Mf from "@thomasfosterau/effect-l10n/Mf";
+import * as Translation from "@thomasfosterau/effect-l10n/Translation";
+import * as catalog from "./src/app.messages";
+-->
+
 ```ts
 export default Translation.make(catalog, "de", {
   greeting: ({ name }) => Mf.t`Hallo, ${name}!`,
@@ -152,7 +176,7 @@ export default Translation.make(catalog, "de", {
 
 ### In JSON
 
-Until the interchange formats land, other translations are JSON files, one per locale:
+Other translations are JSON files, one per locale:
 
 ```json
 {
@@ -180,6 +204,10 @@ Each translation is checked against its source message: `unknown-variable` and `
 
 By default a draft ships as soon as it is written. To hold it back until a person has checked it, set `requiresReview: true` on a message whose wording matters, such as legal or safety text, or in the config for every message:
 
+<!-- sample
+import * as Message from "@thomasfosterau/effect-l10n/Message";
+-->
+
 ```ts
 export const terms = Message.make("By continuing you accept…", { requiresReview: true });
 ```
@@ -191,6 +219,11 @@ Each translation of such a message that nobody has vouched for is then an `unrev
 ### Missing translations fail the build
 
 A served locale that isn't partial must translate every message: `missing-translation` is an error, so `compile` and `validate` exit with 1 until every message has a translation somewhere along the locale's chain, the source excepted. A regional variant or layer never misses one. To ship while translations are under way, lower the finding in the config:
+
+<!-- sample
+import { defineConfig } from "@thomasfosterau/effect-l10n/Config";
+import { rest } from "./rest";
+-->
 
 ```ts
 export default defineConfig({
@@ -204,6 +237,11 @@ export default defineConfig({
 ### Unused messages
 
 List the app's own code in `usedIn`, as globs relative to the config, and `validate` reports a message that nothing in it uses as an `unused-message` warning:
+
+<!-- sample
+import { defineConfig } from "@thomasfosterau/effect-l10n/Config";
+import { rest } from "./rest";
+-->
 
 ```ts
 export default defineConfig({
@@ -223,8 +261,12 @@ The catalogs, the output directory, `node_modules` and `.d.ts` files are never s
 
 A config's `translator` drafts translations with a model. It is a `Translator` service: one function from a request to the drafted text and the `agent` (`provider` and `model`) that wrote it. Wrap any model client in one:
 
+<!-- sample
+import { rest } from "./rest";
+-->
+
 ```ts
-import { defineConfig } from "@thomasfosterau/effect-l10n";
+import { defineConfig } from "@thomasfosterau/effect-l10n/Config";
 import * as Effect from "effect/Effect";
 
 export default defineConfig({
@@ -244,6 +286,15 @@ A request has the source and target locale and the text, and, where the project 
 - `instructions`: the config's own guidance, such as a glossary, tone or form of address.
 
 `instructions` in the config is one text for every locale, or `all` for every locale with `locales` for some, which follows it:
+
+<!-- sample
+import { defineConfig } from "@thomasfosterau/effect-l10n/Config";
+import { rest } from "./rest";
+export default defineConfig({
+  ...rest,
+// sample
+});
+-->
 
 ```ts
 instructions: { all: "Keep product names in English.", locales: { de: "Address the reader as Sie." } },

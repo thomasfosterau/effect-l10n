@@ -1,0 +1,26 @@
+{
+  "name": "@thomasfosterau/effect-l10n-docs",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@effect/platform-node-shared": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@sveltejs/kit": "catalog:",
+    "@thomasfosterau/effect-l10n": "workspace:*",
+    "@thomasfosterau/effect-l10n-android": "workspace:*",
+    "@thomasfosterau/effect-l10n-apple": "workspace:*",
+    "@thomasfosterau/effect-l10n-svelte": "workspace:*",
+    "@thomasfosterau/effect-l10n-unplugin": "workspace:*",
+    "@thomasfosterau/effect-l10n-vite": "workspace:*",
+    "@thomasfosterau/effect-l10n-web": "workspace:*",
+    "@types/node": "catalog:",
+    "@typescript/native": "catalog:",
+    "effect": "catalog:",
+    "esbuild": "catalog:",
+    "svelte": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:",
+    "vitepress": "catalog:"
+  }
+}

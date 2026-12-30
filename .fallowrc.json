@@ -7,9 +7,20 @@
     "vite.config.ts",
     "vite.package.ts",
     "packages/*/vite.config.ts",
-    "packages/web/src/runtime/*.ts"
+    "packages/web/src/runtime/*.ts",
+    "docs/.vitepress/config.ts",
+    "docs/.vitepress/theme/index.ts",
+    "docs/api/*.paths.ts",
+    "docs/internal/*.test.ts",
+    "docs/check.ts",
+    "docs/samples/**/*.ts"
   ],
-  "ignorePatterns": ["packages/*/src/**/__golden__/**", "examples/**"],
+  "ignorePatterns": [
+    "packages/*/src/**/__golden__/**",
+    "examples/**",
+    "docs/.samples/**",
+    "docs/samples/generated/**"
+  ],
   "ignoreDependencies": ["@arethetypeswrong/cli", "@sveltejs/package", "effect"],
   "rules": {
     "unused-files": "error",
@@ -162,7 +173,8 @@
         "vite.config.ts",
         "vite.package.ts",
         "packages/*/vite.config.ts",
-        "packages/web/embed.ts"
+        "packages/web/embed.ts",
+        "docs/**"
       ]
     }
   },

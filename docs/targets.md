@@ -9,13 +9,27 @@ A target needs `@thomasfosterau/effect-l10n` and `effect`, both as peers if you 
 
 ## The target
 
+<!-- sample
+import type * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
+import type * as Effect from "effect/Effect";
+
+declare const problems: (message: Lowering.Message) => ReadonlyArray<Target.Unsupported>;
+declare const files: (
+  project: Lowering.Project,
+  options: typeof Options.Type,
+) => Effect.Effect<Target.FileTree, Target.TargetError>;
+-->
+
 ```ts
+// src/I18nextTarget.ts
 import * as Target from "@thomasfosterau/effect-l10n/compiler/Target";
 import * as Schema from "effect/Schema";
 
+export const Options = Schema.Struct({ namespace: Schema.String });
+
 export const target: Target.Target<typeof Options> = {
   name: "i18next",
-  options: Schema.Struct({ namespace: Schema.String }),
+  options: Options,
   capabilities: {
     selectors: "plural",
     maxSelectors: 1,
@@ -24,9 +38,9 @@ export const target: Target.Target<typeof Options> = {
     markup: "strip",
     hasAccessors: false,
   },
-  check: (message, options) => problems(message),
+  check: (message) => problems(message),
   emit: (project, options) => files(project, options),
-  accessors: (id, options) => [id],
+  accessors: (id) => [id],
 };
 
 export const i18next = Target.make(target);
@@ -87,31 +101,56 @@ Report rather than approximate: an author can reword a message they know about.
 **Check the files.** `Testing.emit` gives the files for some messages, to compare with golden files:
 
 ```ts
-const files =
-  yield *
-  Testing.emit(target, { namespace: "app" }, [
-    { id: "greeting", locales: { en: "Hello, {$name}!", pl: "Cześć, {$name}!" } },
-  ]);
+import * as Testing from "@thomasfosterau/effect-l10n/compiler/Testing";
+import * as Effect from "effect/Effect";
+import { expect, it } from "vite-plus/test";
+import { target } from "./src/I18nextTarget";
+
+it("emits the golden files", async () => {
+  const files = await Effect.runPromise(
+    Testing.emit(target, { namespace: "app" }, [
+      { id: "greeting", locales: { en: "Hello, {$name}!", pl: "Cześć, {$name}!" } },
+    ]),
+  );
+  await expect(files["pl/app.json"]).toMatchFileSnapshot("golden/pl/app.json");
+});
 ```
 
 **Check what they format.** `Testing.compare` formats each case with the target's output and with the reference formatter. `load` reads the emitted files and gives a function that formats with them, on the real platform if a test can run it, or by doing what the platform does:
 
-```ts
-const report =
-  yield *
-  Testing.compare(
-    {
-      target,
-      options: {},
-      bidiIsolation: "none",
-      load: ({ files }) =>
-        Effect.succeed((id, locale, params) => format(files, id, locale, params)),
-    },
-    Testing.samples(),
-  ).pipe(Effect.provide(Testing.reference));
+<!-- sample
+import type { FileTree } from "@thomasfosterau/effect-l10n/compiler/Target";
 
-assert.deepStrictEqual(report.mismatches, []);
-assert.isAbove(report.compared, 400);
+declare const format: (
+  files: FileTree,
+  id: string,
+  locale: string,
+  params: Testing.Params,
+) => Effect.Effect<string>;
+-->
+
+```ts
+import * as Testing from "@thomasfosterau/effect-l10n/compiler/Testing";
+import * as Effect from "effect/Effect";
+import { expect, it } from "vite-plus/test";
+import { target } from "./src/I18nextTarget";
+
+it("formats as the reference does", async () => {
+  const report = await Effect.runPromise(
+    Testing.compare(
+      {
+        target,
+        options: { namespace: "app" },
+        bidiIsolation: "none",
+        load: ({ files }) =>
+          Effect.succeed((id, locale, params) => format(files, id, locale, params)),
+      },
+      Testing.samples(),
+    ).pipe(Effect.provide(Testing.reference)),
+  );
+  expect(report.mismatches).toEqual([]);
+  expect(report.compared).toBeGreaterThan(400);
+});
 ```
 
 - `Testing.samples()` are plural-heavy messages in seven locales, which between them use every plural category. `Testing.conformance` reads cases from the [MessageFormat Working Group's test suite](https://github.com/unicode-org/message-format-wg/tree/main/test/tests). Add cases of your own for what is particular to the platform.

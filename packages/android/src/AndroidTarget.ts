@@ -60,11 +60,19 @@ const Identifier = Schema.String.check(
  * @since 0.3.0
  */
 export const KotlinOptions = Schema.Struct({
-  package: PackageName,
-  namespace: Schema.optionalKey(PackageName),
-  name: withDefault(Identifier, "L10n"),
-  access: withDefault(Schema.Literals(["public", "internal"]), "public"),
-  compose: withDefault(Schema.Boolean, false),
+  package: PackageName.annotateKey({ description: "The package the accessors are in" }),
+  namespace: Schema.optionalKey(PackageName).annotateKey({
+    description: "The Gradle module's `namespace`, where its `R` is; `package` without it",
+  }),
+  name: withDefault(Identifier, "L10n").annotateKey({
+    description: "The accessors' object; the support code is `<name>Support`",
+  }),
+  access: withDefault(Schema.Literals(["public", "internal"]), "public").annotateKey({
+    description: "The accessors' visibility",
+  }),
+  compose: withDefault(Schema.Boolean, false).annotateKey({
+    description: "Also emit `@Composable` variants, which need Compose UI 1.9 or later",
+  }),
 });
 
 /**
@@ -87,17 +95,28 @@ export type KotlinOptions = typeof KotlinOptions.Type;
  * @since 0.3.0
  */
 export const Options = Schema.Struct({
-  kotlin: Schema.Union([Schema.Literal(false), KotlinOptions]),
+  kotlin: Schema.Union([Schema.Literal(false), KotlinOptions]).annotateKey({
+    description: "The accessors' settings; `false` emits only resources",
+  }),
   file: withDefault(
     Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9_]*$/, { identifier: "ResourceFile" })),
     "strings",
-  ),
+  ).annotateKey({
+    description: "The resource files' name, for a module that has a `strings.xml` of its own",
+  }),
   prefix: withDefault(
     Schema.String.check(Schema.isPattern(/^(?:[A-Za-z_]\w*)?$/, { identifier: "ResourcePrefix" })),
     "",
-  ),
-  markup: withDefault(Schema.Literals(["strip", "html"]), "strip"),
-  bidiIsolation: withDefault(Schema.Literals(["default", "none"]), "default"),
+  ).annotateKey({
+    description: "What every resource name starts with, for a module with a `resourcePrefix`",
+  }),
+  markup: withDefault(Schema.Literals(["strip", "html"]), "strip").annotateKey({
+    description: "`strip` drops markup; `html` writes it as HTML for `Html.fromHtml`",
+  }),
+  bidiIsolation: withDefault(Schema.Literals(["default", "none"]), "default").annotateKey({
+    description:
+      "`default` wraps placeholders in Unicode isolates as the reference formatter does; `none` doesn't",
+  }),
 });
 
 /**

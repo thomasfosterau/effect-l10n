@@ -4,6 +4,7 @@
 packages:
   - packages/*
   - examples/*
+  - docs
 
 catalogMode: strict
 
@@ -77,6 +78,9 @@ catalog:
   # `vite` and `vitest` must equal what this vite-plus pins; `vp migrate`
   # re-pins them.
   vite-plus: 1.12.0
+  # The documentation site (docs). Exact: VitePress 2, the first on Vite 8, is
+  # an alpha, whose releases may break each other.
+  vitepress: 2.0.0-alpha.21
   vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
   vitest: 5.1.2
 

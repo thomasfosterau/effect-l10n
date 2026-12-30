@@ -43,20 +43,7 @@ export default defineConfig({
 });
 ```
 
-The target writes to `<outDir>/android/`. Its options:
-
-| Option             | Default          | What it does                                                                                     |
-| ------------------ | ---------------- | ------------------------------------------------------------------------------------------------ |
-| `kotlin`           | required         | The accessors' settings, below; `false` emits only resources                                     |
-| `kotlin.package`   | required         | The package the accessors are in                                                                 |
-| `kotlin.namespace` | `kotlin.package` | The Gradle module's `namespace`, where its `R` is                                                |
-| `kotlin.name`      | `"L10n"`         | The accessors' object                                                                            |
-| `kotlin.access`    | `"public"`       | Their visibility: `public` or `internal`                                                         |
-| `kotlin.compose`   | `false`          | Also emit `@Composable` variants, which need Compose UI 1.9 or later                             |
-| `file`             | `"strings"`      | The resource files' name, for a module that has a `strings.xml` of its own                       |
-| `prefix`           | `""`             | What every resource name starts with, for a module with a `resourcePrefix`                       |
-| `markup`           | `"strip"`        | `strip` drops markup; `html` writes it as HTML for `Html.fromHtml`                               |
-| `bidiIsolation`    | `"default"`      | `default` wraps placeholders in Unicode isolates as the reference formatter does; `none` doesn't |
+The target writes to `<outDir>/android/`. [Config](config.md#the-android-target) lists its options: the accessors' package, name and visibility, whether to emit Compose variants, the resource files' name and prefix, what to do with markup, and bidi isolation. `kotlin: false` emits only resources.
 
 ### 3. Write messages
 

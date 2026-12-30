@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // The samples project stands in for each page's: its messages and output
+    // are found from a sample as if they were beside it.
+    "rootDirs": [
+      "samples",
+      ".samples/adapters",
+      ".samples/authoring",
+      ".samples/getting-started",
+      ".samples/migrating",
+      ".samples/vite",
+      ".samples/web"
+    ],
+    "paths": { "virtual:effect-l10n/*": ["./samples/generated/l10n/web/*"] },
+    "declaration": false,
+    "noUnusedLocals": false
+  },
+  "include": [".samples/**/*", "samples/generated/l10n/web/*.d.ts"],
+  "exclude": []
+}

@@ -1,0 +1,13 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client"],
+    // Node runs check.ts as it is.
+    "allowImportingTsExtensions": true,
+    "allowJs": true,
+    "checkJs": true
+  },
+  "include": ["*.ts", ".vitepress/*.ts", ".vitepress/theme", "api/*.ts", "internal", "samples"],
+  "exclude": ["samples/generated"]
+}
