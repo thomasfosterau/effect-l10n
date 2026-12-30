@@ -21,6 +21,7 @@ internal object L10nExpectations {
         message12(),
         message13(),
         message14(),
+        message15(),
     ).flatten()
 
     private fun message0(): List<Expectation> = listOf(
@@ -117,6 +118,33 @@ internal object L10nExpectations {
     )
 
     private fun message3(): List<Expectation> = listOf(
+        Expectation("en", "basket.added", "0 items added on March 14, 2026") { L10n.Basket.added(it, count = 0, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("en", "basket.added", "1 item added on March 14, 2026") { L10n.Basket.added(it, count = 1, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("en", "basket.added", "2 items added on March 14, 2026") { L10n.Basket.added(it, count = 2, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("en", "basket.added", "21 items added on March 14, 2026") { L10n.Basket.added(it, count = 21, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("de", "basket.added", "0 items added on March 14, 2026") { L10n.Basket.added(it, count = 0, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("de", "basket.added", "1 item added on March 14, 2026") { L10n.Basket.added(it, count = 1, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("de", "basket.added", "2 items added on March 14, 2026") { L10n.Basket.added(it, count = 2, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("de", "basket.added", "21 items added on March 14, 2026") { L10n.Basket.added(it, count = 21, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("ar", "basket.added", "0 items added on March 14, 2026") { L10n.Basket.added(it, count = 0, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("ar", "basket.added", "1 item added on March 14, 2026") { L10n.Basket.added(it, count = 1, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("ar", "basket.added", "2 items added on March 14, 2026") { L10n.Basket.added(it, count = 2, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("ar", "basket.added", "21 items added on March 14, 2026") { L10n.Basket.added(it, count = 21, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("pl", "basket.added", "0 items added on March 14, 2026") { L10n.Basket.added(it, count = 0, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("pl", "basket.added", "1 item added on March 14, 2026") { L10n.Basket.added(it, count = 1, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("pl", "basket.added", "2 items added on March 14, 2026") { L10n.Basket.added(it, count = 2, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("pl", "basket.added", "21 items added on March 14, 2026") { L10n.Basket.added(it, count = 21, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("ja", "basket.added", "0 items added on March 14, 2026") { L10n.Basket.added(it, count = 0, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("ja", "basket.added", "1 item added on March 14, 2026") { L10n.Basket.added(it, count = 1, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("ja", "basket.added", "2 items added on March 14, 2026") { L10n.Basket.added(it, count = 2, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("ja", "basket.added", "21 items added on March 14, 2026") { L10n.Basket.added(it, count = 21, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("en-AU", "basket.added", "0 items added on 14 March 2026") { L10n.Basket.added(it, count = 0, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("en-AU", "basket.added", "1 item added on 14 March 2026") { L10n.Basket.added(it, count = 1, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("en-AU", "basket.added", "2 items added on 14 March 2026") { L10n.Basket.added(it, count = 2, `when` = Instant.ofEpochMilli(1773491696000L)) },
+        Expectation("en-AU", "basket.added", "21 items added on 14 March 2026") { L10n.Basket.added(it, count = 21, `when` = Instant.ofEpochMilli(1773491696000L)) },
+    )
+
+    private fun message4(): List<Expectation> = listOf(
         Expectation("en", "party.invite", "\u2068Sam\u2069 invited one guest to her party") { L10n.Party.invite(it, gender = "female", guests = 1, host = "Sam") },
         Expectation("en", "party.invite", "\u2068Sam\u2069 invited 2 guests to her party") { L10n.Party.invite(it, gender = "female", guests = 2, host = "Sam") },
         Expectation("en", "party.invite", "\u2068Sam\u2069 invited 5 guests to her party") { L10n.Party.invite(it, gender = "female", guests = 5, host = "Sam") },
@@ -191,7 +219,7 @@ internal object L10nExpectations {
         Expectation("en-AU", "party.invite", "\u2068Sam\u2069 invited 22 guests to their party") { L10n.Party.invite(it, gender = "other", guests = 22, host = "Sam") },
     )
 
-    private fun message4(): List<Expectation> = listOf(
+    private fun message5(): List<Expectation> = listOf(
         Expectation("en", "download.progress", "25% complete") { L10n.Download.progress(it, done = 0.25) },
         Expectation("de", "download.progress", "25\u00A0% erledigt") { L10n.Download.progress(it, done = 0.25) },
         Expectation("ar", "download.progress", "اكتمل \u206725\u200E%\u200E\u2069") { L10n.Download.progress(it, done = 0.25) },
@@ -200,7 +228,7 @@ internal object L10nExpectations {
         Expectation("en-AU", "download.progress", "25% complete") { L10n.Download.progress(it, done = 0.25) },
     )
 
-    private fun message5(): List<Expectation> = listOf(
+    private fun message6(): List<Expectation> = listOf(
         Expectation("en", "photos.saved", "No photos are saved") { L10n.Photos.saved(it, part = 0.0) },
         Expectation("en", "photos.saved", "1% of photos is saved") { L10n.Photos.saved(it, part = 0.01) },
         Expectation("en", "photos.saved", "1% of photos is saved") { L10n.Photos.saved(it, part = 0.0149) },
@@ -263,7 +291,7 @@ internal object L10nExpectations {
         Expectation("en-AU", "photos.saved", "101% of photos are saved") { L10n.Photos.saved(it, part = 1.005) },
     )
 
-    private fun message6(): List<Expectation> = listOf(
+    private fun message7(): List<Expectation> = listOf(
         Expectation("en", "race.place", "You finished 1st") { L10n.Race.place(it, place = 1) },
         Expectation("en", "race.place", "You finished 2nd") { L10n.Race.place(it, place = 2) },
         Expectation("en", "race.place", "You finished 3rd") { L10n.Race.place(it, place = 3) },
@@ -338,7 +366,7 @@ internal object L10nExpectations {
         Expectation("en-AU", "race.place", "You finished 111th") { L10n.Race.place(it, place = 111) },
     )
 
-    private fun message7(): List<Expectation> = listOf(
+    private fun message8(): List<Expectation> = listOf(
         Expectation("en", "trip.distance", "0.0 kilometres") { L10n.Trip.distance(it, km = 0.0) },
         Expectation("en", "trip.distance", "0.5 kilometres") { L10n.Trip.distance(it, km = 0.5) },
         Expectation("en", "trip.distance", "1.0 kilometres") { L10n.Trip.distance(it, km = 1.0) },
@@ -389,7 +417,7 @@ internal object L10nExpectations {
         Expectation("en-AU", "trip.distance", "21.0 kilometres") { L10n.Trip.distance(it, km = 21.0) },
     )
 
-    private fun message8(): List<Expectation> = listOf(
+    private fun message9(): List<Expectation> = listOf(
         Expectation("en", "guests.coming", "\u2068Ana\u2069 coming") { L10n.Guests.coming(it, names = listOf("Ana")) },
         Expectation("en", "guests.coming", "\u2068Ana and Ben\u2069 coming") { L10n.Guests.coming(it, names = listOf("Ana", "Ben")) },
         Expectation("en", "guests.coming", "\u2068Ana, Ben, Cy, and Dee\u2069 coming") { L10n.Guests.coming(it, names = listOf("Ana", "Ben", "Cy", "Dee")) },
@@ -422,7 +450,7 @@ internal object L10nExpectations {
         Expectation("en-AU", "guests.coming", "\u206812 and \u2067نور\u2069\u2069 coming") { L10n.Guests.coming(it, names = listOf("12", "نور")) },
     )
 
-    private fun message9(): List<Expectation> = listOf(
+    private fun message10(): List<Expectation> = listOf(
         Expectation("en", "guests.either", "\u2068Ana\u2069") { L10n.Guests.either(it, names = listOf("Ana")) },
         Expectation("en", "guests.either", "\u2068Ana or Ben\u2069") { L10n.Guests.either(it, names = listOf("Ana", "Ben")) },
         Expectation("en", "guests.either", "\u2068Ana, Ben, Cy, or Dee\u2069") { L10n.Guests.either(it, names = listOf("Ana", "Ben", "Cy", "Dee")) },
@@ -455,7 +483,7 @@ internal object L10nExpectations {
         Expectation("en-AU", "guests.either", "\u206812 or \u2067نور\u2069\u2069") { L10n.Guests.either(it, names = listOf("12", "نور")) },
     )
 
-    private fun message10(): List<Expectation> = listOf(
+    private fun message11(): List<Expectation> = listOf(
         Expectation("en", "guests.short", "\u2068Ana\u2069") { L10n.Guests.short(it, names = listOf("Ana")) },
         Expectation("en", "guests.short", "\u2068Ana & Ben\u2069") { L10n.Guests.short(it, names = listOf("Ana", "Ben")) },
         Expectation("en", "guests.short", "\u2068Ana, Ben, Cy, & Dee\u2069") { L10n.Guests.short(it, names = listOf("Ana", "Ben", "Cy", "Dee")) },
@@ -488,7 +516,7 @@ internal object L10nExpectations {
         Expectation("en-AU", "guests.short", "\u206812 and \u2067نور\u2069\u2069") { L10n.Guests.short(it, names = listOf("12", "نور")) },
     )
 
-    private fun message11(): List<Expectation> = listOf(
+    private fun message12(): List<Expectation> = listOf(
         Expectation("en", "guests.narrow", "\u2068Ana\u2069") { L10n.Guests.narrow(it, names = listOf("Ana")) },
         Expectation("en", "guests.narrow", "\u2068Ana, Ben\u2069") { L10n.Guests.narrow(it, names = listOf("Ana", "Ben")) },
         Expectation("en", "guests.narrow", "\u2068Ana, Ben, Cy, Dee\u2069") { L10n.Guests.narrow(it, names = listOf("Ana", "Ben", "Cy", "Dee")) },
@@ -521,7 +549,7 @@ internal object L10nExpectations {
         Expectation("en-AU", "guests.narrow", "\u206812, \u2067نور\u2069\u2069") { L10n.Guests.narrow(it, names = listOf("12", "نور")) },
     )
 
-    private fun message12(): List<Expectation> = listOf(
+    private fun message13(): List<Expectation> = listOf(
         Expectation("en", "reminder.due", "Due 1,234 days ago") { L10n.Reminder.due(it, n = -1234.0) },
         Expectation("en", "reminder.due", "Due 3 days ago") { L10n.Reminder.due(it, n = -3.0) },
         Expectation("en", "reminder.due", "Due 2 days ago") { L10n.Reminder.due(it, n = -2.0) },
@@ -590,7 +618,7 @@ internal object L10nExpectations {
         Expectation("en-AU", "reminder.due", "Due in 21 days") { L10n.Reminder.due(it, n = 21.0) },
     )
 
-    private fun message13(): List<Expectation> = listOf(
+    private fun message14(): List<Expectation> = listOf(
         Expectation("en", "reminder.weeks", "1,234 wk. ago") { L10n.Reminder.weeks(it, n = -1234.0) },
         Expectation("en", "reminder.weeks", "3 wk. ago") { L10n.Reminder.weeks(it, n = -3.0) },
         Expectation("en", "reminder.weeks", "2 wk. ago") { L10n.Reminder.weeks(it, n = -2.0) },
@@ -659,7 +687,7 @@ internal object L10nExpectations {
         Expectation("en-AU", "reminder.weeks", "in 21 wks") { L10n.Reminder.weeks(it, n = 21.0) },
     )
 
-    private fun message14(): List<Expectation> = listOf(
+    private fun message15(): List<Expectation> = listOf(
         Expectation("en", "reminder.quarter", "1,234 quarters ago") { L10n.Reminder.quarter(it, n = -1234.0) },
         Expectation("en", "reminder.quarter", "3 quarters ago") { L10n.Reminder.quarter(it, n = -3.0) },
         Expectation("en", "reminder.quarter", "2 quarters ago") { L10n.Reminder.quarter(it, n = -2.0) },

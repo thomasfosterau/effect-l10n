@@ -4,6 +4,8 @@
 // rules (as Foundation does), and fills in values formatted by the reference
 // formatter. The Swift formatting of those values is checked on macOS instead.
 import {
+  dispatchesOf,
+  dispatchFor,
   evaluate,
   formatArgs,
   type Inputs,
@@ -12,7 +14,7 @@ import {
   shareResources,
   typesOf,
 } from "@thomasfosterau/effect-l10n/compiler/internal/native";
-import type * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
+import * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -20,7 +22,6 @@ import * as P from "effect/Predicate";
 import * as R from "effect/Record";
 import * as Schema from "effect/Schema";
 import type { Options } from "../AppleTarget";
-import { dispatchInLocale, dispatchesIn, formatLocaleOf } from "../internal/fallback";
 import { resourceOptions } from "../internal/format";
 
 export class SimulationFailed extends Schema.TaggedError<
@@ -155,18 +156,18 @@ export const simulate = (
       Effect.mapError(() => new SimulationFailed({ details: `no ${locale} in ${message.id}` })),
     );
     // A text from another language or script formats in its own locale.
-    const format = formatLocaleOf(locale, String(lowered.from));
+    const format = Lowering.formatLocale(lowered);
     const names = R.keys(typesOf(message));
     const resources = resourceOptions(options);
     const nfcParams = R.mapKeys(params, (k) => k.normalize("NFC"));
     const numberOf = (selector: string) =>
       selectionOf(resolveSelector(lowered.declarations, names, selector), nfcParams);
     const shared =
-      shownIn === undefined ? {} : shareResources(message, dispatchesIn(message, resources));
-    const dispatch = shared[locale]?.dispatch ?? dispatchInLocale(message, lowered, resources);
-    const resource = yield* Effect.fromOption(
-      evaluate(message, locale, dispatch, params, format),
-    ).pipe(Effect.mapError(() => new SimulationFailed({ details: `no branch of ${message.id}` })));
+      shownIn === undefined ? {} : shareResources(message, dispatchesOf(message, resources));
+    const dispatch = shared[locale]?.dispatch ?? dispatchFor(message, lowered, resources);
+    const resource = yield* Effect.fromOption(evaluate(message, locale, dispatch, params)).pipe(
+      Effect.mapError(() => new SimulationFailed({ details: `no branch of ${message.id}` })),
+    );
     const args = yield* formatArgs(resource, format, params, options.bidiIsolation);
     const numbers =
       resource.counts !== undefined
@@ -178,7 +179,7 @@ export const simulate = (
     const shownLowered = R.get(message.locales, shown);
     const pluralLocale = Option.match(shownLowered, {
       onNone: () => format,
-      onSome: (l) => formatLocaleOf(shown, String(l.from)),
+      onSome: Lowering.formatLocale,
     });
     return yield* lookup(catalog, resource.key, shown, pluralLocale, args, numbers, ancestors);
   });

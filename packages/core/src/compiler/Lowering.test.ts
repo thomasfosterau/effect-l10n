@@ -13,6 +13,7 @@ import type { ResolvedOptions } from "../messageformat/MessageValue";
 import { parse } from "../messageformat/Parser";
 import * as Ir from "./Ir";
 import {
+  formatLocale,
   type Capabilities,
   expandCategories,
   type Lowered,
@@ -313,4 +314,16 @@ describe("lowering", () => {
       );
     }),
   );
+});
+
+const formatsIn = (locale: string, from: string) =>
+  formatLocale({ locale: tag(locale), from: tag(from) });
+
+describe("formatLocale", () => {
+  it("is the text's own locale only when its language or script differs", () => {
+    assert.strictEqual(formatsIn("fr", "en"), "en");
+    assert.strictEqual(formatsIn("en-AU", "en-001"), "en-AU");
+    assert.strictEqual(formatsIn("zh-TW", "zh"), "zh");
+    assert.strictEqual(formatsIn("zh-HK", "zh-Hant"), "zh-HK");
+  });
 });

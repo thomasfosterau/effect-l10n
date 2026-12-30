@@ -185,7 +185,7 @@ describe("AndroidTarget", () => {
       const files = yield* emit(
         [
           { id: "brand", doNotTranslate: true, locales: { en: "Basket", de: "Basket" } },
-          // Its text is the same, but its categories aren't.
+          // Its text is English, with English plurals, in every table.
           {
             id: "units",
             doNotTranslate: true,
@@ -202,9 +202,37 @@ describe("AndroidTarget", () => {
         '<string name="brand" translatable="false">Basket</string>',
       );
       assert.notInclude(files["res/values-de/strings.xml"], "brand");
-      assert.include(files["res/values/strings.xml"], '<plurals name="units">');
-      assert.include(files["res/values-pl/strings.xml"], '<plurals name="units">');
+      assert.include(
+        files["res/values/strings.xml"],
+        '<plurals name="units" translatable="false">',
+      );
+      assert.notInclude(files["res/values-pl/strings.xml"], "units");
     }),
+  );
+
+  it.effect(
+    "gives an untranslated plural its table's categories, or an accessor that chooses",
+    () =>
+      Effect.gen(function* () {
+        const sources = [
+          {
+            id: "units",
+            locales: { en: ".input {$n :integer} .match $n one {{{$n} unit}} * {{{$n} units}}" },
+          },
+          { id: "served", locales: { en: "Yes", pl: "Tak" } },
+        ];
+        const raw = yield* emit(sources, { kotlin: false });
+        const table = readTable(raw["res/values-pl/strings.xml"] ?? "");
+        assert.deepStrictEqual(table.plurals["units"], {
+          one: "%1$s unit",
+          few: "%1$s units",
+          many: "%1$s units",
+          other: "%1$s units",
+        });
+        const files = yield* emit(sources, { kotlin });
+        const accessor = files["kotlin/com/example/l10n/L10n.kt"] ?? "";
+        assert.match(accessor, /"pl" -> \{[^]*cardinal\([^]*, "en"\)/);
+      }),
   );
 
   it.effect("fails when two messages need one name", () =>

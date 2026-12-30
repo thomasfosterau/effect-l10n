@@ -69,7 +69,7 @@ A target without accessors has nowhere to put what its files can't hold, so the 
 Three things are easy to miss:
 
 - With `selectors: "plural"`, a plural `Switch` has a case for each of the locale's plural categories, `other` included. Each case is a `Chain` of its own pattern and the `*` one. The first pattern in a chain always matches, so take that.
-- A message has a text in every locale the project serves. Where it isn't translated, that is the text it falls back to, and `from` says which locale it came from.
+- A message has a text in every locale the project serves. Where it isn't translated, that is the text it falls back to, and `from` says which locale it came from. Format it in the locale `Lowering.formatLocale` gives: English shown in a French app has English plurals, numbers, dates and direction. `Testing.compare` expects that of a case in a locale its message has no text in.
 - `:integer` and `:percent` select by the digits they show, not the value: 1.5 as an `:integer` is 1, which is `one` in English. A platform that selects by the value differs on those.
 
 `Plan.evaluate` is the reference semantics of a plan. The [`debug` target](compiler.md) writes the lowered project as JSON, which shows what `emit` receives.

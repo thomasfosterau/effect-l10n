@@ -12,6 +12,7 @@ export interface SupportOptions {
   readonly name: string;
   /** The Kotlin expressions for the marker resources. */
   readonly markers: Markers;
+  /** Every locale a text formats in: the project's, and any a text fell back to. */
   readonly locales: ReadonlyArray<string>;
   readonly timeZone: Option.Option<string>;
   readonly html: boolean;

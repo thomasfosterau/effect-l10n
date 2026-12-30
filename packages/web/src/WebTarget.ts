@@ -7,7 +7,7 @@
  * @since 0.1.0
  */
 import type * as Config from "@thomasfosterau/effect-l10n/Config";
-import type * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
+import * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
 import { directionOf } from "@thomasfosterau/effect-l10n/messageformat/Formatter";
 import { type FileTree, make, type Target } from "@thomasfosterau/effect-l10n/compiler/Target";
 import * as Arr from "effect/Array";
@@ -21,7 +21,6 @@ import { helpersUsed, hoist, implementation, quote } from "./internal/codegen";
 import {
   type Chains,
   chainsOf,
-  formatLocaleOf,
   formatLocalesOf,
   negotiationParents,
   ownImplementations,
@@ -354,7 +353,7 @@ const perLocaleModule = (
     Arr.map(hoisted.sites, (site) => `${site}\n\n`),
     "",
   );
-  const format = formatLocaleOf(locale, String(lowered.from));
+  const format = Lowering.formatLocale(lowered);
   const body = `${sites}${docComment(message)}export const ${identifierOf(message.id)}${
     output === "ts" ? `: ${messageType(message, message.params)}` : ""
   } = /* @__PURE__ */ $fixed(${quote(format)}, ${quote(directionOf(format))}, ${Arr.join(

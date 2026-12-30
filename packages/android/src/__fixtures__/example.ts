@@ -26,6 +26,8 @@ export const cases: R.ReadonlyRecord<string, ReadonlyArray<Inputs>> = {
   greeting: [{ name: "Ana" }, { name: "سارة" }, { name: "100% %1$s <b>" }],
   "basket.items": Arr.map([0, 1, 2, 3, 5, 11, 22, 100, 1234, 1_000_000], (count) => ({ count })),
   "basket.total": [{ amount: 1234.5, when }],
+  // Only in English, whose plurals and dates it has in every language.
+  "basket.added": Arr.map([0, 1, 2, 21], (count) => ({ count, when })),
   "party.invite": Arr.flatMap(["female", "male", "other"], (gender) =>
     Arr.map([1, 2, 5, 22], (guests) => ({ host: "Sam", gender, guests })),
   ),

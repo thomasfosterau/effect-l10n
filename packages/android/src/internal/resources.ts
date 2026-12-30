@@ -63,6 +63,19 @@ const element = (
 ): string => {
   const name = `name="${names[resource.key] ?? resource.key}"`;
   const takesArgs = Arr.isReadonlyArrayNonEmpty(resource.args);
+  // A text from another language has that language's categories, in a table for this one.
+  const inTable = (categories: Extract<ResourceBody, { _tag: "Plural" }>["categories"]) =>
+    Arr.flatMap(categoriesOf(locale, "cardinal"), (category) =>
+      Option.toArray(
+        Option.map(
+          Option.orElse(
+            Arr.findFirst(categories, (c) => c.category === category),
+            () => Arr.findFirst(categories, (c) => c.category === "other"),
+          ),
+          ({ format }) => ({ category, format }),
+        ),
+      ),
+    );
   const textOf = (format: Parameters<typeof formatString>[0]) =>
     escapeResource(formatString(format, takesArgs));
   if (Arr.contains(plurals, resource.key)) {
@@ -70,7 +83,7 @@ const element = (
       // Android's lint has a locale without one of its categories as an error.
       Text: ({ format }) =>
         Arr.map(categoriesOf(locale, "cardinal"), (category) => ({ category, format })),
-      Plural: ({ categories }) => categories,
+      Plural: ({ categories }) => inTable(categories),
     });
     return `    <plurals ${name}${attributes}>\n${Arr.join(
       Arr.map(

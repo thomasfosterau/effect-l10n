@@ -58,6 +58,19 @@ public enum LegacyL10n {
         return LegacyL10nSupport.string("basket.total", [LegacyL10nSupport.currency(amount, code: "EUR", presentation: .standard, hidden: false, accounting: false, .init(integer: 1, fraction: 2...2, rounding: .toNearestOrAwayFromZero), __locale), LegacyL10nSupport.date(when, template: "yMMMMd", timeZone: nil, calendar: nil, locale: __locale)], __localization)
       }
     }
+
+    /// What was added to the basket, and when: not translated yet
+    public static func added(count: Int, when: Date) -> String {
+      let __localization = LegacyL10nSupport.localization()
+      switch __localization {
+      case "de", "ar", "pl", "ja":
+        let __locale = Locale(identifier: "en")
+        return LegacyL10nSupport.string("basket.added", [LegacyL10nSupport.decimal(Double(count).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale), LegacyL10nSupport.date(when, template: "yMMMMd", timeZone: nil, calendar: nil, locale: __locale), LegacyL10nSupport.count(Double(count).rounded(.towardZero))], __localization, "en")
+      default:
+        let __locale = Locale(identifier: __localization)
+        return LegacyL10nSupport.string("basket.added", [LegacyL10nSupport.decimal(Double(count).rounded(.towardZero), .init(integer: 1, fraction: 0...0, rounding: .toNearestOrAwayFromZero), __locale), LegacyL10nSupport.date(when, template: "yMMMMd", timeZone: nil, calendar: nil, locale: __locale), LegacyL10nSupport.count(Double(count).rounded(.towardZero))], __localization)
+      }
+    }
   }
 
   public enum Party {

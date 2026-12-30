@@ -130,7 +130,7 @@ Text(L10n.greeting(name = "Ana"))
 
 A message ID becomes nested objects and a function: `basket.items` is `L10n.Basket.items(resources, count)`. Parameters are typed from the functions the source reads them through: `Instant` for `:date`, `:time` and `:datetime`; `Int` when only `:integer` or `:offset` reads it; `Double` for other numbers; `List<String>` for `:l10n:list`; `String` otherwise. A message's description and context become its KDoc and the resource's comment for translators. The Kotlin builds without warnings, in explicit API mode too.
 
-The language is whichever one Android found the resources in, so the text, its plural rules and its number formats always agree. For another, pass the resources of a context made with `createConfigurationContext`.
+The language is whichever one Android found the resources in, so the text, its plural rules and its number formats always agree. A message with no translation there shows text from another language or script, and the accessor formats that in its own: English in a French app has English plurals, numbers, dates and direction. Text inherited within a language keeps the app's locale, so `en-AU` text from `en-001` has Australian dates. For another language, pass the resources of a context made with `createConfigurationContext`.
 
 ### HTML
 
@@ -160,13 +160,13 @@ With accessors, two more resources in each table tell them about it: `l10n_local
 ## How messages map
 
 - **Resource names** are the message ID in `snake_case`: `checkout.totalPrice` is `checkout_total_price`. Two messages that need the same name are an error.
-- **Plural selection on one cardinal selector** (`:number`, `:integer`, `:percent`) is a `<plurals>`, so translators see one entry with `one`, `few`, `other` and so on. Exact keys (`0`) are separate resources, `<id>__count_0`.
+- **Plural selection on one cardinal selector** (`:number`, `:integer`, `:percent`) is a `<plurals>`, so translators see one entry with `one`, `few`, `other` and so on. Exact keys (`0`) are separate resources, `<id>__count_0`. A message that isn't translated into every language is a `<string>` per category instead (`<id>__count_one`), because one language's table may not be able to hold another's categories.
 - **Every other selector** (`:string`, a second plural, `select=ordinal`, `select=exact`) is decided in Kotlin, which picks between resources named after the keys (`<id>__gender_female`, `<id>__place_few`).
 - **Plural categories** come from CLDR's rules, generated into `<name>Support.kt` for the project's locales, and are read from the number's digits as its options show them, as `Intl.PluralRules` does: `1.0` is `other` in English. `Resources.getQuantityString` can't be used on its own: it takes an `Int`, and follows the rules of the device's first language even when the text is in another.
 - **Placeholders** are formatted in Kotlin with `android.icu`, set up as the reference formatter sets up `Intl`, and passed to the resource as `%1$s`. Literal text and fallbacks are written into the resource.
 - **Lists** (`:l10n:list`) and **relative times** (`:l10n:relativeTime`) use CLDR's patterns, as Node's ICU ships them, written into the accessor for each locale. A list item that runs the other way from the locale goes in a bidi isolate, as in the reference, unless `bidiIsolation` is `none`.
 
-With `kotlin: false`, nothing makes the choices or formats the values: the app has to, from the names above. `validate` then finds a message used only by its own name, not by one of its keys' (`party_invite__gender_female`).
+With `kotlin: false`, nothing makes the choices or formats the values: the app has to, from the names above. Plurals are then always `<plurals>`, and Android picks a category by its own rules, for untranslated text too. `validate` then finds a message used only by its own name, not by one of its keys' (`party_invite__gender_female`).
 
 Linux CI checks the resources against the reference formatter, over the MessageFormat 2 conformance suite and plural-heavy messages; compiles them with `aapt2`; and builds, lints and tests `examples/android`, whose Robolectric tests compare each accessor's output with the reference's in English (and `en-AU`), German, Arabic, Polish and Japanese.
 

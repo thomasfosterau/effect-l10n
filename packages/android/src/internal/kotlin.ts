@@ -90,8 +90,10 @@ export interface Scope {
   readonly names: R.ReadonlyRecord<string, string>;
   /** The support object's name. */
   readonly support: string;
-  /** The locale the code is for. */
+  /** The locale the text formats in. */
   readonly locale: string;
+  /** Whether that is the localization the code is for, rather than the one its text fell back to. */
+  readonly isOwn: boolean;
   /** The Kotlin expression for a resource: `R.string.greeting`. */
   readonly resourceId: (key: string) => string;
   /** Whether a key is a `<plurals>`. */
@@ -102,6 +104,10 @@ export interface Scope {
 
 /** The generated code's name for the localization the resources are in. */
 export const localizationName = "_l";
+
+/** Kotlin for the tag of the locale the text formats in. */
+const localizationCode = ({ isOwn, locale }: Scope): string =>
+  isOwn ? localizationName : kotlinString(locale);
 
 const nameOf = (scope: Scope, param: string): string =>
   scope.names[param] ?? kotlinIdentifier(param);
@@ -377,7 +383,7 @@ const relativeTimeCode = (scope: Scope, value: Call): string => {
     `past = ${patterns(past)}`,
     `future = ${patterns(future)}`,
     `named = ${mapCode(Arr.map(named, ([n, text]) => [doubleLiteral(n), text] as const))}`,
-    `localization = ${localizationName}`,
+    `localization = ${localizationCode(scope)}`,
   ]);
 };
 
@@ -396,7 +402,7 @@ const temporalCode = (scope: Scope, v: Call): string => {
     kotlinString(dateSkeleton(v)),
     `zone = ${zoneCode}`,
     ...(calendar === "" ? [] : [`calendar = ${kotlinString(calendar)}`]),
-    `localization = ${localizationName}`,
+    `localization = ${localizationCode(scope)}`,
   ]);
 };
 
@@ -418,7 +424,7 @@ const currencyCode = (scope: Scope, v: Call): string => {
       Match.orElse(() => "SYMBOL"),
     )}`,
     styleCode(scope, resolvedFor(v), hasKnownDigits(v)),
-    localizationName,
+    localizationCode(scope),
     ...(literalOr(v.options, "currencySign", "") === "accounting" ? ["accounting = true"] : []),
   ]);
 };
@@ -436,11 +442,11 @@ const unitCode = (scope: Scope, v: Call): string => {
     `MeasureUnit.${unit.toUpperCase().replaceAll("-", "_")}`,
     `MeasureFormat.FormatWidth.${width}`,
     styleCode(scope, resolvedFor(v)),
-    localizationName,
+    localizationCode(scope),
   ]);
 };
 
-/** Kotlin that formats a value as the reference would, in the resources' localization. */
+/** Kotlin that formats a value as the reference would, in the text's locale. */
 const formatCode = (scope: Scope, value: Value): string =>
   Value.$match(value, {
     Literal: (v) => kotlinString(v.text),
@@ -455,7 +461,7 @@ const formatCode = (scope: Scope, value: Value): string =>
           callCode(`${scope.support}.decimal`, [
             numberCode(scope, v),
             styleCode(scope, resolvedOf({})),
-            localizationName,
+            localizationCode(scope),
           ]),
         ),
       ),
@@ -470,7 +476,7 @@ const formatCode = (scope: Scope, value: Value): string =>
       return callCode(`${scope.support}.${v.fn === "percent" ? "percent" : "decimal"}`, [
         numberCode(scope, v),
         styleCode(scope, resolvedFor(v)),
-        localizationName,
+        localizationCode(scope),
       ]);
     },
   });
@@ -478,7 +484,7 @@ const formatCode = (scope: Scope, value: Value): string =>
 const categoryCode = (scope: Scope, selector: Selector, digits: string): string =>
   callCode(`${scope.support}.${selector.how === "ordinal" ? "ordinal" : "cardinal"}`, [
     digits,
-    localizationName,
+    localizationCode(scope),
   ]);
 
 const digitsCode = (scope: Scope, selector: Selector, number: string): string =>

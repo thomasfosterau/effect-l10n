@@ -36,6 +36,13 @@
       }
     },
     {
+      "id": "basket.added",
+      "description": "What was added to the basket, and when: not translated yet",
+      "locales": {
+        "en": ".input {$count :integer} .match $count one {{{$count} item added on {$when :date length=long}}} * {{{$count} items added on {$when :date length=long}}}"
+      }
+    },
+    {
       "id": "party.invite",
       "description": "Who invited how many guests",
       "locales": {

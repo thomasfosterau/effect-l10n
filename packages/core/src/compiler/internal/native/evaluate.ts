@@ -11,7 +11,7 @@ import * as R from "effect/Record";
 import * as Str from "effect/String";
 import * as DataModel from "../../../messageformat/DataModel";
 import { formatToParts, type Part } from "../../../messageformat/Formatter";
-import type * as Lowering from "../../Lowering";
+import * as Lowering from "../../Lowering";
 import { Dispatch, type Resource } from "./dispatch";
 import { digitsOptionsOf } from "./numbers";
 import { operandsOf, rulesOf, select } from "./plurals";
@@ -124,17 +124,17 @@ const isIn = (selector: Selector, n: number, locale: string) => {
 
 /**
  * The resource an accessor's decisions lead to, the first world a value is
- * in deciding each. `categoryLocale` picks a plural or ordinal category:
- * the locale whose text it is when that differs from `locale`.
+ * in deciding each.
  */
 export const evaluate = (
   message: Lowering.Message,
   locale: string,
   dispatch: Dispatch,
   params: Inputs,
-  categoryLocale: string = locale,
 ): Option.Option<Resource> => {
-  const declarations = message.locales[locale]?.declarations ?? [];
+  const lowered = message.locales[locale];
+  const declarations = lowered?.declarations ?? [];
+  const formatLocale = lowered === undefined ? locale : Lowering.formatLocale(lowered);
   const named = R.mapKeys(params, (name) => name.normalize("NFC"));
   const go = (tree: Dispatch): Option.Option<Resource> =>
     Dispatch.$match(tree, {
@@ -145,7 +145,7 @@ export const evaluate = (
         const holds =
           selector.how === "string"
             ? (world: World) => !World.$is("Equals")(world) || world.key === text
-            : isIn(selector, selectionOf(value, named), categoryLocale);
+            : isIn(selector, selectionOf(value, named), formatLocale);
         return Option.flatMap(
           Arr.findFirst(branches, ({ world }) => holds(world)),
           (branch) => go(branch.tree),

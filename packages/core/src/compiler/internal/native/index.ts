@@ -31,6 +31,7 @@ export * as RelativeTime from "./relativeTime";
 export {
   dispatchesOf,
   dispatchFor,
+  formatLocalesOf,
   markupOption,
   type ResourceOptions,
   resourcesOf,

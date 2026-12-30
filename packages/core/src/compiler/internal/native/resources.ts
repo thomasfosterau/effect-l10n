@@ -1,7 +1,7 @@
 // Turns a message's trees into resource strings, whose placeholders the
 // accessor fills with values it has already formatted, with the bidi
 // isolates the reference would add baked in.
-import type * as Lowering from "../../Lowering";
+import * as Lowering from "../../Lowering";
 import type * as DataModel from "../../../messageformat/DataModel";
 import { directionOf } from "../../../messageformat/Formatter";
 import * as Arr from "effect/Array";
@@ -40,8 +40,8 @@ export interface ResourceOptions {
   readonly value: (text: string) => string;
   /** Markup as text, given the parts before it. */
   readonly markup: (part: DataModel.Markup, before: DataModel.Pattern) => string;
-  /** Whether a plural resource can hold a cardinal selector. */
-  readonly holds: (selector: Selector) => boolean;
+  /** Whether a plural resource can hold a cardinal selector of a message's text. */
+  readonly holds: (selector: Selector, message: Lowering.Message) => boolean;
 }
 
 const isolates = { ltr: "\u2066", rtl: "\u2067", auto: "\u2068" } as const;
@@ -187,6 +187,15 @@ export type Types = R.ReadonlyRecord<string, ParamType>;
 export const typesOf = (message: Lowering.Message): Types =>
   R.fromEntries(Arr.map(message.params, (p) => [p.name.normalize("NFC"), paramType(p)] as const));
 
+/** Every locale a project's texts format in: its own, and any a text fell back to. */
+export const formatLocalesOf = (project: Lowering.Project): ReadonlyArray<string> =>
+  Arr.dedupe<ReadonlyArray<string>>([
+    ...project.locales,
+    ...Arr.flatMap(project.messages, (m) =>
+      Arr.map(R.values(m.locales), (lowered) => Lowering.formatLocale(lowered)),
+    ),
+  ]);
+
 /** A message's dispatch in every locale. */
 export const dispatchesOf = (
   message: Lowering.Message,
@@ -194,15 +203,16 @@ export const dispatchesOf = (
 ): R.ReadonlyRecord<string, Dispatch> =>
   R.map(message.locales, (lowered) => dispatchFor(message, lowered, options));
 
-/** A lowered message's dispatch in one locale. */
+/** A lowered message's dispatch in one locale, with the plurals and direction its text formats in. */
 export const dispatchFor = (
   message: Lowering.Message,
   lowered: Lowering.Lowered,
   options: ResourceOptions,
 ): Dispatch => {
   const types = typesOf(message);
+  const locale = Lowering.formatLocale(lowered);
   return dispatchOf(
-    { locale: lowered.locale, declarations: lowered.declarations, types, options },
+    { locale, declarations: lowered.declarations, types, options },
     message.id,
     treeOf(
       lowered,
@@ -214,7 +224,8 @@ export const dispatchFor = (
           options: numberOptionsOf(value),
         };
       },
-      options.holds,
+      (selector) => options.holds(selector, message),
+      locale,
     ),
     [],
   );
