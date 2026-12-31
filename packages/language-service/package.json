@@ -1,0 +1,65 @@
+{
+  "name": "@thomasfosterau/effect-l10n-language-service",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Editor support for effect-l10n messages: a TypeScript language-service plugin that marks MessageFormat 2 errors, previews messages and completes variables and functions",
+  "keywords": [
+    "effect",
+    "i18n",
+    "l10n",
+    "language-service",
+    "messageformat",
+    "typescript",
+    "typescript-plugin"
+  ],
+  "homepage": "https://github.com/thomasfosterau/effect-l10n/tree/trunk/packages/language-service#readme",
+  "bugs": {
+    "url": "https://github.com/thomasfosterau/effect-l10n/issues"
+  },
+  "license": "MIT",
+  "author": "Thomas Foster <me@thomasfoster.au>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thomasfosterau/effect-l10n.git",
+    "directory": "packages/language-service"
+  },
+  "files": [
+    "dist",
+    "index.cjs",
+    "index.d.cts",
+    "README.md",
+    "LICENSE.md"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./index.cjs",
+  "types": "./index.d.cts",
+  "exports": {
+    ".": {
+      "types": "./index.d.cts",
+      "default": "./index.cjs"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@thomasfosterau/effect-l10n": "workspace:*"
+  },
+  "devDependencies": {
+    "@effect/language-service": "catalog:",
+    "@effect/platform-node-shared": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@types/node": "catalog:",
+    "effect": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "peerDependencies": {
+    "effect": "catalog:platform-node-peers",
+    "typescript": "catalog:peers"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

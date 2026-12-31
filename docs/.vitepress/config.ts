@@ -81,6 +81,7 @@ export default defineConfig({
           page("Vite", "/vite"),
           page("webpack, Rspack, esbuild and Next.js", "/bundlers"),
           page("Svelte and SvelteKit", "/adapters"),
+          page("Editors", "/editor"),
           page("The compiler", "/compiler"),
           page("Interchange", "/interchange"),
         ],
