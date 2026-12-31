@@ -4,7 +4,7 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as ByteSize from "effect/ByteSize";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -13,12 +13,12 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 import * as PlatformError from "effect/PlatformError";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Ref from "effect/Ref";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 
 interface State {
-  readonly files: R.ReadonlyRecord<string, Uint8Array>;
+  readonly files: Record.ReadonlyRecord<string, Uint8Array>;
   readonly directories: HashSet.HashSet<string>;
 }
 
@@ -34,41 +34,41 @@ const notFound = (method: string, path: string) =>
 /** `path` as an absolute path without a trailing slash. */
 const normalise = (path: string) => {
   const trimmed = path.replace(/\/+$/, "");
-  return Str.startsWith("/")(trimmed) ? trimmed || "/" : `/${trimmed}`;
+  return String.startsWith("/")(trimmed) ? trimmed || "/" : `/${trimmed}`;
 };
 
 /** Every directory above `path`, the root first. */
 const parentsOf = (path: string): ReadonlyArray<string> => {
-  const segments = Str.split(path, "/");
-  return Arr.map(Arr.range(1, Math.max(1, segments.length - 1)), (n) =>
+  const segments = String.split(path, "/");
+  return Array.map(Array.range(1, Math.max(1, segments.length - 1)), (count) =>
     Option.getOrElse(
-      Option.liftPredicate(Arr.join(Arr.take(segments, n), "/"), Str.isNonEmpty),
+      Option.liftPredicate(Array.join(Array.take(segments, count), "/"), String.isNonEmpty),
       () => "/",
     ),
   );
 };
 
 const under = (path: string) => (entry: string) =>
-  entry !== path && Str.startsWith(path === "/" ? "/" : `${path}/`)(entry);
+  entry !== path && String.startsWith(path === "/" ? "/" : `${path}/`)(entry);
 
 const isDirectory = (state: State, path: string) =>
-  HashSet.has(state.directories, path) || Arr.some(R.keys(state.files), under(path));
+  HashSet.has(state.directories, path) || Array.some(Record.keys(state.files), under(path));
 
 /** The names directly in the directory `path`, with their types, by name. */
 const entriesOf = (state: State, path: string): ReadonlyArray<FileSystem.DirectoryEntry> => {
   const prefix = path === "/" ? "/" : `${path}/`;
-  const found = Arr.map(
-    Arr.filter([...R.keys(state.files), ...state.directories], under(path)),
+  const found = Array.map(
+    Array.filter([...Record.keys(state.files), ...state.directories], under(path)),
     (entry): FileSystem.DirectoryEntry => {
-      const [name, ...rest] = Str.split(entry.slice(prefix.length), "/");
+      const [name, ...rest] = String.split(entry.slice(prefix.length), "/");
       return {
         name,
-        type: Arr.isArrayEmpty(rest) && R.has(state.files, entry) ? "File" : "Directory",
+        type: Array.isArrayEmpty(rest) && Record.has(state.files, entry) ? "File" : "Directory",
       };
     },
   );
-  return Arr.sort(
-    Arr.dedupeWith(found, (a, b) => a.name === b.name),
+  return Array.sort(
+    Array.dedupeWith(found, (left, right) => left.name === right.name),
     Order.mapInput(Order.String, (entry: FileSystem.DirectoryEntry) => entry.name),
   );
 };
@@ -99,25 +99,34 @@ const info = (type: FileSystem.File.Type, size: number): FileSystem.File.Info =>
  * @category layers
  */
 export const memoryLayer = (
-  files: R.ReadonlyRecord<string, string> = {},
+  files: Record.ReadonlyRecord<string, string> = {},
 ): Layer.Layer<FileSystem.FileSystem> =>
   Layer.effect(
     FileSystem.FileSystem,
     Effect.gen(function* () {
       const encoder = new TextEncoder();
       const state = yield* Ref.make<State>({
-        files: R.fromEntries(
-          Arr.map(R.toEntries(files), ([path, text]) => [normalise(path), encoder.encode(text)]),
+        files: Record.fromEntries(
+          Array.map(Record.toEntries(files), ([path, text]) => [
+            normalise(path),
+            encoder.encode(text),
+          ]),
         ),
         directories: HashSet.make("/"),
       });
+
       const withState =
-        <A>(f: (current: State, path: string) => Effect.Effect<A, PlatformError.PlatformError>) =>
+        <A>(
+          transform: (
+            current: State,
+            path: string,
+          ) => Effect.Effect<A, PlatformError.PlatformError>,
+        ) =>
         (raw: string) =>
-          Effect.flatMap(Ref.get(state), (current) => f(current, normalise(raw)));
+          Effect.flatMap(Ref.get(state), (current) => transform(current, normalise(raw)));
       const stat = (method: string) =>
         withState((current, path) =>
-          Option.match(R.get(current.files, path), {
+          Option.match(Record.get(current.files, path), {
             onSome: (file) => Effect.succeed(info("File", file.length)),
             onNone: () =>
               isDirectory(current, path)
@@ -128,14 +137,16 @@ export const memoryLayer = (
       const addDirectories = (paths: ReadonlyArray<string>) =>
         Ref.update(state, (current) => ({
           ...current,
-          directories: Arr.reduce(paths, current.directories, (set, p) => HashSet.add(set, p)),
+          directories: Array.reduce(paths, current.directories, (set, path) =>
+            HashSet.add(set, path),
+          ),
         }));
       return FileSystem.make({
         ...FileSystem.makeNoop({}),
         access: (path) => Effect.asVoid(stat("access")(path)),
         stat: stat("stat"),
         readFile: withState((current, path) =>
-          Effect.fromOption(R.get(current.files, path)).pipe(
+          Effect.fromOption(Record.get(current.files, path)).pipe(
             Effect.mapError(() => notFound("readFile", path)),
           ),
         ),
@@ -145,7 +156,7 @@ export const memoryLayer = (
             Effect.andThen(
               Ref.update(state, (current) => ({
                 ...current,
-                files: R.set(current.files, path, data),
+                files: Record.set(current.files, path, data),
               })),
             ),
           );
@@ -156,7 +167,7 @@ export const memoryLayer = (
         },
         readDirectory: withState((current, path) =>
           isDirectory(current, path)
-            ? Effect.succeed(Arr.map(entriesOf(current, path), (entry) => entry.name))
+            ? Effect.succeed(Array.map(entriesOf(current, path), (entry) => entry.name))
             : Effect.fail(notFound("readDirectory", path)),
         ),
         readDirectoryEntries: withState((current, path) =>
@@ -166,9 +177,12 @@ export const memoryLayer = (
         ),
         remove: (raw, options) =>
           withState((current, path) =>
-            R.has(current.files, path) || isDirectory(current, path)
+            Record.has(current.files, path) || isDirectory(current, path)
               ? Ref.set(state, {
-                  files: R.filter(current.files, (_, file) => file !== path && !under(path)(file)),
+                  files: Record.filter(
+                    current.files,
+                    (_, file) => file !== path && !under(path)(file),
+                  ),
                   directories: HashSet.filter(
                     current.directories,
                     (dir) => dir !== path && !under(path)(dir),

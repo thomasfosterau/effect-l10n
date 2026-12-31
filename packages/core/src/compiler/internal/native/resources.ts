@@ -4,11 +4,11 @@
 import * as Lowering from "../../Lowering";
 import type * as DataModel from "../../../messageformat/DataModel";
 import { directionOf } from "../../../messageformat/Formatter";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import type * as Data from "effect/Data";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import {
   type Arg,
@@ -55,7 +55,7 @@ const withoutSelection = (value: Value): Value =>
     ? Value.Call({
         ...value,
         operand: Option.map(value.operand, withoutSelection),
-        options: R.remove(value.options, "select"),
+        options: Record.remove(value.options, "select"),
         selects: true,
       })
     : value;
@@ -72,28 +72,31 @@ export const markupOption = (
   const open =
     part.kind === "open"
       ? Option.some(part)
-      : Arr.findLast(
+      : Array.findLast(
           before,
-          (p): p is DataModel.Markup =>
-            !P.isString(p) && p.type === "markup" && p.kind === "open" && p.name === part.name,
+          (value): value is DataModel.Markup =>
+            !Predicate.isString(value) &&
+            value.type === "markup" &&
+            value.kind === "open" &&
+            value.name === part.name,
         );
-  return Option.flatMap(open, (o) => Option.fromUndefinedOr(o.options[name]));
+  return Option.flatMap(open, (markup) => Option.fromUndefinedOr(markup.options[name]));
 };
 
 /** Segments with neighbouring text joined. */
 const joined = (segments: ReadonlyArray<Segment>): Format =>
-  Arr.reduce(segments, Arr.empty<Segment>(), (all, segment) => {
+  Array.reduce(segments, Array.empty<Segment>(), (all, segment) => {
     const last = all.at(-1);
     if (segment === "") return all;
-    return P.isString(segment) && P.isString(last)
-      ? [...Arr.dropRight(all, 1), `${last}${segment}`]
+    return Predicate.isString(segment) && Predicate.isString(last)
+      ? [...Array.dropRight(all, 1), `${last}${segment}`]
       : [...all, segment];
   });
 
 interface Context {
   readonly locale: string;
   readonly declarations: ReadonlyArray<DataModel.Declaration>;
-  readonly types: R.ReadonlyRecord<string, ParamType>;
+  readonly types: Record.ReadonlyRecord<string, ParamType>;
   readonly options: ResourceOptions;
 }
 
@@ -105,17 +108,17 @@ const formatOf = (context: Context, pattern: DataModel.Pattern, args: Array<Arg>
       ? [content]
       : [isolates[dir], content, pop];
   return joined(
-    Arr.flatMap(pattern, (part, at): ReadonlyArray<Segment> => {
-      if (P.isString(part)) return [context.options.text(part)];
+    Array.flatMap(pattern, (part, at): ReadonlyArray<Segment> => {
+      if (Predicate.isString(part)) return [context.options.text(part)];
       if (part.type === "markup") return [context.options.markup(part, pattern.slice(0, at))];
-      const value = resolve(context.declarations, R.keys(context.types), part);
+      const value = resolve(context.declarations, Record.keys(context.types), part);
       if (Value.$is("Literal")(value))
         return isolate("auto", false, context.options.value(value.text));
       if (Value.$is("Fallback")(value))
         return isolate("auto", false, context.options.value(`{${value.source}}`));
       // Values that resolve alike format alike, so they share an argument.
       const key = keyOfValue(value);
-      const found = Arr.findFirstIndex(args, (a) => keyOfValue(a.value) === key);
+      const found = Array.findFirstIndex(args, (arg) => keyOfValue(arg.value) === key);
       const index = Option.getOrElse(found, () => {
         args.push({ declarations: context.declarations, expression: part, value });
         return args.length - 1;
@@ -139,9 +142,9 @@ const resourceOf = (
     const format = formatOf(context, body.pattern, args);
     return { key, args, body: ResourceBody.Text({ format }) };
   }
-  const categories = Arr.map(body.categories, (c) => ({
-    category: c.category,
-    format: formatOf(context, c.pattern, args),
+  const categories = Array.map(body.categories, (category) => ({
+    category: category.category,
+    format: formatOf(context, category.pattern, args),
   }));
   return {
     key,
@@ -156,7 +159,7 @@ const resourceOf = (
 
 /** A resource key: the message ID, then the accessor's decisions on the way. */
 const keyOf = (id: string, path: ReadonlyArray<string>): string =>
-  Arr.isReadonlyArrayEmpty(path) ? id : `${id}#${Arr.join(path, "/")}`;
+  Array.isReadonlyArrayEmpty(path) ? id : `${id}#${Array.join(path, "/")}`;
 
 const dispatchOf = (
   context: Context,
@@ -168,7 +171,7 @@ const dispatchOf = (
     ? Dispatch.Unit({ resource: resourceOf(context, keyOf(id, path), tree) })
     : Dispatch.Branch({
         selector: tree.selector,
-        branches: Arr.map(tree.branches, ({ world, tree: sub }) => ({
+        branches: Array.map(tree.branches, ({ world, tree: sub }) => ({
           world,
           tree: dispatchOf(context, id, sub, [...path, segmentOf(tree.selector, world)]),
         })),
@@ -178,25 +181,27 @@ const dispatchOf = (
 export const resourcesOf = (dispatch: Dispatch): ReadonlyArray<Resource> =>
   Dispatch.$is("Unit")(dispatch)
     ? [dispatch.resource]
-    : Arr.flatMap(dispatch.branches, (b) => resourcesOf(b.tree));
+    : Array.flatMap(dispatch.branches, (branch) => resourcesOf(branch.tree));
 
 /** Parameter types by NFC parameter name. */
-export type Types = R.ReadonlyRecord<string, ParamType>;
+export type Types = Record.ReadonlyRecord<string, ParamType>;
 
 /** A message's parameter types. */
 export const typesOf = (message: Lowering.Message): Types =>
-  R.fromEntries(Arr.map(message.params, (p) => [p.name.normalize("NFC"), paramType(p)] as const));
+  Record.fromEntries(
+    Array.map(message.params, (param) => [param.name.normalize("NFC"), paramType(param)] as const),
+  );
 
 /** Whether a text fell back to another language or script in any locale. */
 export const crossesLanguages = (message: Lowering.Message): boolean =>
-  Arr.some(R.values(message.locales), (each) => Lowering.formatLocale(each) !== each.locale);
+  Array.some(Record.values(message.locales), (each) => Lowering.formatLocale(each) !== each.locale);
 
 /** Every locale a project's texts format in: its own, and any a text fell back to. */
 export const formatLocalesOf = (project: Lowering.Project): ReadonlyArray<string> =>
-  Arr.dedupe<ReadonlyArray<string>>([
+  Array.dedupe<ReadonlyArray<string>>([
     ...project.locales,
-    ...Arr.flatMap(project.messages, (m) =>
-      Arr.map(R.values(m.locales), (lowered) => Lowering.formatLocale(lowered)),
+    ...Array.flatMap(project.messages, (message) =>
+      Array.map(Record.values(message.locales), (lowered) => Lowering.formatLocale(lowered)),
     ),
   ]);
 
@@ -204,8 +209,8 @@ export const formatLocalesOf = (project: Lowering.Project): ReadonlyArray<string
 export const dispatchesOf = (
   message: Lowering.Message,
   options: ResourceOptions,
-): R.ReadonlyRecord<string, Dispatch> =>
-  R.map(message.locales, (lowered) => dispatchFor(message, lowered, options));
+): Record.ReadonlyRecord<string, Dispatch> =>
+  Record.map(message.locales, (lowered) => dispatchFor(message, lowered, options));
 
 /** A lowered message's dispatch in one locale, with the plurals and direction its text formats in. */
 export const dispatchFor = (
@@ -221,7 +226,7 @@ export const dispatchFor = (
     treeOf(
       lowered,
       (name) => {
-        const value = resolveSelector(lowered.declarations, R.keys(types), name);
+        const value = resolveSelector(lowered.declarations, Record.keys(types), name);
         return {
           selects: Value.$is("Call")(value) && value.selects,
           digits: selectsOnFractionDigits(value),

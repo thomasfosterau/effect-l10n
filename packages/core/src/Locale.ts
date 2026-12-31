@@ -4,18 +4,18 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import type * as Brand from "effect/Brand";
 import * as Effect from "effect/Effect";
 import * as Equivalence_ from "effect/Equivalence";
 import * as Option from "effect/Option";
 import * as Order_ from "effect/Order";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as SchemaIssue from "effect/SchemaIssue";
 import * as SchemaTransformation from "effect/SchemaTransformation";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import { bestFit, lookup, parent, parents } from "./internal/negotiation";
 
 /**
@@ -58,7 +58,7 @@ export const fromString = (tag: string): Result.Result<Locale, InvalidLocale> =>
     () => new InvalidLocale({ tag }),
   ).pipe(
     Result.flatMap((tags) =>
-      Option.match(Arr.head(tags), {
+      Option.match(Array.head(tags), {
         onNone: () => Result.fail(new InvalidLocale({ tag })),
         onSome: (canonical) => Result.succeed(Canonical.make(canonical)),
       }),
@@ -77,11 +77,12 @@ export const Locale: Schema.decodeTo<typeof Canonical, Schema.String> = Schema.S
     Canonical,
     SchemaTransformation.transformEffect<string, string>({
       decode: (tag, options) =>
-        Result.match(fromString(tag), {
-          onFailure: (error) =>
-            Effect.fail(new SchemaIssue.InvalidValue({ message: error.message }, tag, options)),
-          onSuccess: Effect.succeed,
-        }),
+        Effect.fromResult(
+          Result.mapError(
+            fromString(tag),
+            (error) => new SchemaIssue.InvalidValue({ message: error.message }, tag, options),
+          ),
+        ),
       encode: (locale) => Effect.succeed(locale),
     }),
   ),
@@ -125,10 +126,10 @@ export const negotiate = (
   available: ReadonlyArray<Locale>,
   algorithm: Algorithm = "best fit",
 ): Option.Option<Locale> => {
-  const valid = Arr.getSuccesses(Arr.map(requested, fromString));
+  const valid = Array.getSuccesses(Array.map(requested, fromString));
   const match = algorithm === "lookup" ? lookup(valid, available) : bestFit(valid, available);
   return Option.fromUndefinedOr(match).pipe(
-    Option.flatMap((tag) => Arr.findFirst(available, (locale) => locale === tag)),
+    Option.flatMap((tag) => Array.findFirst(available, (locale) => locale === tag)),
   );
 };
 
@@ -150,7 +151,7 @@ export const parentOf = (locale: Locale): Option.Option<Locale> =>
  * @category fallback
  * @since 0.1.0
  */
-export const parentLocales: R.ReadonlyRecord<string, Locale> = /* @__PURE__ */ R.map(
+export const parentLocales: Record.ReadonlyRecord<string, Locale> = /* @__PURE__ */ Record.map(
   parents,
   (tag) => Canonical.make(tag),
 );
@@ -158,7 +159,7 @@ export const parentLocales: R.ReadonlyRecord<string, Locale> = /* @__PURE__ */ R
 const ancestors = (locale: Locale): Array<Locale> =>
   Option.match(parentOf(locale), {
     onNone: () => [],
-    onSome: (p) => [p, ...ancestors(p)],
+    onSome: (part) => [part, ...ancestors(part)],
   });
 
 /** The chain after `locale`, without the source; `seen` stops a cycle of parents. */
@@ -167,12 +168,15 @@ const after = (
   options: FallbackOptions,
   seen: ReadonlyArray<Locale>,
 ): ReadonlyArray<Locale> =>
-  Option.getOrElse(R.get(options.fallbacks ?? {}, locale), () =>
+  Option.getOrElse(Record.get(options.fallbacks ?? {}, locale), () =>
     Option.match(
-      Option.filter(R.get(options.parents ?? {}, locale), (p) => !Arr.contains(seen, p)),
+      Option.filter(
+        Record.get(options.parents ?? {}, locale),
+        (part) => !Array.contains(seen, part),
+      ),
       {
         onNone: () => ancestors(locale),
-        onSome: (p) => [p, ...after(p, options, [...seen, p])],
+        onSome: (part) => [part, ...after(part, options, [...seen, part])],
       },
     ),
   );
@@ -185,13 +189,13 @@ const after = (
  */
 export interface FallbackOptions {
   /** Explicit chains by locale, such as `{ "de-CH": ["de", "en"] }`. */
-  readonly fallbacks?: R.ReadonlyRecord<string, ReadonlyArray<Locale>>;
+  readonly fallbacks?: Record.ReadonlyRecord<string, ReadonlyArray<Locale>>;
   /**
    * Each regional variant's parent, such as `{ "en-AU": "en-001" }`: the
    * variant's chain is its parent's, so a parent that is itself a variant
    * passes on its own parent.
    */
-  readonly parents?: R.ReadonlyRecord<string, Locale>;
+  readonly parents?: Record.ReadonlyRecord<string, Locale>;
   /** The source locale, always the last resort. */
   readonly source?: Locale;
 }
@@ -207,10 +211,10 @@ export interface FallbackOptions {
 export const fallbackChain = (
   locale: Locale,
   options: FallbackOptions = {},
-): Arr.NonEmptyReadonlyArray<Locale> => {
+): Array.NonEmptyReadonlyArray<Locale> => {
   const rest = after(locale, options, [locale]);
   const source = Option.toArray(Option.fromUndefinedOr(options.source));
-  return Arr.dedupe(Arr.prepend([...rest, ...source], locale));
+  return Array.dedupe(Array.prepend([...rest, ...source], locale));
 };
 
 /**
@@ -222,14 +226,14 @@ export const fallbackChain = (
  */
 export const appleIdentifier = (locale: Locale): string => {
   const { language, script, region } = new Intl.Locale(locale);
-  return Arr.join(
-    Arr.getSomes([Option.some(language), ...Arr.map([script, region], Option.fromUndefinedOr)]),
+  return Array.join(
+    Array.getSomes([Option.some(language), ...Array.map([script, region], Option.fromUndefinedOr)]),
     "-",
   );
 };
 
 /** The languages Android's resources know by the codes ISO 639 withdrew. */
-const androidLanguages: R.ReadonlyRecord<string, string> = { he: "iw", id: "in", yi: "ji" };
+const androidLanguages: Record.ReadonlyRecord<string, string> = { he: "iw", id: "in", yi: "ji" };
 
 /**
  * Android's resource qualifier for a locale, after `values-`: `pt-rBR` for
@@ -242,13 +246,13 @@ const androidLanguages: R.ReadonlyRecord<string, string> = { he: "iw", id: "in",
  */
 export const androidQualifier = (locale: Locale): string => {
   const { language: code, script, region } = new Intl.Locale(locale);
-  const language = Option.getOrElse(R.get(androidLanguages, code), () => code);
+  const language = Option.getOrElse(Record.get(androidLanguages, code), () => code);
   if (script === undefined && region === undefined) return language;
-  if (script === undefined && region !== undefined && Str.length(region) === 2) {
+  if (script === undefined && region !== undefined && String.length(region) === 2) {
     return `${language}-r${region}`;
   }
-  return Arr.join(
-    Arr.getSomes([Option.some(language), ...Arr.map([script, region], Option.fromUndefinedOr)]),
+  return Array.join(
+    Array.getSomes([Option.some(language), ...Array.map([script, region], Option.fromUndefinedOr)]),
     "+",
   ).replace(/^/, "b+");
 };

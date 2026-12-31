@@ -1,6 +1,6 @@
 // Over a real directory, since a session goes by when files were written.
 import { assert, describe, it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as MutableRef from "effect/MutableRef";
@@ -32,7 +32,7 @@ const scaffold = Effect.fnUntraced(function* (catalogs: readonly [string, ...Arr
   const importModule = (file: string) =>
     Effect.sync((): Session.Loaded => {
       const name = file.slice(root.length + 1);
-      MutableRef.update(runs, Arr.append(name));
+      MutableRef.update(runs, Array.append(name));
       if (name === "effect-l10n.config.ts") {
         const config = Config.defineConfig({
           sourceLocale: "en",
@@ -61,6 +61,7 @@ const scaffold = Effect.fnUntraced(function* (catalogs: readonly [string, ...Arr
     },
     importModule,
   );
+
   return { fs, root, session, isBroken, runs: Effect.sync(() => MutableRef.getAndSet(runs, [])) };
 });
 

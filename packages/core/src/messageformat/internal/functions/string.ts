@@ -1,4 +1,4 @@
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
@@ -29,7 +29,10 @@ export const string = MessageFunction.make({
       options: {},
       format: Option.some(() => Result.succeed({ type: "string", value })),
       select: Option.some((keys: ReadonlyArray<string>) =>
-        Result.succeed({ matches: Arr.filter(keys, (candidate) => candidate === key), errors: [] }),
+        Result.succeed({
+          matches: Array.filter(keys, (candidate) => candidate === key),
+          errors: [],
+        }),
       ),
     });
   },

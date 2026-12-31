@@ -7,7 +7,7 @@ import { JsonDiagnostic } from "../Report";
 import { File, hashContext, hashSource } from "../Translation";
 import { type Exports, ModuleLoader, ModuleLoadError } from "../ModuleLoader";
 import { assert, describe, expect, it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as TerminalCapabilities from "effect/cli/TerminalCapabilities";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -19,9 +19,9 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Sink from "effect/Sink";
 import * as Stdio from "effect/Stdio";
@@ -53,7 +53,7 @@ const project = (
     broken: Message.make("Hello, {$name"),
   },
 ) => {
-  const modules: R.ReadonlyRecord<string, Exports> = {
+  const modules: Record.ReadonlyRecord<string, Exports> = {
     "/app/effect-l10n.config.ts": { default: defineConfig(config) },
     "/app/src/app.messages.ts": messages,
   };
@@ -69,7 +69,7 @@ const project = (
 };
 
 /** A project without translations yet, in four locales, with other files. */
-const toMigrate = (extra: R.ReadonlyRecord<string, string>, messages: Exports = {}) => {
+const toMigrate = (extra: Record.ReadonlyRecord<string, string>, messages: Exports = {}) => {
   const { files, modules } = project(
     {
       sourceLocale: "en",
@@ -82,7 +82,7 @@ const toMigrate = (extra: R.ReadonlyRecord<string, string>, messages: Exports = 
   );
   return {
     modules,
-    files: { ...R.remove(files, "/app/translations/de.json"), ...extra },
+    files: { ...Record.remove(files, "/app/translations/de.json"), ...extra },
   };
 };
 
@@ -92,10 +92,10 @@ const valid = project(undefined, { greeting: Message.make("Hello, {$name}!") });
 const draft = (text: string) =>
   `{ "source": "${text}", "state": "new", "sourceHash": "0", "origin": { "agent": { "provider": "p", "model": "m" }, "at": "2026-01-01T00:00:00.000Z" } }`;
 
-const loader = (modules: R.ReadonlyRecord<string, Exports>) =>
+const loader = (modules: Record.ReadonlyRecord<string, Exports>) =>
   ModuleLoader.of({
     load: (file) =>
-      Effect.fromOption(R.get(modules, file)).pipe(
+      Effect.fromOption(Record.get(modules, file)).pipe(
         Effect.mapError(() => new ModuleLoadError({ file, details: "Cannot find module" })),
       ),
   });
@@ -134,7 +134,7 @@ const services = Layer.mergeAll(
 const failure = (exit: Exit.Exit<unknown, unknown>) =>
   Exit.isFailure(exit)
     ? Option.flatMap(Cause.findErrorOption(exit.cause), (error) =>
-        P.hasProperty(error, "_tag") && P.isString(error._tag)
+        Predicate.hasProperty(error, "_tag") && Predicate.isString(error._tag)
           ? Option.some(error._tag)
           : Option.none(),
       )
@@ -154,6 +154,7 @@ const decodeTexts = Schema.decodeEffect(TextsJson);
 /** The messages of a file in `/app/translations`. */
 const messagesIn = Effect.fnUntraced(function* (file: string) {
   const fs = yield* FileSystem.FileSystem;
+
   return (yield* decodeFile(yield* fs.readFileString(`/app/translations/${file}`))).messages;
 });
 
@@ -180,14 +181,14 @@ const Findings = Schema.fromJsonString(Schema.Array(JsonDiagnostic));
 const cli = Effect.fn("cli")(function* (
   args: ReadonlyArray<string>,
   setup: {
-    readonly files?: R.ReadonlyRecord<string, string>;
-    readonly modules?: R.ReadonlyRecord<string, Exports>;
+    readonly files?: Record.ReadonlyRecord<string, string>;
+    readonly modules?: Record.ReadonlyRecord<string, Exports>;
   } = {},
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   yield* Effect.forEach(
-    R.toEntries(setup.files ?? {}),
+    Record.toEntries(setup.files ?? {}),
     ([file, text]) =>
       fs
         .makeDirectory(path.dirname(file), { recursive: true })
@@ -208,8 +209,9 @@ const cli = Effect.fn("cli")(function* (
       Effect.provideService(ModuleLoader, loader(setup.modules ?? {})),
     ),
   );
-  const stdout = Arr.join(Arr.map(yield* TestConsole.logLines, String), "\n");
-  const stderr = Arr.join(Arr.map(yield* TestConsole.errorLines, String), "\n");
+  const stdout = Array.join(Array.map(yield* TestConsole.logLines, String), "\n");
+  const stderr = Array.join(Array.map(yield* TestConsole.errorLines, String), "\n");
+
   return { exit, stdout, stderr, fs };
 });
 
@@ -236,11 +238,11 @@ describe("effect-l10n", () => {
             const before = (yield* TestConsole.logLines).length;
             const { exit } = yield* cli([...command, "--help"]);
             assert.isTrue(Exit.isSuccess(exit));
-            const help = Arr.join(
-              Arr.map(Arr.drop(yield* TestConsole.logLines, before), String),
+            const help = Array.join(
+              Array.map(Array.drop(yield* TestConsole.logLines, before), String),
               "\n",
             );
-            context.expect(help).toMatchSnapshot(Arr.join(["effect-l10n", ...command], " "));
+            context.expect(help).toMatchSnapshot(Array.join(["effect-l10n", ...command], " "));
           }),
         { concurrency: 1, discard: true },
       ),
@@ -552,7 +554,7 @@ describe("effect-l10n", () => {
       });
       const setup = (
         config: Partial<Parameters<typeof defineConfig>[0]> = {},
-        files: R.ReadonlyRecord<string, string> = {},
+        files: Record.ReadonlyRecord<string, string> = {},
       ) => {
         const base = project(
           {
@@ -580,12 +582,13 @@ describe("effect-l10n", () => {
         app: ReturnType<typeof setup>,
       ) {
         const { exit, stdout } = yield* cli([...args, "--format", "json"], app);
+
         assert.isTrue(Exit.isSuccess(exit));
-        return Arr.map(yield* Schema.decodeEffect(Findings)(stdout), (d) => [
-          d.severity,
-          d.code,
-          d.file,
-          d.messageId,
+        return Array.map(yield* Schema.decodeEffect(Findings)(stdout), (data) => [
+          data.severity,
+          data.code,
+          data.file,
+          data.messageId,
         ]);
       });
 
@@ -666,7 +669,7 @@ describe("effect-l10n", () => {
           assert.isTrue(Exit.isSuccess(exit));
           const findings = yield* Schema.decodeEffect(Findings)(stdout);
           assert.deepStrictEqual(
-            Arr.map(findings, (finding) => [finding.code, finding.severity, finding.file]),
+            Array.map(findings, (finding) => [finding.code, finding.severity, finding.file]),
             [["typescript-translations-disabled", "warning", "translations/ignored.ts"]],
           );
         }),
@@ -678,7 +681,7 @@ describe("effect-l10n", () => {
           assert.deepStrictEqual(failure(exit), Option.some("ProblemsFound"));
           const findings = yield* Schema.decodeEffect(Findings)(stdout);
           assert.deepStrictEqual(
-            Arr.map(findings, (f) => [f.code, f.line]),
+            Array.map(findings, (finding) => [finding.code, finding.line]),
             [["syntax-error", 5]],
           );
         }),
@@ -873,7 +876,7 @@ describe("effect-l10n", () => {
       const app = {
         modules: base.modules,
         files: {
-          ...R.remove(base.files, "/app/translations/de.json"),
+          ...Record.remove(base.files, "/app/translations/de.json"),
           "/app/translations/app/de.json": encodeFile({ locale: "de", messages: german }),
           "/app/translations/de-AT.json": encodeFile({
             locale: "de-AT",
@@ -1056,7 +1059,7 @@ describe("effect-l10n", () => {
           const { exit, stderr } = yield* cli(["sync", "--prune"], { files, modules: renamed });
           assert.isTrue(Exit.isSuccess(exit), stderr);
           assert.include(stderr, "and deleted 1; 1 file written.");
-          assert.deepStrictEqual(R.keys(yield* messagesIn("de.json")), ["greeting"]);
+          assert.deepStrictEqual(Record.keys(yield* messagesIn("de.json")), ["greeting"]);
           // A message that comes back has no translation until someone gives it one.
           const readded = reviewedApp({ ...hello, farewell: Message.make("Bye") });
           const { stdout } = yield* cli(["status"], { modules: readded });
@@ -1068,7 +1071,7 @@ describe("effect-l10n", () => {
         Effect.gen(function* () {
           const { exit } = yield* cli(["sync", "--prune"], { files, modules: reviewedApp({}) });
           assert.deepStrictEqual(failure(exit), Option.some("NoMessages"));
-          assert.strictEqual(R.size(yield* messagesIn("de.json")), 2);
+          assert.strictEqual(Record.size(yield* messagesIn("de.json")), 2);
         }),
       );
     });
@@ -1081,7 +1084,7 @@ describe("effect-l10n", () => {
           const { exit, stderr, fs } = yield* cli(
             [...args, "--context", "male", "locales/{locale}/{namespace}.json"],
             toMigrate({
-              "/app/locales/en/translation.json": Arr.join(
+              "/app/locales/en/translation.json": Array.join(
                 [
                   '{ "nav": "Navigation", "nav.home": "Home `${x}`", "constructor": "C"',
                   '"item_one": "{{count}} `item`", "item_other": "{{count}} ${items}\\\\"',

@@ -7,7 +7,7 @@ import type * as Lowering from "../../Lowering";
 import * as Plan from "../../Plan";
 import * as DataModel from "../../../messageformat/DataModel";
 import * as PluralRules from "../../../messageformat/internal/pluralRules";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Data from "effect/Data";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
@@ -82,25 +82,25 @@ const howOf = (node: Plan.Switch): How =>
 const switches = (plan: Plan.Plan): ReadonlyArray<Plan.Switch> =>
   Match.valueTags(plan, {
     Leaf: () => [],
-    Chain: (chain) => Arr.flatMap(chain.plans, switches),
+    Chain: (chain) => Array.flatMap(chain.plans, switches),
     Switch: (node) => [
       node,
-      ...Arr.flatMap(node.cases, (c) => switches(c.plan)),
+      ...Array.flatMap(node.cases, (current) => switches(current.plan)),
       ...(node.otherwise === undefined ? [] : switches(node.otherwise)),
     ],
   });
 
 /** A plan's selectors, in the order they first appear. */
 const selectorsOf = (plan: Plan.Plan): ReadonlyArray<Selector> =>
-  Arr.dedupeWith(
-    Arr.map(switches(plan), (node): Selector => ({
+  Array.dedupeWith(
+    Array.map(switches(plan), (node): Selector => ({
       name: node.selector,
       fn: node.function,
       how: howOf(node),
       digits: false,
       options: {},
     })),
-    (a, b) => a.name === b.name,
+    (left, right) => left.name === right.name,
   );
 
 /** The locale's plural categories of a type, in CLDR order. */
@@ -109,29 +109,31 @@ export const categoriesOf = (
   type: "cardinal" | "ordinal",
 ): ReadonlyArray<string> => {
   const found = PluralRules.categories(locale, type);
-  return Arr.filter(cldr, (c) => Arr.contains(found, c));
+  return Array.filter(cldr, (character) => Array.contains(found, character));
 };
 
 const keysOf = (plan: Plan.Plan, selector: string): ReadonlyArray<string> =>
-  Arr.dedupe(
-    Arr.flatMap(switches(plan), (s: Plan.Switch): ReadonlyArray<string> =>
-      s.selector === selector ? Arr.map(s.cases, (c) => c.key.normalize("NFC")) : [],
+  Array.dedupe(
+    Array.flatMap(switches(plan), (state: Plan.Switch): ReadonlyArray<string> =>
+      state.selector === selector
+        ? Array.map(state.cases, (current) => current.key.normalize("NFC"))
+        : [],
     ),
   );
 
 /** The classes of values a selector can take, in the order the accessor tests them. */
 const worldsOf = (plan: Plan.Plan, selector: Selector, locale: string): ReadonlyArray<World> => {
   const keys = keysOf(plan, selector.name);
-  const equals = (ks: ReadonlyArray<string>) => Arr.map(ks, (key) => World.Equals({ key }));
-  const numbers = Arr.filter(keys, (k) => numberKey.test(k));
+  const equals = (ks: ReadonlyArray<string>) => Array.map(ks, (key) => World.Equals({ key }));
+  const numbers = Array.filter(keys, (key) => numberKey.test(key));
   return Match.value(selector.how).pipe(
     Match.when("cardinal", (): ReadonlyArray<World> => [
       ...equals(numbers),
-      ...Arr.map(categoriesOf(locale, "cardinal"), (category) => World.Category({ category })),
+      ...Array.map(categoriesOf(locale, "cardinal"), (category) => World.Category({ category })),
     ]),
     Match.when("ordinal", (): ReadonlyArray<World> => [
       ...equals(numbers),
-      ...Arr.map(categoriesOf(locale, "ordinal"), (category) => World.Category({ category })),
+      ...Array.map(categoriesOf(locale, "ordinal"), (category) => World.Category({ category })),
     ]),
     Match.when("exact", (): ReadonlyArray<World> => [...equals(numbers), World.Rest()]),
     Match.when("string", (): ReadonlyArray<World> => [...equals(keys), World.Rest()]),
@@ -146,8 +148,8 @@ const matching = (
   world: World,
   locale: string,
 ): ReadonlyArray<string> => {
-  const keys = Arr.map(node.cases, (c) => c.key.normalize("NFC"));
-  const has = (key: string) => (Arr.contains(keys, key) ? [key] : []);
+  const keys = Array.map(node.cases, (current) => current.key.normalize("NFC"));
+  const has = (key: string) => (Array.contains(keys, key) ? [key] : []);
   return World.$match(world, {
     Rest: () => [],
     Category: ({ category }) => has(category),
@@ -170,16 +172,16 @@ const specialize = (
   world: World,
   locale: string,
 ): Option.Option<Plan.Plan> => {
-  const go = (p: Plan.Plan): Option.Option<Plan.Plan> =>
-    Match.valueTags(p, {
+  const go = (part: Plan.Plan): Option.Option<Plan.Plan> =>
+    Match.valueTags(part, {
       Leaf: (leaf) => Option.some<Plan.Plan>(leaf),
-      Chain: (chain) => Plan.chainOf(Arr.getSomes(Arr.map(chain.plans, go))),
+      Chain: (chain) => Plan.chainOf(Array.getSomes(Array.map(chain.plans, go))),
       Switch: (node): Option.Option<Plan.Plan> => {
         const otherwise = Option.flatMap(Option.fromUndefinedOr(node.otherwise), go);
         if (node.selector !== selector.name) {
-          const cases = Arr.getSomes(
-            Arr.map(node.cases, (c) =>
-              Option.map(go(c.plan), (sub) => new Plan.Case({ key: c.key, plan: sub })),
+          const cases = Array.getSomes(
+            Array.map(node.cases, (current) =>
+              Option.map(go(current.plan), (sub) => new Plan.Case({ key: current.key, plan: sub })),
             ),
           );
           return Option.some(
@@ -189,15 +191,18 @@ const specialize = (
               kind: node.kind,
               at: node.at,
               cases,
-              ...Option.match(otherwise, { onNone: () => ({}), onSome: (o) => ({ otherwise: o }) }),
+              ...Option.match(otherwise, {
+                onNone: () => ({}),
+                onSome: (options) => ({ otherwise: options }),
+              }),
             }),
           );
         }
-        const chosen = Arr.getSomes(
-          Arr.map(matching(node, selector, world, locale), (key) =>
+        const chosen = Array.getSomes(
+          Array.map(matching(node, selector, world, locale), (key) =>
             Option.flatMap(
-              Arr.findFirst(node.cases, (c) => c.key.normalize("NFC") === key),
-              (c) => go(c.plan),
+              Array.findFirst(node.cases, (current) => current.key.normalize("NFC") === key),
+              (current) => go(current.plan),
             ),
           ),
         );
@@ -211,7 +216,7 @@ const specialize = (
 const patternOf = (plan: Option.Option<Plan.Plan>): DataModel.Pattern =>
   Option.match(plan, {
     onNone: () => [],
-    onSome: (p) => Option.getOrElse(Arr.head(Plan.leaves(p)), () => []),
+    onSome: (part) => Option.getOrElse(Array.head(Plan.leaves(part)), () => []),
   });
 
 const encodePattern = Schema.encodeSync(
@@ -225,14 +230,17 @@ const fingerprint = (tree: Tree): string =>
       Body.$match(body, {
         Text: ({ pattern }) => `T${encodePattern(pattern)}`,
         Plural: ({ selector, categories }) =>
-          `P${selector.name}(${Arr.join(
-            Arr.map(categories, (c) => `${c.category}=${encodePattern(c.pattern)}`),
+          `P${selector.name}(${Array.join(
+            Array.map(
+              categories,
+              (category) => `${category.category}=${encodePattern(category.pattern)}`,
+            ),
             ",",
           )})`,
       }),
     Branch: ({ selector, branches }) =>
-      `B${selector.name}(${Arr.join(
-        Arr.map(
+      `B${selector.name}(${Array.join(
+        Array.map(
           branches,
           ({ world, tree: sub }) =>
             `${World.$match(world, {
@@ -246,9 +254,9 @@ const fingerprint = (tree: Tree): string =>
   });
 
 const allSame = (trees: ReadonlyArray<Tree>): boolean =>
-  Option.match(Arr.head(trees), {
+  Option.match(Array.head(trees), {
     onNone: () => true,
-    onSome: (first) => Arr.every(trees, (t) => fingerprint(t) === fingerprint(first)),
+    onSome: (first) => Array.every(trees, (tree) => fingerprint(tree) === fingerprint(first)),
   });
 
 /** The resource string for a plan without selectors. */
@@ -265,31 +273,39 @@ const unitFor = (
   const selector = resource.value;
   const whole = plan.value;
   const worlds = worldsOf(whole, selector, locale);
-  if (Arr.isReadonlyArrayEmpty(keysOf(whole, selector.name))) return text(plan);
-  const categories = Arr.flatMap(worlds, (w) =>
-    World.$is("Category")(w)
-      ? [{ category: w.category, pattern: patternOf(specialize(whole, selector, w, locale)) }]
+  if (Array.isReadonlyArrayEmpty(keysOf(whole, selector.name))) return text(plan);
+  const categories = Array.flatMap(worlds, (world) =>
+    World.$is("Category")(world)
+      ? [
+          {
+            category: world.category,
+            pattern: patternOf(specialize(whole, selector, world, locale)),
+          },
+        ]
       : [],
   );
-  const first = Arr.head(categories);
-  const plural: Tree = Arr.every(categories, (c) =>
-    Option.exists(first, (f) => encodePattern(f.pattern) === encodePattern(c.pattern)),
+  const first = Array.head(categories);
+  const plural: Tree = Array.every(categories, (category) =>
+    Option.exists(
+      first,
+      (field) => encodePattern(field.pattern) === encodePattern(category.pattern),
+    ),
   )
     ? Tree.Unit({
         body: Body.Text({
           pattern: Option.getOrElse(
-            Option.map(first, (f) => f.pattern),
+            Option.map(first, (field) => field.pattern),
             (): DataModel.Pattern => [],
           ),
         }),
       })
     : Tree.Unit({ body: Body.Plural({ selector, categories }) });
-  const exact = Arr.filter(worlds, World.$is("Equals"));
-  if (Arr.isReadonlyArrayEmpty(exact)) return plural;
+  const exact = Array.filter(worlds, World.$is("Equals"));
+  if (Array.isReadonlyArrayEmpty(exact)) return plural;
   return Tree.Branch({
     selector,
     branches: [
-      ...Arr.map(exact, (world) => ({
+      ...Array.map(exact, (world) => ({
         world,
         tree: text(specialize(whole, selector, world, locale)),
       })),
@@ -307,13 +323,13 @@ const build = (
   if (Option.isNone(plan)) return unitFor(plan, resource, locale);
   const [selector, ...rest] = remaining;
   if (selector === undefined) return unitFor(plan, resource, locale);
-  const branches = Arr.map(worldsOf(plan.value, selector, locale), (world) => ({
+  const branches = Array.map(worldsOf(plan.value, selector, locale), (world) => ({
     world,
     tree: build(specialize(plan.value, selector, world, locale), rest, resource, locale),
   }));
-  const trees = Arr.map(branches, (b) => b.tree);
-  if (Arr.isReadonlyArrayEmpty(branches) || allSame(trees)) {
-    return Option.getOrElse(Arr.head(trees), () => unitFor(plan, resource, locale));
+  const trees = Array.map(branches, (branch) => branch.tree);
+  if (Array.isReadonlyArrayEmpty(branches) || allSame(trees)) {
+    return Option.getOrElse(Array.head(trees), () => unitFor(plan, resource, locale));
   }
   return Tree.Branch({ selector, branches });
 };
@@ -329,20 +345,23 @@ export const treeOf = (
   holds: (selector: Selector) => boolean,
   locale: string,
 ): Tree => {
-  const selectors = Arr.map(selectorsOf(lowered.plan), (s): Selector => {
-    const info = infoOf(s.name);
+  const selectors = Array.map(selectorsOf(lowered.plan), (selector): Selector => {
+    const info = infoOf(selector.name);
     return {
-      ...s,
-      how: info.selects ? s.how : "unknown",
+      ...selector,
+      how: info.selects ? selector.how : "unknown",
       digits: info.digits,
       options: info.options,
     };
   });
-  const resource = Arr.findFirst(selectors, (s) => s.how === "cardinal" && holds(s));
-  const accessor = Arr.filter(selectors, (s) =>
+  const resource = Array.findFirst(
+    selectors,
+    (selector) => selector.how === "cardinal" && holds(selector),
+  );
+  const accessor = Array.filter(selectors, (selector) =>
     Option.match(resource, {
       onNone: () => true,
-      onSome: (r) => r.name !== s.name,
+      onSome: (result) => result.name !== selector.name,
     }),
   );
   return build(Option.some(lowered.plan), accessor, resource, locale);
@@ -351,7 +370,7 @@ export const treeOf = (
 /** A world's part of a resource key; a key that is a literal `*` is quoted. */
 export const segmentOf = (selector: Selector, world: World): string =>
   World.$match(world, {
-    Equals: (w) => `${selector.name}=${w.key === "*" ? "|*|" : w.key}`,
-    Category: (w) => `${selector.name}:${w.category}`,
+    Equals: (equals) => `${selector.name}=${equals.key === "*" ? "|*|" : equals.key}`,
+    Category: (category) => `${selector.name}:${category.category}`,
     Rest: () => `${selector.name}=*`,
   });

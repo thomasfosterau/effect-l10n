@@ -1,12 +1,12 @@
 // What webpack and Rspack share: their compilers have the same hooks, and
 // unplugin gives both virtual modules.
 import * as VirtualModules from "@thomasfosterau/effect-l10n/bundler/VirtualModules";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as MutableRef from "effect/MutableRef";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
-import * as Str from "effect/String";
+import * as Record from "effect/Record";
+import * as String from "effect/String";
 import type { UnpluginOptions } from "unplugin";
 import * as Project from "./project";
 
@@ -69,12 +69,12 @@ interface Compiler {
 const renamed = "effect-l10n-virtual/";
 
 const rename = (request: string) =>
-  Str.startsWith(VirtualModules.prefix)(request)
+  String.startsWith(VirtualModules.prefix)(request)
     ? `${renamed}${request.slice(VirtualModules.prefix.length)}`
     : request;
 
 const original = (request: string) =>
-  Str.startsWith(renamed)(request)
+  String.startsWith(renamed)(request)
     ? `${VirtualModules.prefix}${request.slice(renamed.length)}`
     : request;
 
@@ -111,11 +111,11 @@ export const pluginFor = (options: Project.Options) => {
     compiler.hooks.watchRun.tapPromise(Project.name, refresh);
     compiler.hooks.thisCompilation.tap(Project.name, (compilation) => {
       Option.map(MutableRef.get(last), ({ error, warning, files, directories, output }) => {
-        Arr.forEach(R.toEntries(output), ([file, code]) => {
+        Array.forEach(Record.toEntries(output), ([file, code]) => {
           compilation.valueCacheVersions?.set(valueKey(file), code);
         });
-        Arr.forEach(files, (file) => compilation.fileDependencies.add(file));
-        Arr.forEach(directories, (directory) => compilation.contextDependencies.add(directory));
+        Array.forEach(files, (file) => compilation.fileDependencies.add(file));
+        Array.forEach(directories, (directory) => compilation.contextDependencies.add(directory));
         Option.map(error, (text) => compilation.errors.push(problem(text)));
         Option.map(warning, (text) => compilation.warnings.push(problem(text)));
       });
@@ -153,8 +153,8 @@ export const pluginFor = (options: Project.Options) => {
         }
         if (context?.framework === "rspack") {
           Option.map(MutableRef.get(last), ({ files, directories }) => {
-            Arr.forEach(files, (each) => context.loaderContext?.addDependency(each));
-            Arr.forEach(directories, (each) => context.loaderContext?.addContextDependency(each));
+            Array.forEach(files, (each) => context.loaderContext?.addDependency(each));
+            Array.forEach(directories, (each) => context.loaderContext?.addContextDependency(each));
           });
         }
         return code;

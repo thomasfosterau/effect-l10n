@@ -1,6 +1,6 @@
 // The date and time functions' options as an ICU skeleton, which both
 // platforms turn into a locale's pattern as `Intl.DateTimeFormat` does.
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import type * as Data from "effect/Data";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
@@ -10,8 +10,8 @@ import { Value } from "./values";
 /** The skeleton for date fields (`year-month-day`) at a length. */
 const fields = (set: string, size: string): string => {
   const names = set.split("-");
-  const has = (n: string) => Arr.contains(names, n);
-  return Arr.join(
+  const has = (name: string) => Array.contains(names, name);
+  return Array.join(
     [
       has("year") ? "y" : "",
       has("month") ? (size === "short" ? "M" : size === "medium" ? "MMM" : "MMMM") : "",

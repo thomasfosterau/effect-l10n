@@ -2,13 +2,13 @@ import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { assert, describe, it } from "@effect/vitest";
 import { memoryLayer } from "@thomasfosterau/effect-l10n-testing";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
@@ -81,13 +81,13 @@ const de = locale("de");
 const project = (
   messages: ReadonlyArray<ProjectMessage>,
   translations: ReadonlyArray<Translation>,
-  variants: R.ReadonlyRecord<string, string> = {},
+  variants: Record.ReadonlyRecord<string, string> = {},
 ) => {
-  const parents = R.map(variants, (parent) => locale(parent));
-  const chains = R.map(parents, (parent, tag) => Arr.make(locale(tag), parent, en));
+  const parents = Record.map(variants, (parent) => locale(parent));
+  const chains = Record.map(parents, (parent, tag) => Array.make(locale(tag), parent, en));
   return new Project({
     sourceLocale: en,
-    locales: [en, de, ...Arr.map(R.keys(parents), (tag) => locale(tag))],
+    locales: [en, de, ...Array.map(Record.keys(parents), (tag) => locale(tag))],
     layers: [],
     variants: parents,
     fallbacks: { en: [en], de: [de, en], ...chains },
@@ -101,7 +101,7 @@ const agent = { provider: "test", model: "model-1" };
 
 /** Translates by tagging the text, and records every request. */
 const recording = (
-  reply: (request: Request) => string = (r) => `[${r.targetLocale}] ${r.text}`,
+  reply: (request: Request) => string = (request) => `[${request.targetLocale}] ${request.text}`,
 ) => {
   const requests: Array<Request> = [];
   const translator = Translator.of({
@@ -139,7 +139,7 @@ describe("gaps", () => {
       ],
     );
     assert.sameMembers(
-      Arr.map(gaps(loaded), (g) => `${g.kind} ${g.locale} ${g.messageId}`),
+      Array.map(gaps(loaded), (gap) => `${gap.kind} ${gap.locale} ${gap.messageId}`),
       ["missing de greeting", "stale de farewell", "stale de draft", "stale de save"],
     );
   });
@@ -199,7 +199,7 @@ describe("review of a project", () => {
       const { reviewed, diagnostics } = yield* reviewProject(loaded, { by: "ada" });
       assert.deepStrictEqual(diagnostics, []);
       assert.deepStrictEqual(
-        Arr.map(reviewed, (each) => [each.locale, each.state, each.sourceHash]),
+        Array.map(reviewed, (each) => [each.locale, each.state, each.sourceHash]),
         [["de-AT", "reviewed", hashSource("Farbe")]],
       );
     }),
@@ -230,7 +230,7 @@ describe("fill", () => {
       const { drafts, diagnostics } = yield* fill(project([message("greeting", "Hi {$name}")], []));
       assert.deepStrictEqual(drafts, []);
       assert.include(
-        Arr.map(diagnostics, (d) => d.code),
+        Array.map(diagnostics, (diagnostic) => diagnostic.code),
         "unknown-variable",
       );
     }).pipe(Effect.provideService(Translator, translator));
@@ -242,11 +242,11 @@ describe("fill", () => {
         project([message("a", "A"), message("b", "B")], []),
       );
       assert.deepStrictEqual(
-        Arr.map(drafts, (d) => d.messageId),
+        Array.map(drafts, (draft) => draft.messageId),
         ["b"],
       );
       assert.deepStrictEqual(
-        Arr.map(diagnostics, (d) => [d.code, d.messageId]),
+        Array.map(diagnostics, (diagnostic) => [diagnostic.code, diagnostic.messageId]),
         [["translator-failed", "a"]],
       );
     }).pipe(
@@ -314,7 +314,7 @@ describe("fillStream", () => {
         project([message("slow", "Slow"), message("quick", "Quick")], []),
       ).pipe(Stream.take(1), Stream.runCollect);
       assert.deepStrictEqual(
-        Arr.flatMap(first, ({ drafts }) => Arr.map(drafts, (d) => d.source)),
+        Array.flatMap(first, ({ drafts }) => Array.map(drafts, (draft) => draft.source)),
         ["Schnell"],
       );
     }).pipe(

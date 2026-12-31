@@ -5,7 +5,7 @@ import { base } from "./urlBase";
 
 const split = (pathname: string): readonly [Locale | undefined, string] => {
   const segment = pathname.split("/")[1] ?? "";
-  const locale = locales.find((l) => l.toLowerCase() === segment.toLowerCase());
+  const locale = locales.find((candidate) => candidate.toLowerCase() === segment.toLowerCase());
   return locale === undefined
     ? [undefined, pathname]
     : [locale, pathname.slice(segment.length + 1) || "/"];

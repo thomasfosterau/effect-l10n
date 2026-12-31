@@ -122,6 +122,9 @@ export default defineConfig({
     },
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
     rules: {
+      // `Message.make`, `Catalog.make`, `MessageFunction.make` and `Project.make`
+      // build plain values, not services; the rule matches the `make` name alone.
+      "effect/no-service-constructor-imports": "off",
       "vite-plus/prefer-vite-plus-imports": "error",
       // `_tag` is Effect's discriminant (tagged errors, Option, Result).
       "eslint/no-underscore-dangle": ["error", { allow: ["_tag"] }],
@@ -166,7 +169,7 @@ export default defineConfig({
         rules: {
           "effect/imperative-loops": "off",
           "effect/no-length-comparison": "off",
-          "effect/prefer-arr-match": "off",
+          "effect/prefer-array-match": "off",
           "effect/prefer-option-over-null": "off",
           "effect/avoid-native-object-helpers": "off",
           "effect/no-known-value-widening": "off",
@@ -190,7 +193,7 @@ export default defineConfig({
           "effect/no-runtime-typeof": "off",
           "effect/no-unsafe-dictionary-type": "off",
           "effect/prefer-effect-is": "off",
-          "effect/prefer-arr-match": "off",
+          "effect/prefer-array-match": "off",
           "effect/prefer-match-over-switch": "off",
           "effect/prefer-option-over-null": "off",
         },
@@ -215,8 +218,8 @@ export default defineConfig({
           "effect/no-unknown-parameters": "off",
           "effect/no-unknown-returns": "off",
           "effect/no-unsafe-dictionary-type": "off",
-          "effect/prefer-arr-match": "off",
-          "effect/prefer-arr-sort": "off",
+          "effect/prefer-array-match": "off",
+          "effect/prefer-array-sort": "off",
           "effect/prefer-effect-is": "off",
           "effect/prefer-option-over-null": "off",
           "effect/require-safety-comment-for-type-assertion": "off",

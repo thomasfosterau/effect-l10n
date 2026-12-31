@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Hash from "effect/Hash";
 import * as Match from "effect/Match";
 import * as Result from "effect/Result";
@@ -239,28 +239,34 @@ const parsedAt = (offset: number) =>
 
 describe("equality", () => {
   it("ignores spans", () => {
-    const a = new DataModel.VariableRef({ name: "x", span: at(0, 2) });
-    const b = new DataModel.VariableRef({ name: "x", span: at(5, 7) });
-    const c = new DataModel.VariableRef({ name: "x" });
-    assert.isTrue(Eq.equals(a, b));
-    assert.isTrue(Eq.equals(a, c));
-    assert.strictEqual(Hash.hash(a), Hash.hash(c));
+    const firstVariableRef = new DataModel.VariableRef({ name: "x", span: at(0, 2) });
+    const secondVariableRef = new DataModel.VariableRef({ name: "x", span: at(5, 7) });
+    const thirdVariableRef = new DataModel.VariableRef({ name: "x" });
+    assert.isTrue(Equal.equals(firstVariableRef, secondVariableRef));
+    assert.isTrue(Equal.equals(firstVariableRef, thirdVariableRef));
+    assert.strictEqual(Hash.hash(firstVariableRef), Hash.hash(thirdVariableRef));
   });
 
   it("ignores spans all the way down", () => {
-    assert.isTrue(Eq.equals(parsedAt(0), parsedAt(10)));
+    assert.isTrue(Equal.equals(parsedAt(0), parsedAt(10)));
     assert.strictEqual(Hash.hash(parsedAt(0)), Hash.hash(parsedAt(10)));
   });
 
   it("compares everything else", () => {
     assert.isFalse(
-      Eq.equals(new DataModel.VariableRef({ name: "x" }), new DataModel.VariableRef({ name: "y" })),
+      Equal.equals(
+        new DataModel.VariableRef({ name: "x" }),
+        new DataModel.VariableRef({ name: "y" }),
+      ),
     );
     assert.isFalse(
-      Eq.equals(new DataModel.Literal({ value: "x" }), new DataModel.CatchallKey({ value: "x" })),
+      Equal.equals(
+        new DataModel.Literal({ value: "x" }),
+        new DataModel.CatchallKey({ value: "x" }),
+      ),
     );
     assert.isFalse(
-      Eq.equals(
+      Equal.equals(
         new DataModel.FunctionRef({ name: "number" }),
         new DataModel.FunctionRef({
           name: "number",
@@ -295,6 +301,6 @@ const MessageText = Schema.fromJsonString(DataModel.MessageJson);
 it.prop("round-trips through JSON text", [DataModel.Message], ([message]) => {
   const text = Schema.encodeSync(MessageText)(message);
   const decoded = Schema.decodeSync(MessageText)(text);
-  assert.isTrue(Eq.equals(decoded, message));
+  assert.isTrue(Equal.equals(decoded, message));
   assert.strictEqual(Schema.encodeSync(MessageText)(decoded), text);
 });

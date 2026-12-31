@@ -1,8 +1,8 @@
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Hash from "effect/Hash";
 import * as Order from "effect/Order";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as DataModel from "../messageformat/DataModel";
@@ -16,16 +16,17 @@ const quote = Schema.encodeSync(Schema.fromJsonString(Schema.String));
 
 const byKey = Order.mapInput(Order.String, ([key]: readonly [string, Schema.Json]) => key);
 
-const isArray = (value: Schema.Json): value is ReadonlyArray<Schema.Json> => Arr.isArray(value);
+const isArray = (value: Schema.Json): value is ReadonlyArray<Schema.Json> => Array.isArray(value);
 
 /** JSON with each object's keys sorted, and without the spans, which say where a node was written. */
 const canonical = (value: Schema.Json): string => {
-  if (P.isString(value)) return quote(value);
-  if (value === null || P.isNumber(value) || P.isBoolean(value)) return String(value);
-  if (isArray(value)) return `[${Arr.join(Arr.map(value, canonical), ",")}]`;
-  const entries = Arr.filter(R.toEntries(value), ([key]) => key !== "span");
-  return `{${Arr.join(
-    Arr.map(Arr.sort(entries, byKey), ([key, field]) => `${quote(key)}:${canonical(field)}`),
+  if (Predicate.isString(value)) return quote(value);
+  if (value === null || Predicate.isNumber(value) || Predicate.isBoolean(value))
+    return String(value);
+  if (isArray(value)) return `[${Array.join(Array.map(value, canonical), ",")}]`;
+  const entries = Array.filter(Record.toEntries(value), ([key]) => key !== "span");
+  return `{${Array.join(
+    Array.map(Array.sort(entries, byKey), ([key, field]) => `${quote(key)}:${canonical(field)}`),
     ",",
   )}}`;
 };

@@ -4,13 +4,13 @@ import { assert, describe, it } from "@effect/vitest";
 import * as Testing from "@thomasfosterau/effect-l10n/compiler/Testing";
 import { parse } from "@thomasfosterau/effect-l10n/messageformat/Parser";
 import { expectGoldenTree } from "@thomasfosterau/effect-l10n-testing";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import ts from "typescript";
 import { emit, importFrom, load, writeTree } from "./__fixtures__/harness";
@@ -31,49 +31,50 @@ const numbers = [
   0.5, 1.5,
 ];
 
-const samples: ReadonlyArray<readonly [string, (n: number) => R.ReadonlyRecord<string, unknown>]> =
+const samples: ReadonlyArray<
+  readonly [string, (n: number) => Record.ReadonlyRecord<string, unknown>]
+> = [
   [
-    [
-      ".input {$count :integer} .match $count 0 {{none}} one {{one: {$count}}} * {{{$count} items}}",
-      (count) => ({ count }),
-    ],
-    [
-      ".input {$count :integer} .match $count 1 {{exactly one}} one {{one-ish {$count}}} few {{a few}} * {{other}}",
-      (count) => ({ count }),
-    ],
-    [
-      ".input {$count :number} .input {$n :number select=ordinal} .match $count $n one one {{a}} one * {{b}} * two {{c}} * * {{d}}",
-      (count) => ({ count, n: Math.floor(count) + 1 }),
-    ],
-    [
-      ".input {$g :string} .input {$count :integer} .match $g $count male one {{he: one}} male * {{he: {$count}}} female * {{she}} * one {{one}} * * {{other}}",
-      (count) => ({ count, g: ["male", "female", "x"][count % 3] ?? "x" }),
-    ],
-    [
-      ".local $c = {$count :integer} .match $c * {{{#b}{$c}{/b} at {$d :date length=long}, {$amount :currency currency=EUR}}}",
-      (count) => ({ count, d: "2006-01-02", amount: 3.5 }),
-    ],
-    [
-      "Hello, {$name}! {#i}You have{/i} {$count :integer} {$count :percent}",
-      (count) => ({ count, name: "Ana" }),
-    ],
-    [
-      ".local $n = {$count :number minimumFractionDigits=2} .local $m = {$n :offset subtract=1} .match $m one {{{$m} more}} * {{{$m :integer} more}}",
-      (count) => ({ count }),
-    ],
-    [
-      "{$names :l10n:list}; {$names :l10n:list type=disjunction style=short}; {$names :l10n:list type=unit style=narrow}; {$count :l10n:list}",
-      (count) => ({ count, names: Arr.take(["Ana", "Ben", "Cy", "Dee"], count % 5) }),
-    ],
-    [
-      "{$names :l10n:list}; {$names :l10n:list type=disjunction style=short}; {$names :l10n:list type=unit style=narrow}",
-      (count) => ({ names: Arr.take(["דנה", "Ana", "12", "سارة", "\u200FBen"], count % 6) }),
-    ],
-    [
-      ".local $n = {$count :integer} {{{$count :l10n:relativeTime unit=day}; {$n :l10n:relativeTime unit=week numeric=auto style=short}; {|-1| :l10n:relativeTime unit=$unit numeric=auto}; {$count :l10n:relativeTime}}}",
-      (count) => ({ count: count - 3, unit: ["year", "quarter", "hour", "x"][count % 4] }),
-    ],
-  ];
+    ".input {$count :integer} .match $count 0 {{none}} one {{one: {$count}}} * {{{$count} items}}",
+    (count) => ({ count }),
+  ],
+  [
+    ".input {$count :integer} .match $count 1 {{exactly one}} one {{one-ish {$count}}} few {{a few}} * {{other}}",
+    (count) => ({ count }),
+  ],
+  [
+    ".input {$count :number} .input {$n :number select=ordinal} .match $count $n one one {{a}} one * {{b}} * two {{c}} * * {{d}}",
+    (count) => ({ count, n: Math.floor(count) + 1 }),
+  ],
+  [
+    ".input {$g :string} .input {$count :integer} .match $g $count male one {{he: one}} male * {{he: {$count}}} female * {{she}} * one {{one}} * * {{other}}",
+    (count) => ({ count, g: ["male", "female", "x"][count % 3] ?? "x" }),
+  ],
+  [
+    ".local $c = {$count :integer} .match $c * {{{#b}{$c}{/b} at {$d :date length=long}, {$amount :currency currency=EUR}}}",
+    (count) => ({ count, d: "2006-01-02", amount: 3.5 }),
+  ],
+  [
+    "Hello, {$name}! {#i}You have{/i} {$count :integer} {$count :percent}",
+    (count) => ({ count, name: "Ana" }),
+  ],
+  [
+    ".local $n = {$count :number minimumFractionDigits=2} .local $m = {$n :offset subtract=1} .match $m one {{{$m} more}} * {{{$m :integer} more}}",
+    (count) => ({ count }),
+  ],
+  [
+    "{$names :l10n:list}; {$names :l10n:list type=disjunction style=short}; {$names :l10n:list type=unit style=narrow}; {$count :l10n:list}",
+    (count) => ({ count, names: Array.take(["Ana", "Ben", "Cy", "Dee"], count % 5) }),
+  ],
+  [
+    "{$names :l10n:list}; {$names :l10n:list type=disjunction style=short}; {$names :l10n:list type=unit style=narrow}",
+    (count) => ({ names: Array.take(["דנה", "Ana", "12", "سارة", "\u200FBen"], count % 6) }),
+  ],
+  [
+    ".local $n = {$count :integer} {{{$count :l10n:relativeTime unit=day}; {$n :l10n:relativeTime unit=week numeric=auto style=short}; {|-1| :l10n:relativeTime unit=$unit numeric=auto}; {$count :l10n:relativeTime}}}",
+    (count) => ({ count: count - 3, unit: ["year", "quarter", "hour", "x"][count % 4] }),
+  ],
+];
 
 const app = [
   {
@@ -163,34 +164,40 @@ describe("WebTarget", () => {
       { maxAge: -1 },
       { maxAge: 1.5 },
     ];
-    Arr.forEach(invalid, (options) => assert.isTrue(Exit.isFailure(decode(options))));
+    Array.forEach(invalid, (options) => assert.isTrue(Exit.isFailure(decode(options))));
   });
 
   it.layer(Layer.mergeAll(platform, Testing.reference))((scoped) => {
     scoped.effect("formats as the reference does in every locale", () =>
       Effect.gen(function* () {
         const { messages } = yield* load(
-          Arr.map(samples, ([source], i) => ({
-            id: `m${i}`,
-            locales: R.fromEntries(Arr.map(locales, (l) => [l, source] as const)),
+          Array.map(samples, ([source], index) => ({
+            id: `m${index}`,
+            locales: Record.fromEntries(Array.map(locales, (locale) => [locale, source] as const)),
           })),
         );
         const mismatches = yield* Effect.forEach(
-          Arr.flatMap(samples, ([source, paramsOf], i) =>
-            Arr.flatMap(locales, (locale) =>
-              Arr.map(numbers, (n) => ({ source, id: `m${i}`, locale, params: paramsOf(n) })),
+          Array.flatMap(samples, ([source, paramsOf], index) =>
+            Array.flatMap(locales, (locale) =>
+              Array.map(numbers, (count) => ({
+                source,
+                id: `m${index}`,
+                locale,
+                params: paramsOf(count),
+              })),
             ),
           ),
           ({ source, id, locale, params }) =>
             Effect.gen(function* () {
               const message = yield* parse(source);
-              const compiled = yield* Effect.fromOption(R.get(messages, id));
+              const compiled = yield* Effect.fromOption(Record.get(messages, id));
               const found = yield* compare(message, compiled, locale, params);
-              return Option.map(found, (m) => ({ source, locale, params, ...m }));
+
+              return Option.map(found, (mismatch) => ({ source, locale, params, ...mismatch }));
             }),
           { concurrency: 1 },
         );
-        assert.deepStrictEqual(Arr.getSomes(mismatches), []);
+        assert.deepStrictEqual(Array.getSomes(mismatches), []);
       }),
     );
 
@@ -200,7 +207,7 @@ describe("WebTarget", () => {
         const source = "{#b}Hi{/b} {$x}, {$é}!";
         const { messages } = yield* load([{ id: "plain", locales: { en: source, ar: source } }]);
         const message = yield* parse(source);
-        const compiled = yield* Effect.fromOption(R.get(messages, "plain"));
+        const compiled = yield* Effect.fromOption(Record.get(messages, "plain"));
         const values: ReadonlyArray<unknown> = [
           "Ana",
           3.5,
@@ -216,16 +223,21 @@ describe("WebTarget", () => {
           [1],
         ];
         const mismatches = yield* Effect.forEach(
-          Arr.cartesian(["en", "ar"], values),
-          ([locale, x]) =>
+          Array.cartesian(["en", "ar"], values),
+          ([locale, item]) =>
             Effect.forEach(
-              [{ x, é: x }, { x }, {}],
+              [{ x: item, é: item }, { x: item }, {}],
               (params) =>
                 Effect.forEach(
                   ["default", "none"] as const,
                   (bidi) =>
                     Effect.map(compare(message, compiled, locale, params, bidi), (found) =>
-                      Option.map(found, (m) => ({ locale, x: String(x), bidi, ...m })),
+                      Option.map(found, (mismatch) => ({
+                        locale,
+                        x: String(item),
+                        bidi,
+                        ...mismatch,
+                      })),
                     ),
                   { concurrency: 1 },
                 ),
@@ -233,7 +245,7 @@ describe("WebTarget", () => {
             ),
           { concurrency: 1 },
         );
-        assert.deepStrictEqual(Arr.getSomes(Arr.flatten(Arr.flatten(mismatches))), []);
+        assert.deepStrictEqual(Array.getSomes(Array.flatten(Array.flatten(mismatches))), []);
       }),
     );
 
@@ -243,7 +255,7 @@ describe("WebTarget", () => {
         const { messages } = yield* load([{ id: "plain", locales: { en: source } }], {
           bidiIsolation: "none",
         });
-        const compiled = yield* Effect.fromOption(R.get(messages, "plain"));
+        const compiled = yield* Effect.fromOption(Record.get(messages, "plain"));
         assert.deepStrictEqual(
           [
             compiled({ name: "Ana" }),
@@ -260,7 +272,7 @@ describe("WebTarget", () => {
         const source = "a￿b {$n :integer} {#i}￿{/i}";
         const { messages } = yield* load([{ id: "marked", locales: { en: source } }]);
         const message = yield* parse(source);
-        const compiled = yield* Effect.fromOption(R.get(messages, "marked"));
+        const compiled = yield* Effect.fromOption(Record.get(messages, "marked"));
         const found = yield* compare(message, compiled, "en", { n: 3 });
         assert.deepStrictEqual(Option.getOrUndefined(found), undefined);
       }),
@@ -305,7 +317,7 @@ describe("WebTarget", () => {
               const tree = yield* importFrom<typeof messages>(
                 path.join(dir, "messages", `${locale}.ts`),
               );
-              Arr.forEach(calls, ([id, params]) => {
+              Array.forEach(calls, ([id, params]) => {
                 assert.strictEqual(tree[id]?.(params), messages[id]?.(params, { locale }));
                 assert.deepStrictEqual(
                   tree[id]?.parts(params, { locale, bidiIsolation: "none" }),
@@ -344,7 +356,7 @@ describe("WebTarget", () => {
         yield* Effect.all([loadLocale("de"), loadLocale("de"), loadLocale("xx")], {
           concurrency: "unbounded",
         });
-        Arr.forEach(calls, ([id, params]) => {
+        Array.forEach(calls, ([id, params]) => {
           assert.strictEqual(
             split[id]?.(params, { locale: "de" }),
             messages[id]?.(params, { locale: "de" }),
@@ -407,6 +419,7 @@ const other: Array<"i"> = names;
 export { exact, other };
 `,
             });
+
             const program = ts.createProgram([path.join(dir, "use.ts")], {
               strict: true,
               noEmit: true,
@@ -417,8 +430,8 @@ export { exact, other };
               lib: ["lib.es2022.d.ts", "lib.dom.d.ts"],
               types: [],
             });
-            return Arr.map(ts.getPreEmitDiagnostics(program), (d) =>
-              ts.flattenDiagnosticMessageText(d.messageText, "\n"),
+            return Array.map(ts.getPreEmitDiagnostics(program), (preEmitDiagnostic) =>
+              ts.flattenDiagnosticMessageText(preEmitDiagnostic.messageText, "\n"),
             );
           });
           assert.deepStrictEqual(yield* check({}), []);

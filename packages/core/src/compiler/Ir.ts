@@ -5,11 +5,11 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { optionalKey } from "../internal/optional";
@@ -108,9 +108,9 @@ const irMessage = (
   message: ProjectMessage,
   model: DataModel.Message,
 ): Message => {
-  const locales = R.fromEntries(
-    Arr.map(project.locales, (locale): readonly [string, LocaleMessage] => {
-      const chain = Option.getOrElse(R.get(project.fallbacks, locale), () => [locale]);
+  const locales = Record.fromEntries(
+    Array.map(project.locales, (locale): readonly [string, LocaleMessage] => {
+      const chain = Option.getOrElse(Record.get(project.fallbacks, locale), () => [locale]);
       const found = Option.filter(
         resolve(translations, message.id, chain),
         () => !(message.message.doNotTranslate ?? false),
@@ -125,8 +125,13 @@ const irMessage = (
               source: message.message.source,
               message: model,
             }),
-          onSome: (t) =>
-            new LocaleMessage({ locale, from: t.locale, source: t.source, message: t.message }),
+          onSome: (translation) =>
+            new LocaleMessage({
+              locale,
+              from: translation.locale,
+              source: translation.source,
+              message: translation.message,
+            }),
         }),
       ];
     }),
@@ -135,7 +140,7 @@ const irMessage = (
     id: message.id,
     ...metadata(message),
     doNotTranslate: message.message.doNotTranslate ?? false,
-    params: Arr.map(params(model), (p) => new Param(p)),
+    params: Array.map(params(model), (param) => new Param(param)),
     locales,
   });
 };
@@ -150,16 +155,19 @@ const irMessage = (
  */
 export const fromProject = (project: LoadedProject): Project => {
   const translations = index(project.translations);
-  const variants = R.filter(project.variants, (_, variant) =>
-    Arr.some(project.locales, (locale) => locale === variant),
+  const variants = Record.filter(project.variants, (_, variant) =>
+    Array.some(project.locales, (locale) => locale === variant),
   );
   return new Project({
     sourceLocale: project.sourceLocale,
     ...optionalKey("timeZone", Option.fromUndefinedOr(project.timeZone)),
     locales: project.locales,
     fallbacks: project.fallbacks,
-    ...optionalKey("variants", Option.liftPredicate(variants, P.not(R.isEmptyReadonlyRecord))),
-    messages: Arr.filterMap(Arr.sort(project.messages, byId), (message) =>
+    ...optionalKey(
+      "variants",
+      Option.liftPredicate(variants, Predicate.not(Record.isEmptyReadonlyRecord)),
+    ),
+    messages: Array.filterMap(Array.sort(project.messages, byId), (message) =>
       message.model === undefined
         ? Result.failVoid
         : Result.succeed(irMessage(project, translations, message, message.model)),

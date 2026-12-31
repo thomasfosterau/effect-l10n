@@ -6,7 +6,7 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Context from "effect/Context";
 import * as Option from "effect/Option";
@@ -64,7 +64,7 @@ export class MessageIdCollision extends Schema.TaggedError<
   /** effect-l10n's name for this finding. */
   readonly code = "message-id-collision";
   override get message(): string {
-    return `${Arr.join(this.ids, ", ")} all become ${this.identifier} on ${this.platform}`;
+    return `${Array.join(this.ids, ", ")} all become ${this.identifier} on ${this.platform}`;
   }
 }
 
@@ -139,7 +139,7 @@ export class MissingPluralCategory extends Schema.TaggedError<
   /** effect-l10n's name for this finding. */
   readonly code = "missing-plural-category";
   override get message(): string {
-    return `$${this.variable} has no variant for ${Arr.join(this.categories, ", ")}`;
+    return `$${this.variable} has no variant for ${Array.join(this.categories, ", ")}`;
   }
 }
 
@@ -210,7 +210,7 @@ export class UnknownLocale extends Schema.TaggedError<
   /** effect-l10n's name for this finding. */
   readonly code = "unknown-locale";
   override get message(): string {
-    return `The config doesn't list this locale; it lists ${Arr.join(this.configured, ", ")}`;
+    return `The config doesn't list this locale; it lists ${Array.join(this.configured, ", ")}`;
   }
 }
 
@@ -254,8 +254,8 @@ export class StaleTranslation extends Schema.TaggedError<
   readonly code = "stale-translation";
   override get message(): string {
     const [text, context] = [
-      Arr.contains(this.changed, "text"),
-      Arr.contains(this.changed, "context"),
+      Array.contains(this.changed, "text"),
+      Array.contains(this.changed, "context"),
     ];
     return `${
       text && context
@@ -286,8 +286,8 @@ export class UnreviewedTranslation extends Schema.TaggedError<
 }
 
 const tags = (names: ReadonlyArray<string>) =>
-  Arr.join(
-    Arr.map(names, (name) => `{#${name}}`),
+  Array.join(
+    Array.map(names, (name) => `{#${name}}`),
     ", ",
   );
 
@@ -308,10 +308,10 @@ export class MarkupMismatch extends Schema.TaggedError<
   /** effect-l10n's name for this finding. */
   readonly code = "markup-mismatch";
   override get message(): string {
-    return Arr.join(
+    return Array.join(
       [
-        ...(Arr.isReadonlyArrayEmpty(this.missing) ? [] : [`leaves out ${tags(this.missing)}`]),
-        ...(Arr.isReadonlyArrayEmpty(this.unknown)
+        ...(Array.isReadonlyArrayEmpty(this.missing) ? [] : [`leaves out ${tags(this.missing)}`]),
+        ...(Array.isReadonlyArrayEmpty(this.unknown)
           ? []
           : [`has ${tags(this.unknown)}, which the source doesn't`]),
       ],

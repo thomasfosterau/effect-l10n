@@ -1,6 +1,6 @@
 // The conformance suite's test functions, `:test:function`, `:test:select`
 // and `:test:format`: custom functions with fixed, locale-free behaviour.
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
@@ -47,7 +47,7 @@ const make = (name: string, canFormat: boolean, canSelect: boolean) => {
     operand: Numeric,
     options: { decimalPlaces: DecimalPlaces, fails: Fails },
     resolve: ({ context, operand, options, rejected }) => {
-      if (Arr.contains(rejected, "decimalPlaces")) {
+      if (Array.contains(rejected, "decimalPlaces")) {
         return Result.fail(new BadOption({ function: name, option: "decimalPlaces" }));
       }
       const places = options.decimalPlaces ?? 0;
@@ -64,8 +64,8 @@ const make = (name: string, canFormat: boolean, canSelect: boolean) => {
               const formatted = parts(operand, places);
               return Result.succeed({
                 type: "test",
-                value: Arr.join(
-                  Arr.map(formatted, (part) => part.value),
+                value: Array.join(
+                  Array.map(formatted, (part) => part.value),
                   "",
                 ),
                 parts: formatted,
@@ -77,7 +77,7 @@ const make = (name: string, canFormat: boolean, canSelect: boolean) => {
               if (fails === "select" || fails === "always") return Result.fail(failure());
               const accepted = operand !== 1 ? [] : places === 1 ? ["1.0", "1"] : ["1"];
               return Result.succeed({
-                matches: Arr.filter(accepted, (key) => Arr.contains(keys, key)),
+                matches: Array.filter(accepted, (key) => Array.contains(keys, key)),
                 errors: [],
               });
             })

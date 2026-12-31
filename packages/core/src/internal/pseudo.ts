@@ -1,8 +1,8 @@
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { MessageId } from "../Catalog";
@@ -20,10 +20,10 @@ export type PseudoLocale = typeof PseudoLocale.Type;
 const plain = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const accented = "áƀçðéƒĝĥîĵķļɱñöþǫŕšţûṽŵẋýžÅƁÇÐÉƑĜĤÎĴĶĻṀÑÖÞǪŔŠŢÛṼŴẊÝŽ";
 
-const accents: R.ReadonlyRecord<string, string> = /* @__PURE__ */ R.fromEntries(
-  /* @__PURE__ */ Arr.zip(
-    /* @__PURE__ */ Arr.fromIterable(plain),
-    /* @__PURE__ */ Arr.fromIterable(accented),
+const accents: Record.ReadonlyRecord<string, string> = /* @__PURE__ */ Record.fromEntries(
+  /* @__PURE__ */ Array.zip(
+    /* @__PURE__ */ Array.fromIterable(plain),
+    /* @__PURE__ */ Array.fromIterable(accented),
   ),
 );
 
@@ -31,9 +31,9 @@ const lengthened = /[aeou]/i;
 
 /** Accents each letter, and doubles most vowels: about 30% more in English. */
 const accentText = (text: string): string =>
-  Arr.join(
-    Arr.map(Arr.fromIterable(text), (character) => {
-      const letter = Option.getOrElse(R.get(accents, character), () => character);
+  Array.join(
+    Array.map(Array.fromIterable(text), (character) => {
+      const letter = Option.getOrElse(Record.get(accents, character), () => character);
       return lengthened.test(character) ? `${letter}${letter}` : letter;
     }),
     "",
@@ -45,15 +45,18 @@ const word = /\p{L}[\p{L}\p{M}'’]*/gu;
 const mirrorText = (text: string): string =>
   text.replace(word, (letters) => `\u200F\u202E${letters}\u202C\u200F`);
 
-const mapText = (pattern: DataModel.Pattern, f: (text: string) => string): DataModel.Pattern =>
-  Arr.map(pattern, (part) => (P.isString(part) ? f(part) : part));
+const mapText = (
+  pattern: DataModel.Pattern,
+  transform: (text: string) => string,
+): DataModel.Pattern =>
+  Array.map(pattern, (part) => (Predicate.isString(part) ? transform(part) : part));
 
-const transforms: R.ReadonlyRecord<
+const transforms: Record.ReadonlyRecord<
   PseudoLocale,
   (pattern: DataModel.Pattern) => DataModel.Pattern
 > = {
   "en-XA": (pattern) =>
-    Arr.isReadonlyArrayEmpty(pattern) ? pattern : ["[", ...mapText(pattern, accentText), "]"],
+    Array.isReadonlyArrayEmpty(pattern) ? pattern : ["[", ...mapText(pattern, accentText), "]"],
   "ar-XB": (pattern) => mapText(pattern, mirrorText),
 };
 
@@ -71,7 +74,7 @@ export const pseudoMessage = (
         new DataModel.SelectMessage({
           declarations,
           selectors,
-          variants: Arr.map(
+          variants: Array.map(
             variants,
             ({ keys, value }) => new DataModel.Variant({ keys, value: transform(value) }),
           ),
@@ -86,7 +89,7 @@ export const pseudoTranslations = (
   locale: Locale,
   pseudo: PseudoLocale,
 ): ReadonlyArray<Translation> =>
-  Arr.filterMap(sources, ({ id, message, doNotTranslate }) => {
+  Array.filterMap(sources, ({ id, message, doNotTranslate }) => {
     if (doNotTranslate) return Result.failVoid;
     const source = serialize(pseudoMessage(message, pseudo));
     // Parsed again, so that its spans are offsets into its own source.

@@ -3,30 +3,32 @@ import { Options as AndroidOptions } from "@thomasfosterau/effect-l10n-android/A
 import { Options as AppleOptions } from "@thomasfosterau/effect-l10n-apple/AppleTarget";
 import { Options as WebOptions } from "@thomasfosterau/effect-l10n-web/WebTarget";
 import { Config } from "@thomasfosterau/effect-l10n/Config";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 import * as SchemaAST from "effect/SchemaAST";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 
 /** A type as TypeScript writes it, short enough for a table. */
 const typeOf = (ast: SchemaAST.AST): string =>
   Match.value(ast).pipe(
-    Match.tag("Literal", ({ literal }) => (P.isString(literal) ? `"${literal}"` : String(literal))),
-    Match.tag("Union", ({ types }) => Arr.join(Arr.dedupe(Arr.map(types, typeOf)), " | ")),
+    Match.tag("Literal", ({ literal }) =>
+      Predicate.isString(literal) ? `"${literal}"` : globalThis.String(literal),
+    ),
+    Match.tag("Union", ({ types }) => Array.join(Array.dedupe(Array.map(types, typeOf)), " | ")),
     Match.tag("Arrays", ({ elements, rest }) => {
-      const items = Arr.join(Arr.dedupe(Arr.map([...elements, ...rest], typeOf)), " | ");
+      const items = Array.join(Array.dedupe(Array.map([...elements, ...rest], typeOf)), " | ");
       return `Array<${items}>`;
     }),
     Match.tag("Objects", (struct) =>
-      Arr.isReadonlyArrayNonEmpty(keysOf(struct))
+      Array.isReadonlyArrayNonEmpty(keysOf(struct))
         ? "object"
-        : `Record<string, ${Arr.join(
-            Arr.dedupe(
-              Arr.map([...struct.indexSignatures, ...struct.propertySignatures], ({ type }) =>
+        : `Record<string, ${Array.join(
+            Array.dedupe(
+              Array.map([...struct.indexSignatures, ...struct.propertySignatures], ({ type }) =>
                 typeOf(type),
               ),
             ),
@@ -34,21 +36,21 @@ const typeOf = (ast: SchemaAST.AST): string =>
           )}>`,
     ),
     Match.tag("TemplateLiteral", ({ parts }) =>
-      Arr.join(
-        Arr.map(parts, (part) =>
-          SchemaAST.isLiteral(part) ? String(part.literal) : `<${typeOf(part)}>`,
+      Array.join(
+        Array.map(parts, (part) =>
+          SchemaAST.isLiteral(part) ? globalThis.String(part.literal) : `<${typeOf(part)}>`,
         ),
         "",
       ),
     ),
     Match.tag("Declaration", ({ annotations }) =>
-      Str.replace(/^an? /, "")(String(annotations?.["expected"])),
+      String.replace(/^an? /, "")(globalThis.String(annotations?.["expected"])),
     ),
-    Match.orElse((other) => Str.toLowerCase(other._tag)),
+    Match.orElse((other) => String.toLowerCase(other._tag)),
   );
 
 const describes = (key: SchemaAST.PropertySignature): boolean =>
-  P.isString(key.type.context?.annotations?.["description"]);
+  Predicate.isString(key.type.context?.annotations?.["description"]);
 
 /**
  * The keys to document of a struct, or of the one struct among a union's
@@ -57,19 +59,19 @@ const describes = (key: SchemaAST.PropertySignature): boolean =>
  */
 const keysOf = (ast: SchemaAST.AST): ReadonlyArray<SchemaAST.PropertySignature> =>
   SchemaAST.isObjects(ast)
-    ? Arr.some(ast.propertySignatures, describes)
+    ? Array.some(ast.propertySignatures, describes)
       ? ast.propertySignatures
       : []
     : SchemaAST.isUnion(ast)
-      ? Arr.flatMap(ast.types, keysOf)
+      ? Array.flatMap(ast.types, keysOf)
       : [];
 
-const code = (text: string): string => `\`${Str.replaceAll("|", "\\|")(text)}\``;
+const code = (text: string): string => `\`${String.replaceAll("|", "\\|")(text)}\``;
 
 const description = (key: SchemaAST.PropertySignature): string =>
   Option.getOrElse(
-    Option.liftPredicate(P.isString)(key.type.context?.annotations?.["description"]),
-    () => `**${String(key.name)} has no description**`,
+    Option.liftPredicate(Predicate.isString)(key.type.context?.annotations?.["description"]),
+    () => `**${globalThis.String(key.name)} has no description**`,
   );
 
 const isRecord = Schema.is(Schema.Record(Schema.String, Schema.Json));
@@ -82,15 +84,15 @@ const fallbackOf = (key: SchemaAST.PropertySignature, value: Schema.Json): strin
     ? "none"
     : !SchemaAST.isOptional(SchemaAST.toEncoded(key.type))
       ? "required"
-      : Arr.isReadonlyArrayNonEmpty(keysOf(key.type))
+      : Array.isReadonlyArrayNonEmpty(keysOf(key.type))
         ? "as below"
         : code(encodeJson(value));
 
 /** A row per key, each struct's own keys after it, with defaults from `decoded`. */
 const rows = (ast: SchemaAST.AST, decoded: Schema.Json, prefix = ""): ReadonlyArray<string> =>
-  Arr.flatMap(keysOf(ast), (key) => {
-    const name = `${prefix}${String(key.name)}`;
-    const value = isRecord(decoded) ? (decoded[String(key.name)] ?? null) : null;
+  Array.flatMap(keysOf(ast), (key) => {
+    const name = `${prefix}${globalThis.String(key.name)}`;
+    const value = isRecord(decoded) ? (decoded[globalThis.String(key.name)] ?? null) : null;
     return [
       `| ${code(name)} | ${code(typeOf(key.type))} | ${fallbackOf(key, value)} | ${description(key)} |`,
       ...rows(key.type, value, `${name}.`),
@@ -105,7 +107,7 @@ const table = <S extends Schema.Top & { readonly DecodingServices: never }>(
   Schema.decodeEffect(schema)(required).pipe(
     Effect.flatMap(Schema.decodeUnknownEffect(Schema.Json)),
     Effect.map((decoded) =>
-      Arr.join(
+      Array.join(
         [
           "| Key | Type | Default | Meaning |",
           "| --- | --- | --- | --- |",

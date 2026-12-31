@@ -10,12 +10,12 @@
  *   where it says `// sample`.
  * - A line `// ...` stands for `...rest,`, which the comment declares.
  */
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 
 export interface Sample {
   /** The module's path in its page's directory. */
@@ -29,15 +29,15 @@ const pattern =
 const slot = "// sample\n";
 
 const place = (context: string, body: string): string => {
-  const code = Str.replaceAll(/^( *)\/\/ \.\.\.$/gm, "$1...rest,")(body);
-  return Str.includes(slot)(context) ? context.replace(slot, () => code) : `${context}${code}`;
+  const code = String.replaceAll(/^( *)\/\/ \.\.\.$/gm, "$1...rest,")(body);
+  return String.includes(slot)(context) ? context.replace(slot, () => code) : `${context}${code}`;
 };
 
 /** A page's samples, in order. */
 export const samples = (markdown: string): ReadonlyArray<Sample> =>
-  Arr.map(Arr.fromIterable(markdown.matchAll(pattern)), ({ groups }, index) => {
+  Array.map(Array.fromIterable(markdown.matchAll(pattern)), ({ groups }, index) => {
     const body = groups?.["body"] ?? "";
-    const named = Option.flatMap(Str.match(/^\/\/ ([\w./+-]+\.[jt]s)\b/)(body), Arr.get(1));
+    const named = Option.flatMap(String.match(/^\/\/ ([\w./+-]+\.[jt]s)\b/)(body), Array.get(1));
     return {
       file: Option.getOrElse(named, () => `sample-${index + 1}.ts`),
       code: place(groups?.["context"] ?? "", body),
@@ -50,7 +50,7 @@ export const write = Effect.fn("Samples.write")(function* (docs: string) {
   const path = yield* Path.Path;
   const out = path.join(docs, ".samples");
   yield* fs.remove(out, { recursive: true, force: true });
-  const pages = Arr.filter(yield* fs.readDirectory(docs), Str.endsWith(".md"));
+  const pages = Array.filter(yield* fs.readDirectory(docs), String.endsWith(".md"));
   yield* Effect.forEach(
     pages,
     (page) =>

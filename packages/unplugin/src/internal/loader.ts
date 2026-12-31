@@ -6,11 +6,11 @@ import { registerHooks } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { Loaded } from "@thomasfosterau/effect-l10n/bundler/Session";
 import * as ModuleLoader from "@thomasfosterau/effect-l10n/ModuleLoader";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as MutableHashSet from "effect/MutableHashSet";
 import * as MutableRef from "effect/MutableRef";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 
 const loads = MutableRef.make(0);
 
@@ -32,7 +32,7 @@ const track = (tag: string, files: MutableHashSet.MutableHashSet<string>) =>
     registerHooks({
       resolve: (specifier, context, nextResolve) => {
         const resolved = nextResolve(specifier, context);
-        const isOurs = Str.endsWith(tag)(context.parentURL ?? "");
+        const isOurs = String.endsWith(tag)(context.parentURL ?? "");
         if (!isOurs || !resolved.url.startsWith("file:")) return resolved;
         const url = withoutQuery(resolved.url);
         MutableHashSet.add(files, fileURLToPath(url));
@@ -41,7 +41,7 @@ const track = (tag: string, files: MutableHashSet.MutableHashSet<string>) =>
     }),
   );
 
-const normalize = Str.replaceAll("\\", "/");
+const normalize = String.replaceAll("\\", "/");
 
 /** Runs a module's file, and the project's modules it imports, afresh. */
 export const importModule = (file: string): Effect.Effect<Loaded> =>
@@ -53,6 +53,9 @@ export const importModule = (file: string): Effect.Effect<Loaded> =>
       () => Effect.result(ModuleLoader.importUrl(file, `${pathToFileURL(file).href}${tag}`)),
       (hooks) => Effect.sync(() => hooks.deregister()),
     ).pipe(
-      Effect.map((exports) => ({ exports, files: Arr.map(Arr.fromIterable(files), normalize) })),
+      Effect.map((exports) => ({
+        exports,
+        files: Array.map(Array.fromIterable(files), normalize),
+      })),
     );
   });

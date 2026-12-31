@@ -2,14 +2,14 @@ import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { assert, describe, it } from "@effect/vitest";
 import { Locale, parentLocales, parentOf } from "@thomasfosterau/effect-l10n/Locale";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import { type Compiled, emit, importFrom, load, writeTree } from "./__fixtures__/harness";
 
 class LoadFailed extends Schema.TaggedError<LoadFailed, { readonly brand: unique symbol }>()(
@@ -65,7 +65,7 @@ const crossLanguage = [
 const checkCrossLanguage = (
   items: (locale: string, count: number) => string | undefined,
   when: (locale: string) => string | undefined,
-  arParts: ReadonlyArray<R.ReadonlyRecord<string, unknown>>,
+  arParts: ReadonlyArray<Record.ReadonlyRecord<string, unknown>>,
 ) => {
   assert.strictEqual(items("fr", 0), "0 items");
   assert.strictEqual(items("fr", 1.5), "1.5 items");
@@ -76,9 +76,11 @@ const checkCrossLanguage = (
   assert.strictEqual(when("fr"), when("en"));
   // Regional inheritance still formats in the requested locale.
   assert.notStrictEqual(when("en-AU"), when("en"));
-  assert.isFalse(Arr.some(arParts, (part) => part["type"] === "bidiIsolation"));
+  assert.isFalse(Array.some(arParts, (part) => part["type"] === "bidiIsolation"));
   assert.strictEqual(
-    Option.getOrUndefined(Arr.findFirst(arParts, (part) => part["type"] === "number"))?.["locale"],
+    Option.getOrUndefined(Array.findFirst(arParts, (part) => part["type"] === "number"))?.[
+      "locale"
+    ],
     "en",
   );
 };
@@ -86,12 +88,14 @@ const checkCrossLanguage = (
 const lineage = (locale: Locale): Array<Locale> =>
   Option.match(parentOf(locale), {
     onNone: () => [locale],
-    onSome: (p) => [locale, ...lineage(p)],
+    onSome: (part) => [locale, ...lineage(part)],
   });
 
 /** What negotiating one tag should give: its nearest CLDR ancestor among the locales. */
 const expected = (locales: ReadonlyArray<string>, requested: string): string | undefined =>
-  Option.getOrUndefined(Arr.findFirst(lineage(tag(requested)), (l) => Arr.contains(locales, l)));
+  Option.getOrUndefined(
+    Array.findFirst(lineage(tag(requested)), (locale) => Array.contains(locales, locale)),
+  );
 
 interface Runtime {
   readonly negotiate: (requested: ReadonlyArray<string>) => string | undefined;
@@ -101,7 +105,12 @@ interface Runtime {
 const runtimeOf = Effect.fn("runtimeOf")(function* (locales: ReadonlyArray<string>) {
   const path = yield* Path.Path;
   const dir = yield* writeTree(
-    yield* emit([{ id: "m", locales: R.fromEntries(Arr.map(locales, (l) => [l, "x"] as const)) }]),
+    yield* emit([
+      {
+        id: "m",
+        locales: Record.fromEntries(Array.map(locales, (locale) => [locale, "x"] as const)),
+      },
+    ]),
   );
   return yield* importFrom<Runtime>(path.join(dir, "runtime.js"));
 });
@@ -115,18 +124,21 @@ describe("regional fallback", () => {
           const files = yield* emit(regional);
           const module = files["messages/colour.js"] ?? "";
           assert.include(module, `"en-001": _1`);
-          Arr.forEach(["en-AU", "en-GB", "de-AT"], (l) => assert.notInclude(module, `"${l}"`));
+          Array.forEach(["en-AU", "en-GB", "de-AT"], (line) =>
+            assert.notInclude(module, `"${line}"`),
+          );
           assert.include(
             files["internal.js"] ?? "",
             `const chains = {"en-AU":["en-001"],"en-GB":["en-001"],"de-AT":["de"]};`,
           );
 
           const { messages } = yield* load(regional);
-          const d = "2006-01-02";
+          const digits = "2006-01-02";
           const colour = messages["colour"];
-          const format = (locale: string) => colour?.({ d }, { locale, bidiIsolation: "none" });
+          const format = (locale: string) =>
+            colour?.({ d: digits }, { locale, bidiIsolation: "none" });
           // Inherited text, with the date in the requested locale's format.
-          const dateIn = (locale: string) => Str.split(format(locale) ?? "", ": ")[1];
+          const dateIn = (locale: string) => String.split(format(locale) ?? "", ": ")[1];
           assert.match(format("en") ?? "", /^Color: /);
           assert.match(format("en-AU") ?? "", /^Colour: /);
           assert.match(format("en-GB") ?? "", /^Colour: /);
@@ -148,7 +160,7 @@ describe("regional fallback", () => {
 
         const splitDir = yield* writeTree(yield* emit(crossLanguage, { layout: "split" }));
         const runtime = yield* importFrom<Runtime>(path.join(splitDir, "runtime.js"));
-        const split = yield* importFrom<R.ReadonlyRecord<string, Compiled>>(
+        const split = yield* importFrom<Record.ReadonlyRecord<string, Compiled>>(
           path.join(splitDir, "messages.js"),
         );
         yield* Effect.forEach(
@@ -168,10 +180,10 @@ describe("regional fallback", () => {
 
         const perLocaleDir = yield* writeTree(yield* emit(crossLanguage, { layout: "perLocale" }));
         const tree = (locale: string) =>
-          importFrom<R.ReadonlyRecord<string, Compiled>>(
+          importFrom<Record.ReadonlyRecord<string, Compiled>>(
             path.join(perLocaleDir, "messages", `${locale}.js`),
           );
-        const trees: R.ReadonlyRecord<string, R.ReadonlyRecord<string, Compiled>> = {
+        const trees: Record.ReadonlyRecord<string, Record.ReadonlyRecord<string, Compiled>> = {
           en: yield* tree("en"),
           fr: yield* tree("fr"),
           lv: yield* tree("lv"),
@@ -193,15 +205,15 @@ describe("regional fallback", () => {
         const path = yield* Path.Path;
         const files = yield* emit(regional, { layout: "split" });
         assert.deepStrictEqual(
-          Arr.sort(
-            Arr.filter(R.keys(files), (f) => /^messages\/[^/]+\/colour\.js$/.test(f)),
-            Str.Order,
+          Array.sort(
+            Array.filter(Record.keys(files), (key) => /^messages\/[^/]+\/colour\.js$/.test(key)),
+            String.Order,
           ),
           ["messages/de/colour.js", "messages/en-001/colour.js", "messages/en/colour.js"],
         );
         const dir = yield* writeTree(files);
         const runtime = yield* importFrom<Runtime>(path.join(dir, "runtime.js"));
-        const split = yield* importFrom<R.ReadonlyRecord<string, Compiled>>(
+        const split = yield* importFrom<Record.ReadonlyRecord<string, Compiled>>(
           path.join(dir, "messages.js"),
         );
         yield* Effect.tryPromise({
@@ -241,24 +253,24 @@ describe("regional fallback", () => {
           ["fr", "es-419", "pt", "pt-AO", "zh-Hant-HK"],
           ["de", "en-AU", "es-AR", "pt-PT"],
         ];
-        const tags = Arr.dedupe([...R.keys(parentLocales), ...R.values(parentLocales)]);
+        const tags = Array.dedupe([...Record.keys(parentLocales), ...Record.values(parentLocales)]);
         const mismatches = yield* Effect.forEach(
           projects,
           (locales) =>
             Effect.map(runtimeOf(locales), (runtime) =>
-              Arr.filter(
-                Arr.map(tags, (t) => ({
+              Array.filter(
+                Array.map(tags, (text) => ({
                   locales,
-                  requested: t,
-                  found: runtime.negotiate([t]),
-                  want: expected(locales, t),
+                  requested: text,
+                  found: runtime.negotiate([text]),
+                  want: expected(locales, text),
                 })),
                 ({ found, want }) => found !== want,
               ),
             ),
           { concurrency: 1 },
         );
-        assert.deepStrictEqual(Arr.flatten(mismatches), []);
+        assert.deepStrictEqual(Array.flatten(mismatches), []);
       }),
     );
   });

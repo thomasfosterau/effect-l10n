@@ -2,11 +2,11 @@
 // becomes a call into the support enum, with its options resolved here, at
 // build time, through `Intl` as the reference resolves them.
 import { directionOf } from "@thomasfosterau/effect-l10n/messageformat/Formatter";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
-import * as Str from "effect/String";
+import * as Record from "effect/Record";
+import * as String from "effect/String";
 import {
   type Call,
   camelCase,
@@ -37,22 +37,22 @@ import {
 
 /** A Swift string literal. */
 export const swiftString = (text: string): string =>
-  `"${Arr.join(
-    Arr.map(Array.from(text), (c) => {
-      if (c === "\\") return "\\\\";
-      if (c === '"') return '\\"';
-      if (c === "\n") return "\\n";
-      if (c === "\r") return "\\r";
-      if (c === "\t") return "\\t";
-      const code = c.codePointAt(0) ?? 0;
+  `"${Array.join(
+    Array.map(globalThis.Array.from(text), (character) => {
+      if (character === "\\") return "\\\\";
+      if (character === '"') return '\\"';
+      if (character === "\n") return "\\n";
+      if (character === "\r") return "\\r";
+      if (character === "\t") return "\\t";
+      const code = character.codePointAt(0) ?? 0;
       return code < 0x20 || (code >= 0x2066 && code <= 0x2069) || code === 0x7f
         ? `\\u{${code.toString(16)}}`
-        : c;
+        : character;
     }),
     "",
   )}"`;
 
-const keywords = Str.split(
+const keywords = String.split(
   "Any Self Type actor as associatedtype await break case catch class continue default defer deinit do else enum extension fallthrough false fileprivate for func guard if import in init inout internal is let nil open operator precedencegroup private protocol public repeat rethrows return self some static struct subscript super switch throw throws true try typealias var where while",
   " ",
 );
@@ -61,7 +61,7 @@ const keywords = Str.split(
 export const swiftIdentifier = (name: string, upper = false): string => {
   const joined = camelCase(name, upper);
   const safe = joined === "" ? "_" : /^\p{N}/u.test(joined) ? `_${joined}` : joined;
-  return Arr.contains(keywords, safe) ? `\`${safe}\`` : safe;
+  return Array.contains(keywords, safe) ? `\`${safe}\`` : safe;
 };
 
 /** Each parameter type in Swift. */
@@ -71,13 +71,13 @@ export const swiftTypes = {
   number: "Double",
   instant: "Date",
   list: "[String]",
-} satisfies R.ReadonlyRecord<ParamType, string>;
+} satisfies Record.ReadonlyRecord<ParamType, string>;
 
 /** What generated code needs to know about a message's parameters. */
 export interface Scope {
-  readonly types: R.ReadonlyRecord<string, ParamType>;
+  readonly types: Record.ReadonlyRecord<string, ParamType>;
   /** Swift names by parameter name. */
-  readonly names: R.ReadonlyRecord<string, string>;
+  readonly names: Record.ReadonlyRecord<string, string>;
   /** The support enum's name. */
   readonly support: string;
   /** The locale the code is for. */
@@ -104,30 +104,32 @@ const formatExpr = (scope: Scope): string =>
   scope.format === scope.locale ? "__localization" : swiftString(scope.format);
 
 const numberLiteral = (text: string): string => {
-  const n = Number(text);
-  return Number.isFinite(n) && text.trim() !== "" ? `Double(${String(n)})` : "Double.nan";
+  const count = Number(text);
+  return Number.isFinite(count) && text.trim() !== ""
+    ? `Double(${globalThis.String(count)})`
+    : "Double.nan";
 };
 
 /** A value's number, before any function's rounding for display. */
 const numberCode = (scope: Scope, value: Value): string =>
   Value.$match(value, {
-    Literal: (v) => numberLiteral(v.text),
+    Literal: (literal) => numberLiteral(literal.text),
     Fallback: () => "Double.nan",
-    Param: (v) =>
-      Match.value(typeOf(scope, v.name)).pipe(
-        Match.when("number", () => nameOf(scope, v.name)),
-        Match.when("integer", () => `Double(${nameOf(scope, v.name)})`),
-        Match.when("instant", () => `(${nameOf(scope, v.name)}.timeIntervalSince1970 * 1000)`),
+    Param: (param) =>
+      Match.value(typeOf(scope, param.name)).pipe(
+        Match.when("number", () => nameOf(scope, param.name)),
+        Match.when("integer", () => `Double(${nameOf(scope, param.name)})`),
+        Match.when("instant", () => `(${nameOf(scope, param.name)}.timeIntervalSince1970 * 1000)`),
         Match.when("list", () => "Double.nan"),
-        Match.orElse(() => `(Double(${nameOf(scope, v.name)}) ?? Double.nan)`),
+        Match.orElse(() => `(Double(${nameOf(scope, param.name)}) ?? Double.nan)`),
       ),
-    Call: (v) => {
-      const operand = Option.match(v.operand, {
+    Call: (call) => {
+      const operand = Option.match(call.operand, {
         onNone: () => "Double.nan",
-        onSome: (o) => numberCode(scope, o),
+        onSome: (options) => numberCode(scope, options),
       });
-      if (v.fn === "integer") return `${operand}.rounded(.towardZero)`;
-      if (v.fn === "offset") return `(${operand} + ${String(offsetOf(v))})`;
+      if (call.fn === "integer") return `${operand}.rounded(.towardZero)`;
+      if (call.fn === "offset") return `(${operand} + ${globalThis.String(offsetOf(call))})`;
       return operand;
     },
   });
@@ -144,20 +146,23 @@ const selectionCode = (scope: Scope, value: Value): string =>
 /** A value as `:string` reads it: its raw value as text. */
 const stringCode = (scope: Scope, value: Value): string =>
   Value.$match(value, {
-    Literal: (v) => swiftString(v.text),
+    Literal: (literal) => swiftString(literal.text),
     Fallback: () => '""',
-    Param: (v) =>
-      Match.value(typeOf(scope, v.name)).pipe(
-        Match.when("text", () => nameOf(scope, v.name)),
-        Match.when("integer", () => `String(${nameOf(scope, v.name)})`),
-        Match.when("number", () => `${scope.support}.plain(${nameOf(scope, v.name)})`),
+    Param: (param) =>
+      Match.value(typeOf(scope, param.name)).pipe(
+        Match.when("text", () => nameOf(scope, param.name)),
+        Match.when("integer", () => `String(${nameOf(scope, param.name)})`),
+        Match.when("number", () => `${scope.support}.plain(${nameOf(scope, param.name)})`),
         Match.when("list", () => '""'),
-        Match.orElse(() => `${nameOf(scope, v.name)}.description`),
+        Match.orElse(() => `${nameOf(scope, param.name)}.description`),
       ),
-    Call: (v) =>
-      v.fn === "string"
-        ? Option.match(v.operand, { onNone: () => '""', onSome: (o) => stringCode(scope, o) })
-        : isTemporal(v.fn)
+    Call: (call) =>
+      call.fn === "string"
+        ? Option.match(call.operand, {
+            onNone: () => '""',
+            onSome: (options) => stringCode(scope, options),
+          })
+        : isTemporal(call.fn)
           ? `${dateCode(scope, value)}.description`
           : `${scope.support}.plain(${numberCode(scope, value)})`,
   });
@@ -165,24 +170,29 @@ const stringCode = (scope: Scope, value: Value): string =>
 /** Swift for a value's date; `zone` is the argument naming the zone a literal without an offset is in. */
 const dateCode = (scope: Scope, value: Value, zone = ""): string =>
   Value.$match(value, {
-    Literal: (v) => `${scope.support}.date(literal: ${swiftString(v.text)}${zone})`,
+    Literal: (literal) => `${scope.support}.date(literal: ${swiftString(literal.text)}${zone})`,
     Fallback: () => "Date(timeIntervalSince1970: 0)",
-    Param: (v) =>
-      Match.value(typeOf(scope, v.name)).pipe(
-        Match.when("instant", () => nameOf(scope, v.name)),
-        Match.when("text", () => `${scope.support}.date(literal: ${nameOf(scope, v.name)}${zone})`),
+    Param: (param) =>
+      Match.value(typeOf(scope, param.name)).pipe(
+        Match.when("instant", () => nameOf(scope, param.name)),
+        Match.when(
+          "text",
+          () => `${scope.support}.date(literal: ${nameOf(scope, param.name)}${zone})`,
+        ),
         Match.when("list", () => "Date(timeIntervalSince1970: 0)"),
-        Match.orElse(() => `Date(timeIntervalSince1970: Double(${nameOf(scope, v.name)}) / 1000)`),
+        Match.orElse(
+          () => `Date(timeIntervalSince1970: Double(${nameOf(scope, param.name)}) / 1000)`,
+        ),
       ),
-    Call: (v) =>
-      Option.match(v.operand, {
+    Call: (call) =>
+      Option.match(call.operand, {
         onNone: () => "Date(timeIntervalSince1970: 0)",
-        onSome: (o) => dateCode(scope, o, zone),
+        onSome: (options) => dateCode(scope, options, zone),
       }),
   });
 
 /** Swift's rounding rules for `Intl` rounding modes. */
-export const roundingRules: R.ReadonlyRecord<string, string> = {
+export const roundingRules: Record.ReadonlyRecord<string, string> = {
   ceil: ".up",
   floor: ".down",
   expand: ".awayFromZero",
@@ -191,7 +201,7 @@ export const roundingRules: R.ReadonlyRecord<string, string> = {
   halfEven: ".toNearestOrEven",
 };
 
-const presentations: R.ReadonlyRecord<string, string> = {
+const presentations: Record.ReadonlyRecord<string, string> = {
   symbol: ".standard",
   narrowSymbol: ".narrow",
   code: ".isoCode",
@@ -199,7 +209,7 @@ const presentations: R.ReadonlyRecord<string, string> = {
 };
 
 /** Foundation's units for CLDR unit identifiers. */
-export const units: R.ReadonlyRecord<string, string> = {
+export const units: Record.ReadonlyRecord<string, string> = {
   acre: "UnitArea.acres",
   byte: "UnitInformationStorage.bytes",
   celsius: "UnitTemperature.celsius",
@@ -233,7 +243,7 @@ export const units: R.ReadonlyRecord<string, string> = {
 };
 
 /** Foundation's calendars for CLDR calendar identifiers. */
-export const calendars: R.ReadonlyRecord<string, string> = {
+export const calendars: Record.ReadonlyRecord<string, string> = {
   buddhist: ".buddhist",
   chinese: ".chinese",
   coptic: ".coptic",
@@ -280,32 +290,38 @@ const styleCode = (resolved: Intl.ResolvedNumberFormatOptions, withFraction: boo
       Match.orElse(() => undefined),
     ),
     `rounding: ${roundingRules[resolved.roundingMode ?? "halfExpand"] ?? ".toNearestOrAwayFromZero"}`,
-    increment === 1 ? undefined : `increment: ${String(increment * 10 ** -maxFraction)}`,
+    increment === 1 ? undefined : `increment: ${globalThis.String(increment * 10 ** -maxFraction)}`,
   ];
-  return `.init(${Arr.join(
-    Arr.filter(fields, (f): f is string => f !== undefined),
+  return `.init(${Array.join(
+    Array.filter(fields, (field): field is string => field !== undefined),
     ", ",
   )})`;
 };
 
 const isListParam = (scope: Scope, operand: Option.Option<Value>): boolean =>
-  Option.exists(operand, (o) => Value.$is("Param")(o) && typeOf(scope, o.name) === "list");
+  Option.exists(
+    operand,
+    (options) => Value.$is("Param")(options) && typeOf(scope, options.name) === "list",
+  );
 
 /** A list's strings: its parameter, through any call that passes it on. */
 const itemsCode = (scope: Scope, value: Value): string =>
   Value.$match(value, {
     Literal: () => "[]",
     Fallback: () => "[]",
-    Param: (v) => nameOf(scope, v.name),
-    Call: (v) =>
-      Option.match(v.operand, { onNone: () => "[]", onSome: (o) => itemsCode(scope, o) }),
+    Param: (param) => nameOf(scope, param.name),
+    Call: (call) =>
+      Option.match(call.operand, {
+        onNone: () => "[]",
+        onSome: (options) => itemsCode(scope, options),
+      }),
   });
 
 const listCode = (scope: Scope, value: Call): string => {
   const patterns = listPatternsOf(value, scope.format);
   const last = ([before, after]: ListPatterns.Last) =>
     `(${swiftString(before)}, ${swiftString(after)})`;
-  const special = Arr.map(
+  const special = Array.map(
     patterns.special,
     ({ matches, pair, end }) => `(${swiftString(matches)}, ${last(pair)}, ${last(end)})`,
   );
@@ -315,102 +331,106 @@ const listCode = (scope: Scope, value: Call): string => {
     `start: ${swiftString(patterns.start)}`,
     `middle: ${swiftString(patterns.middle)}`,
     `end: ${last(patterns.end)}`,
-    ...(Arr.isReadonlyArrayEmpty(special) ? [] : [`special: [${Arr.join(special, ", ")}]`]),
+    ...(Array.isReadonlyArrayEmpty(special) ? [] : [`special: [${Array.join(special, ", ")}]`]),
     ...(directionOf(scope.format) === "rtl" ? ["rightToLeft: true"] : []),
     ...(scope.bidiIsolation === "none" ? ["isolating: false"] : []),
   ];
-  return `${scope.support}.list(${Arr.join(args, ", ")})`;
+  return `${scope.support}.list(${Array.join(args, ", ")})`;
 };
 
 const dictionary = (entries: ReadonlyArray<readonly [string, string]>): string =>
-  Arr.isReadonlyArrayEmpty(entries)
+  Array.isReadonlyArrayEmpty(entries)
     ? "[:]"
-    : `[${Arr.join(
-        Arr.map(entries, ([key, text]) => `${key}: ${swiftString(text)}`),
+    : `[${Array.join(
+        Array.map(entries, ([key, text]) => `${key}: ${swiftString(text)}`),
         ", ",
       )}]`;
 
 const relativeTimeCode = (scope: Scope, value: Call): string => {
   const { past, future, named } = relativeTimeOf(value, scope.format);
   const patterns = (each: RelativeTime.Patterns) =>
-    dictionary(Arr.map(R.toEntries(each), ([key, text]) => [swiftString(key), text] as const));
-  const names = dictionary(Arr.map(named, ([n, text]) => [String(n), text] as const));
+    dictionary(
+      Array.map(Record.toEntries(each), ([key, text]) => [swiftString(key), text] as const),
+    );
+  const names = dictionary(
+    Array.map(named, ([count, text]) => [globalThis.String(count), text] as const),
+  );
   return `${scope.support}.relativeTime(${numberCode(scope, value)}, past: ${patterns(past)}, future: ${patterns(future)}, named: ${names}, ${formatExpr(scope)}, __locale)`;
 };
 
-const temporalCode = (scope: Scope, v: Call): string => {
-  const zone = v.options["timeZone"];
+const temporalCode = (scope: Scope, call: Call): string => {
+  const zone = call.options["timeZone"];
   const input = zone !== undefined && OptionValue.$is("Literal")(zone) && zone.value === "input";
   const zoneCode =
     zone === undefined
       ? "nil"
       : OptionValue.$is("Literal")(zone)
-        ? swiftString(input ? inputZone(v) : zone.value)
+        ? swiftString(input ? inputZone(call) : zone.value)
         : stringCode(scope, zone.value);
-  const calendar = calendars[literalOr(v.options, "calendar", "")];
-  return `${scope.support}.date(${dateCode(scope, v, input ? ', in: TimeZone(identifier: "UTC")' : "")}, template: ${swiftString(dateSkeleton(v))}, timeZone: ${zoneCode}, calendar: ${calendar ?? "nil"}, locale: __locale)`;
+  const calendar = calendars[literalOr(call.options, "calendar", "")];
+  return `${scope.support}.date(${dateCode(scope, call, input ? ', in: TimeZone(identifier: "UTC")' : "")}, template: ${swiftString(dateSkeleton(call))}, timeZone: ${zoneCode}, calendar: ${calendar ?? "nil"}, locale: __locale)`;
 };
 
 /** Swift that formats a value as the reference would, in `__locale`. */
 const formatCode = (scope: Scope, value: Value): string =>
   Value.$match(value, {
-    Literal: (v) => swiftString(v.text),
-    Fallback: (v) => swiftString(`{${v.source}}`),
-    Param: (v) =>
-      Match.value(typeOf(scope, v.name)).pipe(
-        Match.when("text", () => nameOf(scope, v.name)),
-        Match.when("instant", () => `${nameOf(scope, v.name)}.description`),
+    Literal: (literal) => swiftString(literal.text),
+    Fallback: (fallback) => swiftString(`{${fallback.source}}`),
+    Param: (param) =>
+      Match.value(typeOf(scope, param.name)).pipe(
+        Match.when("text", () => nameOf(scope, param.name)),
+        Match.when("instant", () => `${nameOf(scope, param.name)}.description`),
         // Only `:l10n:list` formats a list.
-        Match.when("list", () => swiftString(`{$${v.name}}`)),
+        Match.when("list", () => swiftString(`{$${param.name}}`)),
         Match.orElse(
           () =>
-            `${scope.support}.decimal(${numberCode(scope, v)}, ${Option.match(resolvedOf({}), {
+            `${scope.support}.decimal(${numberCode(scope, param)}, ${Option.match(resolvedOf({}), {
               onNone: () => ".init()",
               onSome: (resolved) => styleCode(resolved, true),
             })}, __locale)`,
         ),
       ),
-    Call: (v) => {
-      if (v.fn === "l10n:list") return listCode(scope, v);
-      if (isListParam(scope, v.operand)) return swiftString(`{${fallbackSourceOf(v)}}`);
-      if (v.fn === "l10n:relativeTime") return relativeTimeCode(scope, v);
-      if (v.fn === "string") return stringCode(scope, v);
-      if (isTemporal(v.fn)) return temporalCode(scope, v);
-      const number = numberCode(scope, v);
+    Call: (call) => {
+      if (call.fn === "l10n:list") return listCode(scope, call);
+      if (isListParam(scope, call.operand)) return swiftString(`{${fallbackSourceOf(call)}}`);
+      if (call.fn === "l10n:relativeTime") return relativeTimeCode(scope, call);
+      if (call.fn === "string") return stringCode(scope, call);
+      if (isTemporal(call.fn)) return temporalCode(scope, call);
+      const number = numberCode(scope, call);
       const style = (fraction: boolean) =>
-        Option.match(resolvedFor(v), {
+        Option.match(resolvedFor(call), {
           onNone: () => ".init()",
           onSome: (resolved) => styleCode(resolved, fraction),
         });
-      return Match.value(v.fn).pipe(
+      return Match.value(call.fn).pipe(
         Match.when(
           "percent",
           () => `${scope.support}.percent(${number}, ${style(true)}, __locale)`,
         ),
         Match.when("currency", () => {
-          const code = v.options["currency"];
+          const code = call.options["currency"];
           const codeSwift =
             code === undefined
               ? '"XXX"'
               : OptionValue.$is("Literal")(code)
                 ? swiftString(code.value.toUpperCase())
                 : `${stringCode(scope, code.value)}.uppercased()`;
-          const display = literalOr(v.options, "currencyDisplay", "symbol");
+          const display = literalOr(call.options, "currencyDisplay", "symbol");
           return `${scope.support}.currency(${number}, code: ${codeSwift}, presentation: ${
             presentations[display] ?? ".standard"
           }, hidden: ${display === "never"}, accounting: ${
-            literalOr(v.options, "currencySign", "") === "accounting"
-          }, ${style(hasKnownDigits(v))}, __locale)`;
+            literalOr(call.options, "currencySign", "") === "accounting"
+          }, ${style(hasKnownDigits(call))}, __locale)`;
         }),
         Match.when("unit", () => {
-          const width = Match.value(literalOr(v.options, "unitDisplay", "short")).pipe(
+          const width = Match.value(literalOr(call.options, "unitDisplay", "short")).pipe(
             Match.when("long", () => ".wide"),
             Match.when("narrow", () => ".narrow"),
             Match.orElse(() => ".abbreviated"),
           );
-          const unit = units[literalOr(v.options, "unit", "")];
+          const unit = units[literalOr(call.options, "unit", "")];
           return unit === undefined
-            ? swiftString(`{${fallbackSourceOf(v)}}`)
+            ? swiftString(`{${fallbackSourceOf(call)}}`)
             : `${scope.support}.measurement(${number}, ${unit}, width: ${width}, ${style(true)}, __locale)`;
         }),
         Match.orElse(() => `${scope.support}.decimal(${number}, ${style(true)}, __locale)`),
@@ -420,29 +440,29 @@ const formatCode = (scope: Scope, value: Value): string =>
 
 /** Swift that returns a resource's text, or the resource, its values formatted first. */
 const lookupCode = (scope: Scope, resource: Resource, counter: Option.Option<string>): string => {
-  const args = Arr.map(resource.args, (a) => formatCode(scope, a.value));
+  const args = Array.map(resource.args, (arg) => formatCode(scope, arg.value));
   const all = [
     ...args,
-    ...Arr.map(
+    ...Array.map(
       resource.counts === undefined
         ? Option.toArray(counter)
-        : Arr.map(resource.counts, (value) => selectionCode(scope, value)),
-      (c) => `${scope.support}.count(${c})`,
+        : Array.map(resource.counts, (value) => selectionCode(scope, value)),
+      (character) => `${scope.support}.count(${character})`,
     ),
   ];
   if (scope.returns === "resource") {
     // The interpolated values fill in the format found for the key.
-    const values = Arr.map(all, (code) => ` \\(${code})`);
+    const values = Array.map(all, (code) => ` \\(${code})`);
     const key = swiftString(resource.key);
-    return `return ${scope.support}.resource(${key}, ${key.slice(0, -1)}${Arr.join(values, "")}", __localization)`;
+    return `return ${scope.support}.resource(${key}, ${key.slice(0, -1)}${Array.join(values, "")}", __localization)`;
   }
-  return `return ${scope.support}.string(${swiftString(resource.key)}, [${Arr.join(all, ", ")}], __localization${scope.format === scope.locale ? "" : `, ${swiftString(scope.format)}`})`;
+  return `return ${scope.support}.string(${swiftString(resource.key)}, [${Array.join(all, ", ")}], __localization${scope.format === scope.locale ? "" : `, ${swiftString(scope.format)}`})`;
 };
 
 /** Code indented by `by`, its blank lines left blank. */
 export const indent = (code: string, by = "  "): string =>
-  Arr.join(
-    Arr.map(code.split("\n"), (line) => (line === "" ? line : `${by}${line}`)),
+  Array.join(
+    Array.map(code.split("\n"), (line) => (line === "" ? line : `${by}${line}`)),
     "\n",
   );
 
@@ -452,7 +472,7 @@ export const dispatchCode = (
   dispatch: Dispatch,
   selectorValue: (selector: Selector) => Value,
   counters: { next: number },
-  numbers: R.ReadonlyRecord<string, string> = {},
+  numbers: Record.ReadonlyRecord<string, string> = {},
 ): string => {
   if (Dispatch.$is("Unit")(dispatch)) {
     const body = dispatch.resource.body;
@@ -468,15 +488,15 @@ export const dispatchCode = (
   }
   const { selector, branches } = dispatch;
   const value = selectorValue(selector);
-  const sub = (tree: Dispatch, extra: R.ReadonlyRecord<string, string> = {}) =>
+  const sub = (tree: Dispatch, extra: Record.ReadonlyRecord<string, string> = {}) =>
     dispatchCode(scope, tree, selectorValue, counters, { ...numbers, ...extra });
   if (selector.how === "string") {
-    const cases = Arr.map(branches, ({ world, tree }) =>
+    const cases = Array.map(branches, ({ world, tree }) =>
       World.$is("Equals")(world)
         ? `case ${swiftString(world.key)}:\n${indent(sub(tree))}`
         : `default:\n${indent(sub(tree))}`,
     );
-    return `switch ${stringCode(scope, value)} {\n${Arr.join(cases, "\n")}\n}`;
+    return `switch ${stringCode(scope, value)} {\n${Array.join(cases, "\n")}\n}`;
   }
   const name = `__s${counters.next++}`;
   const declared = numbers[selector.name];
@@ -486,7 +506,7 @@ export const dispatchCode = (
   const { equals, others } = splitBranches(branches);
   const plural = selector.how === "cardinal" || selector.how === "ordinal";
   // Keys of a selector with digit options match the digits it shows, as text.
-  const textual = plural && selector.digits && Arr.isReadonlyArrayNonEmpty(equals);
+  const textual = plural && selector.digits && Array.isReadonlyArrayNonEmpty(equals);
   const digitsName = textual ? `__d${counters.next++}` : "";
   const digits = textual
     ? digitsName
@@ -494,24 +514,24 @@ export const dispatchCode = (
   const digitsBinding = textual
     ? `let ${digitsName} = ${scope.support}.digits(${ref}, ${pluralStyleCode(selector)})\n`
     : "";
-  const categories = Arr.flatMap(others, ({ world, tree }) =>
+  const categories = Array.flatMap(others, ({ world, tree }) =>
     World.$is("Category")(world) ? [{ category: world.category, tree }] : [],
   );
   const rest =
     plural && categories.length > 1
-      ? `switch ${scope.support}.category(${digits}, ordinal: ${selector.how === "ordinal"}, ${formatExpr(scope)}) {\n${Arr.join(
-          Arr.map(categories, ({ category, tree }) =>
+      ? `switch ${scope.support}.category(${digits}, ordinal: ${selector.how === "ordinal"}, ${formatExpr(scope)}) {\n${Array.join(
+          Array.map(categories, ({ category, tree }) =>
             category === "other"
               ? `default:\n${indent(sub(tree, extra))}`
               : `case ${swiftString(category)}:\n${indent(sub(tree, extra))}`,
           ),
           "\n",
         )}\n}`
-      : Option.match(Arr.last(others), {
+      : Option.match(Array.last(others), {
           onNone: () => 'return ""',
-          onSome: (b) => sub(b.tree, extra),
+          onSome: (other) => sub(other.tree, extra),
         });
-  const chain = Arr.reduceRight(
+  const chain = Array.reduceRight(
     equals,
     rest,
     (acc, { key, tree }) =>

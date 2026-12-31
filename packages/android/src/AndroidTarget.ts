@@ -22,11 +22,11 @@ import {
   TargetError,
   type Unsupported,
 } from "@thomasfosterau/effect-l10n/compiler/Target";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import { accessorFiles, accessorNames, clashOf } from "./internal/accessors";
 import { calendars, roundingModes, units } from "./internal/kotlin";
@@ -138,17 +138,17 @@ const resourceClash = (
   markers: Option.Option<Markers>,
 ): Option.Option<string> => {
   const all = [
-    ...Arr.map(Arr.flatMap(Option.toArray(markers), R.values), (name) => ({
+    ...Array.map(Array.flatMap(Option.toArray(markers), Record.values), (name) => ({
       name,
       by: "the accessors",
     })),
-    ...Arr.flatMap(compiled, ({ message, names }) =>
-      Arr.map(R.values(names), (name) => ({ name, by: `message ${message.id}` })),
+    ...Array.flatMap(compiled, ({ message, names }) =>
+      Array.map(Record.values(names), (name) => ({ name, by: `message ${message.id}` })),
     ),
   ];
-  return Arr.findFirst(all, (each, i) =>
+  return Array.findFirst(all, (each, index) =>
     Option.map(
-      Arr.findFirst(Arr.take(all, i), (before) => before.name === each.name),
+      Array.findFirst(Array.take(all, index), (before) => before.name === each.name),
       (before) => `${before.by} and ${each.by} both need the resource name ${each.name}`,
     ),
   );
@@ -159,8 +159,8 @@ const files = Effect.fn("AndroidTarget.emit")(function* (
   project: Lowering.Project,
   options: Options,
 ): Effect.fn.Return<FileTree, TargetError> {
-  const compiled = Arr.map(project.messages, (m) =>
-    compile(m, resourceOptions(options, options.kotlin !== false), options.prefix),
+  const compiled = Array.map(project.messages, (message) =>
+    compile(message, resourceOptions(options, options.kotlin !== false), options.prefix),
   );
   const markers = markersOf(options);
   const clash = Option.orElse(resourceClash(compiled, markers), () =>
@@ -169,6 +169,7 @@ const files = Effect.fn("AndroidTarget.emit")(function* (
   if (Option.isSome(clash)) {
     return yield* new TargetError({ target: "android", details: clash.value });
   }
+
   const { kotlin } = options;
   const resources = resourceFiles(project, compiled, { file: options.file, markers });
   return Option.match(markers, {
@@ -189,7 +190,7 @@ const files = Effect.fn("AndroidTarget.emit")(function* (
 
 /** What Android's ICU has, of what `Intl` does. */
 const limits: Limits = {
-  roundingModes: R.keys(roundingModes),
+  roundingModes: Record.keys(roundingModes),
   units,
   calendars,
   decidesResources: true,
@@ -197,13 +198,13 @@ const limits: Limits = {
 
 /** Markup options set by a variable, whose value HTML in a resource can't hold. */
 const markupProblems = (message: Lowering.Message): ReadonlyArray<Unsupported> =>
-  Arr.flatMap(R.toEntries(message.locales), ([locale, lowered]) =>
-    Arr.map(
-      Arr.dedupe(
-        Arr.flatMap(Arr.flatten(Plan.leaves(lowered.plan)), (part) =>
-          P.isString(part) || part.type !== "markup"
+  Array.flatMap(Record.toEntries(message.locales), ([locale, lowered]) =>
+    Array.map(
+      Array.dedupe(
+        Array.flatMap(Array.flatten(Plan.leaves(lowered.plan)), (part) =>
+          Predicate.isString(part) || part.type !== "markup"
             ? []
-            : Arr.flatMap(R.toEntries(part.options), ([name, option]) =>
+            : Array.flatMap(Record.toEntries(part.options), ([name, option]) =>
                 option.type === "variable"
                   ? [`markup #${part.name} option ${name} set by a variable`]
                   : [],

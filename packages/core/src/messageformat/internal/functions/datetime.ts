@@ -1,7 +1,7 @@
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { BadOperand, BadOption, type FunctionError } from "../../MessageFormatError";
@@ -33,7 +33,7 @@ const instant = (
   operand: typeof DateTimeOperand.Type,
   zone: Option.Option<string>,
 ): Option.Option<Date> => {
-  if (!P.isString(operand)) return Option.map(DateTime.make(operand), DateTime.toDateUtc);
+  if (!Predicate.isString(operand)) return Option.map(DateTime.make(operand), DateTime.toDateUtc);
   const literal = operand.includes("T") ? operand : `${operand}T00:00:00`;
   const found: Option.Option<DateTime.DateTime> = literalOffset.test(literal)
     ? DateTime.make(literal)
@@ -70,7 +70,7 @@ type Precision = typeof precision.Type;
 
 const dateFormat = (set: Fields, size: Length): Intl.DateTimeFormatOptions => {
   const names = set.split("-");
-  const has = (name: string) => Arr.contains(names, name);
+  const has = (name: string) => Array.contains(names, name);
   return {
     year: has("year") ? "numeric" : undefined,
     month: has("month")
@@ -99,7 +99,7 @@ interface Overrides {
 }
 
 const inputTimeZone = (operand: typeof DateTimeOperand.Type): string => {
-  if (!P.isString(operand)) return "UTC";
+  if (!Predicate.isString(operand)) return "UTC";
   const offset = literalOffset.exec(operand)?.[1];
   return offset === undefined || offset === "Z" ? "UTC" : offset;
 };
@@ -165,8 +165,8 @@ const dateTimeFormat = (
         const parts = formatter.formatToParts(value);
         return Result.succeed({
           type: "datetime",
-          value: Arr.join(
-            Arr.map(parts, (part) => part.value),
+          value: Array.join(
+            Array.map(parts, (part) => part.value),
             "",
           ),
           parts,

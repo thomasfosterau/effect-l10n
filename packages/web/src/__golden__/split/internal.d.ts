@@ -65,20 +65,20 @@ export type Impl = (c: Context, p: Params) => string | undefined;
 /** A literal operand. */
 export declare const $lit: (value: string) => Value;
 /** A parameter: numbers read as ':number', other primitives as strings. */
-export declare const $param: (c: Context, p: Params, name: string) => Value;
+export declare const $param: (context: Context, params: Params, name: string) => Value;
 /**
  * A parameter's placeholder, read with no function: what '$ph' gives for
  * '$param', without the values that a function or selector would need.
  */
-export declare const $s: (c: Context, p: Params, name: string) => string;
+export declare const $s: (context: Context, params: Params, name: string) => string;
 /** Parts in a pattern: nothing on the string path, else queued at a mark. */
-export declare const $q: (c: Context, parts: Parts) => string;
+export declare const $q: (context: Context, parts: Parts) => string;
 /** Text that can't go inline in a pattern's concatenation: itself, or a text part queued at a mark. */
-export declare const $t: (c: Context, value: string) => string;
+export declare const $t: (context: Context, value: string) => string;
 /** A declared variable's value: one that fell back falls back to its own name. */
-export declare const $bind: (v: Value, source: string) => Value;
+export declare const $bind: (value: Value, source: string) => Value;
 /** Calls a function: decodes its operand and options as the reference does, then annotates. */
-export declare const $call: (c: Context, def: Def | undefined, operand: Value | undefined, options: Options, source: string, dir?: Option, id?: Option) => Value;
+export declare const $call: (context: Context, def: Def | undefined, operand: Value | undefined, options: Options, source: string, dir?: Option, id?: Option) => Value;
 /**
  * A call site of a default function whose options are all literals and whose
  * operand carries no options of its own: its options decoded once, and its
@@ -86,11 +86,11 @@ export declare const $call: (c: Context, def: Def | undefined, operand: Value | 
  */
 export declare const $site: (def: Def, options: Options, dir?: Option, id?: Option) => Site;
 /** A placeholder: its string, isolated by the default bidi strategy, or else its parts, queued. */
-export declare const $ph: (c: Context, v: Value, source: string) => string;
+export declare const $ph: (context: Context, innerValue: Value, source: string) => string;
 /** A markup placeholder. */
 export declare const $mk: (kind: "open" | "close" | "standalone", name: string, options: Options, id?: Option) => Parts;
 /** Selects on a value: the first matching case whose plan matches, then the '*' case. */
-export declare const $sw: (v: Value, keys: ReadonlyArray<string>, cases: ReadonlyArray<() => string | undefined>, otherwise?: () => string | undefined) => string | undefined;
+export declare const $sw: (value: Value, keys: ReadonlyArray<string>, cases: ReadonlyArray<() => string | undefined>, otherwise?: () => string | undefined) => string | undefined;
 /** The first plan that matches. */
 export declare const $ch: (plans: ReadonlyArray<() => string | undefined>) => string | undefined;
 /** A message with every locale's implementation inlined. */

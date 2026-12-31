@@ -3,14 +3,14 @@ import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { assert, describe, it } from "@effect/vitest";
 import { coerceAll } from "@thomasfosterau/effect-l10n/compiler/internal/native";
 import * as Testing from "@thomasfosterau/effect-l10n/compiler/Testing";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import type * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
 import { type Options, target } from "./AppleTarget";
@@ -30,7 +30,7 @@ const harness = (bidiIsolation: "default" | "none") => ({
     Effect.map(decodeCatalog(files["Localizable.xcstrings"] ?? ""), (catalog) =>
       Effect.fnUntraced(function* (id: string, locale: string, params: Testing.Params) {
         const message = yield* Effect.fromOption(
-          Arr.findFirst(project.messages, (m) => m.id === id),
+          Array.findFirst(project.messages, (match) => match.id === id),
         );
         return yield* simulate(catalog, message, locale, params, options);
       }),
@@ -42,7 +42,7 @@ const typed = (bidiIsolation: "default" | "none") => ({
   ...harness(bidiIsolation),
   params: (message: Lowering.Message, params: Testing.Params) =>
     Option.liftPredicate(coerceAll(message, params), (coerced) =>
-      Arr.every(message.params, (p) => R.has(coerced, p.name)),
+      Array.every(message.params, (param) => Record.has(coerced, param.name)),
     ),
 });
 
@@ -91,23 +91,30 @@ describe("the Apple target against the reference formatter", () => {
 
     scoped.effect("matches the reference on the conformance suite's messages", () =>
       Effect.gen(function* () {
-        const cases = Arr.filter(
+        const cases = Array.filter(
           yield* Testing.conformance(yield* readSuites()),
           // Apple's plural rules read integers; fractional plural selection is documented.
-          (c) => !Arr.some(R.values(c.params), (v) => P.isNumber(v) && !Number.isInteger(v)),
+          (current) =>
+            !Array.some(
+              Record.values(current.params),
+              (value) => Predicate.isNumber(value) && !Number.isInteger(value),
+            ),
         );
         assert.isAbove(cases.length, 200);
         // Each case is its own project, so its locale is its source locale.
         const reports = yield* Effect.forEach(
-          Arr.flatMap(cases, (c) => [[typed("default"), c] as const, [typed("none"), c] as const]),
-          ([each, c]) => Testing.compare(each, [c]),
+          Array.flatMap(cases, (current) => [
+            [typed("default"), current] as const,
+            [typed("none"), current] as const,
+          ]),
+          ([each, current]) => Testing.compare(each, [current]),
           { concurrency: 1 },
         );
         assert.deepStrictEqual(
-          Arr.flatMap(reports, (r) => r.mismatches),
+          Array.flatMap(reports, (report) => report.mismatches),
           [],
         );
-        assert.isAbove(Arr.filter(reports, (r) => r.compared === 1).length, 200);
+        assert.isAbove(Array.filter(reports, (report) => report.compared === 1).length, 200);
       }),
     );
   });

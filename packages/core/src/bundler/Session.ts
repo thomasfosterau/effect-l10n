@@ -12,23 +12,23 @@ import type { FileTree } from "../compiler/Target";
 import { type Config, ConfigError, ProjectConfig } from "../Config";
 import { ModuleLoadError } from "../ModuleLoader";
 import * as Report from "../Report";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Clock from "effect/Clock";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as FileSystem from "effect/FileSystem";
 import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import * as Struct from "effect/Struct";
 import * as Modules from "./internal/modules";
 import * as VirtualModules from "./VirtualModules";
@@ -131,8 +131,8 @@ export const platform = Layer.mergeAll(NodeFileSystem.layer, NodePath.layer);
 
 /** The config with only the plugin's target, and its `outDir` if the plugin sets one. */
 const narrow = (config: Config, settings: Settings): Effect.Effect<Config, ConfigError> => {
-  const targets = Arr.filter(config.targets, (t) => t.target === settings.target);
-  return Arr.isReadonlyArrayEmpty(targets)
+  const targets = Array.filter(config.targets, (target) => target.target === settings.target);
+  return Array.isReadonlyArrayEmpty(targets)
     ? Effect.fail(
         new ConfigError({
           file: settings.config,
@@ -154,8 +154,8 @@ const errorsProblem = (
   located: ReadonlyArray<Report.Located>,
   resolve: (file: string) => string,
 ): Option.Option<Problem> => {
-  const errors = Arr.filter(located, isError);
-  return Option.map(Arr.head(errors), ({ diagnostic, start }) => ({
+  const errors = Array.filter(located, isError);
+  return Option.map(Array.head(errors), ({ diagnostic, start }) => ({
     message: errors.length === 1 ? diagnostic.message : `${errors.length} errors in the messages`,
     frame: Report.text(errors),
     at: Option.map(
@@ -165,7 +165,7 @@ const errorsProblem = (
   }));
 };
 
-type Stamps = R.ReadonlyRecord<
+type Stamps = Record.ReadonlyRecord<
   string,
   Option.Option<{ readonly at: number; readonly size: string }>
 >;
@@ -177,7 +177,7 @@ const failureProblem = (error: CompileError | ConfigError): Problem => ({
   frame: "",
   at: Option.flatMap(
     Option.liftPredicate(
-      P.isTagged(error, "CompileError") ? error.reason : error,
+      Predicate.isTagged(error, "CompileError") ? error.reason : error,
       isModuleLoadError,
     ),
     ({ file, line, column }) =>
@@ -190,12 +190,12 @@ const treeOf = (state: State): FileTree => Option.getOrElse(state.files, (): Fil
 const isInside = (directory: string, file: string) => file.startsWith(`${directory}/`);
 
 const differences = <A>(
-  before: R.ReadonlyRecord<string, A>,
-  after: R.ReadonlyRecord<string, A>,
+  before: Record.ReadonlyRecord<string, A>,
+  after: Record.ReadonlyRecord<string, A>,
 ): ReadonlyArray<string> =>
-  Arr.filter(
-    Arr.dedupe([...R.keys(before), ...R.keys(after)]),
-    (file) => !Eq.equals(R.get(before, file), R.get(after, file)),
+  Array.filter(
+    Array.dedupe([...Record.keys(before), ...Record.keys(after)]),
+    (file) => !Equal.equals(Record.get(before, file), Record.get(after, file)),
   );
 
 const sourcePattern = /\.(?:json|[cm]?[jt]s)$/;
@@ -244,9 +244,9 @@ export interface Session {
 
 /** The directory a glob's matches are all in. */
 const baseOf = (pattern: string): string => {
-  const segments = Str.split(pattern, "/");
-  return Arr.join(
-    Arr.takeWhile(segments.slice(0, -1), (segment) => !/[*?[\]{}()!]/.test(segment)),
+  const segments = String.split(pattern, "/");
+  return Array.join(
+    Array.takeWhile(segments.slice(0, -1), (segment) => !/[*?[\]{}()!]/.test(segment)),
     "/",
   );
 };
@@ -276,7 +276,7 @@ export const make = Effect.fnUntraced(function* (
   const cwd = path.resolve(raw.root, raw.cwd);
   // Forward slashes, as bundlers name files on every platform.
   const normalize = (file: string) =>
-    path.sep === "/" ? file : Str.replaceAll(path.sep, "/")(file);
+    path.sep === "/" ? file : String.replaceAll(path.sep, "/")(file);
   const resolve = (file: string) => normalize(path.resolve(cwd, file));
   const settings: Settings = {
     ...raw,
@@ -331,16 +331,17 @@ export const make = Effect.fnUntraced(function* (
     const result = yield* settings.virtual ? service.check : service.build;
     const located = yield* service.locate(result);
     const files = Option.map(
-      Arr.findFirst(result.targets, (t) => t.emitted),
-      (t) => t.files,
+      Array.findFirst(result.targets, (target) => target.emitted),
+      (targetResult) => targetResult.files,
     );
     if (settings.virtual) {
       yield* Option.match(files, { onNone: () => Effect.void, onSome: writeDeclarations });
     }
+
     return {
       files,
       problem: errorsProblem(located, resolve),
-      warnings: Report.text(Arr.filter(located, (l) => !isError(l))),
+      warnings: Report.text(Array.filter(located, (left) => !isError(left))),
     };
   });
 
@@ -368,6 +369,7 @@ export const make = Effect.fnUntraced(function* (
         }),
       }),
     );
+
     return { state, changed: differences(treeOf(before), treeOf(state)) };
   }).pipe(Effect.withSpan("Session.compile"));
 
@@ -379,6 +381,7 @@ export const make = Effect.fnUntraced(function* (
 
   const affects = Effect.fnUntraced(function* (file: string, isNewOrGone: boolean) {
     const { directories, failed } = yield* Ref.get(ref);
+
     const isOutput =
       Option.exists(directories, ({ output }) => isInside(output, file)) ||
       Option.contains(settings.declarations, file) ||
@@ -395,18 +398,18 @@ export const make = Effect.fnUntraced(function* (
 
   const matches = (root: string, pattern: string) =>
     fs.glob(pattern, { root }).pipe(
-      Effect.map(Arr.map((file) => normalize(path.resolve(root, file)))),
+      Effect.map(Array.map((file) => normalize(path.resolve(root, file)))),
       Effect.orElseSucceed((): ReadonlyArray<string> => []),
     );
 
   const catalogFiles = Effect.flatMap(Ref.get(ref), ({ directories }) =>
     Effect.map(
       Effect.forEach(
-        Option.match(directories, { onNone: () => [], onSome: (d) => d.catalogs }),
+        Option.match(directories, { onNone: () => [], onSome: (data) => data.catalogs }),
         (pattern) => matches(settings.cwd, pattern),
         { concurrency: 1 },
       ),
-      Arr.flatten,
+      Array.flatten,
     ),
   );
 
@@ -422,14 +425,14 @@ export const make = Effect.fnUntraced(function* (
     fs.stat(file).pipe(
       Effect.map(({ mtime, size }) => ({
         at: Option.match(mtime, { onNone: () => 0, onSome: (time) => time.getTime() }),
-        size: String(size),
+        size: globalThis.String(size),
       })),
       Effect.option,
     );
 
   /** A stamp for each file the project is made of, as they are now. */
   const stamps = Effect.gen(function* () {
-    const files = Arr.dedupe([
+    const files = Array.dedupe([
       ...(yield* Ref.get(cache.files)),
       ...(yield* catalogFiles),
       ...(yield* translationFiles),
@@ -439,7 +442,8 @@ export const make = Effect.fnUntraced(function* (
       (file) => Effect.map(stampOf(file), (stamp) => [file, stamp] as const),
       { concurrency: 16 },
     );
-    return R.fromEntries(found);
+
+    return Record.fromEntries(found);
   });
 
   const built = yield* Ref.make(Option.none<Stamps>());
@@ -449,11 +453,11 @@ export const make = Effect.fnUntraced(function* (
     const now = yield* stamps;
     const state = yield* Ref.get(ref);
     const changed = Option.match(last, {
-      onNone: () => R.keys(now),
+      onNone: () => Record.keys(now),
       onSome: (before) => differences(before, now),
     });
     // A project that didn't load may be waiting for a file nobody knows of.
-    if (Option.isSome(last) && !state.failed && Arr.isReadonlyArrayEmpty(changed)) {
+    if (Option.isSome(last) && !state.failed && Array.isReadonlyArrayEmpty(changed)) {
       return { state, changed: [] };
     }
     yield* Effect.forEach(changed, (file) => Modules.invalidate(cache, file), {
@@ -464,10 +468,11 @@ export const make = Effect.fnUntraced(function* (
     const outcome = yield* build;
     // The build may have found more files. One written since it started may
     // not be the one it read, so it counts as changed the next time.
-    const discovered = R.filter(yield* stamps, (stamp, file) =>
-      R.has(now, file) ? false : !Option.exists(stamp, ({ at }) => at >= started - settling),
+    const discovered = Record.filter(yield* stamps, (stamp, file) =>
+      Record.has(now, file) ? false : !Option.exists(stamp, ({ at }) => at >= started - settling),
     );
     yield* Ref.set(built, Option.some({ ...discovered, ...now }));
+
     return outcome;
   });
 
@@ -475,13 +480,14 @@ export const make = Effect.fnUntraced(function* (
     const { directories } = yield* Ref.get(ref);
     const roots = Option.match(directories, {
       onNone: () => [],
-      onSome: ({ catalogs }) => Arr.map(catalogs, (pattern) => resolve(baseOf(pattern))),
+      onSome: ({ catalogs }) => Array.map(catalogs, (pattern) => resolve(baseOf(pattern))),
     });
-    const parents = Arr.map(yield* catalogFiles, (file) => normalize(path.dirname(file)));
+    const parents = Array.map(yield* catalogFiles, (file) => normalize(path.dirname(file)));
+
     return {
-      files: Arr.dedupe([...(yield* Ref.get(cache.files)), ...(yield* translationFiles)]),
-      translations: Option.map(directories, (d) => d.translations),
-      catalogs: Arr.filter(Arr.dedupe([...roots, ...parents]), (directory) =>
+      files: Array.dedupe([...(yield* Ref.get(cache.files)), ...(yield* translationFiles)]),
+      translations: Option.map(directories, (data) => data.translations),
+      catalogs: Array.filter(Array.dedupe([...roots, ...parents]), (directory) =>
         isInside(settings.cwd, directory),
       ),
     };

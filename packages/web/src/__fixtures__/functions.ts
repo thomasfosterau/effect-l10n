@@ -2,7 +2,7 @@
 // `MessageFunction`s and as the JavaScript sources the web target embeds.
 import { BadOption } from "@thomasfosterau/effect-l10n/messageformat/MessageFormatError";
 import * as MessageFunction from "@thomasfosterau/effect-l10n/messageformat/MessageFunction";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
@@ -24,7 +24,7 @@ const gender = MessageFunction.make({
       options: {},
       format: Option.some(() => Result.succeed({ type: "string", value: operand })),
       select: Option.some((keys: ReadonlyArray<string>) =>
-        Result.succeed({ matches: Arr.filter(keys, (k) => k === operand), errors: [] }),
+        Result.succeed({ matches: Array.filter(keys, (key) => key === operand), errors: [] }),
       ),
     }),
 });
@@ -48,16 +48,16 @@ const shout = MessageFunction.make({
   literal: ["fails"],
   inherit: ["times"],
   resolve: ({ context, operand, options, rejected }) => {
-    if (Arr.contains(rejected, "times")) {
+    if (Array.contains(rejected, "times")) {
       return Result.fail(new BadOption({ function: "x:shout", option: "times" }));
     }
     const word = String(operand).toLocaleUpperCase(context.locale);
-    const parts = Arr.intersperse(
-      Arr.replicate({ type: "word", value: word }, options.times ?? 1),
+    const parts = Array.intersperse(
+      Array.replicate({ type: "word", value: word }, options.times ?? 1),
       { type: "literal", value: " " },
     );
-    const value = Arr.join(
-      Arr.map(parts, (p) => p.value),
+    const value = Array.join(
+      Array.map(parts, (part) => part.value),
       "",
     );
     return Result.succeed({

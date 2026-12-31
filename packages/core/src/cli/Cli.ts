@@ -7,7 +7,7 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Argument from "effect/cli/Argument";
 import * as Command from "effect/cli/Command";
 import * as Context from "effect/Context";
@@ -26,7 +26,7 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import type * as Types from "effect/Types";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import { Compiler, type ProjectOptions } from "../compiler/Compiler";
 import { ConfigError, ProjectConfig } from "../Config";
 import { optionalKey } from "../internal/optional";
@@ -96,17 +96,17 @@ const withCompiler = <A, E, R>(
     readonly targets: ReadonlyArray<string>;
     readonly outDir?: Option.Option<string>;
   },
-  f: (compiler: (typeof Compiler)["Service"]) => Effect.Effect<A, E, R>,
+  transform: (compiler: (typeof Compiler)["Service"]) => Effect.Effect<A, E, R>,
 ) => {
   const compilerOptions: Types.Mutable<ProjectOptions> = { cwd: options.cwd };
   if (Option.isSome(options.config)) compilerOptions.config = options.config.value;
-  if (Arr.isReadonlyArrayNonEmpty(options.targets)) compilerOptions.targets = options.targets;
+  if (Array.isReadonlyArrayNonEmpty(options.targets)) compilerOptions.targets = options.targets;
   if (options.outDir !== undefined && Option.isSome(options.outDir)) {
     compilerOptions.outDir = options.outDir.value;
   }
   return Effect.scoped(
     Effect.flatMap(Layer.build(Compiler.layerFromConfig(compilerOptions)), (context) =>
-      f(Context.get(context, Compiler)),
+      transform(Context.get(context, Compiler)),
     ),
   );
 };
@@ -199,10 +199,10 @@ const watch = Command.make(
       "--format",
       flags.format,
       "--log-level",
-      Str.toLowerCase(logLevel),
+      String.toLowerCase(logLevel),
       ...Option.match(flags.config, { onNone: () => [], onSome: (file) => ["--config", file] }),
       "compile",
-      ...Arr.flatMap(targets, (target) => ["--target", target]),
+      ...Array.flatMap(targets, (target) => ["--target", target]),
       ...Option.match(outDir, { onNone: () => [], onSome: (dir) => ["--out-dir", dir] }),
     ];
     return yield* withCompiler({ ...flags, targets, outDir }, (service) => {
@@ -266,7 +266,7 @@ const translate = Command.make(
     }
     const project = yield* Project.load(cwd).pipe(Effect.provideService(ProjectConfig, config));
     const options: Types.Mutable<Translator.FillOptions> = { concurrency };
-    if (Arr.isReadonlyArrayNonEmpty(locales)) options.locales = locales;
+    if (Array.isReadonlyArrayNonEmpty(locales)) options.locales = locales;
     if (config.instructions !== undefined) options.instructions = config.instructions;
     const dir = path.join(cwd, config.translations.dir);
     const written = MutableHashSet.empty<string>();
@@ -276,20 +276,23 @@ const translate = Command.make(
         dryRun
           ? Effect.void
           : Translator.save(drafts, dir).pipe(
-              Effect.map(Arr.forEach((name) => MutableHashSet.add(written, name))),
+              Effect.map(Array.forEach((name) => MutableHashSet.add(written, name))),
               Effect.uninterruptible,
             ),
       ),
       Stream.runCollect,
       Effect.map((results) => ({
-        drafts: Arr.flatMap(results, (r) => r.drafts),
-        diagnostics: Arr.flatMap(results, (r) => r.diagnostics),
+        drafts: Array.flatMap(results, (result) => result.drafts),
+        diagnostics: Array.flatMap(results, (result) => result.diagnostics),
       })),
       Effect.provideService(Translator.Translator, config.translator),
     );
     const files = MutableHashSet.size(written);
     yield* Output.print(flags.format, yield* Report.locateAll(project, filled.diagnostics, cwd));
-    const errors = Arr.filter(filled.diagnostics, (d) => d.severity === "error").length;
+    const errors = Array.filter(
+      filled.diagnostics,
+      (diagnostic) => diagnostic.severity === "error",
+    ).length;
     const summary = `Drafted ${filled.drafts.length} translation${filled.drafts.length === 1 ? "" : "s"}${
       dryRun ? " (dry run)" : `, ${files} file${files === 1 ? "" : "s"} written`
     }; ${errors} rejected or failed.`;
@@ -313,7 +316,7 @@ const translate = Command.make(
   ]),
 );
 
-const count = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? "" : "s"}`;
+const count = (total: number, noun: string): string => `${total} ${noun}${total === 1 ? "" : "s"}`;
 
 /** The project the shared flags name, and its config and directories. */
 const loadProject = Effect.fn("Cli.loadProject")(function* () {
@@ -327,6 +330,7 @@ const loadProject = Effect.fn("Cli.loadProject")(function* () {
     ),
   );
   const project = yield* Project.load(cwd).pipe(Effect.provideService(ProjectConfig, config));
+
   return { flags, cwd, config, project, dir: path.join(cwd, config.translations.dir) };
 });
 
@@ -355,7 +359,7 @@ class NothingToReview extends Schema.TaggedError<
 
 /** A repeatable flag's values, if it was given. */
 const given = (values: ReadonlyArray<string>) =>
-  Option.liftPredicate(values, Arr.isReadonlyArrayNonEmpty);
+  Option.liftPredicate(values, Array.isReadonlyArrayNonEmpty);
 
 const review = Command.make(
   "review",
@@ -385,7 +389,7 @@ const review = Command.make(
     ),
   },
   Effect.fn("Cli.review")(function* ({ by, messageIds, locales, files, all }) {
-    if (!all && Arr.every([messageIds, locales, files], Arr.isReadonlyArrayEmpty)) {
+    if (!all && Array.every([messageIds, locales, files], Array.isReadonlyArrayEmpty)) {
       return yield* new NothingToReview({
         details: "say what was reviewed with --message, --locale or --file, or pass --all",
       });
@@ -398,31 +402,33 @@ const review = Command.make(
       ...optionalKey("files", given(files)),
     });
     const unmatched = [
-      ...Arr.map(
-        Arr.difference(
+      ...Array.map(
+        Array.difference(
           messageIds,
-          Arr.map(matched, (t) => t.messageId),
+          Array.map(matched, (translation) => translation.messageId),
         ),
         (id) => `--message ${id}`,
       ),
-      ...Arr.map(
-        Arr.difference(
+      ...Array.map(
+        Array.difference(
           locales,
-          Arr.map(matched, (t) => t.locale),
+          Array.map(matched, (translation) => translation.locale),
         ),
         (locale) => `--locale ${locale}`,
       ),
-      ...Arr.map(
-        Arr.difference(
+      ...Array.map(
+        Array.difference(
           files,
-          Arr.getSomes(Arr.map(matched, (t) => Option.fromUndefinedOr(t.file))),
+          Array.getSomes(
+            Array.map(matched, (translation) => Option.fromUndefinedOr(translation.file)),
+          ),
         ),
         (file) => `--file ${file}`,
       ),
     ];
-    if (Arr.isReadonlyArrayNonEmpty(unmatched)) {
+    if (Array.isReadonlyArrayNonEmpty(unmatched)) {
       return yield* new NothingToReview({
-        details: `no JSON translation matches ${Arr.join(unmatched, ", ")}`,
+        details: `no JSON translation matches ${Array.join(unmatched, ", ")}`,
       });
     }
     const written = yield* Translator.save(reviewed, dir);
@@ -458,7 +464,7 @@ export class BelowThreshold extends Schema.TaggedError<
   { readonly brand: unique symbol }
 >()("BelowThreshold", { threshold: Schema.Finite, locales: Schema.Array(Schema.String) }) {
   override get message(): string {
-    return `Below ${this.threshold}% coverage: ${Arr.join(this.locales, ", ")}.`;
+    return `Below ${this.threshold}% coverage: ${Array.join(this.locales, ", ")}.`;
   }
 }
 
@@ -484,24 +490,27 @@ const status = Command.make(
       Option.getOrElse(flags.config, () => "effect-l10n.config.ts"),
     );
     const config = yield* ProjectConfig.load(file);
-    const served = Arr.filter(config.locales, (locale) => locale !== config.sourceLocale);
-    const unknown = Arr.filter(locales, (locale) => !Arr.some(served, (each) => each === locale));
-    if (Arr.isReadonlyArrayNonEmpty(unknown)) {
+    const served = Array.filter(config.locales, (locale) => locale !== config.sourceLocale);
+    const unknown = Array.filter(
+      locales,
+      (locale) => !Array.some(served, (each) => each === locale),
+    );
+    if (Array.isReadonlyArrayNonEmpty(unknown)) {
       return yield* new ConfigError({
         file,
-        details: `locales doesn't have ${Arr.join(unknown, ", ")} to translate into`,
+        details: `locales doesn't have ${Array.join(unknown, ", ")} to translate into`,
       });
     }
     const project = yield* Project.load(cwd).pipe(Effect.provideService(ProjectConfig, config));
     const coverage = Coverage.make(
       project,
-      Arr.isReadonlyArrayNonEmpty(locales) ? locales : served,
+      Array.isReadonlyArrayNonEmpty(locales) ? locales : served,
     );
     yield* Output.printCoverage(flags.format, coverage);
-    const below = Arr.filter(coverage, (each) => each.percent < threshold);
-    return yield* Arr.isReadonlyArrayNonEmpty(below)
+    const below = Array.filter(coverage, (each) => each.percent < threshold);
+    return yield* Array.isReadonlyArrayNonEmpty(below)
       ? Effect.fail(
-          new BelowThreshold({ threshold, locales: Arr.map(below, (each) => each.locale) }),
+          new BelowThreshold({ threshold, locales: Array.map(below, (each) => each.locale) }),
         )
       : Effect.void;
   }),
@@ -562,9 +571,9 @@ const init = Command.make(
     const path = yield* Path.Path;
     const cwd = path.resolve(flags.cwd);
     const platforms = yield* Init.detect(cwd);
-    yield* Arr.isArrayEmpty(platforms)
+    yield* Array.isArrayEmpty(platforms)
       ? Effect.logInfo("Found no Vite, Xcode, SwiftPM or Android project here.")
-      : Effect.logInfo(`Found ${Arr.join(platforms, ", ")}.`);
+      : Effect.logInfo(`Found ${Array.join(platforms, ", ")}.`);
     const namespace = Option.isSome(input.androidNamespace)
       ? input.androidNamespace
       : yield* Init.androidNamespace(cwd);
@@ -572,11 +581,12 @@ const init = Command.make(
       sourceLocale: input.sourceLocale,
       locales: Option.match(input.locales, {
         onNone: () => [input.sourceLocale],
-        onSome: (list) => Arr.filter(Arr.map(Str.split(list, ","), Str.trim), Str.isNonEmpty),
+        onSome: (list) =>
+          Array.filter(Array.map(String.split(list, ","), String.trim), String.isNonEmpty),
       }),
-      targets: Arr.isReadonlyArrayEmpty(input.targets)
+      targets: Array.isReadonlyArrayEmpty(input.targets)
         ? Init.targetsFor(platforms)
-        : Arr.dedupe(input.targets),
+        : Array.dedupe(input.targets),
       translationModules: input.translationModules,
       ...optionalKey("androidNamespace", namespace),
     };
@@ -593,10 +603,10 @@ const init = Command.make(
       discard: true,
     });
     yield* Effect.logInfo(
-      `Next: install ${Arr.join(
+      `Next: install ${Array.join(
         [
           "@thomasfosterau/effect-l10n",
-          ...Arr.map(options.targets, (t) => `@thomasfosterau/effect-l10n-${t}`),
+          ...Array.map(options.targets, (target) => `@thomasfosterau/effect-l10n-${target}`),
           "effect",
         ],
         " ",
@@ -634,26 +644,27 @@ const ask = (detected: Init.Options) =>
     const locales = yield* Prompt.run(
       Prompt.String({
         message: "Locales, comma-separated",
-        default: Arr.join(Arr.dedupe([sourceLocale, ...detected.locales]), ","),
+        default: Array.join(Array.dedupe([sourceLocale, ...detected.locales]), ","),
       }),
     );
     const targets = yield* Prompt.run(
       Prompt.MultiSelect({
         message: "Targets",
-        choices: Arr.map(Init.TargetName.literals, (value) => ({
+        choices: Array.map(Init.TargetName.literals, (value) => ({
           title: value,
           value,
-          selected: Arr.contains(detected.targets, value),
+          selected: Array.contains(detected.targets, value),
         })),
         min: 1,
       }),
     );
-    const namespace = Arr.contains(targets, "android")
+    const namespace = Array.contains(targets, "android")
       ? Option.some(yield* Prompt.run(namespacePrompt(detected.androidNamespace ?? "")))
       : Option.none();
+
     return {
       sourceLocale,
-      locales: Arr.filter(Arr.map(Str.split(locales, ","), Str.trim), Str.isNonEmpty),
+      locales: Array.filter(Array.map(String.split(locales, ","), String.trim), String.isNonEmpty),
       targets,
       translationModules: detected.translationModules ?? false,
       ...optionalKey("androidNamespace", namespace),
@@ -704,7 +715,7 @@ const migrate = Command.make(
       concurrency: 1,
       discard: true,
     });
-    const errors = Arr.filter(notes, ({ severity }) => severity === "error").length;
+    const errors = Array.filter(notes, ({ severity }) => severity === "error").length;
     const summary = `Imported ${messages} messages and ${translations} translations${
       options.dryRun ? " (dry run)" : ""
     }; ${errors} not imported.`;
@@ -750,12 +761,12 @@ const sync = Command.make(
   },
   Effect.fn("Cli.sync")(function* ({ prune }) {
     const { project, dir } = yield* loadProject();
-    if (prune && Arr.isReadonlyArrayEmpty(project.messages)) {
+    if (prune && Array.isReadonlyArrayEmpty(project.messages)) {
       return yield* new NoMessages();
     }
     const { recorded, orphans } = Translator.sync(project);
     const saved = yield* Translator.save(recorded, dir);
-    const [removed, kept] = Arr.partition(orphans, (orphan) =>
+    const [removed, kept] = Array.partition(orphans, (orphan) =>
       prune && !inModule(orphan) ? Result.succeed(orphan) : Result.fail(orphan),
     );
     const pruned = yield* Translator.remove(removed, dir);
@@ -764,7 +775,7 @@ const sync = Command.make(
       ({ file = "", messageId }) => Effect.logWarning(`${file}: ${messageId}: its message is gone`),
       { concurrency: 1, discard: true },
     );
-    const files = Arr.dedupe([...saved, ...pruned]).length;
+    const files = Array.dedupe([...saved, ...pruned]).length;
     return yield* Effect.logInfo(
       `Recorded hashes for ${count(recorded.length, "translation")} and deleted ${removed.length}; ${count(files, "file")} written.`,
     );
@@ -825,7 +836,7 @@ const importFlat = Command.make(
     yield* logNotes(found.notes);
     yield* Output.print(flags.format, yield* Report.locateAll(project, found.diagnostics, cwd));
     const all = [...found.notes, ...found.diagnostics];
-    const errors = Arr.countBy(all, ({ severity }) => severity === "error");
+    const errors = Array.countBy(all, ({ severity }) => severity === "error");
     const summary = `Imported ${count(found.translations.length, "translation")}${
       dryRun ? " (dry run)" : `, ${count(written.length, "file")} written`
     }; ${found.unchanged} unchanged, ${count(errors, "error")}.`;

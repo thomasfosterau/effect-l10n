@@ -6,8 +6,8 @@
  * @since 0.1.0
  */
 import type * as Effect from "effect/Effect";
-import * as P from "effect/Predicate";
-import type * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import type * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import type { OptionsSchema, Target as ConfigTarget } from "../Config";
 import type * as Lowering from "./Lowering";
@@ -19,7 +19,7 @@ import type * as Lowering from "./Lowering";
  * @category models
  * @since 0.1.0
  */
-export type FileTree = R.ReadonlyRecord<string, string>;
+export type FileTree = Record.ReadonlyRecord<string, string>;
 
 /**
  * A target failed to emit. The compiler reports it as `target-failed` and
@@ -87,12 +87,12 @@ export interface Unsupported {
  * @category guards
  * @since 0.1.0
  */
-export const isTarget = (u: unknown): u is Target =>
-  P.isObject(u) &&
-  P.isString(u["name"]) &&
-  Schema.isSchema(u["options"]) &&
-  P.isObject(u["capabilities"]) &&
-  P.isFunction(u["emit"]);
+export const isTarget = (input: unknown): input is Target =>
+  Predicate.isObject(input) &&
+  Predicate.isString(input["name"]) &&
+  Schema.isSchema(input["options"]) &&
+  Predicate.isObject(input["capabilities"]) &&
+  Predicate.isFunction(input["emit"]);
 
 /**
  * The function a config lists a target with: `debug({ file: "ir.json" })`

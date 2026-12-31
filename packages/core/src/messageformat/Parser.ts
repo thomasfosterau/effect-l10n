@@ -5,7 +5,7 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
@@ -34,8 +34,8 @@ const SLASH = 0x2f;
 const DOT = 0x2e;
 const STAR = 0x2a;
 
-const isEscapable = (c: number): boolean =>
-  c === BACKSLASH || c === OPEN || c === PIPE || c === CLOSE;
+const isEscapable = (code: number): boolean =>
+  code === BACKSLASH || code === OPEN || code === PIPE || code === CLOSE;
 
 // The parser's position in the source. Plain mutable state: this is the hot
 // path, and nothing outside one `parse` call sees it.
@@ -79,9 +79,9 @@ class Cursor {
   skipOptional(): boolean {
     let sawWhitespace = false;
     for (;;) {
-      const c = this.peekUnit();
-      if (isWhitespace(c)) sawWhitespace = true;
-      else if (!isBidi(c)) return sawWhitespace;
+      const peekUnitValue = this.peekUnit();
+      if (isWhitespace(peekUnitValue)) sawWhitespace = true;
+      else if (!isBidi(peekUnitValue)) return sawWhitespace;
       this.pos++;
     }
   }
@@ -129,9 +129,9 @@ const parseVariable = (cursor: Cursor): Parsed<DataModel.VariableRef> => {
 const scanText = (cursor: Cursor, stop: (c: number) => boolean): Parsed<string> => {
   let value = "";
   let chunk = cursor.pos;
-  for (let c = cursor.peekUnit(); c !== -1 && !stop(c); c = cursor.peekUnit()) {
-    if (c === 0) return cursor.fail("a character other than U+0000");
-    if (c === BACKSLASH) {
+  for (let code = cursor.peekUnit(); code !== -1 && !stop(code); code = cursor.peekUnit()) {
+    if (code === 0) return cursor.fail("a character other than U+0000");
+    if (code === BACKSLASH) {
       if (!isEscapable(cursor.peekUnit(1))) return cursor.fail("an escape: \\\\, \\{, \\| or \\}");
       value += `${cursor.source.slice(chunk, cursor.pos)}${cursor.source[cursor.pos + 1]}`;
       cursor.pos += 2;
@@ -143,7 +143,7 @@ const scanText = (cursor: Cursor, stop: (c: number) => boolean): Parsed<string> 
   return Result.succeed(value + cursor.source.slice(chunk, cursor.pos));
 };
 
-const isPipe = (c: number): boolean => c === PIPE;
+const isPipe = (code: number): boolean => code === PIPE;
 
 const parseQuotedLiteral = (cursor: Cursor): Parsed<DataModel.Literal> => {
   const start = cursor.pos;
@@ -168,7 +168,7 @@ const parseLiteral = (cursor: Cursor): Parsed<DataModel.Literal> => {
   );
 };
 
-const isLiteralStart = (c: number): boolean => c === PIPE || isNameChar(c);
+const isLiteralStart = (code: number): boolean => code === PIPE || isNameChar(code);
 
 const parseOperand = (cursor: Cursor): Parsed<DataModel.Operand> =>
   cursor.peekUnit() === DOLLAR ? parseVariable(cursor) : parseLiteral(cursor);
@@ -337,14 +337,15 @@ const parsePlaceholder = (cursor: Cursor): Parsed<Placeholder> => {
   const start = cursor.pos;
   cursor.pos++;
   cursor.skipOptional();
-  const c = cursor.peekUnit();
-  if (c === HASH || c === SLASH) return parseMarkup(cursor, start);
-  if (c === COLON) return parseFunctionExpression(cursor, start);
-  if (c === DOLLAR || isLiteralStart(cursor.peek())) return parseOperandExpression(cursor, start);
+  const peekUnitValue = cursor.peekUnit();
+  if (peekUnitValue === HASH || peekUnitValue === SLASH) return parseMarkup(cursor, start);
+  if (peekUnitValue === COLON) return parseFunctionExpression(cursor, start);
+  if (peekUnitValue === DOLLAR || isLiteralStart(cursor.peek()))
+    return parseOperandExpression(cursor, start);
   return cursor.fail("an operand, a function or markup");
 };
 
-const isBrace = (c: number): boolean => c === OPEN || c === CLOSE;
+const isBrace = (code: number): boolean => code === OPEN || code === CLOSE;
 
 /**
  * `*(text-char / escaped-char / placeholder)` up to the end of input for a
@@ -441,7 +442,7 @@ const parseVariant = (cursor: Cursor): Parsed<DataModel.Variant> => {
     if (cursor.peekUnit() === OPEN) break;
     if (!spaced) return cursor.fail("whitespace between keys");
   }
-  if (!Arr.isArrayNonEmpty(keys)) return cursor.fail("a key");
+  if (!Array.isArrayNonEmpty(keys)) return cursor.fail("a key");
   const value = parseQuotedPattern(cursor);
   if (Result.isFailure(value)) return propagate(value);
   return Result.succeed(
@@ -464,7 +465,7 @@ const parseMatcher = (
     selectors.push(selector.success);
     spaced = cursor.skipOptional();
   }
-  if (!Arr.isArrayNonEmpty(selectors)) return cursor.fail("a selector, as in `$count`");
+  if (!Array.isArrayNonEmpty(selectors)) return cursor.fail("a selector, as in `$count`");
   if (!spaced) return cursor.fail("whitespace before the first variant");
   const variants: Array<DataModel.Variant> = [];
   while (!cursor.done) {
@@ -473,7 +474,7 @@ const parseMatcher = (
     variants.push(variant.success);
     cursor.skipOptional();
   }
-  if (!Arr.isArrayNonEmpty(variants)) return cursor.fail("a variant");
+  if (!Array.isArrayNonEmpty(variants)) return cursor.fail("a variant");
   return Result.succeed(
     new DataModel.SelectMessage({ declarations, selectors, variants, span: cursor.span(start) }),
   );
@@ -481,7 +482,7 @@ const parseMatcher = (
 
 /** Reads `.input`, `.local` or `.match` at the cursor. */
 const parseKeyword = (cursor: Cursor): Option.Option<"input" | "local" | "match"> => {
-  const keyword = Arr.findFirst(["input", "local", "match"] as const, (candidate) =>
+  const keyword = Array.findFirst(["input", "local", "match"] as const, (candidate) =>
     cursor.startsWith(`.${candidate}`),
   );
   if (Option.isSome(keyword)) cursor.pos += keyword.value.length + 1;

@@ -1,7 +1,7 @@
 // The Kotlin every generated accessor calls: lookup in the resources'
 // localization, and formatting with Android's ICU, set up as the reference
 // formatter sets up `Intl`.
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import { categorySource } from "./categories";
 import { indent, kotlinString } from "./kotlin";
@@ -51,9 +51,12 @@ export const supportImports = [
 
 /** The locales that group a number's thousands only from five digits, as Spanish does. */
 const groupedFromFive = (locales: ReadonlyArray<string>): ReadonlyArray<string> =>
-  Arr.filter(locales, (locale) => {
-    const groups = (n: number) =>
-      Arr.some(new Intl.NumberFormat(locale).formatToParts(n), (part) => part.type === "group");
+  Array.filter(locales, (locale) => {
+    const groups = (count: number) =>
+      Array.some(
+        new Intl.NumberFormat(locale).formatToParts(count),
+        (part) => part.type === "group",
+      );
     return groups(12_345) && !groups(1234);
   });
 
@@ -208,12 +211,12 @@ ${indent(categorySource(options.locales))}
         setDigits(format, style)
         val integers = digits.removePrefix("-").substringBefore('.').length
         format.isGroupingUsed = style.grouping && !(${Option.match(
-          Arr.head(groupedFromFive(options.locales)),
+          Array.head(groupedFromFive(options.locales)),
           {
             onNone: () => "false",
             onSome: () =>
-              `integers < 5 && localization in setOf(${Arr.join(
-                Arr.map(groupedFromFive(options.locales), kotlinString),
+              `integers < 5 && localization in setOf(${Array.join(
+                Array.map(groupedFromFive(options.locales), kotlinString),
                 ", ",
               )})`,
           },

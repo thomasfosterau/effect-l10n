@@ -18,7 +18,7 @@ export declare const middleware: (request: Request, resolve: (args: {
     /** The request's time zone; without one that `Intl` knows, the default. */
     readonly timeZone?: string | ((request: Request) => string | undefined) | undefined;
 }) => Promise<Response>;
-/** Runs `f` with `locale` as the current locale, as the middleware does for a request. */
-export declare const withLocale: <A>(locale: Locale, f: () => A) => A;
-/** Runs `f` with `timeZone` as the time zone dates and times are in, as the middleware does for a request. */
-export declare const withTimeZone: <A>(timeZone: string | undefined, f: () => A) => A;
+/** Runs `transform` with `locale` as the current locale, as the middleware does for a request. */
+export declare const withLocale: <A>(locale: Locale, transform: () => A) => A;
+/** Runs `transform` with `timeZone` as the time zone dates and times are in, as the middleware does for a request. */
+export declare const withTimeZone: <A>(timeZone: string | undefined, transform: () => A) => A;

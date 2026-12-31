@@ -5,9 +5,9 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import type * as DataModel from "./DataModel";
 import type { date, datetime, time } from "./internal/functions/datetime";
@@ -236,7 +236,7 @@ const usesOf = (node: DataModel.Expression | DataModel.Markup): ReadonlyArray<Us
     node.type === "expression" && "arg" in node && node.arg.type === "variable"
       ? [[node.arg.name, fn]]
       : [];
-  const fromOptions = Arr.filterMap(R.values(options), (value) =>
+  const fromOptions = Array.filterMap(Record.values(options), (value) =>
     value.type === "variable" ? Result.succeed<Use>([value.name, Option.none()]) : Result.failVoid,
   );
   return [...operand, ...fromOptions];
@@ -250,25 +250,28 @@ const usesOf = (node: DataModel.Expression | DataModel.Markup): ReadonlyArray<Us
  * @since 0.1.0
  */
 export const params = (message: DataModel.Message): ReadonlyArray<Param> => {
-  const locals = Arr.filterMap(message.declarations, (d) =>
-    d.type === "local" ? Result.succeed(d.name) : Result.failVoid,
+  const locals = Array.filterMap(message.declarations, (declaration) =>
+    declaration.type === "local" ? Result.succeed(declaration.name) : Result.failVoid,
   );
-  const uses = Arr.flatMap(
-    [...Arr.map(message.declarations, (d) => d.value), ...placeholders(message)],
+  const uses = Array.flatMap(
+    [
+      ...Array.map(message.declarations, (declaration) => declaration.value),
+      ...placeholders(message),
+    ],
     usesOf,
   );
-  const names = Arr.dedupe(
-    Arr.filter(
-      Arr.map(uses, ([name]) => name),
-      (name) => !Arr.contains(locals, name),
+  const names = Array.dedupe(
+    Array.filter(
+      Array.map(uses, ([name]) => name),
+      (name) => !Array.contains(locals, name),
     ),
   );
-  return Arr.map(names, (name) => ({
+  return Array.map(names, (name) => ({
     name,
-    functions: Arr.dedupe(
-      Arr.getSomes(
-        Arr.map(
-          Arr.filter(uses, ([used]) => used === name),
+    functions: Array.dedupe(
+      Array.getSomes(
+        Array.map(
+          Array.filter(uses, ([used]) => used === name),
           ([, fn]) => fn,
         ),
       ),
@@ -284,8 +287,8 @@ export const params = (message: DataModel.Message): ReadonlyArray<Param> => {
  * @since 0.1.0
  */
 export const markup = (message: DataModel.Message): ReadonlyArray<string> =>
-  Arr.dedupe(
-    Arr.filterMap(placeholders(message), (part) =>
+  Array.dedupe(
+    Array.filterMap(placeholders(message), (part) =>
       part.type === "markup" ? Result.succeed(part.name) : Result.failVoid,
     ),
   );

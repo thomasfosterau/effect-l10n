@@ -7,15 +7,15 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
-import type * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import type * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 
 /**
@@ -48,7 +48,7 @@ export class ModuleLoadError extends Schema.TaggedError<
  * @category models
  * @since 0.1.0
  */
-export type Exports = R.ReadonlyRecord<string, unknown>;
+export type Exports = Record.ReadonlyRecord<string, unknown>;
 
 /**
  * The module loader service.
@@ -71,10 +71,14 @@ export class ModuleLoader extends Context.Service<
       Effect.gen(function* () {
         const path = yield* Path.Path;
         const fs = yield* FileSystem.FileSystem;
+
         const version = (file: string) =>
           fs.stat(file).pipe(
             Effect.map((info) =>
-              Option.match(info.mtime, { onNone: () => "", onSome: (t) => `?v=${t.getTime()}` }),
+              Option.match(info.mtime, {
+                onNone: () => "",
+                onSome: (date) => `?v=${date.getTime()}`,
+              }),
             ),
             Effect.orElseSucceed(() => ""),
           );
@@ -84,7 +88,7 @@ export class ModuleLoader extends Context.Service<
               concurrency: 1,
             }).pipe(
               Effect.mapError((error) => new ModuleLoadError({ file, details: error.message })),
-              Effect.flatMap(([url, v]) => importUrl(file, `${url.href}${v}`)),
+              Effect.flatMap(([url, value]) => importUrl(file, `${url.href}${value}`)),
             ),
         };
       }),
@@ -102,11 +106,13 @@ export const importUrl = (file: string, url: string): Effect.Effect<Exports, Mod
   Effect.tryPromise({
     try: (): Promise<Exports> => import(/* @vite-ignore */ url),
     catch: (cause) =>
-      P.hasProperty(cause, "message") && P.isString(cause.message)
+      Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
         ? loadError(
             file,
             cause.message,
-            P.hasProperty(cause, "stack") && P.isString(cause.stack) ? cause.stack : "",
+            Predicate.hasProperty(cause, "stack") && Predicate.isString(cause.stack)
+              ? cause.stack
+              : "",
           )
         : loadError(file, String(cause), ""),
   });
@@ -114,7 +120,7 @@ export const importUrl = (file: string, url: string): Effect.Effect<Exports, Mod
 /** The runtime's error, with the position it gives in `file` if any. */
 const loadError = (file: string, details: string, stack: string): ModuleLoadError => {
   const position = Option.flatMap(
-    Arr.findFirst(stack.split("\n"), (line) => line.includes(file)),
+    Array.findFirst(stack.split("\n"), (line) => line.includes(file)),
     (line) => Option.fromNullishOr(/:(\d+):(\d+)\)?$/.exec(line)),
   );
   return Option.match(position, {

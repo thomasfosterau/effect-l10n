@@ -55,7 +55,7 @@ export const negotiate = (requested) => {
     for (const range of requested) {
         for (let tag = range; tag !== undefined; tag = parentOf(tag)) {
             const wanted = tag.toLowerCase();
-            const found = locales.find((l) => l.toLowerCase() === wanted);
+            const found = locales.find((locale) => locale.toLowerCase() === wanted);
             if (found !== undefined)
                 return found;
         }

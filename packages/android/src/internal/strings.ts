@@ -7,10 +7,10 @@ import {
   type ResourceOptions,
 } from "@thomasfosterau/effect-l10n/compiler/internal/native";
 import type * as DataModel from "@thomasfosterau/effect-l10n/messageformat/DataModel";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 
 /** How markup becomes text: dropped, or HTML. */
 export type MarkupMode = "strip" | "html";
@@ -19,14 +19,14 @@ export type MarkupMode = "strip" | "html";
 const escapeXml = (text: string): string =>
   text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
-const unicodeEscape = (c: string): string =>
-  `\\u${(c.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")}`;
+const unicodeEscape = (character: string): string =>
+  `\\u${(character.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")}`;
 
 // Android drops or collapses unquoted whitespace and XML forbids most
 // controls; escaping what can't be seen also keeps it reviewable.
 const invisible = /[^\S ]|[\p{Cc}\p{Cf}\uFFFE\uFFFF]/u;
 
-const escapes: R.ReadonlyRecord<string, string> = {
+const escapes: Record.ReadonlyRecord<string, string> = {
   "\\": "\\\\",
   "'": "\\'",
   '"': '\\"',
@@ -36,19 +36,21 @@ const escapes: R.ReadonlyRecord<string, string> = {
 
 /** Text as the content of a `<string>` or `<item>` that reads back as itself. */
 export const escapeResource = (text: string): string => {
-  const chars = Array.from(text);
-  return Arr.join(
-    Arr.map(chars, (c, i) => {
-      if (i === 0 && (c === "@" || c === "?")) return `\\${c}`;
+  const chars = globalThis.Array.from(text);
+  return Array.join(
+    Array.map(chars, (char, index) => {
+      if (index === 0 && (char === "@" || char === "?")) return `\\${char}`;
       // Gradle's merged resources undo `&gt;`, and `]]>` isn't XML.
-      if (c === ">" && chars[i - 1] === "]") return unicodeEscape(c);
-      if (c === " ") {
-        const edge = i === 0 || i === chars.length - 1 || chars[i - 1] === " ";
-        return edge ? "\\u0020" : c;
+      if (char === ">" && chars[index - 1] === "]") return unicodeEscape(char);
+      if (char === " ") {
+        const edge = index === 0 || index === chars.length - 1 || chars[index - 1] === " ";
+        return edge ? "\\u0020" : char;
       }
-      return Option.getOrElse(R.get(escapes, c), () =>
+      return Option.getOrElse(Record.get(escapes, char), () =>
         // `\u` takes four digits, and joiners shape the emoji around them.
-        invisible.test(c) && c.length === 1 && c !== "\u200D" ? unicodeEscape(c) : escapeXml(c),
+        invisible.test(char) && char.length === 1 && char !== "\u200D"
+          ? unicodeEscape(char)
+          : escapeXml(char),
       );
     }),
     "",
@@ -57,9 +59,9 @@ export const escapeResource = (text: string): string => {
 
 /** A format's text for `String.format`, or as it is when it takes no arguments. */
 export const formatString = (format: Format, takesArgs: boolean): string =>
-  Arr.join(
-    Arr.map(format, (segment) =>
-      P.isString(segment)
+  Array.join(
+    Array.map(format, (segment) =>
+      Predicate.isString(segment)
         ? takesArgs
           ? segment.replaceAll("%", "%%")
           : segment
@@ -75,7 +77,7 @@ const escapeHtml = (text: string): string =>
 const htmlText = (text: string): string => escapeHtml(text).replaceAll("\n", "<br>");
 
 /** Elements `Html.fromHtml` and Compose's `AnnotatedString.fromHtml` style. */
-const elements: R.ReadonlyRecord<string, string> = {
+const elements: Record.ReadonlyRecord<string, string> = {
   b: "b",
   strong: "b",
   i: "i",
@@ -102,7 +104,7 @@ const optionAttribute = (name: string, option: MarkupValue): string =>
 const htmlOf = (part: DataModel.Markup, before: DataModel.Pattern): string => {
   const element = isLink(part)
     ? "a"
-    : Option.getOrElse(R.get(elements, part.name), () => "annotation");
+    : Option.getOrElse(Record.get(elements, part.name), () => "annotation");
   if (part.kind === "close") return `</${element}>`;
   if (part.name === "br") return "<br>";
   const attributes =
@@ -112,9 +114,11 @@ const htmlOf = (part: DataModel.Markup, before: DataModel.Pattern): string => {
           onSome: (href) => optionAttribute("href", href),
         })
       : element === "annotation"
-        ? `${attribute("name", part.name)}${Arr.join(
-            Arr.map(
-              Arr.filter(R.toEntries(part.options), ([name]) => /^[A-Za-z][\w-]*$/.test(name)),
+        ? `${attribute("name", part.name)}${Array.join(
+            Array.map(
+              Array.filter(Record.toEntries(part.options), ([name]) =>
+                /^[A-Za-z][\w-]*$/.test(name),
+              ),
               ([name, option]) => optionAttribute(name, option),
             ),
             "",

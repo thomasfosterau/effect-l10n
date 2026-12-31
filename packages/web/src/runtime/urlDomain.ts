@@ -3,7 +3,8 @@ import { getLocale } from "./locale";
 import { canonicalPath, localizePath } from "./pathnames";
 import { base } from "./urlBase";
 
-const localeOfHost = (host: string): Locale | undefined => locales.find((l) => domains[l] === host);
+const localeOfHost = (host: string): Locale | undefined =>
+  locales.find((locale) => domains[locale] === host);
 
 /** The locale a URL's host names, if any. */
 export const extractLocaleFromUrl = (url: string | URL): Locale | undefined =>

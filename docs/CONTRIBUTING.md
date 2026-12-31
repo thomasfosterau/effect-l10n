@@ -28,7 +28,7 @@ Every external version lives in the `pnpm-workspace.yaml` catalog; never edit on
 ## Coding guidelines
 
 - **Effect.** Use Effect v4 idioms throughout and strongly prefer Effect's own modules (`Array`, `Option`, `Match`, `Schema`, `FileSystem`, …) over hand-rolled equivalents; convert existing code where practical. Exceptions: non-Effect APIs (adapt them at the edge) and hot paths where measured performance needs plain code. Read the installed package (`node_modules/effect`: `AGENTS.md`, `ai-docs/`, typings, source) rather than guessing an API.
-  - Import modules as namespaces (`import * as Effect from "effect/Effect"`), never from the `effect` barrel; `effect/Record` is `R`, `effect/String` is `Str`.
+  - Import modules as namespaces (`import * as Effect from "effect/Effect"`), never from the `effect` barrel, each under its own name, with the native globals through `globalThis`.
   - Errors are `Schema.TaggedError` classes; data crossing a boundary is decoded with a `Schema`; I/O goes through `FileSystem` / `Path`, provided at the edge, so library code stays platform-neutral.
   - A failure family is one `Schema.TaggedError` with a tagged `reason` (`CompileError`), handled with `Effect.catchReason`; findings are `Diagnostic`s whose `reason` is one of the `Reason` union. Build such unions with `Schema.Union([...]).pipe(Schema.toTaggedUnion("_tag"))` and tell members apart with its `guards`, `isAnyOf` or `match`, not `instanceof`.
   - A string union that is also iterated at run time is a `Schema.Literals`, read through `.literals`, never a type plus a parallel array.

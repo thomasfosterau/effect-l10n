@@ -6,56 +6,59 @@ import {
   type Rule,
   rulesOf,
 } from "@thomasfosterau/effect-l10n/compiler/internal/native";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import { indent, kotlinString } from "./kotlin";
 
 /** A relation: `n % 100 in 11..13`. `n` is a `Double` in no range unless it is whole. */
 const relationCode = ({ operand, modulo, negated, values, ranges }: Relation): string => {
   const real = operand === "n";
-  const x = `o.${operand}${Option.match(modulo, {
+  const text = `o.${operand}${Option.match(modulo, {
     onNone: () => "",
-    onSome: (m) => ` % ${m}${real ? ".0" : ""}`,
+    onSome: (size) => ` % ${size}${real ? ".0" : ""}`,
   })}`;
   const args = [
-    ...Arr.map(values, (n) => `${n}L..${n}L`),
-    ...Arr.map(ranges, ([low, high]) => `${low}L..${high}L`),
+    ...Array.map(values, (value) => `${value}L..${value}L`),
+    ...Array.map(ranges, ([low, high]) => `${low}L..${high}L`),
   ];
-  return `${negated ? "!" : ""}matches(${Arr.join([x, ...args], ", ")})`;
+  return `${negated ? "!" : ""}matches(${Array.join([text, ...args], ", ")})`;
 };
 
 const conditionCode = (condition: Condition): string =>
-  Arr.join(
-    Arr.map(condition, (and) => Arr.join(Arr.map(and, relationCode), " && ")),
+  Array.join(
+    Array.map(condition, (and) => Array.join(Array.map(and, relationCode), " && ")),
     " || ",
   );
 
 const rulesCode = (rules: ReadonlyArray<Rule>): string =>
-  `when {\n${Arr.join(
-    Arr.map(rules, (rule) => `    ${conditionCode(rule.condition)} -> "${rule.category}"\n`),
+  `when {\n${Array.join(
+    Array.map(rules, (rule) => `    ${conditionCode(rule.condition)} -> "${rule.category}"\n`),
     "",
   )}    else -> "other"\n}`;
 
 /** A `when` over the localization, the locales whose code is the same together. */
-const byLocalization = (codes: R.ReadonlyRecord<string, string>, otherwise: string): string => {
-  const distinct = Arr.filter(Arr.dedupe(R.values(codes)), (code) => code !== otherwise);
-  return Arr.isReadonlyArrayEmpty(distinct)
+const byLocalization = (
+  codes: Record.ReadonlyRecord<string, string>,
+  otherwise: string,
+): string => {
+  const distinct = Array.filter(Array.dedupe(Record.values(codes)), (code) => code !== otherwise);
+  return Array.isReadonlyArrayEmpty(distinct)
     ? otherwise
-    : `when (localization) {\n${Arr.join(
-        Arr.map(distinct, (code) => {
-          const locales = Arr.filter(R.keys(codes), (locale) => codes[locale] === code);
-          return `    ${Arr.join(Arr.map(locales, kotlinString), ", ")} -> ${indent(code).trimStart()}\n`;
+    : `when (localization) {\n${Array.join(
+        Array.map(distinct, (code) => {
+          const locales = Array.filter(Record.keys(codes), (locale) => codes[locale] === code);
+          return `    ${Array.join(Array.map(locales, kotlinString), ", ")} -> ${indent(code).trimStart()}\n`;
         }),
         "",
       )}    else -> ${otherwise}\n}`;
 };
 
 const functionCode = (type: "cardinal" | "ordinal", locales: ReadonlyArray<string>): string => {
-  const codes = R.fromEntries(
-    Arr.map(locales, (locale) => {
+  const codes = Record.fromEntries(
+    Array.map(locales, (locale) => {
       const rules = rulesOf(locale, type);
-      return [locale, Arr.isReadonlyArrayEmpty(rules) ? '"other"' : rulesCode(rules)] as const;
+      return [locale, Array.isReadonlyArrayEmpty(rules) ? '"other"' : rulesCode(rules)] as const;
     }),
   );
   const body = byLocalization(codes, '"other"');

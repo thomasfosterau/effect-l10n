@@ -6,13 +6,13 @@
  * @since 0.1.0
  */
 import * as Effect from "effect/Effect";
-import * as Fn from "effect/Function";
+import * as Function from "effect/Function";
 import type * as Pipeable from "effect/Pipeable";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import type { ParamsOf } from "./messageformat/Params";
 
-const Codec = Schema.declare((u): u is Schema.Top => Schema.isSchema(u), {
+const Codec = Schema.declare((input): input is Schema.Top => Schema.isSchema(input), {
   expected: "a Schema",
 });
 
@@ -171,7 +171,7 @@ export const make = <
  * @category guards
  * @since 0.1.0
  */
-export const isMessage = (u: unknown): u is Message => u instanceof Message;
+export const isMessage = (input: unknown): input is Message => input instanceof Message;
 
 /**
  * Translator notes and other metadata for {@link annotate}.
@@ -210,7 +210,7 @@ export const annotate: {
     self: Typed<P, I, D>,
     annotations: A,
   ): Typed<P, IdAfter<I, A>, DoNotTranslateAfter<D, A>>;
-} = Fn.dual(
+} = Function.dual(
   2,
   <P>(self: Typed<P>, annotations: Annotations): Typed<P> =>
     new Message({

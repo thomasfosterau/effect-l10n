@@ -3,14 +3,14 @@ import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { assert, describe, it } from "@effect/vitest";
 import * as Testing from "@thomasfosterau/effect-l10n/compiler/Testing";
 import { expectGoldenTree } from "@thomasfosterau/effect-l10n-testing";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import { Options, target } from "./AppleTarget";
 import { emit, project } from "./__fixtures__/harness";
 import { Catalog, simulate } from "./__fixtures__/simulator";
@@ -20,9 +20,10 @@ const platform = Layer.mergeAll(NodeFileSystem.layer, NodePath.layer);
 const findings = (source: string) =>
   Effect.gen(function* () {
     const lowered = yield* project([{ id: "m", locales: { en: source } }]);
-    const message = yield* Effect.fromOption(Arr.head(lowered.messages));
+    const message = yield* Effect.fromOption(Array.head(lowered.messages));
     const options = yield* Schema.decodeEffect(Options)({});
-    return Arr.map(target.check?.(message, options) ?? [], (u) => u.feature);
+
+    return Array.map(target.check?.(message, options) ?? [], (unsupported) => unsupported.feature);
   });
 
 const fixture: ReadonlyArray<Testing.Source> = [
@@ -44,10 +45,12 @@ const fixture: ReadonlyArray<Testing.Source> = [
 ];
 
 /** The keys each locale has in the String Catalog. */
-const written = (files: R.ReadonlyRecord<string, string>, locales: ReadonlyArray<string>) =>
+const written = (files: Record.ReadonlyRecord<string, string>, locales: ReadonlyArray<string>) =>
   Effect.map(Schema.decodeUnknownEffect(Catalog)(files["Localizable.xcstrings"]), ({ strings }) =>
-    Arr.map(locales, (locale) =>
-      Arr.filter(R.keys(strings), (key) => R.has(strings[key]?.localizations ?? {}, locale)),
+    Array.map(locales, (locale) =>
+      Array.filter(Record.keys(strings), (key) =>
+        Record.has(strings[key]?.localizations ?? {}, locale),
+      ),
     ),
   );
 
@@ -109,7 +112,7 @@ describe("AppleTarget", () => {
     scoped.effect("leaves the Swift out when `swift` is false", () =>
       Effect.gen(function* () {
         const files = yield* emit(fixture, { formats: ["strings"], swift: false });
-        assert.deepStrictEqual(Arr.sort(R.keys(files), Str.Order), [
+        assert.deepStrictEqual(Array.sort(Record.keys(files), String.Order), [
           "en.lproj/Localizable.strings",
           "en.lproj/Localizable.stringsdict",
           "fr.lproj/Localizable.strings",
@@ -137,10 +140,10 @@ describe("AppleTarget", () => {
         const files = yield* emit(sources, { bidiIsolation: "none", swift: { resource: true } });
         const catalog = yield* Schema.decodeUnknownEffect(Catalog)(files["Localizable.xcstrings"]);
         const lowered = yield* project(sources);
-        const message = yield* Effect.fromOption(Arr.head(lowered.messages));
+        const message = yield* Effect.fromOption(Array.head(lowered.messages));
         const params = { g: "f", who: "Ana", what: "100%", n: 2 };
         const shown = yield* Effect.forEach(
-          Arr.cartesian(["en", "fr"], ["en", "fr"]),
+          Array.cartesian(["en", "fr"], ["en", "fr"]),
           ([locale, shownIn]) => simulate(catalog, message, locale, params, options, { shownIn }),
           { concurrency: 1 },
         );
@@ -213,7 +216,7 @@ describe("AppleTarget", () => {
           (id) => Effect.flip(emit([{ id, locales: { en: "a" } }])),
           { concurrency: 1 },
         );
-        Arr.forEach(errors, (error) => assert.strictEqual(error._tag, "TargetError"));
+        Array.forEach(errors, (error) => assert.strictEqual(error._tag, "TargetError"));
         const nested = yield* emit([
           { id: "nested.localization", locales: { en: "a" } },
           { id: "nested.withLocalization", locales: { en: "b" } },

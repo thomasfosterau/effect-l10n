@@ -1,11 +1,11 @@
 // Android resource names for the core's resource keys.
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
-import * as Str from "effect/String";
+import * as Record from "effect/Record";
+import * as String from "effect/String";
 
 /** Java's reserved words, which can't be fields of `R.string`. */
-const reserved = Str.split(
+const reserved = String.split(
   "abstract assert boolean break byte case catch char class const continue default do double else enum extends false final finally float for goto if implements import instanceof int interface long native new null package private protected public return short static strictfp super switch synchronized this throw throws transient true try void volatile while _",
   " ",
 );
@@ -13,7 +13,7 @@ const reserved = Str.split(
 /** A resource name for text: `basket.items` is `basket_items`. */
 export const resourceName = (text: string): string => {
   const name = text.replaceAll(/[^\p{L}\p{N}_]/gu, "_");
-  return Arr.contains(reserved, name) ? `${name}_` : /^\p{N}/u.test(name) ? `_${name}` : name;
+  return Array.contains(reserved, name) ? `${name}_` : /^\p{N}/u.test(name) ? `_${name}` : name;
 };
 
 /** What follows a message's name for the decisions that lead to a resource. */
@@ -28,17 +28,17 @@ export const namesOfKeys = (
   id: string,
   prefix: string,
   keys: ReadonlyArray<string>,
-): R.ReadonlyRecord<string, string> => {
+): Record.ReadonlyRecord<string, string> => {
   const base = resourceName(`${prefix}${id}`);
-  return Arr.reduce(keys, R.empty<string, string>(), (names, key) => {
+  return Array.reduce(keys, Record.empty<string, string>(), (names, key) => {
     const path = key.slice(id.length + 1);
     const name = path === "" ? base : `${base}__${branchName(path)}`;
-    const taken = R.values(names);
-    const free = Arr.findFirst(
-      [name, ...Arr.map(Arr.range(2, taken.length + 2), (i) => `${name}_${i}`)],
-      (each) => !Arr.contains(taken, each),
+    const taken = Record.values(names);
+    const free = Array.findFirst(
+      [name, ...Array.map(Array.range(2, taken.length + 2), (index) => `${name}_${index}`)],
+      (each) => !Array.contains(taken, each),
     );
-    return R.set(
+    return Record.set(
       names,
       key,
       Option.getOrElse(free, () => name),

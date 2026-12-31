@@ -1,12 +1,12 @@
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { assert, describe, it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import { afterEach, vi } from "vite-plus/test";
 import { emit, importFrom, writeTree } from "./__fixtures__/harness";
 import type { Options } from "./WebTarget";
@@ -64,8 +64,8 @@ const browser = (state: {
   vi.stubGlobal("document", {
     get cookie() {
       cookieReads.count++;
-      return Arr.join(
-        Arr.map(Array.from(jar), ([k, v]) => `${k}=${v}`),
+      return Array.join(
+        Array.map(globalThis.Array.from(jar), ([key, value]) => `${key}=${value}`),
         "; ",
       );
     },
@@ -106,7 +106,7 @@ describe("runtime", () => {
           // The base locale has no prefix, so an unprefixed URL names it.
           [{ href: "https://example.com/x", cookie: "ar" }, "en"],
         ];
-        Arr.forEach(cases, ([state, expected]) => {
+        Array.forEach(cases, ([state, expected]) => {
           browser(state);
           assert.strictEqual(rt.getLocale(), expected);
           vi.unstubAllGlobals();
@@ -121,10 +121,10 @@ describe("runtime", () => {
           [{ languages: ["fr"] }, "en"],
           [{}, "en"],
         ];
-        Arr.forEach(matrix, ([state, expected], i) => {
+        Array.forEach(matrix, ([state, expected], index) => {
           browser(state);
           later.invalidateLocale();
-          assert.strictEqual(later.getLocale(), expected, `case ${i}`);
+          assert.strictEqual(later.getLocale(), expected, `case ${index}`);
           vi.unstubAllGlobals();
         });
       }),
@@ -168,7 +168,7 @@ describe("runtime", () => {
         const rt = yield* runtime({ strategy: ["cookie", "localStorage", "globalVariable"] });
         const { jar, storage, location } = browser({});
         const seen: Array<string> = [];
-        const stop = rt.onLocaleChange((l) => seen.push(l));
+        const stop = rt.onLocaleChange((line) => seen.push(line));
         rt.setLocale("de");
         assert.strictEqual(jar.get("l10n-locale"), "de");
         assert.strictEqual(storage.get("l10n-locale"), "de");
@@ -189,7 +189,7 @@ describe("runtime", () => {
           strategy: ["cookie", "globalVariable", "preferredLanguage", "baseLocale"],
         });
         const { jar, cookieReads } = browser({ languages: ["de"] });
-        Arr.forEach(Arr.range(1, 200), () => assert.strictEqual(rt.getLocale(), "de"));
+        Array.forEach(Array.range(1, 200), () => assert.strictEqual(rt.getLocale(), "de"));
         assert.strictEqual(cookieReads.count, 1);
         rt.setLocale("ar", { reload: false });
         assert.strictEqual(rt.getLocale(), "ar");
@@ -254,7 +254,7 @@ describe("runtime", () => {
         const rt = yield* runtime({});
         const set: Array<string> = [];
         rt.overwriteGetLocale(() => "ar");
-        rt.overwriteSetLocale((l) => set.push(l));
+        rt.overwriteSetLocale((line) => set.push(line));
         assert.strictEqual(rt.getLocale(), "ar");
         rt.setLocale("de");
         assert.deepStrictEqual(set, ["de"]);
@@ -265,10 +265,10 @@ describe("runtime", () => {
       Effect.gen(function* () {
         const rt = yield* runtime({ strategy: ["globalVariable", "baseLocale"] });
         const set: Array<string> = [];
-        rt.overwriteSetLocale((l) => set.push(`outer ${l}`));
+        rt.overwriteSetLocale((line) => set.push(`outer ${line}`));
         const restoreOuter = rt.overwriteGetLocale(() => "ar");
         const restoreGet = rt.overwriteGetLocale(() => "de");
-        const restoreSet = rt.overwriteSetLocale((l) => set.push(`inner ${l}`));
+        const restoreSet = rt.overwriteSetLocale((line) => set.push(`inner ${line}`));
         assert.strictEqual(rt.getLocale(), "de");
         rt.setLocale("en");
         restoreGet();
@@ -288,7 +288,7 @@ describe("runtime", () => {
         let session: string | undefined;
         rt.defineCustomClientStrategy("session", {
           getLocale: () => session,
-          setLocale: (l) => stored.push(l),
+          setLocale: (line) => stored.push(line),
         });
         rt.defineCustomServerStrategy("session", {
           getLocale: (request) => request.headers.get("x-locale") ?? undefined,
@@ -311,7 +311,7 @@ describe("runtime", () => {
           strategy: ["url", "cookie", "header", "baseLocale"],
           url: { prefixBaseLocale: true },
         });
-        const request = (url: string, headers: R.ReadonlyRecord<string, string>) =>
+        const request = (url: string, headers: Record.ReadonlyRecord<string, string>) =>
           rt.extractLocaleFromRequest(new Request(url, { headers }));
         assert.strictEqual(request("https://example.com/ar/x", { cookie: "l10n-locale=de" }), "ar");
         assert.strictEqual(
@@ -391,7 +391,7 @@ describe("runtime", () => {
       }),
     );
 
-    scoped.effect.skipIf(P.isUndefined(globalThis.URLPattern))(
+    scoped.effect.skipIf(Predicate.isUndefined(globalThis.URLPattern))(
       "localises and de-localises URLs by URLPattern routes",
       () =>
         Effect.gen(function* () {
@@ -434,7 +434,7 @@ describe("runtime", () => {
             ["/de", "en", "/"],
             ["/ar/about", "de", "/de/about"],
           ];
-          Arr.forEach(cases, ([href, locale, expected]) =>
+          Array.forEach(cases, ([href, locale, expected]) =>
             assert.strictEqual(rt.localizeHref(href, { locale }), expected, `${href} in ${locale}`),
           );
           assert.strictEqual(rt.deLocalizeHref("/de/artikel/hello"), "/blog/hello");

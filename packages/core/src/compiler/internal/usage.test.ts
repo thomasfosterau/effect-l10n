@@ -30,7 +30,7 @@ describe("unusedMessages", () => {
       unusedMessages(
         ["one();", "Two.three()"],
         [["one", "x"], ["y", "Two.three"], ["z"]],
-        (n) => n,
+        (normals) => normals,
       ),
       [["z"]],
     );

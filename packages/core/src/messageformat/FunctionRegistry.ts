@@ -5,12 +5,12 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import { date, datetime, time } from "./internal/functions/datetime";
 import { list, relativeTime } from "./internal/functions/intl";
 import { currency, integer, number, offset, percent, unit } from "./internal/functions/number";
@@ -62,8 +62,8 @@ export const DraftFunctions = Context.Reference<boolean>(
 
 const byName = (
   functions: ReadonlyArray<MessageFunction>,
-): R.ReadonlyRecord<string, MessageFunction> =>
-  R.fromEntries(Arr.map(functions, (fn) => [fn.name, fn] as const));
+): Record.ReadonlyRecord<string, MessageFunction> =>
+  Record.fromEntries(Array.map(functions, (fn) => [fn.name, fn] as const));
 
 /**
  * The registry: every function a message can call, by name.
@@ -73,7 +73,7 @@ const byName = (
  */
 export class FunctionRegistry extends Context.Service<
   FunctionRegistry,
-  { readonly functions: R.ReadonlyRecord<string, MessageFunction> }
+  { readonly functions: Record.ReadonlyRecord<string, MessageFunction> }
 >()("@thomasfosterau/effect-l10n/messageformat/FunctionRegistry") {
   /** The default functions and the {@link extensions}. */
   static readonly layer: Layer.Layer<FunctionRegistry> = Layer.succeed(FunctionRegistry, {
@@ -110,7 +110,7 @@ export const lookup = (
   name: string,
   drafts: boolean,
 ): Option.Option<MessageFunction> =>
-  Option.filter(R.get(registry.functions, name), (fn) => drafts || fn.status === "stable");
+  Option.filter(Record.get(registry.functions, name), (fn) => drafts || fn.status === "stable");
 
 /**
  * The function a name calls in the current registry, honouring

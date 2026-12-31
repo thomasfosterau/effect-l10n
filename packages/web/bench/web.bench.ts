@@ -4,12 +4,12 @@
 // messages once per iteration in Node.
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import { test } from "vite-plus/test";
 import {
   allLocales,
@@ -26,53 +26,57 @@ const counts = [2, 10, 40] as const;
 const lengths: ReadonlyArray<Length> = ["short", "long"];
 
 const measure = Effect.forEach(
-  Arr.cartesian(lengths, counts),
+  Array.cartesian(lengths, counts),
   ([length, count]) =>
     Effect.forEach(
-      R.toEntries(libraries),
+      Record.toEntries(libraries),
       ([name, make]) =>
         Effect.gen(function* () {
-          const app = yield* make(length, Arr.take(allLocales, count));
+          const app = yield* make(length, Array.take(allLocales, count));
           const { bytes, requests } = yield* size(app);
           const format = yield* load(app);
+
           return { length, count, name, bytes, requests, format };
         }),
       { concurrency: 1 },
     ),
   { concurrency: 1 },
-).pipe(Effect.map(Arr.flatten));
+).pipe(Effect.map(Array.flatten));
 
 type Result = Effect.Success<typeof measure>[number];
 
 // Every library formats the same strings, bidi isolates aside.
-const formatted = (r: Result) =>
-  Arr.join(
-    Arr.map(r.format(), (s) => s.replaceAll(/[⁦-⁩]/g, "")),
+const formatted = (result: Result) =>
+  Array.join(
+    Array.map(result.format(), (text) => text.replaceAll(/[⁦-⁩]/g, "")),
     "\n",
   );
 
 const report = (results: ReadonlyArray<Result>) =>
   Console.log(
-    Arr.join(
+    Array.join(
       [
         "| Text | Locales | Library | Gzipped for one locale | Requests |",
         "| ---- | ------: | ------- | ---------------------: | -------: |",
-        ...Arr.map(
+        ...Array.map(
           results,
-          (r) =>
-            `| ${r.length} | ${r.count} | ${r.name} | ${(r.bytes / 1024).toFixed(1)} kB | ${r.requests} |`,
+          (result) =>
+            `| ${result.length} | ${result.count} | ${result.name} | ${(result.bytes / 1024).toFixed(1)} kB | ${result.requests} |`,
         ),
         "",
         `Outputs that differ from effect-l10n's: ${
-          Arr.join(
-            Arr.map(
-              Arr.filter(results, (r) =>
+          Array.join(
+            Array.map(
+              Array.filter(results, (result) =>
                 Option.exists(
-                  Arr.findFirst(results, (o) => o.length === r.length && o.count === r.count),
-                  (first) => formatted(first) !== formatted(r),
+                  Array.findFirst(
+                    results,
+                    (options) => options.length === result.length && options.count === result.count,
+                  ),
+                  (first) => formatted(first) !== formatted(result),
                 ),
               ),
-              (r) => `${r.name} (${r.length}, ${r.count})`,
+              (result) => `${result.name} (${result.length}, ${result.count})`,
             ),
             ", ",
           ) || "none"
@@ -91,12 +95,15 @@ const inBrowser = Effect.forEach(
   (strategy) =>
     Effect.gen(function* () {
       const apps = yield* Effect.all(
-        Arr.map(R.values(libraries), (make) => make("short", Arr.take(allLocales, 10), strategy)),
+        Array.map(Record.values(libraries), (make) =>
+          make("short", Array.take(allLocales, 10), strategy),
+        ),
         { concurrency: 1 },
       );
       const rates = yield* browserThroughput(apps);
-      return `| ${strategy} | ${Arr.join(
-        Arr.map(rates, (n) => Math.round(n).toLocaleString("en")),
+
+      return `| ${strategy} | ${Array.join(
+        Array.map(rates, (rate) => Math.round(rate).toLocaleString("en")),
         " | ",
       )} |`;
     }),
@@ -104,11 +111,11 @@ const inBrowser = Effect.forEach(
 ).pipe(
   Effect.flatMap((rows) =>
     Console.log(
-      Arr.join(
+      Array.join(
         [
-          `| Strategies | ${Arr.join(R.keys(libraries), " | ")} |`,
-          `| ---------- |${Arr.join(
-            Arr.map(R.keys(libraries), () => " ---: "),
+          `| Strategies | ${Array.join(Record.keys(libraries), " | ")} |`,
+          `| ---------- |${Array.join(
+            Array.map(Record.keys(libraries), () => " ---: "),
             "|",
           )}|`,
           ...rows,
@@ -129,12 +136,12 @@ const results = await Effect.runPromise(
 );
 
 // Throughput doesn't depend on the text's length, so only short text is timed.
-Arr.forEach(counts, (count) =>
+Array.forEach(counts, (count) =>
   test(`format 20 messages, ${count} locales`, async ({ bench }) => {
     await bench.compare(
-      ...Arr.map(
-        Arr.filter(results, (r) => r.count === count && r.length === "short"),
-        (r) => bench(r.name, () => void r.format()),
+      ...Array.map(
+        Array.filter(results, (result) => result.count === count && result.length === "short"),
+        (result) => bench(result.name, () => void result.format()),
       ),
     );
   }),

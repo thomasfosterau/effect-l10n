@@ -1,10 +1,10 @@
 // MessageFormat 1's number, date and time styles as MessageFormat 2
 // functions, with `intl-messageformat`'s meaning for the named ones.
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as Str from "effect/String";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
+import * as String from "effect/String";
 import type { Call, Value } from "./model";
 
 const styled = (name: string, options: Call["options"] = {}): Call => ({
@@ -12,7 +12,10 @@ const styled = (name: string, options: Call["options"] = {}): Call => ({
   options,
 });
 
-const named: R.ReadonlyRecord<"number" | "date" | "time", R.ReadonlyRecord<string, Call>> = {
+const named: Record.ReadonlyRecord<
+  "number" | "date" | "time",
+  Record.ReadonlyRecord<string, Call>
+> = {
   number: {
     "": styled("number"),
     integer: styled("number", { maximumFractionDigits: "0" }),
@@ -37,10 +40,10 @@ const named: R.ReadonlyRecord<"number" | "date" | "time", R.ReadonlyRecord<strin
 /** The part of a number skeleton one of its stems gives: a function, or options. */
 interface Stem {
   readonly name?: string;
-  readonly options?: R.ReadonlyRecord<string, string>;
+  readonly options?: Record.ReadonlyRecord<string, string>;
 }
 
-const stems: R.ReadonlyRecord<string, Stem> = {
+const stems: Record.ReadonlyRecord<string, Stem> = {
   percent: { name: "percent" },
   "%": { name: "percent" },
   integer: { options: { maximumFractionDigits: "0" } },
@@ -65,11 +68,11 @@ const currencyStem = /^currency\/([A-Za-z]{3})$/;
 
 const stemOf = (token: string): Option.Option<Stem> =>
   Option.firstSomeOf([
-    R.get(stems, token),
+    Record.get(stems, token),
     Option.map(Option.fromNullishOr(fractionStem.exec(token)), ([, zeros = "", hashes = ""]) => ({
       options: {
-        minimumFractionDigits: String(zeros.length),
-        maximumFractionDigits: String(zeros.length + hashes.length),
+        minimumFractionDigits: globalThis.String(zeros.length),
+        maximumFractionDigits: globalThis.String(zeros.length + hashes.length),
       },
     })),
     Option.map(Option.fromNullishOr(currencyStem.exec(token)), ([, currency = ""]) => ({
@@ -91,15 +94,15 @@ const currencyDigits = (options: Options): Option.Option<Options> => {
 
 const numberSkeleton = (skeleton: string): Option.Option<Call> =>
   Option.flatMap(
-    Option.all(Arr.map(Arr.filter(skeleton.split(/\s+/), Str.isNonEmpty), stemOf)),
+    Option.all(Array.map(Array.filter(skeleton.split(/\s+/), String.isNonEmpty), stemOf)),
     (found) => {
-      const names = Arr.getSomes(Arr.map(found, ({ name }) => Option.fromUndefinedOr(name)));
-      const options = Arr.reduce(found, R.empty<string, Value>(), (all, stem) => ({
+      const names = Array.getSomes(Array.map(found, ({ name }) => Option.fromUndefinedOr(name)));
+      const options = Array.reduce(found, Record.empty<string, Value>(), (all, stem) => ({
         ...all,
         ...stem.options,
       }));
       const [name = "number", ...others] = names;
-      if (Arr.isReadonlyArrayNonEmpty(others)) return Option.none();
+      if (Array.isReadonlyArrayNonEmpty(others)) return Option.none();
       return Option.map(
         name === "currency" ? currencyDigits(options) : Option.some(options),
         (given) => styled(name, given),
@@ -110,8 +113,8 @@ const numberSkeleton = (skeleton: string): Option.Option<Call> =>
 // The skeletons whose fields MessageFormat 2 names, at each of its lengths.
 const months = { M: "short", MMM: "medium", MMMM: "long" } as const;
 
-const dateSkeletons: R.ReadonlyRecord<string, Call> = R.fromEntries([
-  ...Arr.flatMap(R.toEntries(months), ([month, length]) => [
+const dateSkeletons: Record.ReadonlyRecord<string, Call> = Record.fromEntries([
+  ...Array.flatMap(Record.toEntries(months), ([month, length]) => [
     [`${month}d`, styled("date", { fields: "month-day", length })] as const,
     [`y${month}d`, styled("date", { fields: "year-month-day", length })] as const,
   ]),
@@ -132,9 +135,9 @@ export const functionOf = (
   kind: "number" | "date" | "time",
   style: string,
 ): Option.Option<Call> => {
-  if (!style.startsWith("::")) return R.get(named[kind], style);
-  const skeleton = Str.trim(style.slice(2));
-  return kind === "number" ? numberSkeleton(skeleton) : R.get(dateSkeletons, skeleton);
+  if (!style.startsWith("::")) return Record.get(named[kind], style);
+  const skeleton = String.trim(style.slice(2));
+  return kind === "number" ? numberSkeleton(skeleton) : Record.get(dateSkeletons, skeleton);
 };
 
 const numberOptions = [
@@ -147,13 +150,13 @@ const numberOptions = [
   "useGrouping",
 ];
 
-const accepted: R.ReadonlyRecord<string, ReadonlyArray<string>> = {
+const accepted: Record.ReadonlyRecord<string, ReadonlyArray<string>> = {
   decimal: numberOptions,
   percent: numberOptions,
   currency: [...numberOptions, "currency", "currencyDisplay", "currencySign"],
 };
 
-const groupings: R.ReadonlyRecord<string, Options> = {
+const groupings: Record.ReadonlyRecord<string, Options> = {
   true: {},
   auto: {},
   false: { useGrouping: "never" },
@@ -162,28 +165,30 @@ const groupings: R.ReadonlyRecord<string, Options> = {
 };
 
 const onlyHas = (options: Options, names: ReadonlyArray<string>): boolean =>
-  Arr.every(R.keys(options), (name) => Arr.contains(names, name));
+  Array.every(Record.keys(options), (name) => Array.contains(names, name));
 
 const textOf = (options: Options, name: string): Option.Option<string> =>
-  Option.filter(R.get(options, name), P.isString);
+  Option.filter(Record.get(options, name), Predicate.isString);
 
 /** The function for `Intl.NumberFormat`'s options, if there is one. */
 export const numberCall = ({ style = "decimal", ...options }: Options): Option.Option<Call> =>
   Option.gen(function* () {
-    const kind = yield* Option.liftPredicate(style, P.isString);
-    const names = yield* R.get(accepted, kind);
+    const kind = yield* Option.liftPredicate(style, Predicate.isString);
+    const names = yield* Record.get(accepted, kind);
     if (!onlyHas(options, names)) return yield* Option.none();
     const { useGrouping = "auto", ...rest } = options;
-    const grouping = yield* Option.flatMap(Option.liftPredicate(useGrouping, P.isString), (value) =>
-      R.get(groupings, value),
+    const grouping = yield* Option.flatMap(
+      Option.liftPredicate(useGrouping, Predicate.isString),
+      (value) => Record.get(groupings, value),
     );
+
     const given = { ...rest, ...grouping };
     if (kind !== "currency") return { name: kind === "percent" ? kind : "number", options: given };
     return { name: kind, options: yield* currencyDigits(given) };
   });
 
 // `Intl.DateTimeFormat`'s fields as a skeleton's letters, in a skeleton's order.
-const letters: ReadonlyArray<readonly [string, R.ReadonlyRecord<string, string>]> = [
+const letters: ReadonlyArray<readonly [string, Record.ReadonlyRecord<string, string>]> = [
   ["year", { numeric: "y" }],
   ["month", { numeric: "M", short: "MMM", long: "MMMM" }],
   ["weekday", { short: "EEE", long: "EEEE" }],
@@ -197,21 +202,21 @@ const fieldsCall = (options: Options): Option.Option<Call> => {
   if (
     !onlyHas(
       options,
-      Arr.map(letters, ([field]) => field),
+      Array.map(letters, ([field]) => field),
     )
   )
     return Option.none();
-  const given = Arr.filter(letters, ([field]) => R.has(options, field));
+  const given = Array.filter(letters, ([field]) => Record.has(options, field));
   return Option.flatMap(
     Option.all(
-      Arr.map(given, ([field, widths]) =>
-        Option.flatMap(textOf(options, field), (width) => R.get(widths, width)),
+      Array.map(given, ([field, widths]) =>
+        Option.flatMap(textOf(options, field), (width) => Record.get(widths, width)),
       ),
     ),
     (found) => {
-      const skeleton = Arr.join(found, "");
-      return Option.orElse(R.get(dateSkeletons, skeleton), () =>
-        R.get(dateSkeletons, skeleton.replace("EEE", "E")),
+      const skeleton = Array.join(found, "");
+      return Option.orElse(Record.get(dateSkeletons, skeleton), () =>
+        Record.get(dateSkeletons, skeleton.replace("EEE", "E")),
       );
     },
   );
@@ -226,12 +231,12 @@ const styleCall = (options: Options): Option.Option<Call> => {
   if (!onlyHas(options, ["dateStyle", "timeStyle"])) return Option.none();
   if (Option.isNone(time)) {
     return Option.flatMap(date, (style) =>
-      Option.map(R.get(named.date, style), (found) =>
+      Option.map(Record.get(named.date, style), (found) =>
         style === "medium" ? { ...found, ...localized } : found,
       ),
     );
   }
-  if (Option.isNone(date)) return R.get(named.time, time.value);
+  if (Option.isNone(date)) return Record.get(named.time, time.value);
   if (date.value !== "medium") return Option.none();
   if (time.value === "short") return Option.some({ ...styled("datetime"), ...localized });
   return time.value === "medium"
@@ -242,8 +247,8 @@ const styleCall = (options: Options): Option.Option<Call> => {
 /** The function for `Intl.DateTimeFormat`'s options, if there is one. */
 export const dateTimeCall = (options: Options): Option.Option<Call> => {
   const { timeZone, ...rest } = options;
-  const found = R.isEmptyReadonlyRecord(rest)
-    ? R.get(named.date, "")
+  const found = Record.isEmptyReadonlyRecord(rest)
+    ? Record.get(named.date, "")
     : Option.orElse(styleCall(rest), () => fieldsCall(rest));
   return timeZone === undefined
     ? found

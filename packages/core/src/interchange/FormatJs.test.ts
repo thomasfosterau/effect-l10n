@@ -1,16 +1,16 @@
 import { assert, describe, it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Serializer from "../messageformat/Serializer";
 import * as FormatJs from "./FormatJs";
 
 const read = (text: string, options?: Parameters<typeof FormatJs.read>[1]) =>
   Effect.map(FormatJs.read(text, options), ({ entries, failures }) => ({
-    entries: Arr.map(entries, ({ message, ...entry }) => ({
+    entries: Array.map(entries, ({ message, ...entry }) => ({
       ...entry,
       text: Serializer.serialize(message),
     })),
-    failures: Arr.map(failures, ({ key, reason }) => [key, reason._tag]),
+    failures: Array.map(failures, ({ key, reason }) => [key, reason._tag]),
   }));
 
 describe("FormatJs.read", () => {
@@ -43,7 +43,7 @@ describe("FormatJs.read", () => {
     Effect.gen(function* () {
       const { entries } = yield* read('{ "a": "<b>x</b>" }', { tags: false });
       assert.deepStrictEqual(
-        Arr.map(entries, ({ text }) => text),
+        Array.map(entries, ({ text }) => text),
         ["<b>x</b>"],
       );
     }),

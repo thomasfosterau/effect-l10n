@@ -6,7 +6,7 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
@@ -147,34 +147,34 @@ const build = (
 ): Option.Option<Plan> => {
   const selector = message.selectors[depth];
   if (selector === undefined) {
-    return Option.map(Arr.head(variants), (variant) => new Leaf({ pattern: variant.value }));
+    return Option.map(Array.head(variants), (variant) => new Leaf({ pattern: variant.value }));
   }
-  if (!Arr.isReadonlyArrayNonEmpty(variants)) return Option.none();
+  if (!Array.isReadonlyArrayNonEmpty(variants)) return Option.none();
   const keyOf = (variant: DataModel.Variant) => variant.keys[depth];
-  const literals = Arr.dedupe(
-    Arr.filterMap(variants, (variant) => {
+  const literals = Array.dedupe(
+    Array.filterMap(variants, (variant) => {
       const key = keyOf(variant);
       return key?.type === "literal" ? Result.succeed(key.value) : Result.failVoid;
     }),
   );
-  const cases = Arr.getSomes(
-    Arr.map(literals, (key) =>
+  const cases = Array.getSomes(
+    Array.map(literals, (key) =>
       Option.map(
         build(
           message,
-          Arr.filter(variants, (v) => {
-            const k = keyOf(v);
-            return k?.type === "literal" && k.value === key;
+          Array.filter(variants, (variant) => {
+            const keyOfResult = keyOf(variant);
+            return keyOfResult?.type === "literal" && keyOfResult.value === key;
           }),
           depth + 1,
         ),
-        (p) => new Case({ key, plan: p }),
+        (plan) => new Case({ key, plan }),
       ),
     ),
   );
   const otherwise = build(
     message,
-    Arr.filter(variants, (v) => keyOf(v)?.type === "*"),
+    Array.filter(variants, (variant) => keyOf(variant)?.type === "*"),
     depth + 1,
   );
   return Option.some(
@@ -222,19 +222,19 @@ export const evaluate = (plan: Plan, matches: Matcher): Option.Option<DataModel.
   Match.valueTags(plan, {
     Leaf: (leaf) => Option.some(leaf.pattern),
     Chain: (chain) =>
-      Arr.reduce(chain.plans, Option.none<DataModel.Pattern>(), (found, next) =>
+      Array.reduce(chain.plans, Option.none<DataModel.Pattern>(), (found, next) =>
         Option.orElse(found, () => evaluate(next, matches)),
       ),
     Switch: (node) => {
-      const keys = Arr.map(node.cases, (c) => c.key);
-      const chosen = Arr.reduce(
+      const keys = Array.map(node.cases, (current) => current.key);
+      const chosen = Array.reduce(
         matches(node, keys),
         Option.none<DataModel.Pattern>(),
         (found, key) =>
           Option.orElse(found, () =>
             Option.flatMap(
-              Arr.findFirst(node.cases, (c) => c.key === key),
-              (c) => evaluate(c.plan, matches),
+              Array.findFirst(node.cases, (current) => current.key === key),
+              (current) => evaluate(current.plan, matches),
             ),
           ),
       );
@@ -252,10 +252,10 @@ export const evaluate = (plan: Plan, matches: Matcher): Option.Option<DataModel.
  * @since 0.1.0
  */
 export const chainOf = (plans: ReadonlyArray<Plan>): Option.Option<Plan> =>
-  Arr.match(plans, {
+  Array.match(plans, {
     onEmpty: () => Option.none(),
     onNonEmpty: (all) =>
-      Option.some(all.length === 1 ? Arr.headNonEmpty(all) : new Chain({ plans: all })),
+      Option.some(all.length === 1 ? Array.headNonEmpty(all) : new Chain({ plans: all })),
   });
 
 /**
@@ -267,9 +267,9 @@ export const chainOf = (plans: ReadonlyArray<Plan>): Option.Option<Plan> =>
 export const leaves = (plan: Plan): ReadonlyArray<DataModel.Pattern> =>
   Match.valueTags(plan, {
     Leaf: (leaf) => [leaf.pattern],
-    Chain: (chain) => Arr.flatMap(chain.plans, leaves),
+    Chain: (chain) => Array.flatMap(chain.plans, leaves),
     Switch: (node) => [
-      ...Arr.flatMap(node.cases, (c) => leaves(c.plan)),
+      ...Array.flatMap(node.cases, (current) => leaves(current.plan)),
       ...(node.otherwise === undefined ? [] : leaves(node.otherwise)),
     ],
   });
@@ -280,20 +280,29 @@ export const leaves = (plan: Plan): ReadonlyArray<DataModel.Pattern> =>
  * @category traversal
  * @since 0.1.0
  */
-export const mapLeaves = (plan: Plan, f: (pattern: DataModel.Pattern) => DataModel.Pattern): Plan =>
+export const mapLeaves = (
+  plan: Plan,
+  transform: (pattern: DataModel.Pattern) => DataModel.Pattern,
+): Plan =>
   Match.valueTags(plan, {
-    Leaf: (leaf) => new Leaf({ pattern: f(leaf.pattern) }),
-    Chain: (chain) => new Chain({ plans: Arr.map(chain.plans, (p) => mapLeaves(p, f)) }),
+    Leaf: (leaf) => new Leaf({ pattern: transform(leaf.pattern) }),
+    Chain: (chain) =>
+      new Chain({ plans: Array.map(chain.plans, (part) => mapLeaves(part, transform)) }),
     Switch: (node) =>
       new Switch({
         selector: node.selector,
         function: node.function,
         kind: node.kind,
         at: node.at,
-        cases: Arr.map(node.cases, (c) => new Case({ key: c.key, plan: mapLeaves(c.plan, f) })),
+        cases: Array.map(
+          node.cases,
+          (current) => new Case({ key: current.key, plan: mapLeaves(current.plan, transform) }),
+        ),
         ...optionalKey(
           "otherwise",
-          Option.map(Option.fromUndefinedOr(node.otherwise), (o) => mapLeaves(o, f)),
+          Option.map(Option.fromUndefinedOr(node.otherwise), (options) =>
+            mapLeaves(options, transform),
+          ),
         ),
       }),
   });

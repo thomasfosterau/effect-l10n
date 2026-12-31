@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { expectTypeOf } from "vite-plus/test";
@@ -150,9 +150,10 @@ describe("decode", () => {
         { concurrency: 1 },
       );
       assert.deepStrictEqual(
-        Arr.map(
+        Array.map(
           problems,
-          (e) => e.details.match(/(layers has|variants has|variants gives|both|cycle)/)?.[0],
+          (problem) =>
+            problem.details.match(/(layers has|variants has|variants gives|both|cycle)/)?.[0],
         ),
         ["layers has", "variants has", "variants has", "variants gives", "both", "cycle"],
       );
@@ -173,7 +174,7 @@ describe("decode", () => {
         { concurrency: 1 },
       );
       assert.isTrue(
-        Arr.every(errors, (error) => error.details.includes("pseudoLocales has en-XA")),
+        Array.every(errors, (error) => error.details.includes("pseudoLocales has en-XA")),
       );
     }),
   );
@@ -200,7 +201,7 @@ describe("decode", () => {
         (zone) => Effect.flip(decode({ ...base, timeZone: zone })),
         { concurrency: 1 },
       );
-      assert.isTrue(Arr.every(errors, (error) => error.details.includes("time zone name")));
+      assert.isTrue(Array.every(errors, (error) => error.details.includes("time zone name")));
     }),
   );
 

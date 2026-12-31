@@ -1,6 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
-import * as Arr from "effect/Array";
-import * as R from "effect/Record";
+import * as Array from "effect/Array";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { MessageId } from "./Catalog";
@@ -18,21 +18,21 @@ const plural = ".input {$count :number} .match $count one {{{$count} item}} * {{
 
 // Every fourth message selects on a plural; each locale leaves a tenth untranslated.
 const project = (messages: number, locales: number) => {
-  const targets = Arr.makeBy(locales, (i) => `en-x-l${i}`);
-  const sources: ReadonlyArray<Source> = Arr.makeBy(messages, (i) => {
-    const text = i % 4 === 0 ? plural : `Message ${i} for {$name}`;
+  const targets = Array.makeBy(locales, (index) => `en-x-l${index}`);
+  const sources: ReadonlyArray<Source> = Array.makeBy(messages, (index) => {
+    const text = index % 4 === 0 ? plural : `Message ${index} for {$name}`;
     return {
-      id: `m${i}`,
+      id: `m${index}`,
       source: text,
       message: parse(text),
       doNotTranslate: false,
       maxLength: 40,
     };
   });
-  const hashes = Arr.map(sources, (source) => hashSource(source.source));
-  const translations = Arr.flatMap(targets, (locale) =>
-    Arr.filterMap(sources, (source, i) =>
-      i % 10 === 0
+  const hashes = Array.map(sources, (source) => hashSource(source.source));
+  const translations = Array.flatMap(targets, (locale) =>
+    Array.filterMap(sources, (source, index) =>
+      index % 10 === 0
         ? Result.failVoid
         : Result.succeed(
             new Translation({
@@ -41,7 +41,7 @@ const project = (messages: number, locales: number) => {
               source: source.source,
               message: source.message,
               state: "translated",
-              sourceHash: hashes[i] ?? "",
+              sourceHash: hashes[index] ?? "",
             }),
           ),
     ),
@@ -56,7 +56,7 @@ describe("validateAll", () => {
   it("validates 5,000 messages in 40 locales in linear time", () => {
     const { sources, translations, targets } = project(5_000, 40);
     const start = performance.now();
-    const chains = R.fromEntries(Arr.map(targets, (locale) => [locale, [locale, "en"]]));
+    const chains = Record.fromEntries(Array.map(targets, (locale) => [locale, [locale, "en"]]));
     const diagnostics = validateAll(sources, translations, {
       sourceLocale: "en",
       chains,

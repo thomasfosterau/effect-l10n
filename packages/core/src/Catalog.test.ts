@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import { check, entries, identifierOf, make as catalog } from "./Catalog";
 import { make } from "./Message";
@@ -19,7 +19,7 @@ describe("entries", () => {
       Option.some("app.messages.ts"),
     );
     assert.deepStrictEqual(
-      Arr.map(found, (entry) => entry.id),
+      Array.map(found, (entry) => entry.id),
       ["greeting", "checkout.total", "checkout.tax.rate", "legacy.title"],
     );
     assert.deepStrictEqual(found[0]?.file, Option.some("app.messages.ts"));
@@ -27,7 +27,7 @@ describe("entries", () => {
 
   it("reads a default export as the module root", () => {
     assert.deepStrictEqual(
-      Arr.map(entries({ default: catalog({ greeting }) }), (entry) => entry.id),
+      Array.map(entries({ default: catalog({ greeting }) }), (entry) => entry.id),
       ["greeting"],
     );
   });
@@ -45,7 +45,7 @@ const entry = (id: string, file = "a.ts") => ({ id, message: greeting, file: Opt
 
 describe("check", () => {
   it("reports invalid, duplicate and colliding IDs", () => {
-    const codes = Arr.map(
+    const codes = Array.map(
       check([
         entry("ok.id"),
         entry("1bad"),

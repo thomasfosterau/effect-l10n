@@ -1,6 +1,6 @@
 // The project's loaded modules, each with the files it is made of, so that
 // an edit to one of those loads it again.
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
@@ -35,7 +35,7 @@ export const makeCache: Effect.Effect<Cache> = Effect.all(
 export const invalidate = (cache: Cache, file: string): Effect.Effect<void> =>
   Ref.update(
     cache.modules,
-    HashMap.filter(({ files }) => !Arr.contains(files, file)),
+    HashMap.filter(({ files }) => !Array.contains(files, file)),
   );
 
 /** The module loader over `cache`; a module that fails to load isn't kept. */

@@ -1,11 +1,11 @@
 import { assert, it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import { expectGoldenTree, layer, type FileTree } from "./golden";
 
 /** One locale's messages, by message ID. */
@@ -15,17 +15,17 @@ type Messages = typeof Messages.Type;
 /** The stub target's file format: the messages as JSON, sorted by ID. */
 const MessagesFile = Schema.fromJsonString(Messages, { space: 2 });
 
-const byId = Order.mapInput(Str.Order, ([id]: readonly [string, string]) => id);
+const byId = Order.mapInput(String.Order, ([id]: readonly [string, string]) => id);
 
 /**
  * A stand-in for a real target: one `<locale>/messages.json` per locale, its
  * messages sorted by ID so the output is deterministic.
  */
 const stubTarget = (catalog: Readonly<Record<string, Messages>>): FileTree =>
-  R.fromEntries(
-    Arr.map(R.toEntries(catalog), ([locale, messages]) => [
+  Record.fromEntries(
+    Array.map(Record.toEntries(catalog), ([locale, messages]) => [
       `${locale}/messages.json`,
-      `${Schema.encodeSync(MessagesFile)(R.fromEntries(Arr.sort(R.toEntries(messages), byId)))}\n`,
+      `${Schema.encodeSync(MessagesFile)(Record.fromEntries(Array.sort(Record.toEntries(messages), byId)))}\n`,
     ]),
   );
 

@@ -1,5 +1,5 @@
 import { afterEach, assert, describe, it, vi } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import { localeDirection } from "./locale";
 
 afterEach(() => {
@@ -20,7 +20,7 @@ describe("localeDirection", () => {
 
   it("evicts old entries to keep the cache bounded", () => {
     const Constructor = vi.spyOn(Intl, "Locale");
-    Arr.forEach(Arr.range(0, 300), (index) => localeDirection(tag(index)));
+    Array.forEach(Array.range(0, 300), (index) => localeDirection(tag(index)));
     const constructed = Constructor.mock.calls.length;
     localeDirection(tag(300));
     assert.strictEqual(Constructor.mock.calls.length, constructed);

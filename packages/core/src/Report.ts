@@ -6,15 +6,15 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import { Diagnostic } from "./Diagnostic";
 import { Span } from "./messageformat/DataModel";
 import { optionalKey } from "./internal/optional";
@@ -90,7 +90,7 @@ export const offsetIn = (
       Option.liftPredicate(text.indexOf(literal), isFound),
     );
   // The prefix's literal, less its closing quote, ends where `offset` is.
-  return Arr.findFirst(encodings, (encode) =>
+  return Array.findFirst(encodings, (encode) =>
     Option.map(
       found(encode(source)),
       (start) => start + encode(source.slice(0, offset)).length - 1,
@@ -108,7 +108,7 @@ export const positionOf = (text: string, offset: number): Position => {
   const before = text.slice(0, offset);
   const lineStart = before.lastIndexOf("\n") + 1;
   return new Position({
-    line: Str.split(before, "\n").length,
+    line: String.split(before, "\n").length,
     column: offset - lineStart + 1,
   });
 };
@@ -118,26 +118,27 @@ const sourceOf = (project: Project, diagnostic: Diagnostic, text: string) =>
   Option.flatMap(Option.fromUndefinedOr(diagnostic.messageId), (id) =>
     diagnostic.locale === undefined || diagnostic.locale === project.sourceLocale
       ? Option.map(
-          Arr.findFirst(project.messages, (m) => m.id === id),
-          (m) => m.message.source,
+          Array.findFirst(project.messages, (message) => message.id === id),
+          (projectMessage) => projectMessage.message.source,
         )
       : Option.orElse(
           Option.map(
-            Arr.findFirst(
+            Array.findFirst(
               project.translations,
-              (t) => t.messageId === id && t.locale === diagnostic.locale,
+              (translation) =>
+                translation.messageId === id && translation.locale === diagnostic.locale,
             ),
-            (t) => t.source,
+            (translation) => translation.source,
           ),
           () =>
             Option.flatMap(Schema.decodeOption(TranslationJson)(text), (file) =>
-              R.get(file.messages, id),
+              Record.get(file.messages, id),
             ),
         ),
   );
 
 const spanOf = (diagnostic: Diagnostic): Option.Option<Span> =>
-  P.hasProperty(diagnostic.reason, "span") && isSpan(diagnostic.reason.span)
+  Predicate.hasProperty(diagnostic.reason, "span") && isSpan(diagnostic.reason.span)
     ? Option.some(diagnostic.reason.span)
     : Option.none();
 
@@ -158,13 +159,14 @@ export const locate = Effect.fn("Report.locate")(function* (
   const unplaced = new Located({ diagnostic, excerpt: [] });
   if (diagnostic.file === undefined) return unplaced;
   const text = yield* fs.readFileString(path.resolve(root, diagnostic.file)).pipe(Effect.option);
+
   return Option.getOrElse(
     Option.flatMap(text, (contents) =>
       Option.flatMap(sourceOf(project, diagnostic, contents), (source) => {
         const span = Option.getOrElse(spanOf(diagnostic), () => ({ start: 0, end: 0 }));
         const near = Option.getOrElse(
           Option.flatMap(Option.fromUndefinedOr(diagnostic.messageId), (id) =>
-            Arr.last(Str.split(id, ".")),
+            Array.last(String.split(id, ".")),
           ),
           () => "",
         );
@@ -180,8 +182,8 @@ export const locate = Effect.fn("Report.locate")(function* (
               diagnostic,
               start: from,
               end: to,
-              excerpt: Arr.take(
-                Arr.drop(Str.split(contents, "\n"), from.line - 1),
+              excerpt: Array.take(
+                Array.drop(String.split(contents, "\n"), from.line - 1),
                 to.line - from.line + 1,
               ),
             });
@@ -203,7 +205,10 @@ export const locateAll = (
   project: Project,
   diagnostics: ReadonlyArray<Diagnostic> = project.diagnostics,
   root = ".",
-) => Effect.forEach(diagnostics, (d) => locate(project, d, root), { concurrency: 8 });
+) =>
+  Effect.forEach(diagnostics, (diagnostic) => locate(project, diagnostic, root), {
+    concurrency: 8,
+  });
 
 /**
  * A diagnostic's JSON form.
@@ -252,7 +257,7 @@ const toJson = ({ diagnostic, start, end }: Located): JsonDiagnostic => ({
  * @since 0.1.0
  */
 export const json = (located: ReadonlyArray<Located>): string =>
-  `${Schema.encodeSync(JsonReport)(Arr.map(located, toJson))}\n`;
+  `${Schema.encodeSync(JsonReport)(Array.map(located, toJson))}\n`;
 
 const escapeData = (text: string) =>
   text.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
@@ -268,24 +273,24 @@ const escapeProperty = (text: string) =>
  * @since 0.1.0
  */
 export const github = (located: ReadonlyArray<Located>): string =>
-  Arr.join(
-    Arr.map(located, (l) => {
-      const d = toJson(l);
-      const properties = Arr.join(
-        Arr.map(
-          Arr.getSomes([
-            Option.map(Option.fromUndefinedOr(d.file), (v) => `file=${v}`),
-            Option.map(Option.fromUndefinedOr(d.line), (v) => `line=${v}`),
-            Option.map(Option.fromUndefinedOr(d.column), (v) => `col=${v}`),
-            Option.map(Option.fromUndefinedOr(d.endLine), (v) => `endLine=${v}`),
-            Option.map(Option.fromUndefinedOr(d.endColumn), (v) => `endColumn=${v}`),
-            Option.some(`title=${d.code}`),
+  Array.join(
+    Array.map(located, (item) => {
+      const data = toJson(item);
+      const properties = Array.join(
+        Array.map(
+          Array.getSomes([
+            Option.map(Option.fromUndefinedOr(data.file), (value) => `file=${value}`),
+            Option.map(Option.fromUndefinedOr(data.line), (value) => `line=${value}`),
+            Option.map(Option.fromUndefinedOr(data.column), (value) => `col=${value}`),
+            Option.map(Option.fromUndefinedOr(data.endLine), (value) => `endLine=${value}`),
+            Option.map(Option.fromUndefinedOr(data.endColumn), (value) => `endColumn=${value}`),
+            Option.some(`title=${data.code}`),
           ]),
           escapeProperty,
         ),
         ",",
       );
-      return `::${d.severity} ${properties}::${escapeData(where(l, d.message))}\n`;
+      return `::${data.severity} ${properties}::${escapeData(where(item, data.message))}\n`;
     }),
     "",
   );
@@ -304,16 +309,16 @@ const frame = (located: Located): ReadonlyArray<string> =>
     {
       onNone: () => [],
       onSome: ([start, end]) => {
-        const width = String(end.line).length;
+        const width = globalThis.String(end.line).length;
         const gutter = (label: string) => `${label.padStart(width)} | `;
         return [
           gutter(""),
-          ...Arr.flatMap(located.excerpt, (line, i) => {
-            const number = start.line + i;
+          ...Array.flatMap(located.excerpt, (line, index) => {
+            const number = start.line + index;
             const from = number === start.line ? start.column : 1;
             const to = number === end.line ? end.column : line.length + 1;
             return [
-              `${gutter(String(number))}${line}`,
+              `${gutter(globalThis.String(number))}${line}`,
               `${gutter("")}${" ".repeat(from - 1)}${"^".repeat(Math.max(1, to - from))}`,
             ];
           }),
@@ -330,23 +335,23 @@ const frame = (located: Located): ReadonlyArray<string> =>
  * @since 0.1.0
  */
 export const text = (located: ReadonlyArray<Located>): string =>
-  Arr.join(
-    Arr.map(located, (l) => {
-      const { diagnostic, start } = l;
-      const at = Arr.fromOption(
+  Array.join(
+    Array.map(located, (item) => {
+      const { diagnostic, start } = item;
+      const at = Array.fromOption(
         Option.map(
           Option.fromUndefinedOr(diagnostic.file),
           (file) => `  --> ${file}${start === undefined ? "" : `:${start.line}:${start.column}`}`,
         ),
       );
-      return Arr.join(
+      return Array.join(
         [
-          `${diagnostic.severity}[${diagnostic.code}]: ${where(l, diagnostic.message)}`,
+          `${diagnostic.severity}[${diagnostic.code}]: ${where(item, diagnostic.message)}`,
           ...at,
-          ...Arr.map(frame(l), (line) => `  ${line}`.trimEnd()),
+          ...Array.map(frame(item), (line) => `  ${line}`.trimEnd()),
         ],
         "\n",
       );
     }),
     "\n\n",
-  ) + (Arr.isReadonlyArrayEmpty(located) ? "" : "\n");
+  ) + (Array.isReadonlyArrayEmpty(located) ? "" : "\n");

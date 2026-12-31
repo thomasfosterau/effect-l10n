@@ -1,6 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
-import * as Arr from "effect/Array";
-import * as R from "effect/Record";
+import * as Array from "effect/Array";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import { awkwardText } from "../__fixtures__/example";
 import { readText } from "../__fixtures__/simulator";
@@ -23,7 +23,7 @@ describe("escapeResource", () => {
       "👨‍👩‍👧": "👨‍👩‍👧",
     };
     assert.deepStrictEqual(
-      R.map(cases, (_, text) => escapeResource(text)),
+      Record.map(cases, (_, text) => escapeResource(text)),
       cases,
     );
   });
@@ -34,9 +34,9 @@ describe("escapeResource", () => {
   });
 
   it("reads back awkward text as itself", () => {
-    const texts = Arr.makeBy(5000, awkwardText);
+    const texts = Array.makeBy(5000, awkwardText);
     assert.deepStrictEqual(
-      Arr.filter(texts, (text) => readText(escapeResource(text)) !== text),
+      Array.filter(texts, (text) => readText(escapeResource(text)) !== text),
       [],
     );
   });

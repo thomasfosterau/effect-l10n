@@ -1,9 +1,9 @@
 // What a platform's formatters and an accessor's plural rules can't do as the
 // reference does, for a target's `check` to report.
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import type * as Lowering from "../../Lowering";
 import * as Plan from "../../Plan";
@@ -34,7 +34,7 @@ const pluralProblems = (
 ): ReadonlyArray<string> => {
   const variables =
     Value.$is("Call")(value) &&
-    Arr.some(R.values(value.options), (option) => OptionValue.$is("Variable")(option));
+    Array.some(Record.values(value.options), (option) => OptionValue.$is("Variable")(option));
   return Option.match(pluralResolved(selector), {
     onNone: () => [`plural selection on $${selector.name} with these options`],
     onSome: (resolved) => [
@@ -44,7 +44,7 @@ const pluralProblems = (
       ...(resolved.roundingPriority === "auto" && resolved.trailingZeroDisplay === "auto"
         ? []
         : [`plural selection on $${selector.name} with roundingPriority or trailingZeroDisplay`]),
-      ...(Arr.contains(limits.roundingModes, resolved.roundingMode ?? "halfExpand")
+      ...(Array.contains(limits.roundingModes, resolved.roundingMode ?? "halfExpand")
         ? []
         : [`plural selection on $${selector.name} with roundingMode ${resolved.roundingMode}`]),
     ],
@@ -56,10 +56,10 @@ const problemsOf = (value: Value, limits: Limits): ReadonlyArray<string> => {
   if (!Value.$is("Call")(value)) return [];
   const nested = Option.match(value.operand, {
     onNone: () => [],
-    onSome: (o) => problemsOf(o, limits),
+    onSome: (options) => problemsOf(options, limits),
   });
-  const variables = Arr.flatMap(R.toEntries(value.options), ([name, option]) =>
-    OptionValue.$is("Variable")(option) && !Arr.contains(["currency", "timeZone"], name)
+  const variables = Array.flatMap(Record.toEntries(value.options), ([name, option]) =>
+    OptionValue.$is("Variable")(option) && !Array.contains(["currency", "timeZone"], name)
       ? [`:${value.fn} option ${name} set by a variable`]
       : [],
   );
@@ -73,7 +73,7 @@ const problemsOf = (value: Value, limits: Limits): ReadonlyArray<string> => {
         if (resolved.roundingPriority !== "auto") own.push(`:${value.fn} option roundingPriority`);
         if (resolved.trailingZeroDisplay !== "auto")
           own.push(`:${value.fn} option trailingZeroDisplay`);
-        if (!Arr.contains(limits.roundingModes, resolved.roundingMode ?? "halfExpand")) {
+        if (!Array.contains(limits.roundingModes, resolved.roundingMode ?? "halfExpand")) {
           own.push(`:${value.fn} roundingMode ${resolved.roundingMode}`);
         }
         if (resolved.useGrouping === "always" || resolved.useGrouping === "min2") {
@@ -81,13 +81,19 @@ const problemsOf = (value: Value, limits: Limits): ReadonlyArray<string> => {
         }
       },
     });
-    if (value.fn === "unit" && !Arr.contains(limits.units, literalOr(value.options, "unit", ""))) {
+    if (
+      value.fn === "unit" &&
+      !Array.contains(limits.units, literalOr(value.options, "unit", ""))
+    ) {
       own.push(`:unit unit ${literalOr(value.options, "unit", "(none)")}`);
     }
   }
   if (
     value.fn !== "l10n:list" &&
-    Option.exists(value.operand, (o) => Value.$is("Call")(o) && o.fn === "l10n:list")
+    Option.exists(
+      value.operand,
+      (options) => Value.$is("Call")(options) && options.fn === "l10n:list",
+    )
   ) {
     own.push(`:${value.fn} of a list`);
   }
@@ -95,7 +101,7 @@ const problemsOf = (value: Value, limits: Limits): ReadonlyArray<string> => {
     Option.map(
       Option.filter(
         literalOf(value.options, "calendar"),
-        (c) => !Arr.contains(limits.calendars, c),
+        (character) => !Array.contains(limits.calendars, character),
       ),
       (calendar) => own.push(`:${value.fn} calendar ${calendar}`),
     );
@@ -109,10 +115,10 @@ const decidedIn = (dispatch: Dispatch, resources: boolean): ReadonlyArray<Select
     ? [
         ...((dispatch.selector.how === "cardinal" || dispatch.selector.how === "ordinal") &&
         (dispatch.selector.digits ||
-          Arr.some(dispatch.branches, (b) => World.$is("Category")(b.world)))
+          Array.some(dispatch.branches, (branch) => World.$is("Category")(branch.world)))
           ? [dispatch.selector]
           : []),
-        ...Arr.flatMap(dispatch.branches, (b) => decidedIn(b.tree, resources)),
+        ...Array.flatMap(dispatch.branches, (branch) => decidedIn(branch.tree, resources)),
       ]
     : resources && ResourceBody.$is("Plural")(dispatch.resource.body)
       ? [dispatch.resource.body.selector]
@@ -125,14 +131,14 @@ const selectionProblems = (
   dispatch: Dispatch,
   limits: Limits,
 ): ReadonlyArray<string> => {
-  const selectors: ReadonlyArray<Selector> = Arr.dedupeWith(
+  const selectors: ReadonlyArray<Selector> = Array.dedupeWith(
     decidedIn(dispatch, limits.decidesResources),
-    (a, b) => a.name === b.name,
+    (left, right) => left.name === right.name,
   );
-  return Arr.flatMap(selectors, (selector: Selector) =>
+  return Array.flatMap(selectors, (selector: Selector) =>
     pluralProblems(
       selector,
-      resolveSelector(lowered.declarations, R.keys(typesOf(message)), selector.name),
+      resolveSelector(lowered.declarations, Record.keys(typesOf(message)), selector.name),
       limits,
     ),
   );
@@ -140,10 +146,13 @@ const selectionProblems = (
 
 /** The functions a message calls that the accessors don't format, such as a project's own. */
 const unformatted = (lowered: Lowering.Lowered): ReadonlyArray<string> =>
-  Arr.filterMap(
-    [...Arr.map(lowered.declarations, (d) => d.value), ...Arr.flatten(Plan.leaves(lowered.plan))],
+  Array.filterMap(
+    [
+      ...Array.map(lowered.declarations, (declaration) => declaration.value),
+      ...Array.flatten(Plan.leaves(lowered.plan)),
+    ],
     (part) =>
-      P.isString(part) ||
+      Predicate.isString(part) ||
       part.type !== "expression" ||
       part.function === undefined ||
       formats(part.function.name)
@@ -154,21 +163,21 @@ const unformatted = (lowered: Lowering.Lowered): ReadonlyArray<string> =>
 /** What a platform's resources and formatters can't do in a message, by locale. */
 export const check = (
   message: Lowering.Message,
-  dispatches: R.ReadonlyRecord<string, Dispatch>,
+  dispatches: Record.ReadonlyRecord<string, Dispatch>,
   limits: Limits,
 ): ReadonlyArray<Unsupported> =>
-  Arr.flatMap(R.toEntries(dispatches), ([locale, dispatch]) =>
-    Arr.map(
-      Arr.dedupe([
-        ...Option.match(R.get(message.locales, locale), {
+  Array.flatMap(Record.toEntries(dispatches), ([locale, dispatch]) =>
+    Array.map(
+      Array.dedupe([
+        ...Option.match(Record.get(message.locales, locale), {
           onNone: () => [],
           onSome: (lowered) => [
             ...unformatted(lowered),
             ...selectionProblems(message, lowered, dispatch, limits),
           ],
         }),
-        ...Arr.flatMap(resourcesOf(dispatch), (r) =>
-          Arr.flatMap(r.args, (a) => problemsOf(a.value, limits)),
+        ...Array.flatMap(resourcesOf(dispatch), (resource) =>
+          Array.flatMap(resource.args, (arg) => problemsOf(arg.value, limits)),
         ),
       ]),
       (feature) => ({ locale, feature }),

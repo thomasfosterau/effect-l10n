@@ -6,14 +6,14 @@
  */
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import { expect } from "vite-plus/test";
 
 /**
@@ -65,7 +65,7 @@ export const expectGoldenTree = Effect.fn("expectGoldenTree")(function* (
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const emitted = Arr.sort(R.keys(tree), Str.Order);
+  const emitted = Array.sort(Record.keys(tree), String.Order);
   yield* Effect.forEach(
     emitted,
     (file) =>
@@ -85,12 +85,12 @@ export const expectGoldenTree = Effect.fn("expectGoldenTree")(function* (
   const files = yield* Effect.filter(entries, (entry) =>
     Effect.map(fs.stat(path.join(directory, entry)), (info) => info.type === "File"),
   );
-  const stale = Arr.sort(
-    Arr.filter(
-      Arr.map(files, (file) => Arr.join(Str.split(file, path.sep), "/")),
-      (file) => !R.has(tree, file),
+  const stale = Array.sort(
+    Array.filter(
+      Array.map(files, (file) => Array.join(String.split(file, path.sep), "/")),
+      (file) => !Record.has(tree, file),
     ),
-    Str.Order,
+    String.Order,
   );
   expect(stale, `stale golden files in ${directory}: delete them`).toStrictEqual([]);
 });

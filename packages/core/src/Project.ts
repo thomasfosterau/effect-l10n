@@ -6,14 +6,14 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as SchemaIssue from "effect/SchemaIssue";
@@ -130,8 +130,8 @@ const parseMessage = (
       Option.toArray(report(overrides, "error", error.reason, location)),
     ],
     onSuccess: (model) => {
-      const found = Arr.getSomes(
-        Arr.map(
+      const found = Array.getSomes(
+        Array.map(
           checkMessage(
             model,
             Option.match(Option.fromUndefinedOr(location.locale), {
@@ -139,10 +139,10 @@ const parseMessage = (
               onSome: (locale) => ({ locale }),
             }),
           ),
-          (d) => report(overrides, d.severity, d.reason, location),
+          (diagnostic) => report(overrides, diagnostic.severity, diagnostic.reason, location),
         ),
       );
-      const invalid = Arr.some(found, (d) => d.severity === "error");
+      const invalid = Array.some(found, (diagnostic) => diagnostic.severity === "error");
       return [invalid ? Option.none() : Option.some(model), found];
     },
   });
@@ -156,13 +156,13 @@ const projectMessage = (entry: Entry, overrides: Overrides) => {
   return {
     message: Option.match(model, {
       onNone: () => new ProjectMessage(withFile),
-      onSome: (m) => new ProjectMessage({ ...withFile, model: m }),
+      onSome: (message) => new ProjectMessage({ ...withFile, model: message }),
     }),
     diagnostics,
   };
 };
 
-const fileEntry = (entry: FileEntry) => (P.isString(entry) ? { source: entry } : entry);
+const fileEntry = (entry: FileEntry) => (Predicate.isString(entry) ? { source: entry } : entry);
 
 const translationsOf = (
   file: string,
@@ -178,7 +178,7 @@ const translationsOf = (
       (error) => new TranslationFileError({ file, details: `locale: ${formatter(error.issue)}` }),
     ),
     Effect.map((locale) => {
-      const results = Arr.map(R.toEntries(decoded.messages), ([id, raw]) => {
+      const results = Array.map(Record.toEntries(decoded.messages), ([id, raw]) => {
         const entry = fileEntry(raw);
         const location = { file, messageId: id, locale };
         const messageId = Schema.decodeOption(MessageId)(id);
@@ -210,8 +210,8 @@ const translationsOf = (
         ] as const;
       });
       return [
-        Arr.getSomes(Arr.map(results, ([t]) => t)),
-        Arr.flatMap(results, ([, d]) => d),
+        Array.getSomes(Array.map(results, ([option]) => option)),
+        Array.flatMap(results, ([, diagnostics]) => diagnostics),
       ] as const;
     }),
   );
@@ -232,10 +232,16 @@ const unknownLocales = (
   overrides: Overrides,
 ): ReadonlyArray<Diagnostic> => {
   const configured = [...config.locales, ...config.layers];
-  const unknown = Arr.filter(origins, ({ locale }) => !Arr.some(configured, (l) => l === locale));
-  return Arr.getSomes(
-    Arr.map(
-      Arr.dedupeWith(unknown, (a, b) => a.file === b.file && a.locale === b.locale),
+  const unknown = Array.filter(
+    origins,
+    ({ locale }) => !Array.some(configured, (candidate) => candidate === locale),
+  );
+  return Array.getSomes(
+    Array.map(
+      Array.dedupeWith(
+        unknown,
+        (left, right) => left.file === right.file && left.locale === right.locale,
+      ),
       ({ file, locale }) =>
         report(overrides, "error", new UnknownLocale({ configured }), { file, locale }),
     ),
@@ -247,11 +253,11 @@ const duplicateTranslations = (
   origins: ReadonlyArray<Origin>,
   overrides: Overrides,
 ): ReadonlyArray<Diagnostic> =>
-  Arr.flatMap(
-    R.values(Arr.groupBy(origins, ({ locale, messageId }) => keyOf(locale, messageId))),
+  Array.flatMap(
+    Record.values(Array.groupBy(origins, ({ locale, messageId }) => keyOf(locale, messageId))),
     ([first, ...rest]) =>
-      Arr.getSomes(
-        Arr.map(rest, (origin) =>
+      Array.getSomes(
+        Array.map(rest, (origin) =>
           report(overrides, "warning", new DuplicateTranslation({ used: first.file }), origin),
         ),
       ),
@@ -282,7 +288,7 @@ const loadTranslations = Effect.fnUntraced(function* (
     );
   const modules = yield* fs.glob("**/*.ts", { root: dir }).pipe(
     Effect.mapError((error) => new TranslationFileError({ file: dir, details: error.message })),
-    Effect.map((names) => Arr.filter(names, (name) => !name.endsWith(".d.ts"))),
+    Effect.map((names) => Array.filter(names, (name) => !name.endsWith(".d.ts"))),
   );
   const fromJson = (name: string, file: string) =>
     fs.readFileString(path.join(dir, name)).pipe(
@@ -299,19 +305,19 @@ const loadTranslations = Effect.fnUntraced(function* (
   // A module's translations are its exports made with `Translation.make` or `partial`.
   const fromModule = (name: string) =>
     Effect.map(loader.load(path.join(dir, name)), (exports): ReadonlyArray<TranslationFile> =>
-      Arr.filter(R.values(exports), isTranslationFile),
+      Array.filter(Record.values(exports), isTranslationFile),
     );
-  const sources = Arr.sort(
+  const sources = Array.sort(
     [
-      ...Arr.map(files, (name) => ({ name, json: true })),
-      ...(config.translations.modules ? Arr.map(modules, (name) => ({ name, json: false })) : []),
+      ...Array.map(files, (name) => ({ name, json: true })),
+      ...(config.translations.modules ? Array.map(modules, (name) => ({ name, json: false })) : []),
     ],
     Order.mapInput(Order.String, (source: { readonly name: string }) => source.name),
   );
   const disabled = config.translations.modules
     ? []
-    : Arr.getSomes(
-        Arr.map(Arr.sort(modules, Order.String), (name) =>
+    : Array.getSomes(
+        Array.map(Array.sort(modules, Order.String), (name) =>
           report(overrides, "warning", new TypeScriptTranslationsDisabled(), {
             file: path.join(config.translations.dir, name),
           }),
@@ -333,39 +339,43 @@ const loadTranslations = Effect.fnUntraced(function* (
         ),
         Effect.map((results) => ({
           file,
-          translations: Arr.flatMap(results, ([translations]) => translations),
-          diagnostics: Arr.flatMap(results, ([, diagnostics]) => diagnostics),
+          translations: Array.flatMap(results, ([translations]) => translations),
+          diagnostics: Array.flatMap(results, ([, diagnostics]) => diagnostics),
         })),
       );
     },
     { concurrency: 8 },
   );
-  const origins = Arr.flatMap(loaded, ({ file, translations }) =>
-    Arr.map(translations, ({ locale, messageId }): Origin => ({ file, locale, messageId })),
+
+  const origins = Array.flatMap(loaded, ({ file, translations }) =>
+    Array.map(translations, ({ locale, messageId }): Origin => ({ file, locale, messageId })),
   );
   return [
-    Arr.flatMap(loaded, ({ translations }) => translations),
+    Array.flatMap(loaded, ({ translations }) => translations),
     [
       ...disabled,
-      ...Arr.flatMap(loaded, ({ diagnostics }) => diagnostics),
+      ...Array.flatMap(loaded, ({ diagnostics }) => diagnostics),
       ...unknownLocales(config, origins, overrides),
       ...duplicateTranslations(origins, overrides),
     ],
     // Reversed, so the first file wins here as it does in `Translation.index`.
-    R.fromEntries(
-      Arr.map(Arr.reverse(origins), ({ file, locale, messageId }): readonly [string, string] => [
-        keyOf(locale, messageId),
-        file,
-      ]),
+    Record.fromEntries(
+      Array.map(
+        Array.reverse(origins),
+        ({ file, locale, messageId }): readonly [string, string] => [
+          keyOf(locale, messageId),
+          file,
+        ],
+      ),
     ),
   ] as const;
 });
 
 /** A translation finding, with the file of the translation it is about. */
 const withFile =
-  (files: R.ReadonlyRecord<string, string>) =>
+  (files: Record.ReadonlyRecord<string, string>) =>
   (diagnostic: Diagnostic): Diagnostic =>
-    Option.match(R.get(files, keyOf(diagnostic.locale ?? "", diagnostic.messageId ?? "")), {
+    Option.match(Record.get(files, keyOf(diagnostic.locale ?? "", diagnostic.messageId ?? "")), {
       onNone: () => diagnostic,
       onSome: (file) =>
         new Diagnostic({
@@ -401,7 +411,7 @@ export const load = Effect.fn("Project.load")(function* (root = ".") {
         ),
     { concurrency: 1 },
   );
-  const files = Arr.dedupe(Arr.sort(Arr.flatten(matched), Order.String));
+  const files = Array.dedupe(Array.sort(Array.flatten(matched), Order.String));
   const found = yield* Effect.forEach(
     files,
     (file) =>
@@ -410,14 +420,15 @@ export const load = Effect.fn("Project.load")(function* (root = ".") {
       ),
     { concurrency: 8 },
   );
-  const all = Arr.flatten(found);
-  const messages = Arr.map(all, (entry) => projectMessage(entry, overrides));
+  const all = Array.flatten(found);
+  const messages = Array.map(all, (entry) => projectMessage(entry, overrides));
   const [translations, translationDiagnostics, translationFiles] = yield* loadTranslations(
     config,
     root,
     overrides,
   );
-  const validated: ReadonlyArray<Source> = Arr.filterMap(messages, ({ message }) =>
+
+  const validated: ReadonlyArray<Source> = Array.filterMap(messages, ({ message }) =>
     message.model === undefined
       ? Result.failVoid
       : Result.succeed({
@@ -436,17 +447,20 @@ export const load = Effect.fn("Project.load")(function* (root = ".") {
       parents: config.variants,
       source: config.sourceLocale,
     });
-  const chains = R.fromEntries(
-    Arr.map([...config.locales, ...config.layers], (locale) => [locale, chainOf(locale)] as const),
+  const chains = Record.fromEntries(
+    Array.map(
+      [...config.locales, ...config.layers],
+      (locale) => [locale, chainOf(locale)] as const,
+    ),
   );
   const checked = {
     sourceLocale: config.sourceLocale,
     chains,
-    partial: [...R.keys(config.variants), ...config.layers],
+    partial: [...Record.keys(config.variants), ...config.layers],
   };
   // Generated after validation: what a translator would be told is no use here.
-  const pseudo = Arr.getSuccesses(
-    Arr.map(Arr.dedupe(config.pseudoLocales), (tag) =>
+  const pseudo = Array.getSuccesses(
+    Array.map(Array.dedupe(config.pseudoLocales), (tag) =>
       Result.map(fromString(tag), (locale) => ({
         locale,
         translations: pseudoTranslations(validated, locale, tag),
@@ -456,23 +470,23 @@ export const load = Effect.fn("Project.load")(function* (root = ".") {
   return new Project({
     sourceLocale: config.sourceLocale,
     ...optionalKey("timeZone", Option.fromUndefinedOr(config.timeZone)),
-    locales: [...config.locales, ...Arr.map(pseudo, ({ locale }) => locale)],
+    locales: [...config.locales, ...Array.map(pseudo, ({ locale }) => locale)],
     layers: config.layers,
     variants: config.variants,
-    fallbacks: R.fromEntries([
-      ...Arr.map(config.locales, (locale) => [locale, chainOf(locale)] as const),
-      ...Arr.map(pseudo, ({ locale }) => [locale, [locale, config.sourceLocale]] as const),
+    fallbacks: Record.fromEntries([
+      ...Array.map(config.locales, (locale) => [locale, chainOf(locale)] as const),
+      ...Array.map(pseudo, ({ locale }) => [locale, [locale, config.sourceLocale]] as const),
     ]),
-    messages: Arr.map(messages, ({ message }) => message),
+    messages: Array.map(messages, ({ message }) => message),
     translations: [
       ...updateHashes(validated, translations, checked),
-      ...Arr.flatMap(pseudo, (each) => each.translations),
+      ...Array.flatMap(pseudo, (each) => each.translations),
     ],
     diagnostics: [
       ...checkIds(all, overrides),
-      ...Arr.flatMap(messages, ({ diagnostics }) => diagnostics),
+      ...Array.flatMap(messages, ({ diagnostics }) => diagnostics),
       ...translationDiagnostics,
-      ...Arr.map(
+      ...Array.map(
         validateAll(validated, translations, checked, overrides),
         withFile(translationFiles),
       ),

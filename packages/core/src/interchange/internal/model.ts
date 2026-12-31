@@ -1,7 +1,7 @@
 // The data model's nodes, as the converters build them.
-import * as Arr from "effect/Array";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Array from "effect/Array";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as DataModel from "../../messageformat/DataModel";
@@ -14,7 +14,7 @@ export type Value = string | DataModel.VariableRef;
 /** A function and its options, and how what it formats differs, if it does. */
 export interface Call {
   readonly name: string;
-  readonly options: R.ReadonlyRecord<string, Value>;
+  readonly options: Record.ReadonlyRecord<string, Value>;
   readonly differs?: string;
 }
 
@@ -31,7 +31,7 @@ export const reference = (name: string) =>
 export const functionRef = ({ name, options }: Call) =>
   new DataModel.FunctionRef({
     name,
-    options: R.map(options, (value) => (P.isString(value) ? literal(value) : value)),
+    options: Record.map(options, (value) => (Predicate.isString(value) ? literal(value) : value)),
   });
 
 export const call = (name: string, fn: string, options: Call["options"] = {}) =>
@@ -44,7 +44,7 @@ export const call = (name: string, fn: string, options: Call["options"] = {}) =>
 export const append = (pattern: ReadonlyArray<Part>, part: Part): ReadonlyArray<Part> => {
   const last = pattern.at(-1);
   if (part === "") return pattern;
-  return P.isString(part) && P.isString(last)
+  return Predicate.isString(part) && Predicate.isString(last)
     ? [...pattern.slice(0, -1), `${last}${part}`]
     : [...pattern, part];
 };
@@ -57,7 +57,7 @@ export const freeName = (taken: ReadonlyArray<string>, name: string): string =>
 export const shownIn = (
   pattern: ReadonlyArray<Part>,
 ): ReadonlyArray<{ readonly name: string; readonly formatted: boolean }> =>
-  Arr.filterMap(pattern, (part) =>
+  Array.filterMap(pattern, (part) =>
     part instanceof DataModel.VariableExpression
       ? Result.succeed({ name: part.arg.name, formatted: part.function !== undefined })
       : Result.failVoid,
@@ -77,14 +77,14 @@ export const messageOf = (
   declarations: ReadonlyArray<DataModel.Declaration>,
   rows: ReadonlyArray<Row>,
 ): DataModel.Message => {
-  const variants = Arr.filterMap(rows, ({ keys, value }) => {
-    const found = Arr.map(keys, keyOf);
-    return Arr.isReadonlyArrayNonEmpty(found)
+  const variants = Array.filterMap(rows, ({ keys, value }) => {
+    const found = Array.map(keys, keyOf);
+    return Array.isReadonlyArrayNonEmpty(found)
       ? Result.succeed(new DataModel.Variant({ keys: found, value }))
       : Result.failVoid;
   });
-  const selectors = Arr.map(declarations, ({ name }) => variable(name));
-  return Arr.isReadonlyArrayNonEmpty(selectors) && Arr.isReadonlyArrayNonEmpty(variants)
+  const selectors = Array.map(declarations, ({ name }) => variable(name));
+  return Array.isReadonlyArrayNonEmpty(selectors) && Array.isReadonlyArrayNonEmpty(variants)
     ? new DataModel.SelectMessage({ declarations, selectors, variants })
-    : new DataModel.PatternMessage({ pattern: Arr.flatMap(rows, ({ value }) => value) });
+    : new DataModel.PatternMessage({ pattern: Array.flatMap(rows, ({ value }) => value) });
 };

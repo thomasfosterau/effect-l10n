@@ -4,12 +4,12 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 
@@ -103,7 +103,7 @@ const gradleBuilds = Effect.fnUntraced(function* (root: string) {
     { concurrency: 1 },
   );
   return yield* Effect.forEach(
-    Arr.flatten(found),
+    Array.flatten(found),
     (file) => fs.readFileString(path.resolve(root, file)).pipe(Effect.orElseSucceed(() => "")),
     { concurrency: 1 },
   );
@@ -121,7 +121,7 @@ const namespaceSetting = /^\s*namespace\s*=?\s*["']([\w.]+)["']/m;
  * @since 0.3.0
  */
 export const androidNamespace = Effect.fn("Init.androidNamespace")(function* (root: string) {
-  const modules = Arr.filterMap(yield* gradleBuilds(root), (text) =>
+  const modules = Array.filterMap(yield* gradleBuilds(root), (text) =>
     Result.fromOption(
       Option.flatMap(Option.fromNullishOr(namespaceSetting.exec(text)?.[1]), (namespace) =>
         Schema.decodeOption(AndroidNamespace)(namespace),
@@ -129,12 +129,13 @@ export const androidNamespace = Effect.fn("Init.androidNamespace")(function* (ro
       () => undefined,
     ),
   );
+
   const only = (candidates: typeof modules) =>
     Option.map(
-      Option.filter(Arr.head(candidates), () => candidates.length === 1),
+      Option.filter(Array.head(candidates), () => candidates.length === 1),
       ({ namespace }) => namespace,
     );
-  return Option.orElse(only(Arr.filter(modules, ({ app }) => app)), () => only(modules));
+  return Option.orElse(only(Array.filter(modules, ({ app }) => app)), () => only(modules));
 });
 
 /**
@@ -157,20 +158,21 @@ export const detect = Effect.fn("Init.detect")(function* (root: string) {
           concurrency: 1,
         },
       ),
-      (found) => Arr.some(found, Arr.isArrayNonEmpty),
+      (found) => Array.some(found, Array.isArrayNonEmpty),
     );
   const pkg = yield* fs
     .readFileString(path.join(root, "package.json"))
     .pipe(Effect.flatMap(Schema.decodeEffect(PackageJson)), Effect.option);
-  const viteDependency = Option.exists(pkg, (p) =>
-    R.has({ ...p.dependencies, ...p.devDependencies }, "vite"),
+  const viteDependency = Option.exists(pkg, (part) =>
+    Record.has({ ...part.dependencies, ...part.devDependencies }, "vite"),
   );
   const vite = viteDependency || (yield* anyOf(["vite.config.{ts,mts,cts,js,mjs,cjs}"]));
   const apple = yield* anyOf(["Package.swift", "*.xcodeproj", "*.xcworkspace"]);
   const android =
-    Arr.some(yield* gradleBuilds(root), (text) => androidPlugin.test(text)) ||
+    Array.some(yield* gradleBuilds(root), (text) => androidPlugin.test(text)) ||
     (yield* anyOf(["src/main/AndroidManifest.xml", "*/src/main/AndroidManifest.xml"]));
-  return Arr.getSomes([
+
+  return Array.getSomes([
     Option.liftPredicate("vite" as const, () => vite),
     Option.liftPredicate("apple" as const, () => apple),
     Option.liftPredicate("android" as const, () => android),
@@ -186,12 +188,12 @@ export const detect = Effect.fn("Init.detect")(function* (root: string) {
  * @since 0.1.0
  */
 export const targetsFor = (platforms: ReadonlyArray<Platform>): ReadonlyArray<TargetName> => {
-  const targets = Arr.getSomes([
-    Option.liftPredicate("web" as const, () => Arr.contains(platforms, "vite")),
-    Option.liftPredicate("apple" as const, () => Arr.contains(platforms, "apple")),
-    Option.liftPredicate("android" as const, () => Arr.contains(platforms, "android")),
+  const targets = Array.getSomes([
+    Option.liftPredicate("web" as const, () => Array.contains(platforms, "vite")),
+    Option.liftPredicate("apple" as const, () => Array.contains(platforms, "apple")),
+    Option.liftPredicate("android" as const, () => Array.contains(platforms, "android")),
   ]);
-  return Arr.isArrayEmpty(targets) ? ["web"] : targets;
+  return Array.isArrayEmpty(targets) ? ["web"] : targets;
 };
 
 /**
@@ -216,7 +218,7 @@ export interface Options {
 
 const quote = (text: string) => Schema.encodeSync(Schema.fromJsonString(Schema.String))(text);
 
-const imports: R.ReadonlyRecord<TargetName, string> = {
+const imports: Record.ReadonlyRecord<TargetName, string> = {
   web: 'import { web } from "@thomasfosterau/effect-l10n-web/WebTarget";',
   apple: 'import { apple } from "@thomasfosterau/effect-l10n-apple/AppleTarget";',
   android: 'import { android } from "@thomasfosterau/effect-l10n-android/AndroidTarget";',
@@ -239,7 +241,7 @@ const Translation = Schema.fromJsonString(
 const translationSchema = "../node_modules/@thomasfosterau/effect-l10n/schema/translations.json";
 
 const catalogDir = (targets: ReadonlyArray<TargetName>) =>
-  Arr.contains(targets, "web") ? "src" : "l10n";
+  Array.contains(targets, "web") ? "src" : "l10n";
 
 /**
  * The files `init` writes, relative to the project root: the config, a
@@ -249,23 +251,23 @@ const catalogDir = (targets: ReadonlyArray<TargetName>) =>
 const files = (
   options: Options,
   configFile = "effect-l10n.config.ts",
-): R.ReadonlyRecord<string, string> => {
-  const locales = Arr.dedupe([options.sourceLocale, ...options.locales]);
+): Record.ReadonlyRecord<string, string> => {
+  const locales = Array.dedupe([options.sourceLocale, ...options.locales]);
   const dir = catalogDir(options.targets);
-  const config = Arr.join(
+  const config = Array.join(
     [
       'import { defineConfig } from "@thomasfosterau/effect-l10n/Config";',
-      ...Arr.map(options.targets, (t) => imports[t]),
+      ...Array.map(options.targets, (target) => imports[target]),
       "",
       "export default defineConfig({",
       `  sourceLocale: ${quote(options.sourceLocale)},`,
-      `  locales: [${Arr.join(Arr.map(locales, quote), ", ")}],`,
+      `  locales: [${Array.join(Array.map(locales, quote), ", ")}],`,
       `  catalogs: [${quote(`${dir}/**/*.messages.ts`)}],`,
       ...(options.translationModules === true
         ? ['  translations: { format: "json", dir: "translations", modules: true },']
         : []),
-      `  targets: [${Arr.join(
-        Arr.map(options.targets, (t) => callOf(t, options)),
+      `  targets: [${Array.join(
+        Array.map(options.targets, (target) => callOf(target, options)),
         ", ",
       )}],`,
       "});",
@@ -273,7 +275,7 @@ const files = (
     ],
     "\n",
   );
-  const catalog = Arr.join(
+  const catalog = Array.join(
     [
       'import * as Message from "@thomasfosterau/effect-l10n/Message";',
       "",
@@ -289,11 +291,11 @@ const files = (
     ],
     "\n",
   );
-  return R.fromEntries([
+  return Record.fromEntries([
     [configFile, config],
     [`${dir}/app.messages.ts`, catalog],
-    ...Arr.map(
-      Arr.filter(locales, (l) => l !== options.sourceLocale),
+    ...Array.map(
+      Array.filter(locales, (locale) => locale !== options.sourceLocale),
       (locale): readonly [string, string] => [
         `translations/${locale}.json`,
         `${Schema.encodeSync(Translation)({ $schema: translationSchema, locale, messages: {} })}\n`,
@@ -322,19 +324,20 @@ export const write = Effect.fn("Init.write")(function* (
   if (!force && (yield* fs.exists(path.join(root, configFile)))) {
     return yield* new ConfigExists({ file: configFile });
   }
-  if (Arr.contains(options.targets, "android") && options.androidNamespace === undefined) {
+  if (Array.contains(options.targets, "android") && options.androidNamespace === undefined) {
     return yield* new AndroidNamespaceUnknown();
   }
   return yield* Effect.filter(
-    R.toEntries(files(options, configFile)),
+    Record.toEntries(files(options, configFile)),
     ([file, contents]) =>
       Effect.gen(function* () {
         const full = path.join(root, file);
         if (file !== configFile && (yield* fs.exists(full))) return false;
         yield* fs.makeDirectory(path.dirname(full), { recursive: true });
         yield* fs.writeFileString(full, contents);
+
         return true;
       }),
     { concurrency: 1 },
-  ).pipe(Effect.map(Arr.map(([file]) => file)));
+  ).pipe(Effect.map(Array.map(([file]) => file)));
 });

@@ -1,7 +1,7 @@
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
@@ -36,14 +36,16 @@ const intlOptions = (options: NumberOptions): Intl.NumberFormatOptions => {
     : { ...rest, useGrouping: useGrouping === "never" ? false : useGrouping };
 };
 
-const decodeNumberOptions = R.map(numberOptions, (codec) => Schema.decodeUnknownOption(codec));
+const decodeNumberOptions = Record.map(numberOptions, (codec) => Schema.decodeUnknownOption(codec));
 
 /** An earlier number function's resolved options, as this one reads them. */
 const numberOptionsOf = (argument: Option.Option<MessageValue>): NumberOptions =>
   Option.match(argument, {
     onNone: () => ({}),
     onSome: (value) =>
-      R.getSomes(R.map(decodeNumberOptions, (decode, name) => decode(value.options[name]))),
+      Record.getSomes(
+        Record.map(decodeNumberOptions, (decode, name) => decode(value.options[name])),
+      ),
   });
 
 interface NumberValue {
@@ -67,7 +69,7 @@ const unsupported = (name: string) => () =>
   new UnsupportedOperation({ function: name, operation: "these options" });
 
 const exactKey = (spec: NumberValue, value: number): Result.Result<string, unknown> =>
-  Number.isInteger(value) && Arr.every(digitOptions, (name) => spec.format[name] === undefined)
+  Number.isInteger(value) && Array.every(digitOptions, (name) => spec.format[name] === undefined)
     ? Result.succeed(BigInt(value).toString())
     : Result.map(
         spec.context.intl.numberFormat("en", {
@@ -98,15 +100,15 @@ const selectKeys = (spec: NumberValue, mode: Select, keys: ReadonlyArray<string>
         );
   return Result.mapError(Result.all([exactKey(spec, value), keyword]), unsupported(spec.name)).pipe(
     Result.map(([exact, rule]) => {
-      const numeric = Arr.filter(keys, (key) => numberLiteral.test(key));
-      const named = Arr.filter(keys, (key) => Arr.contains(keywords, key));
+      const numeric = Array.filter(keys, (key) => numberLiteral.test(key));
+      const named = Array.filter(keys, (key) => Array.contains(keywords, key));
       return {
         matches: [
-          ...Arr.filter(numeric, (key) => key === exact),
-          ...Arr.filter(named, (key) => key === rule),
+          ...Array.filter(numeric, (key) => key === exact),
+          ...Array.filter(named, (key) => key === rule),
         ],
-        errors: Arr.filterMap(keys, (key) =>
-          numberLiteral.test(key) || Arr.contains(keywords, key)
+        errors: Array.filterMap(keys, (key) =>
+          numberLiteral.test(key) || Array.contains(keywords, key)
             ? Result.failVoid
             : Result.succeed(new BadVariantKey({ function: spec.name, key })),
         ),
@@ -127,14 +129,14 @@ const numberValue = (spec: NumberValue): MessageValue => ({
       unsupported(spec.name),
     ).pipe(
       Result.map((format) => {
-        const parts = Arr.filter(
+        const parts = Array.filter(
           format.formatToParts(spec.formatted ?? spec.value),
           (part) => !spec.hide(part),
         );
         return {
           type: "number",
-          value: Arr.join(
-            Arr.map(parts, (part) => part.value),
+          value: Array.join(
+            Array.map(parts, (part) => part.value),
             "",
           ).trim(),
           parts,
@@ -154,7 +156,7 @@ const selectOf = (
   options: { readonly select?: Select },
   rejected: ReadonlyArray<string>,
 ): Option.Option<Select> =>
-  Arr.contains(rejected, "select") ? Option.none() : Option.some(options.select ?? "plural");
+  Array.contains(rejected, "select") ? Option.none() : Option.some(options.select ?? "plural");
 
 /** `:number`: selects and formats a number. */
 export const number = MessageFunction.make({
@@ -211,7 +213,7 @@ export const offset = MessageFunction.make({
   operand: Numeric,
   options: { add: DigitSize, subtract: DigitSize },
   resolve: ({ context, operand, argument, options, rejected }) => {
-    const deltas = Arr.getSomes([
+    const deltas = Array.getSomes([
       Option.fromUndefinedOr(options.add),
       Option.map(Option.fromUndefinedOr(options.subtract), (amount: DigitSize) => -amount),
     ]);
@@ -231,7 +233,7 @@ export const offset = MessageFunction.make({
         value: operand + delta,
         options: inherited,
         format: integral ? { ...format, maximumFractionDigits: 0 } : format,
-        select: R.has(inherited, "select") ? Option.none() : Option.some<Select>("plural"),
+        select: Record.has(inherited, "select") ? Option.none() : Option.some<Select>("plural"),
         hide: showAll,
       }),
     );
@@ -313,14 +315,16 @@ export const currency = MessageFunction.make({
     fractionDigits: Schema.Union([Schema.Literal("auto"), DigitSize]),
   },
   resolve: ({ context, operand, options }) => {
-    if (P.isNumber(operand) && options.currency === undefined) {
+    if (Predicate.isNumber(operand) && options.currency === undefined) {
       return Result.fail(new BadOperand({ function: "currency" }));
     }
-    if (!P.isNumber(operand) && options.currency !== undefined) {
+    if (!Predicate.isNumber(operand) && options.currency !== undefined) {
       return Result.fail(new BadOption({ function: "currency", option: "currency" }));
     }
-    const value = P.isNumber(operand) ? operand : operand.value;
-    const code = (P.isNumber(operand) ? (options.currency ?? "") : operand.currency).toUpperCase();
+    const value = Predicate.isNumber(operand) ? operand : operand.value;
+    const code = (
+      Predicate.isNumber(operand) ? (options.currency ?? "") : operand.currency
+    ).toUpperCase();
     const { currencyDisplay: display, fractionDigits, ...rest } = options;
     const hidden = display === "never";
     return Result.succeed(
@@ -335,8 +339,8 @@ export const currency = MessageFunction.make({
           style: "currency",
           currency: code,
           currencyDisplay: hidden ? undefined : display,
-          minimumFractionDigits: P.isNumber(fractionDigits) ? fractionDigits : undefined,
-          maximumFractionDigits: P.isNumber(fractionDigits) ? fractionDigits : undefined,
+          minimumFractionDigits: Predicate.isNumber(fractionDigits) ? fractionDigits : undefined,
+          maximumFractionDigits: Predicate.isNumber(fractionDigits) ? fractionDigits : undefined,
         },
         select: Option.none(),
         hide: hidden ? (part) => part.type === "currency" || isSeparator(part) : showAll,
@@ -361,8 +365,8 @@ export const unit = MessageFunction.make({
     ...Struct.omit(numberOptions, ["trailingZeroDisplay"]),
   },
   resolve: ({ context, operand, options }) => {
-    const value = P.isNumber(operand) ? operand : operand.value;
-    const measure = P.isNumber(operand) ? options.unit : operand.unit;
+    const value = Predicate.isNumber(operand) ? operand : operand.value;
+    const measure = Predicate.isNumber(operand) ? options.unit : operand.unit;
     if (measure === undefined) return Result.fail(new BadOperand({ function: "unit" }));
     // Converting to a locale's preferred unit isn't supported.
     if (options.usage !== undefined) {

@@ -2,10 +2,10 @@
 // `.strings` and `.stringsdict` per locale, both deterministic: keys and
 // locales sorted, so the files diff cleanly.
 import { type Resource, ResourceBody } from "@thomasfosterau/effect-l10n/compiler/internal/native";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import { formatString } from "./format";
 
@@ -13,7 +13,7 @@ import { formatString } from "./format";
 export interface Entry {
   readonly comment: Option.Option<string>;
   /** Resources by locale; `translated` when the locale's own text is used. */
-  readonly locales: R.ReadonlyRecord<
+  readonly locales: Record.ReadonlyRecord<
     string,
     { readonly translated: boolean; readonly resources: ReadonlyArray<Resource> }
   >;
@@ -23,11 +23,11 @@ type Json = string | number | boolean | { readonly [key: string]: Json } | Reado
 
 const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown, { space: 2 }));
 
-const sorted = (record: R.ReadonlyRecord<string, Json>): { readonly [key: string]: Json } =>
-  R.fromEntries(
-    Arr.sort(
-      R.toEntries(record),
-      Order.mapInput(Order.String, ([k]: readonly [string, Json]) => k),
+const sorted = (record: Record.ReadonlyRecord<string, Json>): { readonly [key: string]: Json } =>
+  Record.fromEntries(
+    Array.sort(
+      Record.toEntries(record),
+      Order.mapInput(Order.String, ([key]: readonly [string, Json]) => key),
     ),
   );
 
@@ -56,10 +56,11 @@ const localization = (resource: Resource, state: string): Json =>
             formatSpecifier: "lld",
             variations: {
               plural: sorted(
-                R.fromEntries(
-                  Arr.map(
+                Record.fromEntries(
+                  Array.map(
                     resource.body.categories,
-                    (c) => [c.category, unit(state, formatString(c.format))] as const,
+                    (category) =>
+                      [category.category, unit(state, formatString(category.format))] as const,
                   ),
                 ),
               ),
@@ -70,31 +71,36 @@ const localization = (resource: Resource, state: string): Json =>
 
 /** Every resource key, with each locale's resource and state. */
 const byKey = (entries: ReadonlyArray<Entry>) =>
-  Arr.flatMap(entries, (entry) =>
-    Arr.flatMap(R.toEntries(entry.locales), ([locale, { translated, resources }]) =>
-      Arr.map(resources, (resource) => ({ comment: entry.comment, locale, translated, resource })),
+  Array.flatMap(entries, (entry) =>
+    Array.flatMap(Record.toEntries(entry.locales), ([locale, { translated, resources }]) =>
+      Array.map(resources, (resource) => ({
+        comment: entry.comment,
+        locale,
+        translated,
+        resource,
+      })),
     ),
   );
 
 /** A String Catalog of the entries, in `sourceLanguage`. */
 export const xcstrings = (sourceLanguage: string, entries: ReadonlyArray<Entry>): string => {
   const all = byKey(entries);
-  const keys = Arr.dedupe(Arr.map(all, (r) => r.resource.key));
-  const strings = R.fromEntries(
-    Arr.map(keys, (key) => {
-      const found = Arr.filter(all, (r) => r.resource.key === key);
-      const comment = Arr.findFirst(found, (r) => r.comment);
-      const fields: R.ReadonlyRecord<string, Json> = {
-        ...R.getSomes({ comment }),
+  const keys = Array.dedupe(Array.map(all, (result) => result.resource.key));
+  const strings = Record.fromEntries(
+    Array.map(keys, (key) => {
+      const found = Array.filter(all, (result) => result.resource.key === key);
+      const comment = Array.findFirst(found, (result) => result.comment);
+      const fields: Record.ReadonlyRecord<string, Json> = {
+        ...Record.getSomes({ comment }),
         extractionState: "manual",
         localizations: sorted(
-          R.fromEntries(
-            Arr.map(
+          Record.fromEntries(
+            Array.map(
               found,
-              (r) =>
+              (result) =>
                 [
-                  r.locale,
-                  localization(r.resource, r.translated ? "translated" : "needs_review"),
+                  result.locale,
+                  localization(result.resource, result.translated ? "translated" : "needs_review"),
                 ] as const,
             ),
           ),
@@ -129,31 +135,31 @@ export interface Legacy {
 
 /** One locale's `.strings` and `.stringsdict`. */
 export const legacy = (locale: string, entries: ReadonlyArray<Entry>): Legacy => {
-  const resources = Arr.sort(
-    Arr.filter(byKey(entries), (r) => r.locale === locale),
-    Order.mapInput(Order.String, (r: { resource: Resource }) => r.resource.key),
+  const resources = Array.sort(
+    Array.filter(byKey(entries), (result) => result.locale === locale),
+    Order.mapInput(Order.String, (result: { resource: Resource }) => result.resource.key),
   );
-  const strings = Arr.join(
-    Arr.flatMap(resources, (r) =>
-      ResourceBody.$is("Text")(r.resource.body)
+  const strings = Array.join(
+    Array.flatMap(resources, (resource) =>
+      ResourceBody.$is("Text")(resource.resource.body)
         ? [
-            `${Option.match(r.comment, { onNone: () => "", onSome: (c) => `/* ${commentText(c)} */\n` })}"${escapeStrings(r.resource.key)}" = "${escapeStrings(formatString(r.resource.body.format))}";\n`,
+            `${Option.match(resource.comment, { onNone: () => "", onSome: (character) => `/* ${commentText(character)} */\n` })}"${escapeStrings(resource.resource.key)}" = "${escapeStrings(formatString(resource.resource.body.format))}";\n`,
           ]
         : [],
     ),
     "\n",
   );
-  const plurals = Arr.flatMap(resources, (r) => {
-    const body = r.resource.body;
+  const plurals = Array.flatMap(resources, (resource) => {
+    const body = resource.resource.body;
     if (!ResourceBody.$is("Plural")(body)) return [];
     const variable = variableName(body.selector.name);
-    const categories = Arr.map(
+    const categories = Array.map(
       body.categories,
-      (c) =>
-        `\t\t\t<key>${c.category}</key>\n\t\t\t<string>${escapeXml(formatString(c.format))}</string>\n`,
+      (category) =>
+        `\t\t\t<key>${category.category}</key>\n\t\t\t<string>${escapeXml(formatString(category.format))}</string>\n`,
     );
     return [
-      `\t<key>${escapeXml(r.resource.key)}</key>
+      `\t<key>${escapeXml(resource.resource.key)}</key>
 \t<dict>
 \t\t<key>NSStringLocalizedFormatKey</key>
 \t\t<string>%${body.countArg}$#@${variable}@</string>
@@ -163,7 +169,7 @@ export const legacy = (locale: string, entries: ReadonlyArray<Entry>): Legacy =>
 \t\t\t<string>NSStringPluralRuleType</string>
 \t\t\t<key>NSStringFormatValueTypeKey</key>
 \t\t\t<string>lld</string>
-${Arr.join(categories, "")}\t\t</dict>
+${Array.join(categories, "")}\t\t</dict>
 \t</dict>
 `,
     ];
@@ -175,7 +181,7 @@ ${Arr.join(categories, "")}\t\t</dict>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-${Arr.join(plurals, "")}</dict>
+${Array.join(plurals, "")}</dict>
 </plist>
 `,
   };

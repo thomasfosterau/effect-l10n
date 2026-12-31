@@ -49,7 +49,7 @@ export const overwriteLocale = <L extends string>(
 };
 
 /**
- * Runs `f`, which may be asynchronous, with `locale` as the runtime's locale,
+ * Runs `transform`, which may be asynchronous, with `locale` as the runtime's locale,
  * then restores the one before. The locale is the module's, so don't run two
  * at once.
  *
@@ -64,11 +64,11 @@ export const overwriteLocale = <L extends string>(
 export const withLocale = <L extends string, A>(
   runtime: TestRuntime<L>,
   locale: NoInfer<L>,
-  f: () => A | Promise<A>,
+  transform: () => A | Promise<A>,
 ): Promise<A> => {
   const restore = overwriteLocale(runtime, locale);
   return new Promise<A>((resolve) => {
-    resolve(f());
+    resolve(transform());
   }).finally(restore);
 };
 

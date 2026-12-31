@@ -1,8 +1,8 @@
 // CLDR's lists as patterns, read from `Intl` when the accessor is generated.
 // A platform's own list formatter follows its CLDR, which differs in some
 // regions, such as `en-AU`'s last comma on Apple's.
-import * as Arr from "effect/Array";
-import * as R from "effect/Record";
+import * as Array from "effect/Array";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 
 export const Type = Schema.Literals(["conjunction", "disjunction", "unit"]);
@@ -36,7 +36,7 @@ interface Rule {
 }
 
 /** An item no rule matches, and those that change the word before them, as ICU has them. */
-const rules: R.ReadonlyRecord<
+const rules: Record.ReadonlyRecord<
   string,
   { readonly plain: string; readonly special: ReadonlyArray<Rule> }
 > = {
@@ -56,10 +56,10 @@ export const listPatterns = (locale: string, type: Type, style: Style): ListPatt
   const { plain, special } = rules[new Intl.Locale(locale).language] ?? { plain: "a", special: [] };
   /** The text after each of a list's items. */
   const after = (items: ReadonlyArray<string>): ReadonlyArray<string> =>
-    Arr.reduce(format.formatToParts(items), Arr.empty<string>(), (texts, part) =>
+    Array.reduce(format.formatToParts(items), Array.empty<string>(), (texts, part) =>
       part.type === "element"
         ? [...texts, ""]
-        : [...Arr.dropRight(texts, 1), `${texts.at(-1) ?? ""}${part.value}`],
+        : [...Array.dropRight(texts, 1), `${texts.at(-1) ?? ""}${part.value}`],
     );
   const last = (items: ReadonlyArray<string>): Last => {
     const texts = after(items);
@@ -75,8 +75,8 @@ export const listPatterns = (locale: string, type: Type, style: Style): ListPatt
     ...usual,
     start,
     middle,
-    special: Arr.filter(
-      Arr.map(special, ({ matches, sample }) => ({ matches, ...ending(sample) })),
+    special: Array.filter(
+      Array.map(special, ({ matches, sample }) => ({ matches, ...ending(sample) })),
       ({ pair, end }) => pair[0] !== usual.pair[0] || end[0] !== usual.end[0],
     ),
   };

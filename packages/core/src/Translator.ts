@@ -7,7 +7,7 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -17,8 +17,8 @@ import * as HashSet from "effect/HashSet";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
@@ -152,6 +152,7 @@ export const translateText = Effect.fn("Translator.translateText")(function* (
     translator.translate({ ...request, format: "text" }),
   );
   const at = DateTime.makeUnsafe(yield* Clock.currentTimeMillis);
+
   return { text: reply.text, agent: reply.agent, at } satisfies Draft;
 });
 
@@ -183,10 +184,10 @@ const isProtected = (translation: Translation): boolean =>
 
 /** The text `locale`'s translation of `source` is made from. */
 const basisOf = (project: Project, indexed: Index, source: Source, locale: string): string => {
-  if (!Arr.contains(partialOf(project), locale)) return source.source;
-  const parents = Arr.filter(
-    Arr.drop(
-      Option.getOrElse(R.get(chainsOf(project), locale), () => [locale]),
+  if (!Array.contains(partialOf(project), locale)) return source.source;
+  const parents = Array.filter(
+    Array.drop(
+      Option.getOrElse(Record.get(chainsOf(project), locale), () => [locale]),
       1,
     ),
     (parent) => parent !== project.sourceLocale,
@@ -209,17 +210,17 @@ const basisOf = (project: Project, indexed: Index, source: Source, locale: strin
  */
 export const gaps = (project: Project, locales?: ReadonlyArray<string>): ReadonlyArray<Gap> => {
   const sources = sourcesOf(project);
-  const byId = R.fromEntries(Arr.map(sources, (source) => [source.id, source]));
+  const byId = Record.fromEntries(Array.map(sources, (source) => [source.id, source]));
   const indexed = index(project.translations);
   const wanted = (locale: string) =>
-    locale !== project.sourceLocale && (locales === undefined || Arr.contains(locales, locale));
-  const chains = R.filter(project.fallbacks, (_, locale) => wanted(locale));
+    locale !== project.sourceLocale && (locales === undefined || Array.contains(locales, locale));
+  const chains = Record.filter(project.fallbacks, (_, locale) => wanted(locale));
   const found = validateAll(sources, project.translations, {
     sourceLocale: project.sourceLocale,
     chains,
     partial: partialOf(project),
   });
-  const flagged = Arr.filterMap(found, (diagnostic) =>
+  const flagged = Array.filterMap(found, (diagnostic) =>
     Reason.isAnyOf(["MissingTranslation", "StaleTranslation"])(diagnostic.reason) &&
     diagnostic.messageId !== undefined &&
     diagnostic.locale !== undefined &&
@@ -234,7 +235,7 @@ export const gaps = (project: Project, locales?: ReadonlyArray<string>): Readonl
       : Result.failVoid,
   );
   // A translation marked stale by hand is stale whatever its hash says.
-  const marked = Arr.filterMap(project.translations, (translation) =>
+  const marked = Array.filterMap(project.translations, (translation) =>
     translation.state === "stale" && wanted(translation.locale)
       ? Result.succeed({
           kind: "stale" as const,
@@ -243,22 +244,22 @@ export const gaps = (project: Project, locales?: ReadonlyArray<string>): Readonl
         })
       : Result.failVoid,
   );
-  const unique = Arr.dedupeWith(
+  const unique = Array.dedupeWith(
     [...flagged, ...marked],
-    (a, b) => a.messageId === b.messageId && a.locale === b.locale,
+    (left, right) => left.messageId === right.messageId && left.locale === right.locale,
   );
-  return Arr.filterMap(unique, ({ kind, messageId, locale: tag }) =>
+  return Array.filterMap(unique, ({ kind, messageId, locale: tag }) =>
     Option.match(
       Option.all([
-        R.get(byId, messageId),
+        Record.get(byId, messageId),
         Schema.decodeOption(MessageId)(messageId),
-        Arr.findFirst(project.locales, (l) => l === tag),
+        Array.findFirst(project.locales, (locale) => locale === tag),
       ]),
       {
         onNone: () => Result.failVoid,
         onSome: ([source, id, locale]) => {
-          const existing = Option.flatMap(R.get(indexed, locale), (byMessage) =>
-            R.get(byMessage, messageId),
+          const existing = Option.flatMap(Record.get(indexed, locale), (byMessage) =>
+            Record.get(byMessage, messageId),
           );
           return source.doNotTranslate || (kind === "stale" && Option.exists(existing, isProtected))
             ? Result.failVoid
@@ -304,9 +305,13 @@ export interface FillOptions {
 
 /** The project's instructions for `locale`: those for every locale, then its own. */
 const instructionsFor = (instructions: Instructions, locale: string): Option.Option<string> => {
-  const { all, locales = {} } = P.isString(instructions) ? { all: instructions } : instructions;
-  const parts = Arr.getSomes([Option.fromUndefinedOr(all), R.get(locales, locale)]);
-  return Arr.isReadonlyArrayNonEmpty(parts) ? Option.some(Arr.join(parts, "\n\n")) : Option.none();
+  const { all, locales = {} } = Predicate.isString(instructions)
+    ? { all: instructions }
+    : instructions;
+  const parts = Array.getSomes([Option.fromUndefinedOr(all), Record.get(locales, locale)]);
+  return Array.isReadonlyArrayNonEmpty(parts)
+    ? Option.some(Array.join(parts, "\n\n"))
+    : Option.none();
 };
 
 const requestOf = (
@@ -323,37 +328,37 @@ const requestOf = (
     messageId: gap.source.id,
     ...optionalKey(
       "description",
-      Option.flatMapNullishOr(note, (m) => m.description),
+      Option.flatMapNullishOr(note, (message) => message.description),
     ),
     ...optionalKey(
       "context",
-      Option.flatMapNullishOr(note, (m) => m.context),
+      Option.flatMapNullishOr(note, (message) => message.context),
     ),
     ...optionalKey("maxLength", Option.fromUndefinedOr(gap.source.maxLength)),
     ...optionalKey(
       "screenshots",
       Option.filter(
-        Option.flatMapNullishOr(note, (m) => m.screenshots),
-        Arr.isReadonlyArrayNonEmpty,
+        Option.flatMapNullishOr(note, (message) => message.screenshots),
+        Array.isReadonlyArrayNonEmpty,
       ),
     ),
     ...optionalKey(
       "tags",
       Option.filter(
-        Option.flatMapNullishOr(note, (m) => m.tags),
-        Arr.isReadonlyArrayNonEmpty,
+        Option.flatMapNullishOr(note, (message) => message.tags),
+        Array.isReadonlyArrayNonEmpty,
       ),
     ),
     ...optionalKey(
       "plurals",
       Option.liftPredicate(
         pluralCategories(gap.source.message, gap.locale),
-        Arr.isReadonlyArrayNonEmpty,
+        Array.isReadonlyArrayNonEmpty,
       ),
     ),
     ...optionalKey(
       "previous",
-      Option.map(Option.fromUndefinedOr(gap.previous), (t) => t.source),
+      Option.map(Option.fromUndefinedOr(gap.previous), (translation) => translation.source),
     ),
     ...optionalKey("instructions", instructions),
   };
@@ -361,7 +366,9 @@ const requestOf = (
 
 /** Drafts one gap of `project`, or gives the findings that say why it has no draft. */
 const filler = (translator: Translator["Service"], project: Project, options: FillOptions) => {
-  const notes = R.fromEntries(Arr.map(project.messages, (m) => [m.id, m.message] as const));
+  const notes = Record.fromEntries(
+    Array.map(project.messages, (message) => [message.id, message.message] as const),
+  );
   const instructions = Option.fromUndefinedOr(options.instructions);
   return (gap: Gap): Effect.Effect<Filled> =>
     Effect.zipWith(
@@ -369,7 +376,7 @@ const filler = (translator: Translator["Service"], project: Project, options: Fi
         requestOf(
           project,
           gap,
-          R.get(notes, gap.source.id),
+          Record.get(notes, gap.source.id),
           Option.flatMap(instructions, (each) => instructionsFor(each, gap.locale)),
         ),
       ),
@@ -410,9 +417,10 @@ export const fill = Effect.fn("Translator.fill")(function* (
     filler(translator, project, options),
     { concurrency: options.concurrency ?? 4 },
   );
+
   return {
-    drafts: Arr.flatMap(results, (r) => r.drafts),
-    diagnostics: Arr.flatMap(results, (r) => r.diagnostics),
+    drafts: Array.flatMap(results, (result) => result.drafts),
+    diagnostics: Array.flatMap(results, (result) => result.diagnostics),
   } satisfies Filled;
 });
 
@@ -458,7 +466,7 @@ const draftOf = (gap: Gap, reply: Reply, now: number): Filled => {
         ...optionalKey("file", Option.fromUndefinedOr(gap.previous?.file)),
       });
       const diagnostics = validate(gap.source, draft, {}, gap.basis);
-      const rejected = Arr.some(diagnostics, (d) => d.severity === "error");
+      const rejected = Array.some(diagnostics, (diagnostic) => diagnostic.severity === "error");
       return { drafts: rejected ? [] : [draft], diagnostics };
     },
   });
@@ -496,7 +504,7 @@ export interface Reviewed {
 }
 
 const isAmong = (value: string, wanted: Option.Option<ReadonlyArray<string>>): boolean =>
-  Option.match(wanted, { onNone: () => true, onSome: Arr.contains(value) });
+  Option.match(wanted, { onNone: () => true, onSome: Array.contains(value) });
 
 /**
  * Records a person's review of a project's translations, as they are: each
@@ -514,14 +522,17 @@ export const review = Effect.fn("Translator.review")(function* (
   options: ReviewOptions,
 ): Effect.fn.Return<Reviewed> {
   const at = DateTime.makeUnsafe(yield* Clock.currentTimeMillis);
-  const byId = R.fromEntries(Arr.map(sourcesOf(project), (source) => [source.id, source] as const));
+
+  const byId = Record.fromEntries(
+    Array.map(sourcesOf(project), (source) => [source.id, source] as const),
+  );
   const indexed = index(project.translations);
   const [messageIds, locales, files] = [
     Option.fromUndefinedOr(options.messageIds),
     Option.fromUndefinedOr(options.locales),
     Option.fromUndefinedOr(options.files),
   ];
-  const matched = Arr.filter(
+  const matched = Array.filter(
     project.translations,
     (translation) =>
       translation.file !== undefined &&
@@ -530,21 +541,21 @@ export const review = Effect.fn("Translator.review")(function* (
       isAmong(translation.locale, locales) &&
       isAmong(translation.file, files),
   );
-  const results = Arr.filterMap(matched, (translation) =>
-    Option.match(R.get(byId, translation.messageId), {
+  const results = Array.filterMap(matched, (translation) =>
+    Option.match(Record.get(byId, translation.messageId), {
       onNone: () => Result.failVoid,
       onSome: (source) => {
         const basis = basisOf(project, indexed, source, translation.locale);
         const found = validate(source, translation, {}, basis);
-        const errors = Arr.filter(found, (d) => d.severity === "error");
+        const errors = Array.filter(found, (diagnostic) => diagnostic.severity === "error");
         const isSettled =
           !isUnreviewed(translation) &&
           translation.state !== "translated" &&
-          !Arr.some(found, (d) => Reason.guards.StaleTranslation(d.reason));
+          !Array.some(found, (diagnostic) => Reason.guards.StaleTranslation(diagnostic.reason));
         if (isSettled) return Result.failVoid;
         return Result.succeed({
           errors,
-          reviewed: Arr.isReadonlyArrayNonEmpty(errors)
+          reviewed: Array.isReadonlyArrayNonEmpty(errors)
             ? Option.none()
             : Option.map(
                 Result.getSuccess(reviewOne(translation, { by: options.by, at })),
@@ -562,8 +573,8 @@ export const review = Effect.fn("Translator.review")(function* (
   );
   return {
     matched,
-    reviewed: Arr.getSomes(Arr.map(results, (each) => each.reviewed)),
-    diagnostics: Arr.flatMap(results, (each) => each.errors),
+    reviewed: Array.getSomes(Array.map(results, (each) => each.reviewed)),
+    diagnostics: Array.flatMap(results, (each) => each.errors),
   };
 });
 
@@ -614,15 +625,16 @@ const rewrite = Effect.fnUntraced(function* (
     const existing = (yield* fs.exists(file))
       ? yield* decodeFile(yield* fs.readFileString(file))
       : { messages: {} };
-    const messages = R.fromEntries(
-      Arr.sort(
-        R.toEntries(update(existing.messages)),
+    const messages = Record.fromEntries(
+      Array.sort(
+        Record.toEntries(update(existing.messages)),
         Order.mapInput(Order.String, ([id]: readonly [string, unknown]) => id),
       ),
     );
     const json = yield* encodeFile({ ...existing, locale, messages });
     yield* fs.makeDirectory(path.dirname(file), { recursive: true });
     yield* fs.writeFileString(file, `${json}\n`);
+
     return file;
   }).pipe(
     Effect.mapError(
@@ -636,20 +648,22 @@ const rewriteEach = (
   dir: string,
   update: (
     messages: File["messages"],
-    group: Arr.NonEmptyReadonlyArray<Translation>,
+    group: Array.NonEmptyReadonlyArray<Translation>,
   ) => File["messages"],
 ) =>
   Effect.forEach(
-    Arr.sort(
-      R.toEntries(
-        Arr.groupBy(translations, (t) =>
-          t.file === undefined || inModule(t) ? `${t.locale}.json` : t.file,
+    Array.sort(
+      Record.toEntries(
+        Array.groupBy(translations, (translation) =>
+          translation.file === undefined || inModule(translation)
+            ? `${translation.locale}.json`
+            : translation.file,
         ),
       ),
       Order.mapInput(Order.String, ([name]: readonly [string, unknown]) => name),
     ),
     ([name, group]) =>
-      rewrite(dir, name, Arr.headNonEmpty(group).locale, (messages) => update(messages, group)),
+      rewrite(dir, name, Array.headNonEmpty(group).locale, (messages) => update(messages, group)),
     { concurrency: 1 },
   );
 
@@ -668,7 +682,9 @@ export const save = Effect.fn("Translator.save")(function* (
 ) {
   return yield* rewriteEach(translations, dir, (messages, group) => ({
     ...messages,
-    ...R.fromEntries(Arr.map(group, (t) => [t.messageId, entryOf(t)] as const)),
+    ...Record.fromEntries(
+      Array.map(group, (translation) => [translation.messageId, entryOf(translation)] as const),
+    ),
   }));
 });
 
@@ -684,9 +700,15 @@ export const remove = Effect.fn("Translator.remove")(function* (
   translations: ReadonlyArray<Translation>,
   dir: string,
 ) {
-  const inFiles = Arr.filter(translations, (t) => t.file !== undefined && !inModule(t));
+  const inFiles = Array.filter(
+    translations,
+    (translation) => translation.file !== undefined && !inModule(translation),
+  );
   return yield* rewriteEach(inFiles, dir, (messages, group) =>
-    R.filter(messages, (_, id) => !Arr.some(group, (t) => t.messageId === id)),
+    Record.filter(
+      messages,
+      (_, id) => !Array.some(group, (translation) => translation.messageId === id),
+    ),
   );
 });
 
@@ -713,17 +735,22 @@ export interface Synced {
  * @since 0.3.0
  */
 export const sync = (project: Project): Synced => {
-  const byId = R.fromEntries(Arr.map(sourcesOf(project), (source) => [source.id, source] as const));
-  const ids = HashSet.fromIterable(Arr.map(project.messages, (message) => message.id));
+  const byId = Record.fromEntries(
+    Array.map(sourcesOf(project), (source) => [source.id, source] as const),
+  );
+  const ids = HashSet.fromIterable(Array.map(project.messages, (message) => message.id));
   const indexed = index(project.translations);
-  const stored = Arr.filter(project.translations, (translation) => translation.file !== undefined);
+  const stored = Array.filter(
+    project.translations,
+    (translation) => translation.file !== undefined,
+  );
   return {
-    recorded: Arr.filterMap(stored, (translation) => {
+    recorded: Array.filterMap(stored, (translation) => {
       const { sourceHash, contextHash, locale, messageId } = translation;
       const hasBoth = sourceHash !== undefined && contextHash !== undefined;
       return Result.fromOption(
         Option.map(
-          Option.filter(R.get(byId, messageId), () => !hasBoth && !inModule(translation)),
+          Option.filter(Record.get(byId, messageId), () => !hasBoth && !inModule(translation)),
           (source) =>
             new Translation(
               Struct.assign(translation, {
@@ -735,6 +762,6 @@ export const sync = (project: Project): Synced => {
         () => messageId,
       );
     }),
-    orphans: Arr.filter(stored, (translation) => !HashSet.has(ids, translation.messageId)),
+    orphans: Array.filter(stored, (translation) => !HashSet.has(ids, translation.messageId)),
   };
 };

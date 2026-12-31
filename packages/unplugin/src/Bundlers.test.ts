@@ -5,16 +5,16 @@ import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { assert, describe, it } from "@effect/vitest";
 import { rspack } from "@rspack/core";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as MutableRef from "effect/MutableRef";
 import * as Path from "effect/Path";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import * as esbuild from "esbuild";
 import webpack from "webpack";
 import * as Esbuild from "./Esbuild";
@@ -55,20 +55,23 @@ import * as m from "virtual:effect-l10n/messages.js";
 globalThis.shown = m.greeting({ name: "Ana" }) + m.bye({});
 `;
 
-const onDisk = Str.replace("virtual:effect-l10n/", "../generated/l10n/web/")(main);
+const onDisk = String.replace("virtual:effect-l10n/", "../generated/l10n/web/")(main);
 
-const project: R.ReadonlyRecord<string, string> = {
+const project: Record.ReadonlyRecord<string, string> = {
   "effect-l10n.config.ts": config,
   "src/app.messages.ts": catalog,
   "src/copy.ts": `export const farewell: string = "Goodbye";\n`,
   "translations/de.json": german("Hallo, {$name}!"),
 };
 
-const write = Effect.fnUntraced(function* (root: string, files: R.ReadonlyRecord<string, string>) {
+const write = Effect.fnUntraced(function* (
+  root: string,
+  files: Record.ReadonlyRecord<string, string>,
+) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   yield* Effect.forEach(
-    R.toEntries(files),
+    Record.toEntries(files),
     ([file, contents]) =>
       Effect.andThen(
         fs.makeDirectory(path.dirname(path.join(root, file)), { recursive: true }),
@@ -81,7 +84,7 @@ const write = Effect.fnUntraced(function* (root: string, files: R.ReadonlyRecord
 /** A project of `files` over the default ones, removed after the test. */
 const scaffold = Effect.fnUntraced(function* (
   options: Options,
-  files: R.ReadonlyRecord<string, string> = {},
+  files: Record.ReadonlyRecord<string, string> = {},
 ) {
   const fs = yield* FileSystem.FileSystem;
   yield* fs.makeDirectory(scratch, { recursive: true });
@@ -91,6 +94,7 @@ const scaffold = Effect.fnUntraced(function* (
     "src/main.js": options.output === "virtual" ? main : onDisk,
     ...files,
   });
+
   return root;
 });
 
@@ -118,7 +122,7 @@ interface Bundler {
 const onlyErrors = { all: false, errors: true } as const;
 
 const messagesOf = (found: ReadonlyArray<{ readonly message: string }> = []) =>
-  Arr.map(found, ({ message }) => message);
+  Array.map(found, ({ message }) => message);
 
 /** Closes a webpack or Rspack compiler. */
 const closing = (compiler: { readonly close: (callback: () => void) => void }) => () =>
@@ -200,7 +204,7 @@ const bundlers: ReadonlyArray<Bundler> = [
             name: "report",
             setup: (build) => {
               build.onEnd(({ errors }) => {
-                report(Arr.map(errors, ({ text }) => text));
+                report(Array.map(errors, ({ text }) => text));
               });
             },
           },
@@ -232,28 +236,29 @@ const run = Effect.fnUntraced(function* (
           options,
           watch,
           (errors) => {
-            MutableRef.update(reports, Arr.append(errors));
+            MutableRef.update(reports, Array.append(errors));
           },
           () => Effect.runPromiseWith(services)(onBuilt),
         ),
-      catch: (cause) => new BundlerFailed({ details: String(cause) }),
+      catch: (cause) => new BundlerFailed({ details: globalThis.String(cause) }),
     }),
     (close) =>
       Effect.ignore(
         Effect.tryPromise({
           try: close,
-          catch: (cause) => new BundlerFailed({ details: String(cause) }),
+          catch: (cause) => new BundlerFailed({ details: globalThis.String(cause) }),
         }),
       ),
   );
   const errors = Effect.sync(() =>
-    Arr.join(Arr.flatten(Arr.takeRight(MutableRef.get(reports), 1)), "\n"),
+    Array.join(Array.flatten(Array.takeRight(MutableRef.get(reports), 1)), "\n"),
   );
   yield* eventually(
     Effect.sync(() => {
       assert.isNotEmpty(MutableRef.get(reports));
     }),
   );
+
   const builds = Effect.sync(() => MutableRef.get(reports).length);
   return { builds, errors, code: fs.readFileString(`${root}/dist/main.js`) };
 });
@@ -310,11 +315,11 @@ describe.each(bundlers)("$name", (bundler) => {
             }),
           );
           yield* write(root, {
-            "effect-l10n.config.ts": Str.replace(
+            "effect-l10n.config.ts": String.replace(
               `["en", "de"]`,
               `["en", "de", "fr"]`,
             )(
-              Str.replace(
+              String.replace(
                 "targets:",
                 `severities: { "missing-translation": "off" }, targets:`,
               )(config),
@@ -371,7 +376,7 @@ describe.each(bundlers)("$name", (bundler) => {
       scoped.effect("notices a new catalog and a new translation file", () =>
         Effect.gen(function* () {
           const root = yield* scaffold(options, {
-            "effect-l10n.config.ts": Str.replace(
+            "effect-l10n.config.ts": String.replace(
               "targets:",
               `severities: { "missing-translation": "warning" }, targets:`,
             )(config),
@@ -382,7 +387,7 @@ describe.each(bundlers)("$name", (bundler) => {
 import * as Message from "@thomasfosterau/effect-l10n/Message";
 export const extra = Message.make("Extra");
 `,
-            "src/main.js": Str.replace(
+            "src/main.js": String.replace(
               "m.bye({})",
               "m.extra({})",
             )(options.output === "virtual" ? main : onDisk),

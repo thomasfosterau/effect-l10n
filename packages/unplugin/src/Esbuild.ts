@@ -9,12 +9,12 @@
  * @since 0.3.0
  */
 import * as VirtualModules from "@thomasfosterau/effect-l10n/bundler/VirtualModules";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as MutableRef from "effect/MutableRef";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import type { BuildOptions, OnResolveResult, PartialMessage, Plugin } from "esbuild";
 import * as Project from "./internal/project";
@@ -35,11 +35,11 @@ const resolving = Symbol(Project.name);
  * the filter matches, so it is narrower than every path.
  */
 const entryFilter = ({ entryPoints = [] }: BuildOptions): RegExp => {
-  const paths = Array.isArray(entryPoints)
-    ? Arr.map(entryPoints, (entry) => (P.isString(entry) ? entry : entry.in))
-    : R.values(entryPoints);
-  const names = Arr.map(paths, (path) => escape(path.replace(/^.*[\\/]/, "")));
-  return new RegExp(`(?:^|[\\\\/])(?:${Arr.join(names, "|")})$`);
+  const paths = globalThis.Array.isArray(entryPoints)
+    ? Array.map(entryPoints, (entry) => (Predicate.isString(entry) ? entry : entry.in))
+    : Record.values(entryPoints);
+  const names = Array.map(paths, (path) => escape(path.replace(/^.*[\\/]/, "")));
+  return new RegExp(`(?:^|[\\\\/])(?:${Array.join(names, "|")})$`);
 };
 
 const resolve = ({ path, importer }: { path: string; importer: string }) =>
@@ -106,7 +106,7 @@ export const effectL10n = (options: Project.Options = {}): Plugin => ({
           pluginData: resolving,
         });
         const { errors, warnings, ...resolved } = found;
-        return Arr.isArrayEmpty(errors)
+        return Array.isArrayEmpty(errors)
           ? { ...resolved, warnings, ...watched() }
           : { errors, warnings };
       },

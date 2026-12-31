@@ -1,8 +1,8 @@
 // Imports a module of `src/runtime` as the text the target emits:
 // `import * as internal from "./internal.ts?emitted"` has its `code` and `declarations`,
 // its JavaScript and its `.d.ts`, both made from the one source.
-import * as Arr from "effect/Array";
-import * as R from "effect/Record";
+import * as Array from "effect/Array";
+import * as Record from "effect/Record";
 import ts from "typescript";
 import type { Plugin } from "vite-plus";
 
@@ -63,14 +63,16 @@ export const embed = (): Plugin => ({
       reportDiagnostics: true,
     });
     const problems = declared.diagnostics ?? [];
-    if (Arr.isReadonlyArrayNonEmpty(problems)) {
+    if (Array.isReadonlyArrayNonEmpty(problems)) {
       this.error(
-        problems.map((d) => ts.flattenDiagnosticMessageText(d.messageText, "\n")).join("\n"),
+        problems
+          .map((problem) => ts.flattenDiagnosticMessageText(problem.messageText, "\n"))
+          .join("\n"),
       );
     }
     const texts = { code: code.outputText, declarations: declared.outputText };
     return {
-      code: R.toEntries(texts)
+      code: Record.toEntries(texts)
         .map(
           ([name, text]) => `export const ${name} = ${JSON.stringify(withoutEmptyExport(text))};\n`,
         )

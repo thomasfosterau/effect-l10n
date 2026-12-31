@@ -1,10 +1,10 @@
 // CLDR plural rules: an accessor decides ordinal selection, and selection on
 // the digits a number shows, with these rather than its platform's own
 // plural rules, which read only an integer count.
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
-import * as Str from "effect/String";
+import * as Record from "effect/Record";
+import * as String from "effect/String";
 import { cardinal, ordinal } from "./cldr";
 
 /** A plural operand: `n` is the absolute value, the rest are integers. */
@@ -35,16 +35,16 @@ const operandNames: ReadonlyArray<Operand> = ["n", "i", "v", "w", "f", "t", "c",
 
 const parseRelation = (text: string): Option.Option<Relation> =>
   Option.flatMap(Option.fromNullishOr(relationPattern.exec(text.trim())), (match) => {
-    const items = Str.split(match[4] ?? "", ",");
-    const bounds = Arr.map(items, (item) => Arr.map(Str.split(item, ".."), Number));
+    const items = String.split(match[4] ?? "", ",");
+    const bounds = Array.map(items, (item) => Array.map(String.split(item, ".."), Number));
     return Option.map(
-      Arr.findFirst(operandNames, (o) => o === match[1]),
+      Array.findFirst(operandNames, (operandName) => operandName === match[1]),
       (operand): Relation => ({
         operand,
         modulo: Option.map(Option.fromUndefinedOr(match[2]), Number),
         negated: match[3] === "!=",
-        values: Arr.flatMap(bounds, (b) => (b.length === 1 ? b : [])),
-        ranges: Arr.flatMap(bounds, ([low, high]) =>
+        values: Array.flatMap(bounds, (bound) => (bound.length === 1 ? bound : [])),
+        ranges: Array.flatMap(bounds, ([low, high]) =>
           high === undefined || low === undefined ? [] : [[low, high] as const],
         ),
       }),
@@ -54,20 +54,22 @@ const parseRelation = (text: string): Option.Option<Relation> =>
 /** A rule's condition, without its samples; none if it doesn't parse. */
 export const parseCondition = (text: string): Option.Option<Condition> =>
   Option.all(
-    Arr.map(Str.split(Str.trim(Str.split(text, "@")[0] ?? ""), " or "), (and) =>
-      Option.all(Arr.map(Str.split(and, " and "), parseRelation)),
+    Array.map(String.split(String.trim(String.split(text, "@")[0] ?? ""), " or "), (and) =>
+      Option.all(Array.map(String.split(and, " and "), parseRelation)),
     ),
   );
 
 /** The CLDR locale whose rules a locale uses: its own, else its nearest parent's. */
 const rulesLocale = (
-  table: R.ReadonlyRecord<string, R.ReadonlyRecord<string, string>>,
+  table: Record.ReadonlyRecord<string, Record.ReadonlyRecord<string, string>>,
   locale: string,
-): Option.Option<R.ReadonlyRecord<string, string>> => {
-  const subtags = Str.split(locale.replaceAll("_", "-"), "-");
-  return Arr.findFirst(
-    Arr.map(Arr.reverse(Arr.range(1, subtags.length)), (n) => Arr.join(Arr.take(subtags, n), "-")),
-    (tag) => R.get(table, tag),
+): Option.Option<Record.ReadonlyRecord<string, string>> => {
+  const subtags = String.split(locale.replaceAll("_", "-"), "-");
+  return Array.findFirst(
+    Array.map(Array.reverse(Array.range(1, subtags.length)), (count) =>
+      Array.join(Array.take(subtags, count), "-"),
+    ),
+    (tag) => Record.get(table, tag),
   );
 };
 
@@ -76,8 +78,10 @@ export const rulesOf = (locale: string, type: "cardinal" | "ordinal"): ReadonlyA
   Option.match(rulesLocale(type === "ordinal" ? ordinal : cardinal, locale), {
     onNone: () => [],
     onSome: (rules) =>
-      Arr.flatMap(R.toEntries(rules), ([category, text]) =>
-        Arr.fromOption(Option.map(parseCondition(text), (condition) => ({ category, condition }))),
+      Array.flatMap(Record.toEntries(rules), ([category, text]) =>
+        Array.fromOption(
+          Option.map(parseCondition(text), (condition) => ({ category, condition })),
+        ),
       ),
   });
 
@@ -106,10 +110,11 @@ export const operandsOf = (digits: string): Option.Option<Operands> =>
 
 const holds = (relation: Relation, operands: Operands): boolean => {
   const raw = operands[relation.operand];
-  const x = Option.match(relation.modulo, { onNone: () => raw, onSome: (m) => raw % m });
+  const match = Option.match(relation.modulo, { onNone: () => raw, onSome: (size) => raw % size });
   const found =
-    Arr.contains(relation.values, x) ||
-    (Number.isInteger(x) && Arr.some(relation.ranges, ([low, high]) => x >= low && x <= high));
+    Array.contains(relation.values, match) ||
+    (Number.isInteger(match) &&
+      Array.some(relation.ranges, ([low, high]) => match >= low && match <= high));
   return found !== relation.negated;
 };
 
@@ -117,8 +122,10 @@ const holds = (relation: Relation, operands: Operands): boolean => {
 export const select = (rules: ReadonlyArray<Rule>, operands: Operands): string =>
   Option.getOrElse(
     Option.map(
-      Arr.findFirst(rules, (rule) =>
-        Arr.some(rule.condition, (and) => Arr.every(and, (r) => holds(r, operands))),
+      Array.findFirst(rules, (rule) =>
+        Array.some(rule.condition, (and) =>
+          Array.every(and, (relation) => holds(relation, operands)),
+        ),
       ),
       (rule) => rule.category,
     ),

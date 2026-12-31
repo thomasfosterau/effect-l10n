@@ -5,17 +5,17 @@
  *
  * @since 0.3.0
  */
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import { MessageId } from "../Catalog";
 import { type Config } from "../Config";
 import { type Diagnostic, report } from "../Diagnostic";
@@ -82,13 +82,13 @@ const needsLocale = (files: string): Effect.Effect<void, FlatError> =>
 
 /** Every locale that has texts of its own to translate. */
 const targetsOf = (config: Config): ReadonlyArray<Locale> =>
-  Arr.filter(
-    Arr.dedupe([...config.locales, ...config.layers]),
+  Array.filter(
+    Array.dedupe([...config.locales, ...config.layers]),
     (locale) => locale !== config.sourceLocale,
   );
 
 const translatable = (project: Project): ReadonlyArray<Source> =>
-  Arr.filter(sourcesOf(project), (source) => !source.doNotTranslate);
+  Array.filter(sourcesOf(project), (source) => !source.doNotTranslate);
 
 /**
  * What an export wrote.
@@ -126,7 +126,7 @@ export const write = Effect.fn("Flat.write")(function* (
       details: `\`${files}\` is in the project's translations directory, whose files hold more than text; choose another`,
     });
   }
-  const sources = Arr.sort(
+  const sources = Array.sort(
     translatable(project),
     Order.mapInput(Order.String, (source: Source) => source.id),
   );
@@ -139,12 +139,13 @@ export const write = Effect.fn("Flat.write")(function* (
       Effect.flatMap((json) => fs.writeFileString(target, `${json}\n`)),
       Effect.mapError((error) => new FlatError({ details: `${file}: ${error.message}` })),
     );
+
     return file;
   });
-  const translated = Arr.map(targetsOf(config), (locale) => ({
+  const translated = Array.map(targetsOf(config), (locale) => ({
     locale,
-    texts: R.fromEntries(
-      Arr.filterMap(sources, ({ id }) =>
+    texts: Record.fromEntries(
+      Array.filterMap(sources, ({ id }) =>
         Result.fromOption(
           Option.map(lookup(indexed, locale, id), ({ source }) => [id, source] as const),
           () => id,
@@ -156,16 +157,17 @@ export const write = Effect.fn("Flat.write")(function* (
     [
       {
         locale: project.sourceLocale,
-        texts: R.fromEntries(Arr.map(sources, ({ id, source }) => [id, source] as const)),
+        texts: Record.fromEntries(Array.map(sources, ({ id, source }) => [id, source] as const)),
       },
       ...translated,
     ],
     ({ locale, texts }) => save(locale, texts),
     { concurrency: 1 },
   );
+
   return {
     messages: sources.length,
-    translations: Arr.reduce(translated, 0, (total, { texts }) => total + R.size(texts)),
+    translations: Array.reduce(translated, 0, (total, { texts }) => total + Record.size(texts)),
     files: written,
   } satisfies Exported;
 });
@@ -200,14 +202,14 @@ export interface Imported {
 const readTexts = Effect.fnUntraced(function* (root: string, files: string, locale: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const names = Arr.map(Arr.dedupe([locale, locale.replaceAll("-", "_")]), (tag) =>
+  const names = Array.map(Array.dedupe([locale, locale.replaceAll("-", "_")]), (tag) =>
     files.replaceAll(localePart, tag),
   );
   const found = yield* Effect.filter(names, (file) => fs.exists(path.join(root, file)), {
     concurrency: 1,
   }).pipe(Effect.mapError((error) => new FlatError({ details: error.message })));
   return yield* Effect.transposeOption(
-    Option.map(Arr.head(found), (file) =>
+    Option.map(Array.head(found), (file) =>
       fs.readFileString(path.join(root, file)).pipe(
         Effect.flatMap(decodeTexts),
         Effect.mapBoth({
@@ -223,7 +225,7 @@ const readTexts = Effect.fnUntraced(function* (root: string, files: string, loca
 interface Import {
   readonly project: Project;
   readonly indexed: Index;
-  readonly chains: R.ReadonlyRecord<string, ReadonlyArray<string>>;
+  readonly chains: Record.ReadonlyRecord<string, ReadonlyArray<string>>;
   readonly state: State;
   /** Each locale's texts, the source's included. */
   readonly texts: HashMap.HashMap<string, Texts>;
@@ -231,8 +233,8 @@ interface Import {
 
 const textIn = (from: Import, locale: string, id: string): Option.Option<string> =>
   Option.filter(
-    Option.flatMap(HashMap.get(from.texts, locale), (texts) => R.get(texts, id)),
-    Str.isNonEmpty,
+    Option.flatMap(HashMap.get(from.texts, locale), (texts) => Record.get(texts, id)),
+    String.isNonEmpty,
   );
 
 /**
@@ -241,16 +243,16 @@ const textIn = (from: Import, locale: string, id: string): Option.Option<string>
  */
 const basisOf = (from: Import, source: Source, locale: string): string => {
   const { project, indexed, chains } = from;
-  const parents = Arr.contains(partialOf(project), locale)
-    ? Arr.filter(
-        Arr.drop(
-          Option.getOrElse(R.get(chains, locale), () => [locale]),
+  const parents = Array.contains(partialOf(project), locale)
+    ? Array.filter(
+        Array.drop(
+          Option.getOrElse(Record.get(chains, locale), () => [locale]),
           1,
         ),
         (parent) => parent !== project.sourceLocale,
       )
     : [];
-  return Arr.findFirst(parents, (parent) =>
+  return Array.findFirst(parents, (parent) =>
     Option.orElse(textIn(from, parent, source.id), () =>
       Option.map(lookup(indexed, parent, source.id), (translation) => translation.source),
     ),
@@ -300,7 +302,7 @@ const changed = (
         ),
       });
       const diagnostics = validate(source, translation);
-      const rejected = Arr.some(diagnostics, (d) => d.severity === "error");
+      const rejected = Array.some(diagnostics, (diagnostic) => diagnostic.severity === "error");
       return {
         translation: rejected ? Option.none() : Option.some(translation),
         diagnostics,
@@ -310,17 +312,17 @@ const changed = (
 
 const importText = (
   from: Import,
-  sources: R.ReadonlyRecord<string, Source>,
+  sources: Record.ReadonlyRecord<string, Source>,
   locale: Locale,
   id: string,
   text: string,
 ): Result.Result<Outcome, Pick<Note, "severity" | "details">> =>
-  Option.match(R.get(sources, id), {
+  Option.match(Record.get(sources, id), {
     onNone: () => Result.fail({ severity: "warning", details: "the project doesn't translate it" }),
     onSome: (source) => {
       const existing = lookup(from.indexed, locale, id);
       const isSame =
-        Str.isEmpty(text) ||
+        String.isEmpty(text) ||
         Option.exists(
           existing,
           (translation) =>
@@ -361,32 +363,35 @@ export const read = Effect.fn("Flat.read")(function* (
     (locale) => Effect.map(readTexts(root, files, locale), (file) => ({ locale, file })),
     { concurrency: 8 },
   );
-  const present = Arr.filterMap(found, ({ locale, file }) =>
+  const present = Array.filterMap(found, ({ locale, file }) =>
     Result.fromOption(
       Option.map(file, (one) => ({ locale, ...one })),
       () => locale,
     ),
   );
   const [missing, toImport] = [
-    Arr.filter(targets, (locale) => !Arr.some(present, (one) => one.locale === locale)),
-    Arr.filter(present, ({ locale }) => locale !== project.sourceLocale),
+    Array.filter(targets, (locale) => !Array.some(present, (one) => one.locale === locale)),
+    Array.filter(present, ({ locale }) => locale !== project.sourceLocale),
   ];
-  if (Arr.isReadonlyArrayEmpty(toImport)) {
+  if (Array.isReadonlyArrayEmpty(toImport)) {
     return yield* new FlatError({ details: `found no locale's file at ${files}` });
   }
+
   const from: Import = {
     project,
     indexed: index(project.translations),
     chains: chainsOf(project),
     state,
-    texts: HashMap.fromIterable(Arr.map(present, ({ locale, texts }) => [locale, texts] as const)),
+    texts: HashMap.fromIterable(
+      Array.map(present, ({ locale, texts }) => [locale, texts] as const),
+    ),
   };
-  const sources = R.fromEntries(
-    Arr.map(translatable(project), (source) => [source.id, source] as const),
+  const sources = Record.fromEntries(
+    Array.map(translatable(project), (source) => [source.id, source] as const),
   );
-  const [outcomes, notes] = Arr.partition(
-    Arr.flatMap(toImport, ({ locale, file, texts }) =>
-      Arr.map(R.toEntries(texts), ([id, text]) => ({ locale, file, id, text })),
+  const [outcomes, notes] = Array.partition(
+    Array.flatMap(toImport, ({ locale, file, texts }) =>
+      Array.map(Record.toEntries(texts), ([id, text]) => ({ locale, file, id, text })),
     ),
     ({ locale, file, id, text }) =>
       Result.mapError(
@@ -399,11 +404,11 @@ export const read = Effect.fn("Flat.read")(function* (
       ),
   );
   return {
-    translations: Arr.getSomes(Arr.map(outcomes, ({ translation }) => translation)),
-    unchanged: Arr.countBy(outcomes, (outcome) => outcome === unchanged),
-    diagnostics: Arr.flatMap(outcomes, ({ diagnostics }) => diagnostics),
+    translations: Array.getSomes(Array.map(outcomes, ({ translation }) => translation)),
+    unchanged: Array.countBy(outcomes, (outcome) => outcome === unchanged),
+    diagnostics: Array.flatMap(outcomes, ({ diagnostics }) => diagnostics),
     notes: [
-      ...Arr.map(missing, (locale): Note => ({
+      ...Array.map(missing, (locale): Note => ({
         severity: "warning",
         file: files,
         details: `found no file for ${locale}`,

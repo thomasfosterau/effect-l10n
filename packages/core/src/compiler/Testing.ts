@@ -5,12 +5,12 @@
  *
  * @since 0.3.0
  */
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import type { OptionsSchema } from "../Config";
@@ -35,7 +35,7 @@ import type { FileTree, Target } from "./Target";
  */
 export interface Source {
   readonly id: string;
-  readonly locales: R.ReadonlyRecord<string, string>;
+  readonly locales: Record.ReadonlyRecord<string, string>;
   readonly description?: string;
   readonly doNotTranslate?: boolean;
 }
@@ -52,7 +52,7 @@ export interface Source {
  */
 export interface Settings {
   readonly timeZone?: string;
-  readonly variants?: R.ReadonlyRecord<string, string>;
+  readonly variants?: Record.ReadonlyRecord<string, string>;
   readonly layers?: ReadonlyArray<string>;
 }
 
@@ -70,7 +70,7 @@ export type Param = string | number | boolean | Date | ReadonlyArray<string>;
  * @category models
  * @since 0.3.0
  */
-export type Params = R.ReadonlyRecord<string, Param>;
+export type Params = Record.ReadonlyRecord<string, Param>;
 
 /**
  * A message to format in one of its locales. Cases that share a message
@@ -87,28 +87,29 @@ export interface Case {
 
 const tag = Schema.decodeSync(Locale);
 
-type Chains = R.ReadonlyRecord<string, Arr.NonEmptyReadonlyArray<Locale>>;
+type Chains = Record.ReadonlyRecord<string, Array.NonEmptyReadonlyArray<Locale>>;
 
 /** The IR of a message in every locale, each with the first text along its chain. */
 const irMessage = Effect.fnUntraced(function* (source: Source, chains: Chains) {
   const models = yield* Effect.all(
-    R.map(source.locales, (text) => parse(text)),
+    Record.map(source.locales, (text) => parse(text)),
     { concurrency: 1 },
   );
+
   return new Ir.Message({
     id: source.id,
     doNotTranslate: source.doNotTranslate ?? false,
     ...optionalKey("description", Option.fromUndefinedOr(source.description)),
-    params: Arr.map(
-      Arr.flatMap(Option.toArray(Arr.head(R.values(models))), (first) => paramsOf(first)),
-      (p) => new Ir.Param(p),
+    params: Array.map(
+      Array.flatMap(Option.toArray(Array.head(Record.values(models))), (first) => paramsOf(first)),
+      (param) => new Ir.Param(param),
     ),
-    locales: R.getSomes(
-      R.map(chains, (chain, locale) => {
-        const from = source.doNotTranslate === true ? Arr.takeRight(chain, 1) : chain;
+    locales: Record.getSomes(
+      Record.map(chains, (chain, locale) => {
+        const from = source.doNotTranslate === true ? Array.takeRight(chain, 1) : chain;
         return Option.map(
-          Arr.findFirst(from, (each) =>
-            Option.map(R.get(models, each), (message) => [each, message] as const),
+          Array.findFirst(from, (each) =>
+            Option.map(Record.get(models, each), (message) => [each, message] as const),
           ),
           ([each, message]) =>
             new Ir.LocaleMessage({
@@ -130,21 +131,25 @@ const lower = Effect.fnUntraced(function* (
   settings: Settings,
 ) {
   const { variants = {}, layers = [], timeZone } = settings;
-  const written = Arr.flatMap(sources, (s) => R.keys(s.locales));
-  const locales = Arr.map(
-    Arr.difference(Arr.dedupe([...written, ...R.keys(variants)]), layers),
-    (l) => tag(l),
+  const written = Array.flatMap(sources, (source) => Record.keys(source.locales));
+  const locales = Array.map(
+    Array.difference(Array.dedupe([...written, ...Record.keys(variants)]), layers),
+    (line) => tag(line),
   );
   const sourceLocale = tag(locales[0] ?? "en");
-  const parents = R.map(variants, (parent) => tag(parent));
-  const fallbacks = R.fromEntries(
-    Arr.map(locales, (l) => [l, fallbackChain(l, { source: sourceLocale, parents })] as const),
+  const parents = Record.map(variants, (parent) => tag(parent));
+  const fallbacks = Record.fromEntries(
+    Array.map(
+      locales,
+      (locale) => [locale, fallbackChain(locale, { source: sourceLocale, parents })] as const,
+    ),
   );
   const lowered = yield* Effect.forEach(
     sources,
-    (s) => Effect.map(irMessage(s, fallbacks), (ir) => Lowering.lowerMessage(ir, target)),
+    (source) => Effect.map(irMessage(source, fallbacks), (ir) => Lowering.lowerMessage(ir, target)),
     { concurrency: 1 },
   );
+
   return {
     project: new Lowering.Project({
       target: target.name,
@@ -152,10 +157,13 @@ const lower = Effect.fnUntraced(function* (
       ...optionalKey("timeZone", Option.fromUndefinedOr(timeZone)),
       locales,
       fallbacks,
-      ...optionalKey("variants", Option.liftPredicate(parents, P.not(R.isEmptyReadonlyRecord))),
-      messages: Arr.map(lowered, ([message]) => message),
+      ...optionalKey(
+        "variants",
+        Option.liftPredicate(parents, Predicate.not(Record.isEmptyReadonlyRecord)),
+      ),
+      messages: Array.map(lowered, ([message]) => message),
     }),
-    diagnostics: Arr.flatMap(lowered, ([, diagnostics]) => diagnostics),
+    diagnostics: Array.flatMap(lowered, ([, diagnostics]) => diagnostics),
   };
 });
 
@@ -244,7 +252,8 @@ const isValid = (text: string): boolean =>
   Result.match(parseResult(text), {
     onFailure: () => false,
     onSuccess: (message) =>
-      !text.includes(":test:") && !Arr.some(check(message), (d) => d.severity === "error"),
+      !text.includes(":test:") &&
+      !Array.some(check(message), (diagnostic) => diagnostic.severity === "error"),
   });
 
 /**
@@ -261,15 +270,16 @@ export const conformance = Effect.fn("Testing.conformance")(function* (
   const suites = yield* Effect.forEach(files, (text) => Schema.decodeEffect(Suite)(text), {
     concurrency: 1,
   });
-  const tests = Arr.flatMap(suites, (suite) =>
-    Arr.map(suite.tests, (test) => ({ ...suite.defaultTestProperties, ...test })),
+
+  const tests = Array.flatMap(suites, (suite) =>
+    Array.map(suite.tests, (test) => ({ ...suite.defaultTestProperties, ...test })),
   );
-  return Arr.map(
-    Arr.filter(tests, ({ src }) => isValid(src)),
-    ({ src, locale = "en-US", params = [] }, i): Case => ({
-      source: { id: `conformance${i}`, locales: { [locale]: src } },
+  return Array.map(
+    Array.filter(tests, ({ src }) => isValid(src)),
+    ({ src, locale = "en-US", params = [] }, index): Case => ({
+      source: { id: `conformance${index}`, locales: { [locale]: src } },
       locale,
-      params: R.fromEntries(Arr.map(params, ({ name, value }) => [name, value] as const)),
+      params: Record.fromEntries(Array.map(params, ({ name, value }) => [name, value] as const)),
     }),
   );
 });
@@ -373,26 +383,28 @@ export const compare = Effect.fn("Testing.compare")(function* <
 >(harness: Harness<S, E, R, E2, R2>, cases: ReadonlyArray<Case>) {
   const { target, load, params: adapt = (_, params) => Option.some(params) } = harness;
   const options = yield* Schema.decodeEffect(target.options)(harness.options);
-  const sources = R.fromEntries(Arr.map(cases, (c) => [c.source.id, c.source] as const));
-  const lowered = yield* lower(target, R.values(sources), {});
+  const sources = Record.fromEntries(
+    Array.map(cases, (current) => [current.source.id, current.source] as const),
+  );
+  const lowered = yield* lower(target, Record.values(sources), {});
   const files = yield* target.emit(lowered.project, options);
   const format = yield* load({ files, project: lowered.project, options });
-  const messages = R.fromEntries(
-    Arr.map(lowered.project.messages, (message) => {
+  const messages = Record.fromEntries(
+    Array.map(lowered.project.messages, (message) => {
       const unsupported = [
-        ...Arr.filter(lowered.diagnostics, (d) => d.messageId === message.id),
+        ...Array.filter(lowered.diagnostics, (diagnostic) => diagnostic.messageId === message.id),
         ...(target.check?.(message, options) ?? []),
       ];
       return [
         message.id,
-        { message, unsupported: Arr.map(unsupported, ({ locale }) => locale) },
+        { message, unsupported: Array.map(unsupported, ({ locale }) => locale) },
       ] as const;
     }),
   );
-  const runnable = Arr.getSomes(
-    Arr.map(cases, ({ source, locale, params }) =>
-      R.get(messages, source.id).pipe(
-        Option.filter(({ unsupported }) => !Arr.contains(unsupported, locale)),
+  const runnable = Array.getSomes(
+    Array.map(cases, ({ source, locale, params }) =>
+      Record.get(messages, source.id).pipe(
+        Option.filter(({ unsupported }) => !Array.contains(unsupported, locale)),
         Option.flatMap(({ message }) => adapt(message, params)),
         Option.map((adapted) => ({ source, locale, params: adapted })),
       ),
@@ -409,16 +421,18 @@ export const compare = Effect.fn("Testing.compare")(function* <
         params,
       });
       const actual = yield* format(source.id, locale, params);
+
       return expected === actual
         ? Option.none<Mismatch>()
         : Option.some<Mismatch>({ source: text, locale, params, expected, actual });
     }),
     { concurrency: 1 },
   );
+
   const report: Report = {
     compared: runnable.length,
     skipped: cases.length - runnable.length,
-    mismatches: Arr.getSomes(found),
+    mismatches: Array.getSomes(found),
   };
   return report;
 });

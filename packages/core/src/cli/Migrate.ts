@@ -5,14 +5,14 @@
  *
  * @since 0.3.0
  */
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { MessageId } from "../Catalog";
@@ -119,37 +119,38 @@ interface Placed {
 }
 
 const messageText = ({ id, message, description }: Entry, explicit: boolean): string => {
-  const options = Arr.getSomes([
+  const options = Array.getSomes([
     Option.liftPredicate(`id: ${quote(id)}`, () => explicit),
     Option.map(Option.fromUndefinedOr(description), (text) => `description: ${quote(text)}`),
   ]);
   const source = literalOf(serialize(message));
-  return Arr.match(options, {
+  return Array.match(options, {
     onEmpty: () => `Message.make(${source})`,
-    onNonEmpty: (some) => `Message.make(${source}, { ${Arr.join(some, ", ")} })`,
+    onNonEmpty: (some) => `Message.make(${source}, { ${Array.join(some, ", ")} })`,
   });
 };
 
 const treeText = (placed: ReadonlyArray<Placed>, indent: string): string => {
-  const groups = Arr.groupBy(placed, ({ path }) => path[0] ?? "");
-  const freeName = (name: string): string => (R.has(groups, name) ? freeName(`${name}_`) : name);
-  const lines = Arr.flatMap(R.toEntries(groups), ([name, group]) => {
-    const [leaves, inner] = Arr.partition(group, (one) =>
+  const groups = Array.groupBy(placed, ({ path }) => path[0] ?? "");
+  const freeName = (name: string): string =>
+    Record.has(groups, name) ? freeName(`${name}_`) : name;
+  const lines = Array.flatMap(Record.toEntries(groups), ([name, group]) => {
+    const [leaves, inner] = Array.partition(group, (one) =>
       one.path.length === 1
         ? Result.succeed(one.entry)
-        : Result.fail({ ...one, path: Arr.drop(one.path, 1) }),
+        : Result.fail({ ...one, path: Array.drop(one.path, 1) }),
     );
     // A message can't share its name with a namespace, so it says its ID.
-    const shared = Arr.isReadonlyArrayNonEmpty(inner);
+    const shared = Array.isReadonlyArrayNonEmpty(inner);
     return [
-      ...Arr.map(
+      ...Array.map(
         leaves,
         (entry) => `${shared ? freeName(`${name}_`) : name}: ${messageText(entry, shared)},`,
       ),
       ...(shared ? [`${name}: ${treeText(inner, `${indent}  `)},`] : []),
     ];
   });
-  return Arr.join(["{", ...Arr.map(lines, (line) => `${indent}  ${line}`), `${indent}}`], "\n");
+  return Array.join(["{", ...Array.map(lines, (line) => `${indent}  ${line}`), `${indent}}`], "\n");
 };
 
 /**
@@ -160,7 +161,7 @@ const treeText = (placed: ReadonlyArray<Placed>, indent: string): string => {
  */
 export const catalogText = (entries: ReadonlyArray<Entry>): string => {
   const tree = treeText(
-    Arr.map(entries, (entry) => ({ path: entry.id.split("."), entry })),
+    Array.map(entries, (entry) => ({ path: entry.id.split("."), entry })),
     "",
   );
   return `import * as Catalog from "@thomasfosterau/effect-l10n/Catalog";
@@ -173,7 +174,7 @@ export default Catalog.make(${tree});
 /** The first catalog pattern's file named `migrated`: `src/migrated.messages.ts`. */
 const defaultCatalog = (config: Config): Option.Option<string> =>
   Option.filter(
-    Option.map(Arr.head(config.catalogs), (pattern) =>
+    Option.map(Array.head(config.catalogs), (pattern) =>
       pattern.replace("**/", "").replace("*", "migrated"),
     ),
     (file) => !/[*?{}[\]!()]/.test(file),
@@ -203,15 +204,17 @@ const filesOf = Effect.fnUntraced(function* (root: string, pattern: string, loca
     }
     const [before = "", after = ""] = files.split(namespacePart);
     const matched = yield* fs.glob(`${before}**/*${after}`, { root });
-    return Arr.map(Arr.sort(matched, Order.String), (file): Found => ({
+
+    return Array.map(Array.sort(matched, Order.String), (file): Found => ({
       file,
       namespace: file.slice(before.length, file.length - after.length).replaceAll(/[\\/]/g, "."),
     }));
   });
-  const found = yield* Effect.forEach(Arr.dedupe([locale, locale.replaceAll("-", "_")]), named, {
+  const found = yield* Effect.forEach(Array.dedupe([locale, locale.replaceAll("-", "_")]), named, {
     concurrency: 1,
   }).pipe(Effect.mapError((error) => new MigrateError({ details: error.message })));
-  return Option.getOrElse(Arr.findFirst(found, Arr.isReadonlyArrayNonEmpty), () => []);
+
+  return Option.getOrElse(Array.findFirst(found, Array.isReadonlyArrayNonEmpty), () => []);
 });
 
 const read = ({ from, contexts }: Options, locale: string, text: string) =>
@@ -242,7 +245,7 @@ const readLocale = Effect.fnUntraced(function* (root: string, options: Options, 
           return {
             file,
             failures,
-            entries: Arr.map(entries, (entry) => ({ ...entry, id: `${prefix}${entry.id}` })),
+            entries: Array.map(entries, (entry) => ({ ...entry, id: `${prefix}${entry.id}` })),
           };
         }),
       ),
@@ -257,14 +260,14 @@ interface Sourced {
 }
 
 const notesOf = (files: ReadonlyArray<LocaleFile>): ReadonlyArray<Note> =>
-  Arr.flatMap(files, ({ file, entries, failures }) => [
-    ...Arr.map(failures, (failure): Note => ({
+  Array.flatMap(files, ({ file, entries, failures }) => [
+    ...Array.map(failures, (failure): Note => ({
       severity: "error",
       file,
       details: failure.message,
     })),
-    ...Arr.flatMap(entries, ({ key, warnings }) =>
-      Arr.map(warnings, (warning): Note => ({
+    ...Array.flatMap(entries, ({ key, warnings }) =>
+      Array.map(warnings, (warning): Note => ({
         severity: "warning",
         file,
         details: `${key}: ${warning}`,
@@ -277,13 +280,15 @@ const pick = (
   files: ReadonlyArray<LocaleFile>,
   taken: (id: string) => Option.Option<Pick<Note, "severity" | "details">>,
 ): readonly [ReadonlyArray<Entry>, ReadonlyArray<Note>] => {
-  const all = Arr.flatMap(files, ({ file, entries }) =>
-    Arr.map(entries, (entry): Sourced => ({ file, entry })),
+  const all = Array.flatMap(files, ({ file, entries }) =>
+    Array.map(entries, (entry): Sourced => ({ file, entry })),
   );
-  const firsts = R.fromEntries(Arr.map(Arr.reverse(all), (one) => [one.entry.id, one] as const));
-  return Arr.partition(all, (one) => {
+  const firsts = Record.fromEntries(
+    Array.map(Array.reverse(all), (one) => [one.entry.id, one] as const),
+  );
+  return Array.partition(all, (one) => {
     const { file, entry } = one;
-    const first = Option.filter(R.get(firsts, entry.id), (other) => other !== one);
+    const first = Option.filter(Record.get(firsts, entry.id), (other) => other !== one);
     const problem = Option.orElse(taken(entry.id), () =>
       Option.map(first, (other) => ({
         severity: "error" as const,
@@ -302,13 +307,13 @@ const toTranslation = (
   project: Project,
   locale: Locale,
   { id, message }: Entry,
-  sources: R.ReadonlyRecord<string, string>,
+  sources: Record.ReadonlyRecord<string, string>,
 ): Translation => {
   // What a variant or a layer translates may be its parent's text, not the source.
-  const partial = R.has(project.variants, locale) || Arr.contains(project.layers, locale);
+  const partial = Record.has(project.variants, locale) || Array.contains(project.layers, locale);
   const sourceHash: Option.Option<string> = partial
     ? Option.none()
-    : Option.map(R.get(sources, id), hashSource);
+    : Option.map(Record.get(sources, id), hashSource);
   return new Translation({
     messageId: MessageId.make(id),
     locale,
@@ -357,52 +362,54 @@ export const run = Effect.fn("Migrate.run")(function* (
   }
 
   const sourceFiles = yield* readLocale(root, options, project.sourceLocale);
-  if (Arr.isReadonlyArrayEmpty(sourceFiles)) {
+  if (Array.isReadonlyArrayEmpty(sourceFiles)) {
     return yield* new MigrateError({
       details: `found no file for ${project.sourceLocale}, the source locale, at ${options.files}`,
     });
   }
-  const inProject = R.fromEntries(
-    Arr.filterMap(project.messages, ({ id, file = "" }) =>
+  const inProject = Record.fromEntries(
+    Array.filterMap(project.messages, ({ id, file = "" }) =>
       path.normalize(file) === path.normalize(catalog)
         ? Result.failVoid
         : Result.succeed([id, file] as const),
     ),
   );
   const [messages, notImported] = pick(sourceFiles, (id) =>
-    Option.map(R.get(inProject, id), (file) => ({
+    Option.map(Record.get(inProject, id), (file) => ({
       severity: "error" as const,
       details: `the message ID \`${id}\` is already in ${file}`,
     })),
   );
-  const sources = R.fromEntries(
-    Arr.map(messages, ({ id, message }) => [id, serialize(message)] as const),
+  const sources = Record.fromEntries(
+    Array.map(messages, ({ id, message }) => [id, serialize(message)] as const),
   );
 
-  const locales = Arr.filter(
-    Arr.dedupe([...config.locales, ...config.layers]),
+  const locales = Array.filter(
+    Array.dedupe([...config.locales, ...config.layers]),
     (locale) => locale !== project.sourceLocale,
   );
   const translated = yield* Effect.forEach(
     locales,
     (locale) =>
       Effect.map(readLocale(root, options, locale), (files) => {
-        const existing = Arr.map(
-          Arr.filter(project.translations, (translation) => translation.locale === locale),
+        const existing = Array.map(
+          Array.filter(project.translations, (translation) => translation.locale === locale),
           ({ messageId }): string => messageId,
         );
         const [entries, notes] = pick(files, (id) => {
-          if (!R.has(sources, id)) {
+          if (!Record.has(sources, id)) {
             return Option.some({ severity: "warning", details: "the source locale lacks it" });
           }
-          return !options.force && Arr.contains(existing, id)
+          return !options.force && Array.contains(existing, id)
             ? Option.some({ severity: "warning", details: "the project's translation is kept" })
             : Option.none();
         });
         return {
-          translations: Arr.map(entries, (entry) => toTranslation(project, locale, entry, sources)),
+          translations: Array.map(entries, (entry) =>
+            toTranslation(project, locale, entry, sources),
+          ),
           notes: [
-            ...(Arr.isReadonlyArrayEmpty(files)
+            ...(Array.isReadonlyArrayEmpty(files)
               ? [
                   {
                     severity: "warning" as const,
@@ -418,14 +425,14 @@ export const run = Effect.fn("Migrate.run")(function* (
       }),
     { concurrency: 1 },
   );
-  const translations = Arr.flatMap(translated, (one) => one.translations);
+  const translations = Array.flatMap(translated, (one) => one.translations);
   const result = {
     messages: messages.length,
     translations: translations.length,
     notes: [
       ...notesOf(sourceFiles),
       ...notImported,
-      ...Arr.flatMap(translated, ({ notes }) => notes),
+      ...Array.flatMap(translated, ({ notes }) => notes),
     ],
   };
   if (options.dryRun) return { ...result, files: [] } satisfies Migrated;
@@ -436,8 +443,9 @@ export const run = Effect.fn("Migrate.run")(function* (
       Effect.mapError(failed),
     );
   const saved = yield* Translator.save(translations, path.join(root, config.translations.dir));
+
   return {
     ...result,
-    files: [catalog, ...Arr.map(saved, (file) => path.relative(root, file))],
+    files: [catalog, ...Array.map(saved, (file) => path.relative(root, file))],
   } satisfies Migrated;
 });

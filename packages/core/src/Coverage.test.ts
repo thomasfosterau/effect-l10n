@@ -1,6 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
-import * as Arr from "effect/Array";
-import * as R from "effect/Record";
+import * as Array from "effect/Array";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { MessageId } from "./Catalog";
@@ -46,11 +46,11 @@ const chains = {
 const project = (translations: ReadonlyArray<Translation>) =>
   new Project({
     sourceLocale: locale("en"),
-    locales: Arr.map(R.keys(chains), (tag) => locale(tag)),
+    locales: Array.map(Record.keys(chains), (tag) => locale(tag)),
     layers: [locale("en-001")],
     variants: { "de-AT": locale("de"), "en-AU": locale("en-001"), "en-001": locale("en") },
-    fallbacks: R.map(chains, ([first = "en", ...rest]) =>
-      Arr.make(locale(first), ...Arr.map(rest, (tag) => locale(tag))),
+    fallbacks: Record.map(chains, ([first = "en", ...rest]) =>
+      Array.make(locale(first), ...Array.map(rest, (tag) => locale(tag))),
     ),
     messages: [
       message("colour", "Color"),
@@ -64,9 +64,14 @@ const project = (translations: ReadonlyArray<Translation>) =>
   });
 
 const counts = (translations: ReadonlyArray<Translation>, locales?: ReadonlyArray<string>) =>
-  Arr.map(make(project(translations), locales), (c) => [
-    c.locale,
-    { translated: c.translated, new: c.new, stale: c.stale, missing: c.missing },
+  Array.map(make(project(translations), locales), (coverage) => [
+    coverage.locale,
+    {
+      translated: coverage.translated,
+      new: coverage.new,
+      stale: coverage.stale,
+      missing: coverage.missing,
+    },
   ]);
 
 const german = [

@@ -6,24 +6,27 @@ import type * as Target from "@thomasfosterau/effect-l10n/compiler/Target";
 import { fallbackChain, Locale } from "@thomasfosterau/effect-l10n/Locale";
 import { params } from "@thomasfosterau/effect-l10n/messageformat/Params";
 import { parse } from "@thomasfosterau/effect-l10n/messageformat/Parser";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import { Options, targetFor } from "../WebTarget";
 
 /** A formatted part, as the emitted `.parts()` returns it. */
-export type Part = R.ReadonlyRecord<string, unknown>;
+export type Part = Record.ReadonlyRecord<string, unknown>;
 
 /** A compiled message, as the emitted module exports it. */
 export interface Compiled {
-  (params?: R.ReadonlyRecord<string, unknown>, options?: R.ReadonlyRecord<string, unknown>): string;
+  (
+    params?: Record.ReadonlyRecord<string, unknown>,
+    options?: Record.ReadonlyRecord<string, unknown>,
+  ): string;
   readonly parts: (
-    params?: R.ReadonlyRecord<string, unknown>,
-    options?: R.ReadonlyRecord<string, unknown>,
+    params?: Record.ReadonlyRecord<string, unknown>,
+    options?: Record.ReadonlyRecord<string, unknown>,
   ) => ReadonlyArray<Part>;
 }
 
@@ -37,9 +40,9 @@ const tag = Schema.decodeSync(Locale);
 /** A message to compile: its ID, its source in each locale, and its metadata. */
 export interface Source {
   readonly id: string;
-  readonly locales: R.ReadonlyRecord<string, string>;
+  readonly locales: Record.ReadonlyRecord<string, string>;
   /** The locale each locale's text is from, where it isn't its own. */
-  readonly from?: R.ReadonlyRecord<string, string>;
+  readonly from?: Record.ReadonlyRecord<string, string>;
   readonly description?: string;
 }
 
@@ -51,18 +54,19 @@ export interface Settings {
 /** The IR of a message whose first locale is its source. */
 const irMessage = Effect.fn("irMessage")(function* (source: Source) {
   const models = yield* Effect.all(
-    R.map(source.locales, (text) => parse(text)),
+    Record.map(source.locales, (text) => parse(text)),
     {
       concurrency: 1,
     },
   );
-  const first = yield* Effect.fromOption(Arr.head(R.values(models)));
+  const first = yield* Effect.fromOption(Array.head(Record.values(models)));
+
   return new Ir.Message({
     id: source.id,
     doNotTranslate: false,
-    ...R.getSomes({ description: Option.fromUndefinedOr(source.description) }),
-    params: Arr.map(params(first), (p) => new Ir.Param(p)),
-    locales: R.map(
+    ...Record.getSomes({ description: Option.fromUndefinedOr(source.description) }),
+    params: Array.map(params(first), (param) => new Ir.Param(param)),
+    locales: Record.map(
       models,
       (message, locale) =>
         new Ir.LocaleMessage({
@@ -83,19 +87,24 @@ const project = Effect.fn("project")(function* (
 ) {
   const messages = yield* Effect.forEach(
     sources,
-    (s) => Effect.map(irMessage(s), (ir) => Lowering.lowerMessage(ir, plugin)[0]),
+    (source) => Effect.map(irMessage(source), (ir) => Lowering.lowerMessage(ir, plugin)[0]),
     { concurrency: 1 },
   );
-  const locales = Arr.map(Arr.dedupe(Arr.flatMap(sources, (s) => R.keys(s.locales))), (l) =>
-    tag(l),
+
+  const locales = Array.map(
+    Array.dedupe(Array.flatMap(sources, (source) => Record.keys(source.locales))),
+    (line) => tag(line),
   );
   const sourceLocale = tag(locales[0] ?? "en");
   return new Lowering.Project({
     target: "web",
     sourceLocale,
     locales,
-    fallbacks: R.fromEntries(
-      Arr.map(locales, (l) => [l, fallbackChain(l, { source: sourceLocale })] as const),
+    fallbacks: Record.fromEntries(
+      Array.map(
+        locales,
+        (locale) => [locale, fallbackChain(locale, { source: sourceLocale })] as const,
+      ),
     ),
     messages,
     ...settings,
@@ -119,13 +128,14 @@ export const writeTree = Effect.fn("writeTree")(function* (files: Target.FileTre
   const path = yield* Path.Path;
   const dir = yield* fs.makeTempDirectoryScoped();
   yield* Effect.forEach(
-    R.toEntries(files),
+    Record.toEntries(files),
     ([file, text]) =>
       fs
         .makeDirectory(path.dirname(path.join(dir, file)), { recursive: true })
         .pipe(Effect.andThen(fs.writeFileString(path.join(dir, file), text))),
     { concurrency: 1, discard: true },
   );
+
   return dir;
 });
 
@@ -144,8 +154,9 @@ export const load = Effect.fn("load")(function* (
 ) {
   const path = yield* Path.Path;
   const dir = yield* writeTree(yield* emit(sources, options, settings));
-  const messages = yield* importFrom<R.ReadonlyRecord<string, Compiled>>(
+  const messages = yield* importFrom<Record.ReadonlyRecord<string, Compiled>>(
     path.join(dir, "messages.js"),
   );
+
   return { dir, messages };
 });

@@ -11,10 +11,10 @@ import {
   type Shared,
   shareResources,
 } from "@thomasfosterau/effect-l10n/compiler/internal/native";
-import * as Arr from "effect/Array";
-import * as Eq from "effect/Equal";
+import * as Array from "effect/Array";
+import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import { namesOfKeys } from "./names";
 import { escapeResource, formatString } from "./strings";
 
@@ -30,9 +30,9 @@ export interface Markers {
 export interface Compiled {
   readonly message: Lowering.Message;
   /** Each locale's decisions, and every resource any locale's lead to. */
-  readonly locales: R.ReadonlyRecord<string, Shared>;
+  readonly locales: Record.ReadonlyRecord<string, Shared>;
   /** Resource names by the core's key. */
-  readonly names: R.ReadonlyRecord<string, string>;
+  readonly names: Record.ReadonlyRecord<string, string>;
   /** The keys that are `<plurals>`, in every locale if in any. */
   readonly plurals: ReadonlyArray<string>;
 }
@@ -44,13 +44,19 @@ export const compile = (
   prefix: string,
 ): Compiled => {
   const locales = shareResources(message, dispatchesOf(message, options));
-  const all = Arr.flatMap(R.values(locales), ({ resources }) => resources);
+  const all = Array.flatMap(Record.values(locales), ({ resources }) => resources);
   return {
     message,
     locales,
-    names: namesOfKeys(message.id, prefix, Arr.dedupe(Arr.map(all, (r) => r.key))),
-    plurals: Arr.dedupe(
-      Arr.flatMap(all, (r) => (ResourceBody.$is("Plural")(r.body) ? [r.key] : [])),
+    names: namesOfKeys(
+      message.id,
+      prefix,
+      Array.dedupe(Array.map(all, (resource) => resource.key)),
+    ),
+    plurals: Array.dedupe(
+      Array.flatMap(all, (resource) =>
+        ResourceBody.$is("Plural")(resource.body) ? [resource.key] : [],
+      ),
     ),
   };
 };
@@ -62,15 +68,15 @@ const element = (
   attributes: string,
 ): string => {
   const name = `name="${names[resource.key] ?? resource.key}"`;
-  const takesArgs = Arr.isReadonlyArrayNonEmpty(resource.args);
+  const takesArgs = Array.isReadonlyArrayNonEmpty(resource.args);
   // A text from another language has that language's categories, in a table for this one.
   const inTable = (categories: Extract<ResourceBody, { _tag: "Plural" }>["categories"]) =>
-    Arr.flatMap(categoriesOf(locale, "cardinal"), (category) =>
+    Array.flatMap(categoriesOf(locale, "cardinal"), (category) =>
       Option.toArray(
         Option.map(
           Option.orElse(
-            Arr.findFirst(categories, (c) => c.category === category),
-            () => Arr.findFirst(categories, (c) => c.category === "other"),
+            Array.findFirst(categories, (current) => current.category === category),
+            () => Array.findFirst(categories, (current) => current.category === "other"),
           ),
           ({ format }) => ({ category, format }),
         ),
@@ -78,15 +84,15 @@ const element = (
     );
   const textOf = (format: Parameters<typeof formatString>[0]) =>
     escapeResource(formatString(format, takesArgs));
-  if (Arr.contains(plurals, resource.key)) {
+  if (Array.contains(plurals, resource.key)) {
     const items = ResourceBody.$match(resource.body, {
       // Android's lint has a locale without one of its categories as an error.
       Text: ({ format }) =>
-        Arr.map(categoriesOf(locale, "cardinal"), (category) => ({ category, format })),
+        Array.map(categoriesOf(locale, "cardinal"), (category) => ({ category, format })),
       Plural: ({ categories }) => inTable(categories),
     });
-    return `    <plurals ${name}${attributes}>\n${Arr.join(
-      Arr.map(
+    return `    <plurals ${name}${attributes}>\n${Array.join(
+      Array.map(
         items,
         ({ category, format }) => `        <item quantity="${category}">${textOf(format)}</item>\n`,
       ),
@@ -105,10 +111,12 @@ const comment = (text: string): string => `    <!-- ${text.replaceAll(/-(?=-|$)/
 /** Whether a message's text is only in the default table, because it is the same everywhere. */
 const isUntranslated = ({ message, locales }: Compiled, sourceLocale: string): boolean => {
   const bodies = (locale: string) =>
-    Arr.map(locales[locale]?.resources ?? [], ({ key, body }) => ({ key, body }));
+    Array.map(locales[locale]?.resources ?? [], ({ key, body }) => ({ key, body }));
   return (
     message.doNotTranslate &&
-    Arr.every(R.keys(locales), (locale) => Eq.equals(bodies(locale), bodies(sourceLocale)))
+    Array.every(Record.keys(locales), (locale) =>
+      Equal.equals(bodies(locale), bodies(sourceLocale)),
+    )
   );
 };
 
@@ -126,27 +134,29 @@ const table = (
       `    <!-- The localization this table is for, and its plural categories, which the accessors read. -->
     <string name="${name}">${locale}</string>
     <plurals name="${categories}">
-${Arr.join(
-  Arr.map(
+${Array.join(
+  Array.map(
     categoriesOf(locale, "cardinal"),
     (category) => `        <item quantity="${category}">${category}</item>\n`,
   ),
   "",
 )}    </plurals>\n`,
   });
-  const entries = Arr.map(compiled, (each) => {
+  const entries = Array.map(compiled, (each) => {
     const untranslated = isUntranslated(each, sourceLocale);
     if (untranslated && !isDefault) return "";
     const attributes = untranslated ? ' translatable="false"' : "";
-    return `${Option.match(commentOf(each.message), { onNone: () => "", onSome: comment })}${Arr.join(
-      Arr.map(each.locales[locale]?.resources ?? [], (r) => element(each, r, locale, attributes)),
+    return `${Option.match(commentOf(each.message), { onNone: () => "", onSome: comment })}${Array.join(
+      Array.map(each.locales[locale]?.resources ?? [], (resource) =>
+        element(each, resource, locale, attributes),
+      ),
       "",
     )}`;
   });
   return `<?xml version="1.0" encoding="utf-8"?>
 <!-- Generated by effect-l10n. Do not edit. -->
 <resources>
-${localization}${Arr.join(entries, "")}</resources>
+${localization}${Array.join(entries, "")}</resources>
 `;
 };
 
@@ -154,8 +164,8 @@ const localesConfig = (locales: ReadonlyArray<string>): string =>
   `<?xml version="1.0" encoding="utf-8"?>
 <!-- Generated by effect-l10n. Do not edit. -->
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
-${Arr.join(
-  Arr.map(locales, (locale) => `    <locale android:name="${locale}" />\n`),
+${Array.join(
+  Array.map(locales, (locale) => `    <locale android:name="${locale}" />\n`),
   "",
 )}</locale-config>
 `;
@@ -165,20 +175,20 @@ export const resourceFiles = (
   project: Lowering.Project,
   compiled: ReadonlyArray<Compiled>,
   options: { readonly file: string; readonly markers: Option.Option<Markers> },
-): R.ReadonlyRecord<string, string> => {
+): Record.ReadonlyRecord<string, string> => {
   const source: string = project.sourceLocale;
   const file = (qualifier: string) => `res/values${qualifier}/${options.file}.xml`;
   const tableOf = (locale: string, isDefault: boolean) =>
     table(compiled, options.markers, source, locale, isDefault);
   // Android takes the default table to be English when it matches the
   // user's languages, so any other source language also has its own.
-  const labelled = Arr.filter(
+  const labelled = Array.filter(
     project.locales,
     (locale) => locale !== source || new Intl.Locale(locale).language !== "en",
   );
-  return R.fromEntries([
+  return Record.fromEntries([
     [file(""), tableOf(source, true)] as const,
-    ...Arr.map(
+    ...Array.map(
       labelled,
       (locale) => [file(`-${Locale.androidQualifier(locale)}`), tableOf(locale, false)] as const,
     ),

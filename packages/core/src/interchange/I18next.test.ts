@@ -1,8 +1,8 @@
 import { assert, describe, it } from "@effect/vitest";
 import { failingSeeds } from "@thomasfosterau/effect-l10n-testing";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import { parse } from "../messageformat/Parser";
 import * as Serializer from "../messageformat/Serializer";
@@ -14,11 +14,11 @@ const encode = Schema.encodeSync(Schema.fromJsonString(Schema.Json));
 const read = (json: Schema.JsonObject, options: Partial<I18next.Options> = {}) =>
   Effect.map(I18next.read(encode(json), { locale: "en", ...options }), (imported) => ({
     ...imported,
-    texts: R.fromEntries(
-      Arr.map(imported.entries, ({ key, message }) => [key, Serializer.serialize(message)]),
+    texts: Record.fromEntries(
+      Array.map(imported.entries, ({ key, message }) => [key, Serializer.serialize(message)]),
     ),
-    warnings: Arr.flatMap(imported.entries, ({ warnings }) => warnings),
-    failures: Arr.map(imported.failures, ({ key, reason }) => [key, reason._tag]),
+    warnings: Array.flatMap(imported.entries, ({ warnings }) => warnings),
+    failures: Array.map(imported.failures, ({ key, reason }) => [key, reason._tag]),
   }));
 
 /** Whether every message that a source gives has no errors, and reads back as it was written. */
@@ -37,12 +37,12 @@ const isValid = (source: string) =>
             return Effect.map(
               Effect.orDie(parse(text)),
               (again) =>
-                Arr.isReadonlyArrayEmpty(check(again)) && Serializer.serialize(again) === text,
+                Array.isReadonlyArrayEmpty(check(again)) && Serializer.serialize(again) === text,
             );
           },
           { concurrency: 1 },
         ),
-        (results) => Arr.every(results, (valid) => valid),
+        (results) => Array.every(results, (valid) => valid),
       ),
   );
 
@@ -55,7 +55,7 @@ describe("I18next.read", () => {
         missing: null,
       });
       assert.deepStrictEqual(
-        Arr.map(entries, ({ key, id }) => [key, id]),
+        Array.map(entries, ({ key, id }) => [key, id]),
         [
           ["nav.sign-in", "nav.sign_in"],
           ["steps.0", "steps.m_0"],
@@ -113,7 +113,7 @@ describe("I18next.read", () => {
         invite:
           ".input {$context :string}\n.input {$count :number}\n.match $context $count\nmale one {{one}}\nmale * {{men}}\n* one {{one}}\n* * {{others}}",
       });
-      assert.deepStrictEqual(R.keys((yield* read(forms)).texts), ["invite", "invite_male"]);
+      assert.deepStrictEqual(Record.keys((yield* read(forms)).texts), ["invite", "invite_male"]);
     }),
   );
 

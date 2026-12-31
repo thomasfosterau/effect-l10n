@@ -2,7 +2,7 @@ import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { memoryLayer } from "@thomasfosterau/effect-l10n-testing";
 import { assert, describe, it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -32,19 +32,23 @@ describe("load", () => {
           .expect({
             locales: loaded.locales,
             fallbacks: loaded.fallbacks,
-            messages: Arr.map(loaded.messages, (m) => ({
-              id: m.id,
-              file: m.file,
-              parsed: m.model !== undefined,
-              description: m.message.description,
+            messages: Array.map(loaded.messages, (message) => ({
+              id: message.id,
+              file: message.file,
+              parsed: message.model !== undefined,
+              description: message.message.description,
             })),
-            translations: Arr.map(loaded.translations, (t) => [t.locale, t.messageId, t.state]),
-            diagnostics: Arr.map(loaded.diagnostics, (d) => ({
-              code: d.code,
-              severity: d.severity,
-              file: d.file,
-              messageId: d.messageId,
-              locale: d.locale,
+            translations: Array.map(loaded.translations, (translation) => [
+              translation.locale,
+              translation.messageId,
+              translation.state,
+            ]),
+            diagnostics: Array.map(loaded.diagnostics, (diagnostic) => ({
+              code: diagnostic.code,
+              severity: diagnostic.severity,
+              file: diagnostic.file,
+              messageId: diagnostic.messageId,
+              locale: diagnostic.locale,
             })),
           })
           .toMatchSnapshot();
@@ -54,7 +58,10 @@ describe("load", () => {
     scoped.effect("points parse errors at the message's span", () =>
       Effect.gen(function* () {
         const loaded = yield* load(root);
-        const broken = Arr.findFirst(loaded.diagnostics, (d) => d.messageId === "checkout.broken");
+        const broken = Array.findFirst(
+          loaded.diagnostics,
+          (diagnostic) => diagnostic.messageId === "checkout.broken",
+        );
         assert.isTrue(Option.isSome(broken) && "span" in broken.value.reason);
       }),
     );
@@ -76,19 +83,22 @@ describe("load", () => {
     scoped.effect("serves pseudo-locales whose translations are valid", () =>
       Effect.gen(function* () {
         const loaded = yield* load(root);
-        assert.strictEqual(Arr.join(loaded.locales, " "), "en de pl en-XA ar-XB");
-        assert.strictEqual(Arr.join(loaded.fallbacks["ar-XB"] ?? [], " "), "ar-XB en");
-        const translatable = Arr.filter(
+        assert.strictEqual(Array.join(loaded.locales, " "), "en de pl en-XA ar-XB");
+        assert.strictEqual(Array.join(loaded.fallbacks["ar-XB"] ?? [], " "), "ar-XB en");
+        const translatable = Array.filter(
           loaded.messages,
-          (m) => m.model !== undefined && m.message.doNotTranslate !== true,
+          (message) => message.model !== undefined && message.message.doNotTranslate !== true,
         );
-        const findings = Arr.map(["en-XA", "ar-XB"], (locale) => {
-          const pseudo = Arr.filter(loaded.translations, (t) => t.locale === locale);
-          assert.deepStrictEqual(
-            Arr.map(pseudo, (t) => t.messageId),
-            Arr.map(translatable, (m) => m.id),
+        const findings = Array.map(["en-XA", "ar-XB"], (locale) => {
+          const pseudo = Array.filter(
+            loaded.translations,
+            (translation) => translation.locale === locale,
           );
-          return Arr.flatMap(Arr.zip(translatable, pseudo), ([source, translation]) =>
+          assert.deepStrictEqual(
+            Array.map(pseudo, (translation) => translation.messageId),
+            Array.map(translatable, (projectMessage) => projectMessage.id),
+          );
+          return Array.flatMap(Array.zip(translatable, pseudo), ([source, translation]) =>
             source.model === undefined
               ? []
               : validate(
@@ -102,8 +112,12 @@ describe("load", () => {
                 ),
           );
         });
-        assert.isFalse(Arr.some(Arr.flatten(findings), (d) => d.severity === "error"));
-        assert.isFalse(Arr.some(loaded.diagnostics, (d) => d.locale === "en-XA"));
+        assert.isFalse(
+          Array.some(Array.flatten(findings), (diagnostic) => diagnostic.severity === "error"),
+        );
+        assert.isFalse(
+          Array.some(loaded.diagnostics, (diagnostic) => diagnostic.locale === "en-XA"),
+        );
       }),
     );
   });
@@ -136,7 +150,12 @@ describe("load", () => {
       Effect.gen(function* () {
         const { diagnostics } = yield* load(requiresReview);
         assert.deepStrictEqual(
-          Arr.map(diagnostics, (d) => [d.code, d.severity, d.file, d.messageId]),
+          Array.map(diagnostics, (diagnostic) => [
+            diagnostic.code,
+            diagnostic.severity,
+            diagnostic.file,
+            diagnostic.messageId,
+          ]),
           [["unreviewed-translation", "error", "translations/de.json", "terms"]],
         );
       }),
@@ -155,7 +174,13 @@ describe("load", () => {
       Effect.gen(function* () {
         const { diagnostics } = yield* load(strays);
         assert.deepStrictEqual(
-          Arr.map(diagnostics, (d) => [d.code, d.severity, d.file, d.locale, d.messageId]),
+          Array.map(diagnostics, (diagnostic) => [
+            diagnostic.code,
+            diagnostic.severity,
+            diagnostic.file,
+            diagnostic.locale,
+            diagnostic.messageId,
+          ]),
           [
             ["unknown-locale", "error", "translations/swiss.json", "de-CH", undefined],
             ["duplicate-translation", "warning", "translations/de.json", "de", "greeting"],
@@ -164,7 +189,7 @@ describe("load", () => {
           ],
         );
         assert.deepStrictEqual(
-          Arr.map(Arr.take(diagnostics, 2), (d) => d.reason.message),
+          Array.map(Array.take(diagnostics, 2), (diagnostic) => diagnostic.reason.message),
           [
             "The config doesn't list this locale; it lists en, de, de-x-informal",
             "Already translated in translations/app/de.json, which is used instead",

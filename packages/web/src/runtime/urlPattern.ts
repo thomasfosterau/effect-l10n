@@ -7,35 +7,36 @@ import { base } from "./urlBase";
 // modifier and no value drops, with the `/` before it, as URLPattern's
 // implicit prefix does; so does a `{...}?` block that misses a group.
 const fill = (pattern: string, groups: Readonly<Record<string, string | undefined>>): string => {
-  let i = 0;
+  let position = 0;
   let index = 0;
-  const modifier = (): string => ("?*+".includes(pattern[i] || " ") ? pattern[i++]! : "");
+  const modifier = (): string =>
+    "?*+".includes(pattern[position] || " ") ? pattern[position++]! : "";
   const regexp = (): void => {
     let depth = 0;
     do {
-      if (pattern[i] === "\\") i++;
-      else if (pattern[i] === "(") depth++;
-      else if (pattern[i] === ")") depth--;
-      i++;
-    } while (depth > 0 && i < pattern.length);
+      if (pattern[position] === "\\") position++;
+      else if (pattern[position] === "(") depth++;
+      else if (pattern[position] === ")") depth--;
+      position++;
+    } while (depth > 0 && position < pattern.length);
   };
   const sequence = (close?: string): { readonly out: string; readonly complete: boolean } => {
     let out = "";
     let complete = true;
     let slash = false;
-    while (i < pattern.length && pattern[i] !== close) {
-      const ch = pattern[i];
+    while (position < pattern.length && pattern[position] !== close) {
+      const ch = pattern[position];
       let key: string;
       if (ch === "\\") {
-        out += pattern[i + 1];
-        i += 2;
+        out += pattern[position + 1];
+        position += 2;
         slash = false;
         continue;
       }
       if (ch === "{") {
-        i++;
+        position++;
         const inner = sequence("}");
-        i++;
+        position++;
         const optional = modifier() !== "";
         if (inner.complete || !optional) {
           out += inner.out;
@@ -45,19 +46,19 @@ const fill = (pattern: string, groups: Readonly<Record<string, string | undefine
         continue;
       }
       if (ch === ":") {
-        const name = /^:([\p{ID_Start}$_][\p{ID_Continue}$‌‍]*)/u.exec(pattern.slice(i))!;
+        const name = /^:([\p{ID_Start}$_][\p{ID_Continue}$‌‍]*)/u.exec(pattern.slice(position))!;
         key = name[1]!;
-        i += name[0].length;
-        if (pattern[i] === "(") regexp();
+        position += name[0].length;
+        if (pattern[position] === "(") regexp();
       } else if (ch === "(") {
         regexp();
         key = String(index++);
       } else if (ch === "*") {
-        i++;
+        position++;
         key = String(index++);
       } else {
         out += ch;
-        i++;
+        position++;
         slash = ch === "/";
         continue;
       }
@@ -128,7 +129,7 @@ export const localizeUrl = (url: string | URL, options?: { readonly locale?: Loc
   for (const route of routes()) {
     const found = route.canonical.exec({ pathname: next.pathname });
     if (found === null) continue;
-    const localized = route.localized.find(([l]) => l === locale);
+    const localized = route.localized.find(([line]) => line === locale);
     next.pathname = fill(
       localized === undefined ? route.pattern : localized[1],
       found.pathname.groups,

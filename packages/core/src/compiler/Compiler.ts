@@ -6,7 +6,7 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -18,7 +18,7 @@ import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
 import * as Queue from "effect/Queue";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Ref from "effect/Ref";
 import type * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
@@ -149,11 +149,11 @@ export class BuildResult extends Schema.Class<BuildResult, { readonly brand: uni
   }
   /** Every finding: the project's, then each target's. */
   get all(): ReadonlyArray<Diagnostic> {
-    return [...this.diagnostics, ...Arr.flatMap(this.targets, (t) => t.diagnostics)];
+    return [...this.diagnostics, ...Array.flatMap(this.targets, (target) => target.diagnostics)];
   }
   /** Whether no finding is an error. */
   get ok(): boolean {
-    return !Arr.some(this.all, (d) => d.severity === "error");
+    return !Array.some(this.all, (diagnostic) => diagnostic.severity === "error");
   }
 }
 
@@ -247,22 +247,22 @@ const override = (
   const { outDir, targets } = options;
   const withOutDir = outDir === undefined ? config : { ...config, outDir };
   if (targets === undefined) return Effect.succeed(withOutDir);
-  const names = Arr.map(config.targets, (t) => t.target);
+  const names = Array.map(config.targets, (target) => target.target);
   return Option.match(
-    Arr.findFirst(targets, (name) => !Arr.contains(names, name)),
+    Array.findFirst(targets, (name) => !Array.contains(names, name)),
     {
       onSome: (name) =>
         Effect.fail(
           new ConfigError({
             file,
-            details: `there is no target named ${name}; the config has ${Arr.isArrayEmpty(names) ? "none" : Arr.join(names, ", ")}`,
+            details: `there is no target named ${name}; the config has ${Array.isArrayEmpty(names) ? "none" : Array.join(names, ", ")}`,
           }),
         ),
       onNone: () =>
         Effect.succeed({
           ...withOutDir,
           usedIn: [],
-          targets: Arr.filter(config.targets, (t) => Arr.contains(targets, t.target)),
+          targets: Array.filter(config.targets, (target) => Array.contains(targets, target.target)),
         }),
     },
   );
@@ -320,7 +320,7 @@ const make = Effect.fnUntraced(function* (options: {
       const previous = Option.getOrElse(HashMap.get(targets, target.name), () =>
         HashMap.empty<string, Lowered>(),
       );
-      const entries = Arr.map(ir.messages, (message): readonly [string, Lowered] => {
+      const entries = Array.map(ir.messages, (message): readonly [string, Lowered] => {
         const key = Schema.encodeSync(CacheKey)([target.capabilities, message]);
         return [
           key,
@@ -330,7 +330,7 @@ const make = Effect.fnUntraced(function* (options: {
         ];
       });
       return [
-        Arr.map(entries, ([, lowered]) => lowered),
+        Array.map(entries, ([, lowered]) => lowered),
         HashMap.set(targets, target.name, HashMap.fromIterable(entries)),
       ] as const;
     });
@@ -364,13 +364,14 @@ const make = Effect.fnUntraced(function* (options: {
       const project = Lowering.project(
         ir,
         plugin.name,
-        Arr.map(lowered, ([m]) => m),
+        Array.map(lowered, ([message]) => message),
       );
       const emitted = yield* plugin
         .emit(project, decoded)
         .pipe(Effect.mapError((error) => error.details));
-      const checked = Arr.flatMap(lowered, ([message]) =>
-        Arr.flatMap(plugin.check?.(message, decoded) ?? [], ({ locale, feature }) =>
+
+      const checked = Array.flatMap(lowered, ([message]) =>
+        Array.flatMap(plugin.check?.(message, decoded) ?? [], ({ locale, feature }) =>
           Option.toArray(
             report(overrides, "error", new UnsupportedFeature({ target: plugin.name, feature }), {
               messageId: message.id,
@@ -382,7 +383,7 @@ const make = Effect.fnUntraced(function* (options: {
       );
       return targetResult(entry, {
         files: emitted,
-        diagnostics: [...Arr.flatMap(lowered, ([, d]) => d), ...checked],
+        diagnostics: [...Array.flatMap(lowered, ([, diagnostics]) => diagnostics), ...checked],
       });
     },
     (effect, _ir, entry) =>
@@ -400,6 +401,7 @@ const make = Effect.fnUntraced(function* (options: {
     const targets = yield* Effect.forEach(config.targets, (entry) => runTarget(ir, entry), {
       concurrency: "unbounded",
     });
+
     return new BuildResult({ project, targets });
   });
 
@@ -424,8 +426,8 @@ const make = Effect.fnUntraced(function* (options: {
           Effect.orElseSucceed((): ReadonlyArray<string> => []),
         )
       : [];
-    const current = Arr.sort(R.keys(target.files), Order.String);
-    const removed = Arr.filter(previous, (file) => !Arr.contains(current, file));
+    const current = Array.sort(Record.keys(target.files), Order.String);
+    const removed = Array.filter(previous, (file) => !Array.contains(current, file));
     const removedPaths = yield* Effect.forEach(
       removed,
       (file) => Effect.map(resolveManifestEntry(file), (full) => [file, full] as const),
@@ -462,8 +464,8 @@ const make = Effect.fnUntraced(function* (options: {
       Effect.mapError(outputError(manifestFile)),
     );
     if (
-      !Arr.isArrayEmpty(written) ||
-      !Arr.isArrayEmpty(removed) ||
+      !Array.isArrayEmpty(written) ||
+      !Array.isArrayEmpty(removed) ||
       previous.length !== current.length
     ) {
       yield* fs
@@ -473,6 +475,7 @@ const make = Effect.fnUntraced(function* (options: {
           Effect.mapError(outputError(manifestFile)),
         );
     }
+
     return new TargetResult({
       target: target.target,
       directory: target.directory,
@@ -497,25 +500,25 @@ const make = Effect.fnUntraced(function* (options: {
   const list = (pattern: string) =>
     Effect.map(
       fs.glob(pattern, { root, exclude: ["**/node_modules/**", "**/*.d.ts"] }),
-      Arr.map((file) => path.resolve(root, file)),
+      Array.map((file) => path.resolve(root, file)),
     );
   const listAll = (patterns: ReadonlyArray<string>) =>
-    Effect.map(Effect.forEach(patterns, list, { concurrency: 1 }), Arr.flatten);
+    Effect.map(Effect.forEach(patterns, list, { concurrency: 1 }), Array.flatten);
 
   /** The app's code: what `usedIn` matches, less the catalogs, output and declarations. */
   const readUsedIn = Effect.fnUntraced(
     function* () {
       const catalogs = yield* listAll(config.catalogs);
-      const matched = Arr.dedupe(yield* listAll(config.usedIn));
-      const code = Arr.filter(
-        Arr.difference(matched, catalogs),
+      const matched = Array.dedupe(yield* listAll(config.usedIn));
+      const code = Array.filter(
+        Array.difference(matched, catalogs),
         (file) => !file.startsWith(`${output}${path.sep}`),
       );
       return yield* Effect.forEach(code, (file) => fs.readFileString(file), { concurrency: 8 });
     },
     Effect.mapError((error) => new ConfigError({ details: `usedIn: ${error.message}` })),
     Effect.filterOrFail(
-      Arr.isReadonlyArrayNonEmpty,
+      Array.isReadonlyArrayNonEmpty,
       () => new ConfigError({ details: "usedIn matches no files" }),
     ),
     Effect.mapError((reason) => new CompileError({ reason })),
@@ -523,7 +526,7 @@ const make = Effect.fnUntraced(function* (options: {
 
   /** What each target's code calls a message, if every target can say. */
   const accessors = Option.all(
-    Arr.map(config.targets, ({ options: encoded, plugin }) => {
+    Array.map(config.targets, ({ options: encoded, plugin }) => {
       if (!isTarget(plugin) || plugin.accessors === undefined) return Option.none();
       const { accessors: of } = plugin;
       return Option.map(
@@ -535,16 +538,17 @@ const make = Effect.fnUntraced(function* (options: {
 
   const withUnused = Effect.fn("Compiler.withUnused")(function* (project: Project) {
     if (
-      Arr.isReadonlyArrayEmpty(config.usedIn) ||
+      Array.isReadonlyArrayEmpty(config.usedIn) ||
       Option.isNone(accessors) ||
       overrides["unused-message"] === "off"
     ) {
       return project;
     }
     const unused = unusedMessages(yield* readUsedIn(), project.messages, ({ id }) =>
-      Arr.flatMap(accessors.value, (of) => of(id)),
+      Array.flatMap(accessors.value, (of) => of(id)),
     );
-    const found = Arr.flatMap(unused, ({ id, file }) =>
+
+    const found = Array.flatMap(unused, ({ id, file }) =>
       Option.toArray(
         report(overrides, "warning", new UnusedMessage({}), {
           messageId: id,
@@ -568,6 +572,7 @@ const make = Effect.fnUntraced(function* (options: {
       (target) => (target.emitted ? write(target) : Effect.succeed(target)),
       { concurrency: 1 },
     );
+
     return new BuildResult({ project: result.project, targets });
   }).pipe(Effect.withSpan("Compiler.build"));
 

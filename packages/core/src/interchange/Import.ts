@@ -4,7 +4,7 @@
  *
  * @since 0.3.0
  */
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Schema from "effect/Schema";
 import type * as DataModel from "../messageformat/DataModel";
 import { InvalidSyntax, UnsupportedFeature } from "./MessageFormat1Error";
@@ -114,4 +114,4 @@ const segmentOf = (segment: string): string => {
  * @category converting
  * @since 0.3.0
  */
-export const idOf = (key: string): string => Arr.join(Arr.map(key.split("."), segmentOf), ".");
+export const idOf = (key: string): string => Array.join(Array.map(key.split("."), segmentOf), ".");
