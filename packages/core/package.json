@@ -62,6 +62,10 @@
       "types": "./dist/Diagnostic.d.ts",
       "default": "./dist/Diagnostic.js"
     },
+    "./Exchange": {
+      "types": "./dist/Exchange.d.ts",
+      "default": "./dist/Exchange.js"
+    },
     "./Locale": {
       "types": "./dist/Locale.d.ts",
       "default": "./dist/Locale.js"
@@ -245,6 +249,10 @@
     "./cli/Cli": {
       "types": "./dist/cli/Cli.d.ts",
       "default": "./dist/cli/Cli.js"
+    },
+    "./cli/Documents": {
+      "types": "./dist/cli/Documents.d.ts",
+      "default": "./dist/cli/Documents.js"
     },
     "./cli/Flat": {
       "types": "./dist/cli/Flat.d.ts",

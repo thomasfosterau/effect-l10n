@@ -14,6 +14,11 @@ export * as Cli from "./Cli";
 /**
  * @since 0.3.0
  */
+export * as Documents from "./Documents";
+
+/**
+ * @since 0.3.0
+ */
 export * as Flat from "./Flat";
 
 /**

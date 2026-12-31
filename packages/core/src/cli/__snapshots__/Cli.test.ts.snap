@@ -28,8 +28,8 @@ SUBCOMMANDS
   review       Record that a person has reviewed translations as they are, so that they can ship
   status       Count each locale's translations: current, new, stale and missing
   sync         Record what each translation was made from, where its file doesn't say, so that later changes show it as stale
-  export       Write each locale's texts as flat JSON, message ID to text, for translation tools
-  import       Read translations back from flat JSON files, keeping those whose text hasn't changed as they are
+  export       Write each locale's texts for translation tools: in the config's exchange format for the files' extension, or as flat JSON, message ID to text
+  import       Read translations back from the files \`export\` wrote, keeping those that haven't changed as they are
   migrate      Import another library's messages: a catalog from the source locale's files, and translations from the others'"
 `;
 
@@ -66,7 +66,7 @@ EXAMPLES
 
 exports[`effect-l10n > documents every command in --help > effect-l10n export 1`] = `
 "DESCRIPTION
-  Write each locale's texts as flat JSON, message ID to text, for translation tools
+  Write each locale's texts for translation tools: in the config's exchange format for the files' extension, or as flat JSON, message ID to text
 
 USAGE
   effect-l10n export [flags] <files>
@@ -88,12 +88,15 @@ GLOBAL FLAGS
 
 EXAMPLES
   # Write flat/en.json, flat/de.json and so on
-  effect-l10n export 'flat/{locale}.json'"
+  effect-l10n export 'flat/{locale}.json'
+
+  # Write XLIFF, with \`xliff2()\` in the config's \`exchange\`
+  effect-l10n export 'xliff/{locale}.xlf'"
 `;
 
 exports[`effect-l10n > documents every command in --help > effect-l10n import 1`] = `
 "DESCRIPTION
-  Read translations back from flat JSON files, keeping those whose text hasn't changed as they are
+  Read translations back from the files \`export\` wrote, keeping those that haven't changed as they are
 
 USAGE
   effect-l10n import [flags] <files>
@@ -102,7 +105,7 @@ ARGUMENTS
   files string    The files, relative to --cwd, with {locale} in the path
 
 FLAGS
-  --state choice    What new and changed translations become (default: translated) (choices: new, translated, reviewed, final)
+  --state choice    What new and changed translations become, unless the file says (default: translated) (choices: new, translated, reviewed, final)
   --dry-run         Say what would be imported, but write nothing
 
 INHERITED FLAGS

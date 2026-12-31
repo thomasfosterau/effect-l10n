@@ -2,7 +2,9 @@ import { memoryLayer } from "@thomasfosterau/effect-l10n-testing";
 import { defineConfig } from "../Config";
 import { debug, target as debugTarget } from "../compiler/Debug";
 import { make } from "../compiler/Target";
+import { ExchangeError, type Format, type Progress } from "../Exchange";
 import * as Message from "../Message";
+import { Pattern } from "../messageformat/DataModel";
 import { JsonDiagnostic } from "../Report";
 import { File, hashContext, hashSource } from "../Translation";
 import { type Exports, ModuleLoader, ModuleLoadError } from "../ModuleLoader";
@@ -170,6 +172,70 @@ const reviewedApp = (messages: Exports) =>
     },
     messages,
   ).modules;
+
+const StubCase = Schema.Struct({
+  id: Schema.String,
+  source: Pattern,
+  target: Schema.OptionFromNullOr(Pattern),
+  state: Schema.OptionFromNullOr(Schema.Literals(["new", "translated", "reviewed", "final"])),
+});
+const StubUnit = Schema.Struct({
+  id: Schema.String,
+  source: Schema.String,
+  structure: Schema.String,
+  isStale: Schema.Boolean,
+  notes: Schema.Array(Schema.Struct({ category: Schema.String, text: Schema.String })),
+  cases: Schema.Array(StubCase),
+});
+type StubUnit = typeof StubUnit.Type;
+const StubJson = Schema.fromJsonString(
+  Schema.toCodecJson(
+    Schema.Struct({
+      sourceLocale: Schema.String,
+      locale: Schema.String,
+      units: Schema.Array(StubUnit),
+    }),
+  ),
+);
+const encodeStub = Schema.encodeSync(StubJson);
+const decodeStub = Schema.decodeEffect(StubJson);
+
+/** An exchange format that writes the document as JSON. */
+const stubFormat: Format = {
+  name: "stub",
+  extensions: [".json5"],
+  write: (document) => Effect.sync(() => encodeStub(document)),
+  read: (text) =>
+    decodeStub(text).pipe(
+      Effect.mapBoth({
+        onFailure: ({ message }) => new ExchangeError({ details: message }),
+        onSuccess: (document) => ({ ...document, problems: [] }),
+      }),
+    ),
+};
+
+/** A current translation, as its file has it. */
+const entry = (source: string, state: "new" | "translated" | "reviewed", from: string) => ({
+  source,
+  state,
+  sourceHash: hashSource(from),
+  contextHash: hashContext(),
+});
+
+/** A translator's text for one message, in a state if the tool has them. */
+const translate =
+  (id: string, text: string, state: Option.Option<Progress> = Option.none()) =>
+  (unit: StubUnit): StubUnit =>
+    unit.id === id
+      ? {
+          ...unit,
+          cases: Array.map(unit.cases, (one) => ({
+            ...one,
+            target: Option.some([text]),
+            state,
+          })),
+        }
+      : unit;
 
 const Findings = Schema.fromJsonString(Schema.Array(JsonDiagnostic));
 
@@ -1008,8 +1074,176 @@ describe("effect-l10n", () => {
       ] as const)("fails for %j", ([args, message]) =>
         Effect.gen(function* () {
           const { exit, stderr } = yield* cli(args, app);
-          assert.deepStrictEqual(failure(exit), Option.some("FlatError"));
+          assert.deepStrictEqual(failure(exit), Option.some("ExchangeError"));
           assert.include(stderr, message);
+        }),
+      );
+    });
+
+    describe("export and import in an exchange format", () => {
+      const files = "tool/{locale}.json5";
+      const base = project(
+        {
+          sourceLocale: "en",
+          locales: ["en", "de", "de-AT"],
+          variants: { "de-AT": "de" },
+          catalogs: ["src/**/*.messages.ts"],
+          exchange: [stubFormat],
+        },
+        {
+          brand: Message.make("Acme", { doNotTranslate: true }),
+          bye: Message.make("Goodbye"),
+          greeting: Message.make("Hello, {$name}!", { description: "On the home page" }),
+          save: Message.make("Save"),
+        },
+      );
+      const german = {
+        bye: entry("Tschüss", "translated", "Bye"),
+        greeting: entry("Hallo, {$name}!", "reviewed", "Hello, {$name}!"),
+      };
+      const app = {
+        modules: base.modules,
+        files: {
+          ...base.files,
+          "/app/translations/de.json": encodeFile({ locale: "de", messages: german }),
+        },
+      };
+
+      /** Exports, changes de's units as a translator would, and imports them. */
+      const roundTrip = Effect.fnUntraced(function* (
+        change: (unit: StubUnit) => StubUnit,
+        locale = "de",
+      ) {
+        const exported = yield* cli(["export", files], app);
+        assert.isTrue(Exit.isSuccess(exported.exit), exported.stderr);
+        const file = `/app/tool/${locale}.json5`;
+        const document = yield* Effect.flatMap(exported.fs.readFileString(file), decodeStub);
+        yield* exported.fs.writeFileString(
+          file,
+          encodeStub({ ...document, units: Array.map(document.units, change) }),
+        );
+        return yield* cli(["import", files], { modules: app.modules });
+      });
+
+      scoped.effect(
+        "writes every message to translate, and imports nothing if they come back",
+        () =>
+          Effect.gen(function* () {
+            const { exit, stderr, fs } = yield* cli(["export", files], app);
+            assert.isTrue(Exit.isSuccess(exit), stderr);
+            assert.include(stderr, "Exported 3 messages and 2 translations, 2 files written.");
+            assert.isFalse(yield* fs.exists("/app/tool/en.json5"));
+            const { units } = yield* Effect.flatMap(
+              fs.readFileString("/app/tool/de.json5"),
+              decodeStub,
+            );
+            assert.deepStrictEqual(
+              Array.map(units, ({ id, isStale, cases }) => [
+                id,
+                isStale,
+                Array.flatMap(cases, ({ state }) => Option.toArray(state)),
+              ]),
+              [
+                ["bye", true, []],
+                ["greeting", false, ["reviewed"]],
+                ["save", false, []],
+              ],
+            );
+            assert.deepStrictEqual(units[1]?.notes, [
+              { category: "description", text: "On the home page" },
+            ]);
+            const back = yield* cli(["import", files], { modules: app.modules });
+            assert.isTrue(Exit.isSuccess(back.exit), back.stderr);
+            assert.include(back.stderr, "Imported 0 translations, 0 files written");
+            assert.deepStrictEqual(yield* messagesIn("de.json"), german);
+          }),
+      );
+
+      scoped.effect("takes a translation's state from its file, or from --state", () =>
+        Effect.gen(function* () {
+          const first = yield* roundTrip(translate("save", "Speichern", Option.some("final")));
+          assert.isTrue(Exit.isSuccess(first.exit), first.stderr);
+          assert.deepStrictEqual((yield* messagesIn("de.json"))["save"], {
+            ...entry("Speichern", "translated", "Save"),
+            state: "final",
+          });
+          yield* roundTrip(translate("save", "Sichern"));
+          assert.deepStrictEqual(
+            (yield* messagesIn("de.json"))["save"],
+            entry("Sichern", "translated", "Save"),
+          );
+        }),
+      );
+
+      scoped.effect("moves the same text's state on, but never back", () =>
+        Effect.gen(function* () {
+          const text = "Tschüss";
+          // A stale one that a translator says still fits is current again.
+          yield* roundTrip(translate("bye", text, Option.some("reviewed")));
+          assert.deepStrictEqual(yield* messagesIn("de.json"), {
+            ...german,
+            bye: entry(text, "reviewed", "Goodbye"),
+          });
+        }),
+      );
+
+      scoped.effect("leaves the same text alone when the tool gives it an earlier state", () =>
+        Effect.gen(function* () {
+          const { stderr } = yield* roundTrip((unit) => ({
+            ...unit,
+            cases: Array.map(unit.cases, (one) => ({
+              ...one,
+              state: Option.map(one.state, () => "translated" as const),
+            })),
+          }));
+          assert.include(stderr, "Imported 0 translations");
+          assert.deepStrictEqual(yield* messagesIn("de.json"), german);
+        }),
+      );
+
+      scoped.effect("gives a variant no translation that is only what it shows anyway", () =>
+        Effect.gen(function* () {
+          const { stderr, fs } = yield* roundTrip(translate("bye", "Tschüss"), "de-AT");
+          assert.include(stderr, "Imported 0 translations");
+          assert.isFalse(yield* fs.exists("/app/translations/de-AT.json"));
+          yield* roundTrip(translate("bye", "Baba"), "de-AT");
+          assert.deepStrictEqual(yield* messagesIn("de-AT.json"), {
+            bye: entry("Baba", "translated", "Tschüss"),
+          });
+        }),
+      );
+
+      scoped.effect("reports what it can't read, and imports the rest", () =>
+        Effect.gen(function* () {
+          const { exit, stderr } = yield* roundTrip((unit) =>
+            unit.id === "bye"
+              ? { ...translate("bye", "Servus")(unit), structure: "{$" }
+              : translate("save", "Speichern")(unit),
+          );
+          assert.deepStrictEqual(failure(exit), Option.some("ProblemsFound"));
+          assert.include(stderr, "tool/de.json5: bye: its structure has been changed");
+          assert.include(stderr, "Imported 1 translation, 1 file written");
+        }),
+      );
+
+      scoped.effect("refuses a file that is for another locale", () =>
+        Effect.gen(function* () {
+          const { fs } = yield* cli(["export", files], app);
+          yield* fs.writeFileString(
+            "/app/tool/de-AT.json5",
+            yield* fs.readFileString("/app/tool/de.json5"),
+          );
+          const { exit, stderr } = yield* cli(["import", files], { modules: app.modules });
+          assert.deepStrictEqual(failure(exit), Option.some("ExchangeError"));
+          assert.include(stderr, "tool/de-AT.json5: it translates into de, not de-AT");
+        }),
+      );
+
+      scoped.effect("refuses an extension that no format has", () =>
+        Effect.gen(function* () {
+          const { exit, stderr } = yield* cli(["export", "tool/{locale}.xlf"], app);
+          assert.deepStrictEqual(failure(exit), Option.some("ExchangeError"));
+          assert.include(stderr, "or a format in the config's `exchange`");
         }),
       );
     });

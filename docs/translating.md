@@ -22,12 +22,12 @@ export const open = Message.make("Open", {
 
 You can mix these, even in one locale.
 
-| Way                                                                   | Suits                                                       |
-| --------------------------------------------------------------------- | ----------------------------------------------------------- |
-| Edit [`translations/<locale>.json`](authoring.md#in-json)             | A developer or translator who works in the repository       |
-| Write a [TypeScript module](authoring.md#in-typescript)               | Developers who want the type checker to check every message |
-| [Export and import](interchange.md#translation-tools) flat JSON files | Translators who use a translation tool                      |
-| Have a [model draft them](authoring.md#machine-translation)           | A first version, which a person then reviews                |
+| Way                                                                            | Suits                                                       |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| Edit [`translations/<locale>.json`](authoring.md#in-json)                      | A developer or translator who works in the repository       |
+| Write a [TypeScript module](authoring.md#in-typescript)                        | Developers who want the type checker to check every message |
+| [Export and import](interchange.md#translation-tools) XLIFF or flat JSON files | Translators who use a translation tool                      |
+| Have a [model draft them](authoring.md#machine-translation)                    | A first version, which a person then reviews                |
 
 A round trip through a translation tool is two commands:
 
@@ -36,6 +36,8 @@ effect-l10n export 'flat/{locale}.json'
 # upload flat/, translate, download it again
 effect-l10n import 'flat/{locale}.json'
 ```
+
+For a tool that reads XLIFF 2, [export that instead](interchange.md#xliff-2): it takes your notes along, has a place for each of the language's plural forms, and brings back each translation's state.
 
 And with a `translator` in the config, so is a drafted one:
 

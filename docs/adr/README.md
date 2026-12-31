@@ -32,6 +32,7 @@ Each record states one decision: the context that forced it, the decision, and i
 | [0026](0026-other-bundlers.md)             | Plugins for other bundlers share one session                         | Accepted                                                  |
 | [0027](0027-android-output.md)             | Android output: plural resources, selection and formatting in Kotlin | Accepted                                                  |
 | [0028](0028-documentation-site.md)         | The documentation site is VitePress over `docs/`                     | Accepted                                                  |
+| [0029](0029-exchange-formats.md)           | Exchange formats are values in the config, and XLIFF 2 is one        | Accepted                                                  |
 
 ## Writing a new one
 

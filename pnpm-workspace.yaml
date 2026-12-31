@@ -60,6 +60,10 @@ catalog:
   react-dom: ^19.3.1
   "@types/node": ^26.6.6
   "@types/react": ^19.0.0
+  # Reads and writes XLIFF (packages/interchange). effect-parse is effect-xml's
+  # peer, so it must stay in the range effect-xml asks for.
+  "@thomasfosterau/effect-parse": ^0.6.2
+  "@thomasfosterau/effect-xml": ^0.8.2
   # The Svelte adapter (packages/svelte) builds and tests against these, and
   # its example (examples/sveltekit) runs on them; the ranges it publishes
   # are in `catalogs.peers`.

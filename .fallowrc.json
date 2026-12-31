@@ -108,6 +108,10 @@
       {
         "name": "unplugin",
         "patterns": ["packages/unplugin/**"]
+      },
+      {
+        "name": "interchange-formats",
+        "patterns": ["packages/interchange/**"]
       }
     ],
     "rules": [
@@ -170,6 +174,10 @@
       {
         "from": "unplugin",
         "allow": ["messageformat", "core", "compiler", "bundler", "web", "testing"]
+      },
+      {
+        "from": "interchange-formats",
+        "allow": ["messageformat", "core", "testing"]
       }
     ],
     "coverage": {

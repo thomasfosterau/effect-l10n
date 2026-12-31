@@ -4,6 +4,10 @@
 
 ## Translation tools
 
+`effect-l10n export` writes files for a translation tool, and `import` reads them back. The files are flat JSON, which nearly every tool takes, or [XLIFF 2](#xliff-2), which carries more.
+
+### Flat JSON
+
 Many translation tools take key/value JSON: one flat object per locale, from a message's ID to its text.
 
 ```sh
@@ -29,6 +33,52 @@ Flat files have no room for a translation's state, so `import` works out what ha
 - **An empty text** counts as no translation, and nothing is ever deleted.
 
 Each imported translation records the hash of the text it was made from, which `import` reads from the source locale's file. So keep that file with the others: if the source changed in the project after the export, the translation then shows as stale. Without the file, `import` takes the project's source text of today.
+
+### XLIFF 2
+
+[XLIFF 2](https://docs.oasis-open.org/xliff/xliff-core/v2.1/xliff-core-v2.1.html) gives the translator more than flat JSON does: the source beside the translation, your notes, placeholders their tool protects, and a state that comes back. Add its format to the config:
+
+<!-- sample
+import * as Config from "@thomasfosterau/effect-l10n/Config";
+-->
+
+```ts
+import * as Xliff from "@thomasfosterau/effect-l10n-interchange/Xliff";
+
+export default Config.defineConfig({
+  sourceLocale: "en",
+  locales: ["en", "pl"],
+  catalogs: ["src/**/*.messages.ts"],
+  exchange: [Xliff.xliff2()],
+});
+```
+
+Then a path that ends in `.xlf` or `.xliff` is in it:
+
+```sh
+effect-l10n export 'xliff/{locale}.xlf'
+effect-l10n import 'xliff/{locale}.xlf'
+```
+
+There is a file for each locale but the source, with every message to translate. A message with plurals has a segment for each category of the _target_ language, so a Polish translator gets `one`, `few`, `many` and `other` for an English message with two. A note says which numbers each is for:
+
+```xml
+<segment id="few">
+  <source><ph id="3" dataRef="d1" disp="{$count}"/> items</source>
+  <target><ph id="3" dataRef="d1" disp="{$count}"/> pozycje</target>
+</segment>
+```
+
+`import` takes each translation's state from the file:
+
+- **A new or changed text** gets the state the tool gave it, or `--state` if the tool has no states.
+- **The same text** moves on to a later state, such as `reviewed`, but never back.
+- **A stale translation** is exported without a state. If it comes back with one, somebody decided that it still fits, and it is current again.
+- **A segment left empty** isn't imported, and a message with none filled in keeps what it had.
+
+A [regional variant](authoring.md#regional-variants) holds only what differs, so a note on each of its messages shows the text it has without a translation of its own. A translation that only repeats that isn't imported.
+
+The files are checked with [Okapi](https://okapiframework.org) 1.48 (the filters behind Rainbow, CheckMate and OmegaT's Okapi plugin), and are valid by the XLIFF 2 schemas. A tool must keep a unit's metadata, as XLIFF asks it to: it holds the text that was translated. For another format, implement the core's `Exchange.Format`.
 
 ## Moving a project
 
