@@ -1,6 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import bidi from "./__conformance__/bidi.json" with { type: "json" };
@@ -60,7 +60,7 @@ describe("conformance", () => {
   });
 });
 
-const v = (name: string) => new DataModel.VariableRef({ name });
+const callback = (name: string) => new DataModel.VariableRef({ name });
 const lit = (value: string) => new DataModel.Literal({ value });
 const fn = (name: string, options: DataModel.Options = {}) =>
   new DataModel.FunctionRef({ name, options });
@@ -74,7 +74,7 @@ const parsed = (source: string): DataModel.Message | string =>
 
 /** Whether `source` parses to `expected`, spans aside. */
 const parsesTo = (source: string, expected: DataModel.Message): boolean =>
-  Eq.equals(parsed(source), expected);
+  Equal.equals(parsed(source), expected);
 
 describe("the data model", () => {
   it("keeps a simple message's whitespace and processes escapes", () => {
@@ -82,7 +82,11 @@ describe("the data model", () => {
       parsesTo(
         " Hi \\{there\\} \\\\ {$name}! ",
         new DataModel.PatternMessage({
-          pattern: [" Hi {there} \\ ", new DataModel.VariableExpression({ arg: v("name") }), "! "],
+          pattern: [
+            " Hi {there} \\ ",
+            new DataModel.VariableExpression({ arg: callback("name") }),
+            "! ",
+          ],
         }),
       ),
     );
@@ -100,7 +104,7 @@ describe("the data model", () => {
           pattern: [
             new DataModel.LiteralExpression({
               arg: lit("a | b"),
-              function: fn("ns:fn", { opt: v("x"), other: lit("1.5") }),
+              function: fn("ns:fn", { opt: callback("x"), other: lit("1.5") }),
               attributes: { a: true, b: lit("c") },
             }),
             new DataModel.FunctionExpression({ function: fn("datetime") }),
@@ -116,7 +120,9 @@ describe("the data model", () => {
       parsesTo(
         "{$x @a=|1| @a}",
         new DataModel.PatternMessage({
-          pattern: [new DataModel.VariableExpression({ arg: v("x"), attributes: { a: true } })],
+          pattern: [
+            new DataModel.VariableExpression({ arg: callback("x"), attributes: { a: true } }),
+          ],
         }),
       ),
     );
@@ -128,7 +134,7 @@ describe("the data model", () => {
         "{#a href=$url}x{/a}{#br/}{ #img src=|i.png| @x /}",
         new DataModel.PatternMessage({
           pattern: [
-            new DataModel.Markup({ kind: "open", name: "a", options: { href: v("url") } }),
+            new DataModel.Markup({ kind: "open", name: "a", options: { href: callback("url") } }),
             "x",
             new DataModel.Markup({ kind: "close", name: "a" }),
             new DataModel.Markup({ kind: "standalone", name: "br" }),
@@ -151,14 +157,17 @@ describe("the data model", () => {
         new DataModel.SelectMessage({
           declarations: [
             new DataModel.InputDeclaration({
-              value: new DataModel.VariableExpression({ arg: v("count"), function: fn("number") }),
+              value: new DataModel.VariableExpression({
+                arg: callback("count"),
+                function: fn("number"),
+              }),
             }),
             new DataModel.LocalDeclaration({
               name: "n",
-              value: new DataModel.VariableExpression({ arg: v("count") }),
+              value: new DataModel.VariableExpression({ arg: callback("count") }),
             }),
           ],
-          selectors: [v("count"), v("n")],
+          selectors: [callback("count"), callback("n")],
           variants: [
             new DataModel.Variant({
               keys: [lit("1"), new DataModel.CatchallKey({})],
@@ -166,7 +175,7 @@ describe("the data model", () => {
             }),
             new DataModel.Variant({
               keys: [new DataModel.CatchallKey({}), new DataModel.CatchallKey({})],
-              value: [new DataModel.VariableExpression({ arg: v("n") }), " items"],
+              value: [new DataModel.VariableExpression({ arg: callback("n") }), " items"],
             }),
           ],
         }),
@@ -183,7 +192,7 @@ describe("the data model", () => {
       parsesTo(
         "{$‎x‏ :⁦f⁩}",
         new DataModel.PatternMessage({
-          pattern: [new DataModel.VariableExpression({ arg: v("x"), function: fn("f") })],
+          pattern: [new DataModel.VariableExpression({ arg: callback("x"), function: fn("f") })],
         }),
       ),
     );

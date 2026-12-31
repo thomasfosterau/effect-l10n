@@ -1,8 +1,8 @@
 import { type Locale, localStorageKey } from "./generated";
 
-const storage = <A>(f: () => A): A | undefined => {
+const storage = <A>(transform: () => A): A | undefined => {
   try {
-    return typeof localStorage === "undefined" ? undefined : f();
+    return typeof localStorage === "undefined" ? undefined : transform();
   } catch {
     return undefined;
   }

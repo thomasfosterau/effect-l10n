@@ -1,11 +1,11 @@
 import { assert, describe, it } from "@effect/vitest";
 import { expectGoldenTree, layer as files } from "@thomasfosterau/effect-l10n-testing";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as JsonSchema from "effect/JsonSchema";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
@@ -68,7 +68,7 @@ const translation = (
   });
 
 const codes = (diagnostics: ReadonlyArray<{ readonly code: string }>) =>
-  Arr.map(diagnostics, (d) => d.code);
+  Array.map(diagnostics, (diagnostic) => diagnostic.code);
 
 const items = source(
   "items",
@@ -244,7 +244,11 @@ describe("validateAll", () => {
       { sourceLocale: "en", chains: { de: ["de", "en"], fr: ["fr", "en"] }, partial: [] },
     );
     assert.deepStrictEqual(
-      Arr.map(diagnostics, (d) => [d.code, d.messageId, d.locale]),
+      Array.map(diagnostics, (diagnostic) => [
+        diagnostic.code,
+        diagnostic.messageId,
+        diagnostic.locale,
+      ]),
       [
         ["extra-translation", "removed", "de"],
         ["missing-translation", "items", "fr"],
@@ -262,15 +266,19 @@ describe("validateAll", () => {
 });
 
 const where = (diagnostics: ReadonlyArray<Diagnostic>) =>
-  Arr.map(diagnostics, (d) => [d.code, d.messageId, d.locale]);
+  Array.map(diagnostics, (diagnostic) => [
+    diagnostic.code,
+    diagnostic.messageId,
+    diagnostic.locale,
+  ]);
 
 const stale = (diagnostics: ReadonlyArray<Diagnostic>) =>
-  where(Arr.filter(diagnostics, (d) => d.code === "stale-translation"));
+  where(Array.filter(diagnostics, (diagnostic) => diagnostic.code === "stale-translation"));
 
 describe("markup", () => {
   const terms = source("terms", "Read our {#link}terms{/link}{#br /}");
   const mismatch = (text: string) =>
-    Arr.map(validate(terms, translation(terms, "de", text)), (d) => d.reason);
+    Array.map(validate(terms, translation(terms, "de", text)), (diagnostic) => diagnostic.reason);
 
   it("must be the source's, in any order and number", () => {
     assert.deepStrictEqual(mismatch("{#br /}{#link}AGB{/link}{#br /} lesen"), []);
@@ -388,7 +396,7 @@ const isStale = Reason.guards.StaleTranslation;
 
 /** What each stale finding says changed. */
 const changes = (diagnostics: ReadonlyArray<Diagnostic>) =>
-  Arr.filterMap(diagnostics, ({ reason }) =>
+  Array.filterMap(diagnostics, ({ reason }) =>
     isStale(reason) ? Result.succeed(reason.changed) : Result.failVoid,
   );
 
@@ -405,10 +413,10 @@ describe("requiresReview", () => {
     const unreviewed = [inState("new"), inState("stale"), inState("translated", true)];
     const vouchedFor = [inState("translated"), inState("reviewed"), inState("final")];
     assert.deepStrictEqual(
-      Arr.map(unreviewed, check),
-      Arr.map(unreviewed, () => ["unreviewed-translation"]),
+      Array.map(unreviewed, check),
+      Array.map(unreviewed, () => ["unreviewed-translation"]),
     );
-    assert.deepStrictEqual(Arr.flatMap(vouchedFor, check), []);
+    assert.deepStrictEqual(Array.flatMap(vouchedFor, check), []);
     assert.deepStrictEqual(validate(source("legal", "Terms"), inState("new")), []);
   });
 });
@@ -454,8 +462,8 @@ describe("staleness", () => {
     ];
     const different = [text.replace("Up", "Up "), text.replace("=1", "=2")];
     const check = (written: string) => changes(validate(source("up", written), de));
-    assert.deepStrictEqual(Arr.map(same, check), [[], []]);
-    assert.deepStrictEqual(Arr.map(different, check), [[["text"]], [["text"]]]);
+    assert.deepStrictEqual(Array.map(same, check), [[], []]);
+    assert.deepStrictEqual(Array.map(different, check), [[["text"]], [["text"]]]);
   });
 
   it("hashes in the documented format", () => {
@@ -481,7 +489,10 @@ describe("staleness", () => {
       translation(colour, "en-AU", "Colour, mate", legacyColour),
     ];
     assert.deepStrictEqual(
-      Arr.map(updateHashes([up, colour], translations, locales), (t) => t.sourceHash),
+      Array.map(
+        updateHashes([up, colour], translations, locales),
+        (updateHash) => updateHash.sourceHash,
+      ),
       [hashSource(text), "00000000", hashSource("Color"), hashSource("Colour")],
     );
   });
@@ -616,7 +627,7 @@ describe("make", () => {
       thanks: Mf.t`Danke`,
     });
     assert.deepStrictEqual(
-      R.map(de.messages, (entry) => (P.isString(entry) ? entry : entry.source)),
+      Record.map(de.messages, (entry) => (Predicate.isString(entry) ? entry : entry.source)),
       {
         greeting: "Hallo, {$name}!",
         "checkout.total": "Summe: {$amount :integer}",

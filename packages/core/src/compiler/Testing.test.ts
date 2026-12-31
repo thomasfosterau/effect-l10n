@@ -1,8 +1,8 @@
 import { assert, describe, it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Plan from "./Plan";
 import type { Target } from "./Target";
@@ -25,10 +25,10 @@ const target: Target<typeof Options> = {
     message.id === "checked" ? [{ locale: "en", feature: "the ID checked" }] : [],
   emit: (project, options) =>
     Effect.succeed(
-      R.fromEntries(
-        Arr.map(project.messages, (m) => [
-          m.id,
-          `${options.greeting}${Arr.length(Arr.flatMap(R.values(m.locales), (l) => Plan.leaves(l.plan)))}`,
+      Record.fromEntries(
+        Array.map(project.messages, (message) => [
+          message.id,
+          `${options.greeting}${Array.length(Array.flatMap(Record.values(message.locales), (value) => Plan.leaves(value.plan)))}`,
         ]),
       ),
     ),
@@ -114,7 +114,7 @@ describe("project", () => {
         [{ id: "m", locales: { en: "en", "en-001": "world" } }],
         { variants: { "en-AU": "en-001" }, layers: ["en-001"], timeZone: "UTC" },
       );
-      assert.strictEqual(Arr.join(project.locales, " "), "en en-AU");
+      assert.strictEqual(Array.join(project.locales, " "), "en en-AU");
       assert.strictEqual(project.timeZone, "UTC");
       assert.strictEqual(project.messages[0]?.locales["en-AU"]?.from, "en-001");
     }),
@@ -130,7 +130,7 @@ describe("fallbacks", () => {
         { id: "fixed", locales: { en: "Hi", de: "Hallo" }, doNotTranslate: true },
       ]);
       assert.deepStrictEqual(
-        Arr.map(messages, (m) => String(m.locales["de"]?.from)),
+        Array.map(messages, (message) => String(message.locales["de"]?.from)),
         ["de", "en", "en"],
       );
     }),
@@ -142,7 +142,12 @@ describe("conformance", () => {
     Effect.gen(function* () {
       const cases = yield* Testing.conformance([suite("fr"), suite("de")]);
       assert.deepStrictEqual(
-        Arr.map(cases, (c) => [c.source.id, c.locale, c.source.locales, c.params]),
+        Array.map(cases, (current) => [
+          current.source.id,
+          current.locale,
+          current.source.locales,
+          current.params,
+        ]),
         [
           ["conformance0", "fr", { fr: "{$x}" }, { x: 1 }],
           ["conformance1", "de", { de: "{$x}" }, { x: 1 }],

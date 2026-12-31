@@ -1,7 +1,7 @@
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { assert, describe, it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -36,7 +36,7 @@ describe("Report", () => {
       Effect.gen(function* () {
         const all = yield* located();
         const broken = yield* Effect.fromOption(
-          Arr.findFirst(all, (l) => l.diagnostic.code === "syntax-error"),
+          Array.findFirst(all, (candidate) => candidate.diagnostic.code === "syntax-error"),
         );
         // `  {$name :string} and {$oops` ends at the closing backtick.
         assert.deepStrictEqual(
@@ -84,7 +84,10 @@ describe("Report", () => {
 
   it("counts lines and columns from 1", () => {
     assert.deepStrictEqual(
-      [positionOf("ab\ncd", 0), positionOf("ab\ncd", 4)].map((p) => [p.line, p.column]),
+      [positionOf("ab\ncd", 0), positionOf("ab\ncd", 4)].map((position) => [
+        position.line,
+        position.column,
+      ]),
       [
         [1, 1],
         [2, 2],

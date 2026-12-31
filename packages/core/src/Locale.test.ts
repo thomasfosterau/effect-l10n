@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
@@ -20,7 +20,7 @@ const locale = (tag: string) =>
     onSuccess: (value) => value,
   });
 
-const locales = (...tags: Arr.NonEmptyArray<string>) => Arr.map(tags, locale);
+const locales = (...tags: Array.NonEmptyArray<string>) => Array.map(tags, locale);
 
 describe("fromString", () => {
   it("canonicalises case, deprecated subtags and extensions", () => {
@@ -32,7 +32,7 @@ describe("fromString", () => {
   });
 
   it("fails with InvalidLocale for a malformed tag", () => {
-    Arr.forEach(["", "en_US", "a", "toolongsubtag-x"], (tag) => {
+    Array.forEach(["", "en_US", "a", "toolongsubtag-x"], (tag) => {
       const result = fromString(tag);
       assert.isTrue(Result.isFailure(result) && result.failure instanceof InvalidLocale, tag);
     });
@@ -156,18 +156,18 @@ describe("fallbackChain", () => {
 describe("platform identifiers", () => {
   it("maps to Apple identifiers", () => {
     assert.deepStrictEqual(
-      Arr.map(locales("en", "pt-BR", "zh-Hans", "es-419", "de-DE-u-co-phonebk"), appleIdentifier),
+      Array.map(locales("en", "pt-BR", "zh-Hans", "es-419", "de-DE-u-co-phonebk"), appleIdentifier),
       ["en", "pt-BR", "zh-Hans", "es-419", "de-DE"],
     );
   });
 
   it("maps to Android qualifiers", () => {
     assert.deepStrictEqual(
-      Arr.map(locales("en", "pt-BR", "zh-Hans", "zh-Hant-TW", "es-419"), androidQualifier),
+      Array.map(locales("en", "pt-BR", "zh-Hans", "zh-Hant-TW", "es-419"), androidQualifier),
       ["en", "pt-rBR", "b+zh+Hans", "b+zh+Hant+TW", "b+es+419"],
     );
     assert.deepStrictEqual(
-      Arr.map(locales("he", "iw-IL", "id", "yi", "he-Latn"), androidQualifier),
+      Array.map(locales("he", "iw-IL", "id", "yi", "he-Latn"), androidQualifier),
       ["iw", "iw-rIL", "in", "ji", "b+iw+Latn"],
     );
   });

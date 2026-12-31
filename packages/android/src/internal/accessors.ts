@@ -11,10 +11,10 @@ import {
   type Types,
   typesOf,
 } from "@thomasfosterau/effect-l10n/compiler/internal/native";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
-import * as Str from "effect/String";
+import * as Record from "effect/Record";
+import * as String from "effect/String";
 import type { KotlinOptions } from "../AndroidTarget";
 import {
   dispatchCode,
@@ -32,8 +32,8 @@ import { supportImports, supportSource } from "./support";
 const pathOf = (id: string): readonly [ReadonlyArray<string>, string] => {
   const segments = id.split(".");
   return [
-    Arr.map(Arr.dropRight(segments, 1), (s) => kotlinIdentifier(s, true)),
-    kotlinIdentifier(Option.getOrElse(Arr.last(segments), () => id)),
+    Array.map(Array.dropRight(segments, 1), (text) => kotlinIdentifier(text, true)),
+    kotlinIdentifier(Option.getOrElse(Array.last(segments), () => id)),
   ];
 };
 
@@ -43,7 +43,7 @@ const pathOf = (id: string): readonly [ReadonlyArray<string>, string] => {
  */
 export const accessorNames = (id: string): ReadonlyArray<string> => {
   const [path, fn] = pathOf(id);
-  return [Arr.isReadonlyArrayEmpty(path) ? `.${fn}` : Arr.join([...path, fn], ".")];
+  return [Array.isReadonlyArrayEmpty(path) ? `.${fn}` : Array.join([...path, fn], ".")];
 };
 
 /** Two messages that become the same accessor. */
@@ -51,13 +51,13 @@ export const clashOf = (
   name: string,
   messages: ReadonlyArray<Lowering.Message>,
 ): Option.Option<string> => {
-  const all = Arr.map(messages, ({ id }) => {
+  const all = Array.map(messages, ({ id }) => {
     const [path, fn] = pathOf(id);
-    return { id, key: Arr.join([name, ...path, fn], ".") };
+    return { id, key: Array.join([name, ...path, fn], ".") };
   });
-  return Arr.findFirst(all, (each, i) =>
+  return Array.findFirst(all, (each, index) =>
     Option.map(
-      Arr.findFirst(Arr.take(all, i), (before) => before.key === each.key),
+      Array.findFirst(Array.take(all, index), (before) => before.key === each.key),
       (before) => `messages ${before.id} and ${each.id} both become ${each.key}`,
     ),
   );
@@ -75,7 +75,7 @@ interface Context {
   readonly classOf: (name: string) => string;
 }
 
-const fullNames: R.ReadonlyRecord<string, string> = {
+const fullNames: Record.ReadonlyRecord<string, string> = {
   String: "kotlin.String",
   Int: "kotlin.Int",
   Double: "kotlin.Double",
@@ -95,14 +95,17 @@ const contextOf = (
   messages: ReadonlyArray<Lowering.Message>,
   bidiIsolation: Scope["bidiIsolation"],
 ): Context => {
-  const objects = Arr.dedupe(Arr.flatMap(messages, ({ id }) => pathOf(id)[0]));
+  const objects = Array.dedupe(Array.flatMap(messages, ({ id }) => pathOf(id)[0]));
   return {
     kotlin,
     sourceLocale,
     bidiIsolation,
     classOf: (name) =>
-      Arr.contains(objects, name)
-        ? Option.getOrElse(R.get(fullNames, name), () => `${kotlin.namespace ?? kotlin.package}.R`)
+      Array.contains(objects, name)
+        ? Option.getOrElse(
+            Record.get(fullNames, name),
+            () => `${kotlin.namespace ?? kotlin.package}.R`,
+          )
         : name,
   };
 };
@@ -111,7 +114,9 @@ const contextOf = (
 const qualified = ({ classOf }: Context, code: string): string =>
   // String literals pass through whole, so only code is read for names.
   code.replaceAll(/"(?:[^"\\]|\\.)*"|(?<![\w.`])[A-Z]\w*/g, (token) =>
-    token.startsWith('"') || !(R.has(fullNames, token) || token === "R") ? token : classOf(token),
+    token.startsWith('"') || !(Record.has(fullNames, token) || token === "R")
+      ? token
+      : classOf(token),
   );
 
 /** Text in a KDoc comment. */
@@ -119,14 +124,14 @@ const kdoc = (message: Lowering.Message): string =>
   Option.match(commentOf(message), {
     onNone: () => "",
     onSome: (text) => {
-      const lines = Arr.map(
+      const lines = Array.map(
         text.replaceAll("*/", "*&#47;").replaceAll("/*", "/&#42;").split("\n"),
-        Str.trimEnd,
+        String.trimEnd,
       );
       return lines.length === 1
-        ? `/** ${Arr.join(lines, "")} */\n`
-        : `/**\n${Arr.join(
-            Arr.map(lines, (line) => (line === "" ? " *\n" : ` * ${line}\n`)),
+        ? `/** ${Array.join(lines, "")} */\n`
+        : `/**\n${Array.join(
+            Array.map(lines, (line) => (line === "" ? " *\n" : ` * ${line}\n`)),
             "",
           )} */\n`;
     },
@@ -135,28 +140,28 @@ const kdoc = (message: Lowering.Message): string =>
 const parametersOf = (
   message: Lowering.Message,
   types: Types,
-  names: R.ReadonlyRecord<string, string>,
+  names: Record.ReadonlyRecord<string, string>,
 ): ReadonlyArray<{ readonly name: string; readonly type: string }> =>
-  Arr.map(message.params, (p) => {
-    const key = p.name.normalize("NFC");
+  Array.map(message.params, (param) => {
+    const key = param.name.normalize("NFC");
     return {
-      name: names[key] ?? kotlinIdentifier(p.name),
+      name: names[key] ?? kotlinIdentifier(param.name),
       type: kotlinTypes[types[key] ?? "text"],
     };
   });
 
 const signatureOf = (parameters: ReturnType<typeof parametersOf>): ReadonlyArray<string> =>
-  Arr.map(parameters, ({ name, type }) => `${name}: ${type}`);
+  Array.map(parameters, ({ name, type }) => `${name}: ${type}`);
 
 /** The accessor's code for each locale, those the same together. */
 const bodyOf = (
   { message, locales, names, plurals }: Compiled,
   context: Context,
   types: Types,
-  paramNames: R.ReadonlyRecord<string, string>,
+  paramNames: Record.ReadonlyRecord<string, string>,
 ): string => {
-  const params = R.keys(types);
-  const byLocale = R.map(locales, ({ dispatch }, locale) => {
+  const params = Record.keys(types);
+  const byLocale = Record.map(locales, ({ dispatch }, locale) => {
     const lowered = message.locales[locale];
     const formatLocale = lowered === undefined ? locale : Lowering.formatLocale(lowered);
     const scope: Scope = {
@@ -166,8 +171,8 @@ const bodyOf = (
       locale: formatLocale,
       isOwn: formatLocale === locale,
       resourceId: (key) =>
-        `R.${Arr.contains(plurals, key) ? "plurals" : "string"}.${names[key] ?? key}`,
-      isPlural: (key) => Arr.contains(plurals, key),
+        `R.${Array.contains(plurals, key) ? "plurals" : "string"}.${names[key] ?? key}`,
+      isPlural: (key) => Array.contains(plurals, key),
       bidiIsolation: context.bidiIsolation,
     };
     const declarations = lowered?.declarations ?? [];
@@ -175,18 +180,18 @@ const bodyOf = (
       resolveSelector(declarations, params, selector.name),
     );
   });
-  const codes = Arr.dedupe(R.values(byLocale));
+  const codes = Array.dedupe(Record.values(byLocale));
   const sourceCode = byLocale[context.sourceLocale] ?? codes[0] ?? 'return ""';
-  const others = Arr.filter(codes, (code) => code !== sourceCode);
+  const others = Array.filter(codes, (code) => code !== sourceCode);
   const localesOf = (code: string) =>
-    Arr.filter(R.keys(byLocale), (locale) => byLocale[locale] === code);
-  const body = Arr.isReadonlyArrayEmpty(others)
+    Array.filter(Record.keys(byLocale), (locale) => byLocale[locale] === code);
+  const body = Array.isReadonlyArrayEmpty(others)
     ? sourceCode
-    : `when (${localizationName}) {\n${Arr.join(
-        Arr.map(
+    : `when (${localizationName}) {\n${Array.join(
+        Array.map(
           others,
           (code) =>
-            `    ${Arr.join(Arr.map(localesOf(code), kotlinString), ", ")} -> {\n${indent(code, 2)}\n    }\n`,
+            `    ${Array.join(Array.map(localesOf(code), kotlinString), ", ")} -> {\n${indent(code, 2)}\n    }\n`,
         ),
         "",
       )}    else -> {\n${indent(sourceCode, 2)}\n    }\n}`;
@@ -213,19 +218,22 @@ const accessorOf =
     const names = namesOf(message, kotlinIdentifier, ["res"]);
     const parameters = parametersOf(message, types, names);
     const [path, name] = pathOf(message.id);
-    const code = `${access} fun ${name}(${Arr.join(["res: Resources", ...signatureOf(parameters)], ", ")}): String {\n${indent(
+    const code = `${access} fun ${name}(${Array.join(["res: Resources", ...signatureOf(parameters)], ", ")}): String {\n${indent(
       bodyOf(compiled, context, types, names),
     )}\n}`;
-    const receiver = Arr.join([root, ...path], ".");
-    const args = ["LocalResources.current", ...Arr.map(parameters, (p) => p.name)];
+    const receiver = Array.join([root, ...path], ".");
+    const args = [
+      "LocalResources.current",
+      ...Array.map(parameters, (parameter) => parameter.name),
+    ];
     return {
       path,
       name,
       code: `${kdoc(message)}${qualified(context, code)}`,
       composable: `${kdoc(message)}@Composable
 @ReadOnlyComposable
-${access} fun ${receiver}.${name}(${Arr.join(signatureOf(parameters), ", ")}): String =
-    ${name}(${Arr.join(args, ", ")})`,
+${access} fun ${receiver}.${name}(${Array.join(signatureOf(parameters), ", ")}): String =
+    ${name}(${Array.join(args, ", ")})`,
     };
   };
 
@@ -235,18 +243,18 @@ const fileOf = (
   usesR: boolean,
   body: string,
 ): string => {
-  const all = Arr.sort(
+  const all = Array.sort(
     [...imports, ...(usesR && namespace !== name ? [`${namespace}.R`] : [])],
-    Str.Order,
+    String.Order,
   );
   return `// Generated by effect-l10n. Do not edit.
 package ${name}
 
 ${
-  Arr.isReadonlyArrayEmpty(all)
+  Array.isReadonlyArrayEmpty(all)
     ? ""
-    : `${Arr.join(
-        Arr.map(all, (each) => `import ${each}\n`),
+    : `${Array.join(
+        Array.map(all, (each) => `import ${each}\n`),
         "",
       )}\n`
 }${body}
@@ -263,7 +271,7 @@ const accessorImports: ReadonlyArray<readonly [RegExp, string]> = [
 ];
 
 const importsIn = (code: string): ReadonlyArray<string> =>
-  Arr.flatMap(accessorImports, ([pattern, name]) => (pattern.test(code) ? [name] : []));
+  Array.flatMap(accessorImports, ([pattern, name]) => (pattern.test(code) ? [name] : []));
 
 /** The Kotlin files of a project's accessors. */
 export const accessorFiles = (
@@ -279,10 +287,10 @@ export const accessorFiles = (
     readonly html: boolean;
     readonly bidiIsolation: Scope["bidiIsolation"];
   },
-): R.ReadonlyRecord<string, string> => {
+): Record.ReadonlyRecord<string, string> => {
   const { name, access, compose } = kotlin;
   const context = contextOf(kotlin, project.sourceLocale, project.messages, bidiIsolation);
-  const accessors = Arr.map(compiled, accessorOf(context));
+  const accessors = Array.map(compiled, accessorOf(context));
   const objects = nest(
     accessors,
     (object, inside) => `${access} object ${object} {\n${indent(inside)}\n}`,
@@ -308,8 +316,8 @@ ${access} object ${name} {
     timeZone: zone,
     html,
   });
-  const composables = Arr.join(
-    Arr.map(accessors, (a) => a.composable),
+  const composables = Array.join(
+    Array.map(accessors, (accessor) => accessor.composable),
     "\n\n",
   );
   const files = {

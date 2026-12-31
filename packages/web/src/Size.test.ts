@@ -2,15 +2,15 @@ import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { assert, describe, it } from "@effect/vitest";
 import * as Testing from "@thomasfosterau/effect-l10n/compiler/Testing";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import { build } from "vite-plus";
 import { emit, writeTree } from "./__fixtures__/harness";
 import type { Options } from "./WebTarget";
@@ -75,12 +75,12 @@ const regions = [
   "de-CH",
 ];
 
-const withRegions = Arr.map(sources, (source) => ({
+const withRegions = Array.map(sources, (source) => ({
   ...source,
   locales: {
     ...source.locales,
-    ...R.fromEntries(
-      Arr.map(
+    ...Record.fromEntries(
+      Array.map(
         regions,
         (region) =>
           [region, region.startsWith("de") ? source.locales.de : source.locales.en] as const,
@@ -115,17 +115,18 @@ const bundle = Effect.fn("bundle")(function* (
       }),
     catch: (cause) => new BundleFailed({ cause }),
   });
-  const results = Arr.isArray(output) ? output : [output];
-  const code = Arr.flatMap(results, (result) =>
-    P.hasProperty(result, "output") && Arr.isArray(result.output)
-      ? Arr.filterMap(result.output, (chunk) =>
-          P.hasProperty(chunk, "code") && P.isString(chunk.code)
+
+  const results = Array.isArray(output) ? output : [output];
+  const code = Array.flatMap(results, (result) =>
+    Predicate.hasProperty(result, "output") && Array.isArray(result.output)
+      ? Array.filterMap(result.output, (chunk) =>
+          Predicate.hasProperty(chunk, "code") && Predicate.isString(chunk.code)
             ? Result.succeed(chunk.code)
             : Result.failVoid,
         )
       : [],
   );
-  return Arr.join(code, "\n");
+  return Array.join(code, "\n");
 });
 
 /** A page that calls one message through the barrel. */
@@ -133,7 +134,9 @@ const pageCalling = (name: string, args: string) =>
   `import * as m from "./messages.js";\nexport const run = () => m.${name}(${args});\n`;
 
 /** Bundles each page as its own entry, as a router does: every chunk's name and code. */
-const bundlePages = Effect.fn("bundlePages")(function* (pages: R.ReadonlyRecord<string, string>) {
+const bundlePages = Effect.fn("bundlePages")(function* (
+  pages: Record.ReadonlyRecord<string, string>,
+) {
   const path = yield* Path.Path;
   const dir = yield* writeTree({ ...(yield* emit(sources)), ...pages });
   const output = yield* Effect.tryPromise({
@@ -146,13 +149,14 @@ const bundlePages = Effect.fn("bundlePages")(function* (pages: R.ReadonlyRecord<
           write: false,
           minify: false,
           rolldownOptions: {
-            input: Arr.map(R.keys(pages), (page) => path.join(dir, page)),
+            input: Array.map(Record.keys(pages), (page) => path.join(dir, page)),
             preserveEntrySignatures: "strict",
           },
         },
       }),
     catch: (cause) => new BundleFailed({ cause }),
   });
+
   return (yield* Schema.decodeUnknownEffect(Chunks)(output)).output;
 });
 
@@ -175,7 +179,7 @@ describe("bundles", () => {
           `import { hello } from "./messages.js";\nexport const run = () => hello({ name: "x" });\n`,
         );
         assert.include(code, "Hallo ");
-        Arr.forEach(
+        Array.forEach(
           [
             "Artikel",
             "Besprechung",
@@ -251,8 +255,8 @@ describe("bundles", () => {
           "shop.js": pageCalling("items", "{ count: 2 }"),
         });
         const holding = (text: string) =>
-          Arr.filterMap(chunks, (chunk) =>
-            Str.includes(text)(chunk.code) ? Result.succeed(chunk.name) : Result.failVoid,
+          Array.filterMap(chunks, (chunk) =>
+            String.includes(text)(chunk.code) ? Result.succeed(chunk.name) : Result.failVoid,
           );
         assert.deepStrictEqual(holding("Hallo "), ["home"]);
         assert.deepStrictEqual(holding("Artikel"), ["shop"]);
@@ -263,20 +267,20 @@ describe("bundles", () => {
       Effect.gen(function* () {
         const entry = `import { hello, items } from "./messages/de.js";\nexport const run = () => [hello({ name: "x" }), items({ count: 2 })];\n`;
         // Thirty more locales, each with text of its own that the build mustn't ship.
-        const others = Str.split(
+        const others = String.split(
           "fr es it pt nl sv pl ru da nb fi cs sk uk he tr el hu ro bg hr sr sl lt lv et ja ko zh th",
           " ",
         );
-        const more = Arr.map(sources, (source) => ({
+        const more = Array.map(sources, (source) => ({
           ...source,
           locales: {
             ...source.locales,
-            ...R.fromEntries(
-              Arr.map(others, (l) => [
-                l,
+            ...Record.fromEntries(
+              Array.map(others, (other) => [
+                other,
                 (source.locales["de"] ?? "").replaceAll(
                   /Hallo|Artikel|Besprechung|Preis/g,
-                  (word) => `${word}-${l}-extra`,
+                  (word) => `${word}-${other}-extra`,
                 ),
               ]),
             ),

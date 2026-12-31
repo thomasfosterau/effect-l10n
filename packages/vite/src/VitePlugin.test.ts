@@ -5,17 +5,17 @@
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { assert, describe, it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as MutableRef from "effect/MutableRef";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import ts from "typescript";
 import { build, createLogger, createServer, type HotPayload } from "vite";
 import { effectL10n, type Options } from "./VitePlugin";
@@ -53,7 +53,7 @@ globalThis.document.title = m.greeting({ name: "Ana" }) + m.bye({});
 import.meta.hot?.accept();
 `;
 
-const project: R.ReadonlyRecord<string, string> = {
+const project: Record.ReadonlyRecord<string, string> = {
   "effect-l10n.config.ts": config(),
   "src/app.messages.ts": catalog,
   "src/copy.ts": `export const farewell = "Goodbye";\n`,
@@ -61,11 +61,14 @@ const project: R.ReadonlyRecord<string, string> = {
   "translations/de.json": german("Hallo, {$name}!"),
 };
 
-const write = Effect.fnUntraced(function* (root: string, files: R.ReadonlyRecord<string, string>) {
+const write = Effect.fnUntraced(function* (
+  root: string,
+  files: Record.ReadonlyRecord<string, string>,
+) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   yield* Effect.forEach(
-    R.toEntries(files),
+    Record.toEntries(files),
     ([file, contents]) =>
       Effect.andThen(
         fs.makeDirectory(path.dirname(path.join(root, file)), { recursive: true }),
@@ -76,11 +79,12 @@ const write = Effect.fnUntraced(function* (root: string, files: R.ReadonlyRecord
 });
 
 /** A project of `files` over the default ones, removed after the test. */
-const scaffold = Effect.fnUntraced(function* (files: R.ReadonlyRecord<string, string> = {}) {
+const scaffold = Effect.fnUntraced(function* (files: Record.ReadonlyRecord<string, string> = {}) {
   const fs = yield* FileSystem.FileSystem;
   yield* fs.makeDirectory(scratch, { recursive: true });
   const root = yield* fs.makeTempDirectoryScoped({ directory: scratch });
   yield* write(root, { ...project, ...files });
+
   return root;
 });
 
@@ -91,7 +95,10 @@ class ViteFailed extends Schema.TaggedError<ViteFailed, { readonly brand: unique
 ) {}
 
 const vite = <A>(call: () => Promise<A>) =>
-  Effect.tryPromise({ try: call, catch: (cause) => new ViteFailed({ details: String(cause) }) });
+  Effect.tryPromise({
+    try: call,
+    catch: (cause) => new ViteFailed({ details: globalThis.String(cause) }),
+  });
 
 const silent = createLogger("silent");
 
@@ -111,10 +118,11 @@ const serve = Effect.fnUntraced(function* (root: string, options: Options) {
     ),
     (started) => Effect.ignore(vite(() => started.close())),
   );
+
   const sent = MutableRef.make<ReadonlyArray<HotPayload>>([]);
   const { client } = server.environments;
   client.hot.send = (payload: HotPayload | string) => {
-    if (!Str.isString(payload)) MutableRef.update(sent, Arr.append(payload));
+    if (!String.isString(payload)) MutableRef.update(sent, Array.append(payload));
   };
   const code = (url: string) =>
     Effect.map(
@@ -144,7 +152,7 @@ const eventually = <A, E, R>(check: Effect.Effect<A, E, R>) =>
   Effect.sandbox(check).pipe(Effect.retry({ schedule: Schedule.spaced("50 millis"), times: 200 }));
 
 const typesOf = (payloads: ReadonlyArray<HotPayload>) =>
-  Arr.dedupe(Arr.map(payloads, ({ type }) => type));
+  Array.dedupe(Array.map(payloads, ({ type }) => type));
 
 const bundle = (root: string, options: Options) =>
   vite(() =>
@@ -161,10 +169,10 @@ const bundle = (root: string, options: Options) =>
     }),
   ).pipe(
     Effect.map((output) =>
-      Arr.join(
-        Arr.flatMap(Arr.ensure(output), (each) =>
+      Array.join(
+        Array.flatMap(Array.ensure(output), (each) =>
           "output" in each
-            ? Arr.map(each.output, (chunk) => (chunk.type === "chunk" ? chunk.code : ""))
+            ? Array.map(each.output, (chunk) => (chunk.type === "chunk" ? chunk.code : ""))
             : [],
         ),
         "\n",
@@ -183,7 +191,7 @@ const typeErrors = (root: string): ReadonlyArray<string> => {
     lib: ["lib.es2022.d.ts", "lib.dom.d.ts"],
     types: [],
   });
-  return Arr.map(ts.getPreEmitDiagnostics(program), ({ messageText }) =>
+  return Array.map(ts.getPreEmitDiagnostics(program), ({ messageText }) =>
     ts.flattenDiagnosticMessageText(messageText, "\n"),
   );
 };
@@ -233,7 +241,7 @@ export const c = m.greeting({ name: "Ana" }, { locale: "fr" });
     scoped.effect("writes to disk by default", () =>
       Effect.gen(function* () {
         const root = yield* scaffold({
-          "src/main.ts": Str.replace("virtual:effect-l10n/", "../generated/l10n/web/")(main),
+          "src/main.ts": String.replace("virtual:effect-l10n/", "../generated/l10n/web/")(main),
         });
         const code = yield* bundle(root, {});
         assert.include(code, "Hallo, ");
@@ -303,7 +311,7 @@ export const extra = Message.make("Extra");
           }),
         );
         yield* write(root, {
-          "effect-l10n.config.ts": Str.replace(`["en", "de"]`, `["en", "de", "fr"]`)(config()),
+          "effect-l10n.config.ts": String.replace(`["en", "de"]`, `["en", "de", "fr"]`)(config()),
         });
         yield* eventually(
           Effect.map(dev.code("\0effect-l10n/runtime.js"), (code) => {
@@ -321,7 +329,7 @@ export const extra = Message.make("Extra");
         yield* write(root, { "src/app.messages.ts": "export const greeting = ;\n" });
         yield* eventually(
           Effect.gen(function* () {
-            const error = Arr.findFirst(yield* dev.sent, (payload) => payload.type === "error");
+            const error = Array.findFirst(yield* dev.sent, (payload) => payload.type === "error");
             assert.isTrue(
               Option.exists(error, ({ err }) => err.message.includes("app.messages.ts")),
             );
@@ -330,7 +338,7 @@ export const extra = Message.make("Extra");
         assert.include(yield* dev.code(greetingUrl), "Hallo, ");
         yield* dev.forget;
         yield* write(root, {
-          "src/app.messages.ts": Str.replace("Hello", "Welcome")(catalog),
+          "src/app.messages.ts": String.replace("Hello", "Welcome")(catalog),
         });
         yield* eventually(
           Effect.gen(function* () {

@@ -5,7 +5,7 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as CliError from "effect/cli/CliError";
 import * as TerminalCapabilities from "effect/cli/TerminalCapabilities";
@@ -15,9 +15,9 @@ import { format as inspect } from "effect/Formatter";
 import * as Logger from "effect/Logger";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import type { BuildResult } from "../compiler/Compiler";
 import type { Coverage } from "../Coverage";
 import * as Report from "../Report";
@@ -65,18 +65,18 @@ const severityColour = (severity: string) => (severity === "error" ? style.red :
 const colourLine = (severity: string, line: string): string =>
   Match.value(line).pipe(
     Match.when(
-      (l) => /^(error|warning)\[/.test(l),
-      (l) =>
-        l.replace(/^(\w+\[[^\]]+\])(:.*)$/, (_, head: string, rest: string) =>
+      (text) => /^(error|warning)\[/.test(text),
+      (text) =>
+        text.replace(/^(\w+\[[^\]]+\])(:.*)$/, (_, head: string, rest: string) =>
           style.bold(`${severityColour(severity)(head)}${rest}`),
         ),
     ),
     Match.when(
-      (l) => Str.startsWith("  -->")(l),
-      (l) => `  ${style.blue("-->")}${l.slice(5)}`,
+      (text) => String.startsWith("  -->")(text),
+      (text) => `  ${style.blue("-->")}${text.slice(5)}`,
     ),
-    Match.orElse((l) =>
-      l.replace(/^(\s*\d*\s*\|)(.*)$/, (_, gutter: string, rest: string) =>
+    Match.orElse((text) =>
+      text.replace(/^(\s*\d*\s*\|)(.*)$/, (_, gutter: string, rest: string) =>
         /^\s*\^+$/.test(rest)
           ? `${style.blue(gutter)}${severityColour(severity)(rest)}`
           : `${style.blue(gutter)}${rest}`,
@@ -94,39 +94,39 @@ const colourLine = (severity: string, line: string): string =>
  */
 export const pretty = (located: ReadonlyArray<Report.Located>, colour: boolean): string =>
   colour
-    ? Arr.join(
-        Arr.map(located, (l) =>
-          Arr.join(
-            Arr.map(Str.split(Str.trimEnd(Report.text([l])), "\n"), (line) =>
-              colourLine(l.diagnostic.severity, line),
+    ? Array.join(
+        Array.map(located, (left) =>
+          Array.join(
+            Array.map(String.split(String.trimEnd(Report.text([left])), "\n"), (line) =>
+              colourLine(left.diagnostic.severity, line),
             ),
             "\n",
           ),
         ),
         "\n\n",
-      ) + (Arr.isReadonlyArrayEmpty(located) ? "" : "\n")
+      ) + (Array.isReadonlyArrayEmpty(located) ? "" : "\n")
     : Report.text(located);
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 /** "1 error and 2 warnings", or "no problems". */
 const counts = (errors: number, warnings: number): string =>
   Option.getOrElse(
     Option.liftPredicate(
-      Arr.join(
-        Arr.getSomes([
+      Array.join(
+        Array.getSomes([
           Option.map(
-            Option.liftPredicate(errors, (n) => n > 0),
-            (n) => plural(n, "error"),
+            Option.liftPredicate(errors, (count) => count > 0),
+            (count) => plural(count, "error"),
           ),
           Option.map(
-            Option.liftPredicate(warnings, (n) => n > 0),
-            (n) => plural(n, "warning"),
+            Option.liftPredicate(warnings, (count) => count > 0),
+            (count) => plural(count, "warning"),
           ),
         ]),
         " and ",
       ),
-      Str.isNonEmpty,
+      String.isNonEmpty,
     ),
     () => "no problems",
   );
@@ -149,8 +149,8 @@ export const print = Effect.fn("Output.print")(function* (
     Match.when("pretty", () => pretty(located, canColor)),
     Match.exhaustive,
   );
-  if (format === "json" || !Arr.isReadonlyArrayEmpty(located)) {
-    yield* Console.log(Str.trimEnd(rendered));
+  if (format === "json" || !Array.isReadonlyArrayEmpty(located)) {
+    yield* Console.log(String.trimEnd(rendered));
   }
 });
 
@@ -179,7 +179,8 @@ export const present = Effect.fn("Output.present")(function* (
           `${target.target} → ${target.directory}: ${
             !target.emitted
               ? "not emitted"
-              : Arr.isReadonlyArrayEmpty(target.written) && Arr.isReadonlyArrayEmpty(target.removed)
+              : Array.isReadonlyArrayEmpty(target.written) &&
+                  Array.isReadonlyArrayEmpty(target.removed)
                 ? "unchanged"
                 : `${plural(target.written.length, "file")} written, ${target.removed.length} removed`
           }`,
@@ -187,14 +188,14 @@ export const present = Effect.fn("Output.present")(function* (
       { concurrency: 1, discard: true },
     );
   }
-  const errors = Arr.filter(result.all, (d) => d.severity === "error").length;
+  const errors = Array.filter(result.all, (diagnostic) => diagnostic.severity === "error").length;
   const warnings = result.all.length - errors;
   const { project } = result;
   const summary = `${wrote ? "Compiled" : "Checked"} ${plural(project.messages.length, "message")} in ${plural(project.locales.length, "locale")} for ${
-    Arr.isReadonlyArrayEmpty(result.targets)
+    Array.isReadonlyArrayEmpty(result.targets)
       ? "no targets"
-      : Arr.join(
-          Arr.map(result.targets, (t) => t.target),
+      : Array.join(
+          Array.map(result.targets, (target) => target.target),
           ", ",
         )
   }: ${counts(errors, warnings)}.`;
@@ -234,7 +235,7 @@ export const printCoverage = Effect.fn("Output.printCoverage")(function* (
   coverage: ReadonlyArray<Coverage>,
 ) {
   if (format === "json") {
-    const rows = Arr.map(coverage, (each) => ({
+    const rows = Array.map(coverage, (each) => ({
       locale: each.locale,
       percent: wholePercent(each),
       total: each.total,
@@ -246,7 +247,7 @@ export const printCoverage = Effect.fn("Output.printCoverage")(function* (
     return yield* Console.log(yield* Schema.encodeEffect(CoverageJson)(rows).pipe(Effect.orDie));
   }
   const header = ["Locale", "Coverage", "Translated", "New", "Stale", "Missing"];
-  const rows = Arr.map(coverage, (each) => [
+  const rows = Array.map(coverage, (each) => [
     each.locale,
     `${wholePercent(each)}%`,
     `${each.translated}`,
@@ -254,20 +255,20 @@ export const printCoverage = Effect.fn("Output.printCoverage")(function* (
     `${each.stale}`,
     `${each.missing}`,
   ]);
-  const widths = Arr.map(header, (title, column) =>
-    Arr.reduce(rows, title.length, (width, row) => Math.max(width, row[column]?.length ?? 0)),
+  const widths = Array.map(header, (title, column) =>
+    Array.reduce(rows, title.length, (width, row) => Math.max(width, row[column]?.length ?? 0)),
   );
   const line = (cells: ReadonlyArray<string>) =>
-    Arr.join(
-      Arr.map(Arr.zip(cells, widths), ([cell, width], column) =>
-        column === 0 ? Str.padEnd(width)(cell) : Str.padStart(width)(cell),
+    Array.join(
+      Array.map(Array.zip(cells, widths), ([cell, width], column) =>
+        column === 0 ? String.padEnd(width)(cell) : String.padStart(width)(cell),
       ),
       "  ",
     );
   const { canColor } = yield* TerminalCapabilities.TerminalCapabilities;
   const title = line(header);
   return yield* Console.log(
-    Arr.join([canColor ? style.bold(title) : title, ...Arr.map(rows, line)], "\n"),
+    Array.join([canColor ? style.bold(title) : title, ...Array.map(rows, line)], "\n"),
   );
 });
 
@@ -278,18 +279,22 @@ export const printCoverage = Effect.fn("Output.printCoverage")(function* (
 const logger: Logger.Logger<unknown, void> = Logger.withConsoleError(
   Logger.make(({ message, logLevel, fiber }) => {
     const { canColor } = fiber.getRef(TerminalCapabilities.TerminalCapabilities);
-    const paint = (f: (text: string) => string) => (text: string) => (canColor ? f(text) : text);
-    const text = Arr.join(
-      Arr.map(Arr.ensure(message), (part) => (P.isString(part) ? part : inspect(part))),
+    const paint = (transform: (text: string) => string) => (text: string) =>
+      canColor ? transform(text) : text;
+    const text = Array.join(
+      Array.map(Array.ensure(message), (part) => (Predicate.isString(part) ? part : inspect(part))),
       " ",
     );
     return Match.value(logLevel).pipe(
       Match.whenOr(
         "Error",
         "Fatal",
-        () => `${paint((t) => style.bold(style.red(t)))("error:")} ${text}`,
+        () => `${paint((target) => style.bold(style.red(target)))("error:")} ${text}`,
       ),
-      Match.when("Warn", () => `${paint((t) => style.bold(style.yellow(t)))("warning:")} ${text}`),
+      Match.when(
+        "Warn",
+        () => `${paint((target) => style.bold(style.yellow(target)))("warning:")} ${text}`,
+      ),
       Match.whenOr("Debug", "Trace", () => paint(style.dim)(text)),
       Match.orElse(() => text),
     );
@@ -306,11 +311,11 @@ const logger: Logger.Logger<unknown, void> = Logger.withConsoleError(
  */
 export const layer = Logger.layer([logger]);
 
-const hasMessage = (u: unknown): u is { readonly _tag: string; readonly message: string } =>
-  P.hasProperty(u, "_tag") &&
-  P.isString(u._tag) &&
-  P.hasProperty(u, "message") &&
-  P.isString(u.message);
+const hasMessage = (input: unknown): input is { readonly _tag: string; readonly message: string } =>
+  Predicate.hasProperty(input, "_tag") &&
+  Predicate.isString(input._tag) &&
+  Predicate.hasProperty(input, "message") &&
+  Predicate.isString(input.message);
 
 /**
  * Reports why the CLI failed, once: nothing for an interruption, a usage
@@ -327,7 +332,7 @@ export const reportFailure = <E>(cause: Cause.Cause<E>): Effect.Effect<void> =>
     : Option.match(Cause.findErrorOption(cause), {
         onNone: () => Effect.logError(Cause.pretty(cause)),
         onSome: (error) =>
-          P.isTagged(error, "ProblemsFound") || CliError.isCliError(error)
+          Predicate.isTagged(error, "ProblemsFound") || CliError.isCliError(error)
             ? Effect.void
             : Effect.logError(hasMessage(error) ? error.message : Cause.pretty(cause)),
       });

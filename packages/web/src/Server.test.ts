@@ -1,7 +1,7 @@
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { afterEach, assert, describe, it, vi } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -37,11 +37,12 @@ const app = Effect.fn("app")(function* (options: typeof Options.Encoded) {
   const dir = yield* writeTree(yield* emit(sources, options));
   const server = yield* importFrom<Server>(path.join(dir, "server.js"));
   const { hello } = yield* importFrom<{ hello: Compiled }>(path.join(dir, "messages.js"));
+
   return { server, hello };
 });
 
-const send = <A>(f: () => Promise<A>) =>
-  Effect.tryPromise({ try: f, catch: (cause) => new RequestFailed({ cause }) });
+const send = <A>(transform: () => Promise<A>) =>
+  Effect.tryPromise({ try: transform, catch: (cause) => new RequestFailed({ cause }) });
 
 const ok = () => new Response("ok");
 
@@ -63,7 +64,7 @@ describe("SSR middleware", () => {
             ),
           ).pipe(Effect.flatMap((response) => send(() => response.text())));
         const bodies = yield* Effect.all(
-          Arr.map(
+          Array.map(
             [
               ["l10n-locale=de", 30],
               ["l10n-locale=ar", 10],
@@ -149,7 +150,10 @@ describe("SSR middleware without Node's builtins", () => {
         const dir = yield* writeTree(yield* emit(sources, { strategy: ["cookie", "baseLocale"] }));
         const source = yield* fs.readFileString(path.join(dir, "server.js"));
         assert.deepStrictEqual(
-          Arr.map(Array.from(source.matchAll(/(?:from|import\s*\()\s*["']([^"']+)/g)), (m) => m[1]),
+          Array.map(
+            globalThis.Array.from(source.matchAll(/(?:from|import\s*\()\s*["']([^"']+)/g)),
+            (match) => match[1],
+          ),
           ["./runtime.js"],
         );
       }),
@@ -186,9 +190,9 @@ describe("SSR middleware without Node's builtins", () => {
         const runs: Array<string> = [];
         class Variable {
           readonly #storage = new AsyncLocalStorage<Current>();
-          run<A>(value: Current, f: () => A): A {
+          run<A>(value: Current, transform: () => A): A {
             runs.push(value.locale);
-            return this.#storage.run(value, f);
+            return this.#storage.run(value, transform);
           }
           get() {
             return this.#storage.getStore();

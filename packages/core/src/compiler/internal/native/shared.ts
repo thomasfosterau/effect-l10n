@@ -2,10 +2,10 @@
 // other has, and reads its arguments from the same positions, though the
 // translations order theirs and decide their selectors differently.
 import type * as Lowering from "../../Lowering";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import { type Arg, Dispatch, type Format, type Resource, ResourceBody } from "./dispatch";
 import { keyOfValue, resourcesOf, typesOf } from "./resources";
 import { segmentOf } from "./tree";
@@ -26,23 +26,23 @@ interface Passed {
 const indexIn = (values: ReadonlyArray<Value>, value: Value): number => {
   const key = keyOfValue(value);
   return Option.getOrElse(
-    Arr.findFirstIndex(values, (v) => keyOfValue(v) === key),
+    Array.findFirstIndex(values, (innerValue) => keyOfValue(innerValue) === key),
     () => values.length,
   );
 };
 
 const distinct = <A>(all: ReadonlyArray<A>, valueOf: (each: A) => Value): ReadonlyArray<A> =>
-  Arr.dedupeWith(all, (a, b) => keyOfValue(valueOf(a)) === keyOfValue(valueOf(b)));
+  Array.dedupeWith(all, (left, right) => keyOfValue(valueOf(left)) === keyOfValue(valueOf(right)));
 
 /** The resource reading its arguments from where the whole message has them. */
 const renumbered =
   ({ args, counts }: Passed, countOf: (name: string) => Value) =>
   (resource: Resource): Resource => {
-    const values = Arr.map(args, (a) => a.value);
-    const positions = Arr.map(resource.args, (a) => indexIn(values, a.value) + 1);
+    const values = Array.map(args, (arg) => arg.value);
+    const positions = Array.map(resource.args, (arg) => indexIn(values, arg.value) + 1);
     const format = (segments: Format): Format =>
-      Arr.map(segments, (segment) =>
-        P.isString(segment) ? segment : { arg: positions[segment.arg - 1] ?? segment.arg },
+      Array.map(segments, (segment) =>
+        Predicate.isString(segment) ? segment : { arg: positions[segment.arg - 1] ?? segment.arg },
       );
     return {
       key: resource.key,
@@ -54,22 +54,25 @@ const renumbered =
           ResourceBody.Plural({
             selector,
             countArg: args.length + indexIn(counts, countOf(selector.name)) + 1,
-            categories: Arr.map(categories, (c) => ({
-              category: c.category,
-              format: format(c.format),
+            categories: Array.map(categories, (category) => ({
+              category: category.category,
+              format: format(category.format),
             })),
           }),
       }),
     };
   };
 
-const mapResources = (dispatch: Dispatch, f: (resource: Resource) => Resource): Dispatch =>
+const mapResources = (dispatch: Dispatch, transform: (resource: Resource) => Resource): Dispatch =>
   Dispatch.$match(dispatch, {
-    Unit: ({ resource }) => Dispatch.Unit({ resource: f(resource) }),
+    Unit: ({ resource }) => Dispatch.Unit({ resource: transform(resource) }),
     Branch: ({ selector, branches }) =>
       Dispatch.Branch({
         selector,
-        branches: Arr.map(branches, ({ world, tree }) => ({ world, tree: mapResources(tree, f) })),
+        branches: Array.map(branches, ({ world, tree }) => ({
+          world,
+          tree: mapResources(tree, transform),
+        })),
       }),
   });
 
@@ -83,7 +86,7 @@ const reached = (dispatch: Dispatch, path: ReadonlyArray<string> = []): Readonly
   Dispatch.$match(dispatch, {
     Unit: ({ resource }) => [{ key: resource.key, path }],
     Branch: ({ selector, branches }) =>
-      Arr.flatMap(branches, ({ world, tree }) =>
+      Array.flatMap(branches, ({ world, tree }) =>
         reached(tree, [...path, segmentOf(selector, world)]),
       ),
   });
@@ -95,8 +98,10 @@ const follow = (dispatch: Dispatch, path: ReadonlyArray<string>): Option.Option<
     Branch: ({ selector, branches }) =>
       Option.flatMap(
         Option.orElse(
-          Arr.findFirst(branches, ({ world }) => Arr.contains(path, segmentOf(selector, world))),
-          () => Arr.last(branches),
+          Array.findFirst(branches, ({ world }) =>
+            Array.contains(path, segmentOf(selector, world)),
+          ),
+          () => Array.last(branches),
         ),
         ({ tree }) => follow(tree, path),
       ),
@@ -108,21 +113,21 @@ const follow = (dispatch: Dispatch, path: ReadonlyArray<string>): Option.Option<
  */
 export const shareResources = (
   message: Lowering.Message,
-  dispatches: R.ReadonlyRecord<string, Dispatch>,
-): R.ReadonlyRecord<string, Shared> => {
+  dispatches: Record.ReadonlyRecord<string, Dispatch>,
+): Record.ReadonlyRecord<string, Shared> => {
   const types = typesOf(message);
   const countOf = (locale: string) => (name: string) =>
-    resolveSelector(message.locales[locale]?.declarations ?? [], R.keys(types), name);
-  const all = Arr.flatMap(R.toEntries(dispatches), ([locale, dispatch]) =>
-    Arr.map(resourcesOf(dispatch), (resource) => ({ locale, resource })),
+    resolveSelector(message.locales[locale]?.declarations ?? [], Record.keys(types), name);
+  const all = Array.flatMap(Record.toEntries(dispatches), ([locale, dispatch]) =>
+    Array.map(resourcesOf(dispatch), (resource) => ({ locale, resource })),
   );
   const passed: Passed = {
     args: distinct(
-      Arr.flatMap(all, ({ resource }) => resource.args),
-      (a) => a.value,
+      Array.flatMap(all, ({ resource }) => resource.args),
+      (arg) => arg.value,
     ),
     counts: distinct(
-      Arr.flatMap(all, ({ locale, resource }) =>
+      Array.flatMap(all, ({ locale, resource }) =>
         ResourceBody.$is("Plural")(resource.body)
           ? [countOf(locale)(resource.body.selector.name)]
           : [],
@@ -130,13 +135,15 @@ export const shareResources = (
       (value) => value,
     ),
   };
-  const every: ReadonlyArray<Reached> = Arr.flatMap(R.values(dispatches), (d) => reached(d));
-  const wanted = Arr.dedupeWith(every, (a, b) => a.key === b.key);
-  return R.map(dispatches, (own, locale) => {
+  const every: ReadonlyArray<Reached> = Array.flatMap(Record.values(dispatches), (value) =>
+    reached(value),
+  );
+  const wanted = Array.dedupeWith(every, (left, right) => left.key === right.key);
+  return Record.map(dispatches, (own, locale) => {
     const dispatch = mapResources(own, renumbered(passed, countOf(locale)));
     return {
       dispatch,
-      resources: Arr.flatMap(wanted, ({ key, path }) =>
+      resources: Array.flatMap(wanted, ({ key, path }) =>
         Option.toArray(Option.map(follow(dispatch, path), (found) => ({ ...found, key }))),
       ),
     };

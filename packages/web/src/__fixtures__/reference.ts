@@ -13,11 +13,11 @@ import {
   FunctionRegistry,
 } from "@thomasfosterau/effect-l10n/messageformat/FunctionRegistry";
 import type { MessageFunction } from "@thomasfosterau/effect-l10n/messageformat/MessageFunction";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import type { Compiled } from "./harness";
 
@@ -30,10 +30,10 @@ export const referenceWith = (...functions: ReadonlyArray<MessageFunction>) =>
   );
 
 /** A reference part as the emitted code writes it: `Option` fields set or left out. */
-const plain = (part: Part): R.ReadonlyRecord<string, unknown> => {
-  const fields: R.ReadonlyRecord<string, unknown> = { ...part };
-  return R.getSomes(
-    R.map(fields, (value) => (Option.isOption(value) ? value : Option.some(value))),
+const plain = (part: Part): Record.ReadonlyRecord<string, unknown> => {
+  const fields: Record.ReadonlyRecord<string, unknown> = { ...part };
+  return Record.getSomes(
+    Record.map(fields, (value) => (Option.isOption(value) ? value : Option.some(value))),
   );
 };
 
@@ -51,12 +51,13 @@ export const compare = Effect.fn("compare")(function* (
   message: DataModel.Message,
   compiled: Compiled,
   locale: string,
-  params: R.ReadonlyRecord<string, unknown>,
+  params: Record.ReadonlyRecord<string, unknown>,
   bidiIsolation: "default" | "none" = "default",
 ) {
   const options = { locale, bidiIsolation, params };
   const expected = (yield* formatToString(message, options)).value;
-  const expectedParts = Arr.map((yield* formatToParts(message, options)).value, plain);
+  const expectedParts = Array.map((yield* formatToParts(message, options)).value, plain);
+
   const actual = compiled(params, { locale, bidiIsolation });
   const sameParts =
     canonical(expectedParts) === canonical(compiled.parts(params, { locale, bidiIsolation }));

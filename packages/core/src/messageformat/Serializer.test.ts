@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
-import * as Arr from "effect/Array";
-import * as Eq from "effect/Equal";
-import * as P from "effect/Predicate";
+import * as Array from "effect/Array";
+import * as Equal from "effect/Equal";
+import * as Predicate from "effect/Predicate";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import bidi from "./__conformance__/bidi.json" with { type: "json" };
@@ -13,7 +13,7 @@ import { serialize } from "./Serializer";
 const Suite = Schema.Struct({ tests: Schema.Array(Schema.Struct({ src: Schema.String })) });
 
 /** Every conformance source that parses. */
-const sources = Arr.filter(
+const sources = Array.filter(
   [...Schema.decodeSync(Suite)(syntax).tests, ...Schema.decodeSync(Suite)(bidi).tests].map(
     ({ src }) => src,
   ),
@@ -33,9 +33,9 @@ const reparsed = (message: DataModel.Message): DataModel.Message | string =>
 // The two things the syntax can't keep: adjacent text parts, which parse as
 // one, and a catch-all key's other-syntax name, which MF2 writes as `*`.
 const mergeText = (pattern: DataModel.Pattern): DataModel.Pattern =>
-  Arr.reduce(pattern, Arr.empty<DataModel.Pattern[number]>(), (parts, part) => {
+  Array.reduce(pattern, Array.empty<DataModel.Pattern[number]>(), (parts, part) => {
     const last = parts.at(-1);
-    return P.isString(part) && P.isString(last)
+    return Predicate.isString(part) && Predicate.isString(last)
       ? [...parts.slice(0, -1), last + part]
       : [...parts, part];
   });
@@ -49,11 +49,11 @@ const canonical = (message: DataModel.Message): DataModel.Message =>
     : new DataModel.SelectMessage({
         declarations: message.declarations,
         selectors: message.selectors,
-        variants: Arr.map(
+        variants: Array.map(
           message.variants,
           (variant) =>
             new DataModel.Variant({
-              keys: Arr.map(variant.keys, (key) =>
+              keys: Array.map(variant.keys, (key) =>
                 key.type === "*" ? new DataModel.CatchallKey({}) : key,
               ),
               value: mergeText(variant.value),
@@ -68,10 +68,10 @@ describe("conformance", () => {
 
   it.each(sources)("%j round-trips", (source) => {
     const message = parsed(source);
-    assert.isFalse(P.isString(message), P.isString(message) ? message : source);
-    if (P.isString(message)) return;
+    assert.isFalse(Predicate.isString(message), Predicate.isString(message) ? message : source);
+    if (Predicate.isString(message)) return;
     const text = serialize(message);
-    assert.isTrue(Eq.equals(parsed(text), message), text);
+    assert.isTrue(Equal.equals(parsed(text), message), text);
     assert.strictEqual(serialize(canonical(message)), text);
   });
 });
@@ -98,12 +98,12 @@ describe("canonical syntax", () => {
     ],
   ])("%j is written %j", (source, expected) => {
     const message = parsed(source);
-    assert.isFalse(P.isString(message), P.isString(message) ? message : source);
-    if (P.isString(message)) return;
+    assert.isFalse(Predicate.isString(message), Predicate.isString(message) ? message : source);
+    if (Predicate.isString(message)) return;
     assert.strictEqual(serialize(message), expected);
   });
 });
 
 it.prop("parse(serialize(m)) equals m", [DataModel.Message], ([message]) => {
-  assert.isTrue(Eq.equals(reparsed(message), canonical(message)), serialize(message));
+  assert.isTrue(Equal.equals(reparsed(message), canonical(message)), serialize(message));
 });

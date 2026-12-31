@@ -16,14 +16,14 @@ import {
 import { formatToString } from "@thomasfosterau/effect-l10n/messageformat/Formatter";
 import { parse } from "@thomasfosterau/effect-l10n/messageformat/Parser";
 import { expectGoldenTree } from "@thomasfosterau/effect-l10n-testing";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import { Options, target } from "./AndroidTarget";
 import { cases, checks, escapes, type Sample } from "./__fixtures__/example";
@@ -48,13 +48,13 @@ const Messages = Schema.fromJsonString(
 
 const kotlinLiteral = (value: Input, type: ParamType): string => {
   if (value instanceof Date) return `Instant.ofEpochMilli(${value.getTime()}L)`;
-  if (P.isNumber(value)) {
+  if (Predicate.isNumber(value)) {
     const digits = Object.is(value, -0) ? "-0" : String(value);
     return type === "number" && Number.isInteger(value) ? `${digits}.0` : digits;
   }
-  return Arr.isArray(value)
-    ? `listOf(${Arr.join(
-        Arr.map(value, (each) => kotlinString(String(each))),
+  return Array.isArray(value)
+    ? `listOf(${Array.join(
+        Array.map(value, (each) => kotlinString(String(each))),
         ", ",
       )})`
     : kotlinString(String(value));
@@ -70,57 +70,60 @@ const expectationsOf = Effect.fn("expectationsOf")(function* (
   object: string,
   samples: ReadonlyArray<Sample>,
   options: typeof Options.Encoded,
-  variants: R.ReadonlyRecord<string, string> = {},
+  variants: Record.ReadonlyRecord<string, string> = {},
 ) {
   const lowered = yield* project(samples, { variants });
   const decoded = yield* Schema.decodeEffect(Options)(options);
   const files = yield* target.emit(lowered, decoded);
   assert.deepStrictEqual(
-    Arr.flatMap(lowered.messages, (m) => target.check?.(m, decoded) ?? []),
+    Array.flatMap(lowered.messages, (message) => target.check?.(message, decoded) ?? []),
     [],
   );
   const app = appOf(files, lowered.messages, decoded);
   const functions = yield* Effect.forEach(
-    Arr.zip(samples, lowered.messages),
+    Array.zip(samples, lowered.messages),
     ([sample, message], index) => {
       const names = namesOf(message, kotlinIdentifier, ["res"]);
       return Effect.map(
         Effect.forEach(
-          Arr.cartesian(R.keys(message.locales), sample.cases),
+          Array.cartesian(Record.keys(message.locales), sample.cases),
           ([locale, params]) =>
             Effect.gen(function* () {
               const coerced = coerceAll(message, params);
-              const own = yield* Effect.fromOption(R.get(message.locales, locale));
+              const own = yield* Effect.fromOption(Record.get(message.locales, locale));
               const source = yield* parse(sample.locales[own.from] ?? "");
               const expected = (yield* formatToString(source, {
                 locale: Lowering.formatLocale(own),
                 params: coerced,
               })).value;
               const simulated = yield* simulate(app, message.id, locale, coerced);
+
               assert.strictEqual(simulated, expected, `${sample.id} in ${locale}`);
               const segments = sample.id.split(".");
-              const name = Arr.join(
+              const name = Array.join(
                 [
-                  ...Arr.map(Arr.dropRight(segments, 1), (s) => kotlinIdentifier(s, true)),
+                  ...Array.map(Array.dropRight(segments, 1), (text) =>
+                    kotlinIdentifier(text, true),
+                  ),
                   kotlinIdentifier(segments.at(-1) ?? sample.id),
                 ],
                 ".",
               );
-              const args = Arr.map(message.params, (p) =>
-                Option.match(R.get(coerced, p.name), {
+              const args = Array.map(message.params, (param) =>
+                Option.match(Record.get(coerced, param.name), {
                   onNone: () => "",
                   onSome: (value) =>
-                    `${names[p.name] ?? ""} = ${kotlinLiteral(value, paramType(p))}`,
+                    `${names[param.name] ?? ""} = ${kotlinLiteral(value, paramType(param))}`,
                 }),
               );
-              return `        Expectation(${kotlinString(locale)}, ${kotlinString(sample.id)}, ${kotlinString(plainSpaces(expected))}) { ${object}.${name}(${Arr.join(["it", ...args], ", ")}) },\n`;
+              return `        Expectation(${kotlinString(locale)}, ${kotlinString(sample.id)}, ${kotlinString(plainSpaces(expected))}) { ${object}.${name}(${Array.join(["it", ...args], ", ")}) },\n`;
             }),
           { concurrency: 1 },
         ),
         // A function each, for the JVM's limit on a method's size.
         (lines) => ({
           name: `message${index}`,
-          code: `    private fun message${index}(): List<Expectation> = listOf(\n${Arr.join(lines, "")}    )\n`,
+          code: `    private fun message${index}(): List<Expectation> = listOf(\n${Array.join(lines, "")}    )\n`,
         }),
       );
     },
@@ -134,13 +137,13 @@ import java.time.Instant
 
 internal object ${object}Expectations {
     val all: List<Expectation> = listOf(
-${Arr.join(
-  Arr.map(functions, ({ name }) => `        ${name}(),\n`),
+${Array.join(
+  Array.map(functions, ({ name }) => `        ${name}(),\n`),
   "",
 )}    ).flatten()
 
-${Arr.join(
-  Arr.map(functions, ({ code }) => code),
+${Array.join(
+  Array.map(functions, ({ code }) => code),
   "\n",
 )}}
 `;
@@ -160,8 +163,13 @@ describe("the Android example", () => {
           const { messages } = yield* Schema.decodeEffect(Messages)(
             yield* fs.readFileString(path.join(example, "messages.json")),
           );
-          const samples = Arr.map(messages, (m): Sample => ({ ...m, cases: cases[m.id] ?? [] }));
-          assert.isTrue(Arr.every(samples, (s) => Arr.isReadonlyArrayNonEmpty(s.cases)));
+          const samples = Array.map(messages, (message): Sample => ({
+            ...message,
+            cases: cases[message.id] ?? [],
+          }));
+          assert.isTrue(
+            Array.every(samples, (sample) => Array.isReadonlyArrayNonEmpty(sample.cases)),
+          );
           const app = yield* expectationsOf(
             "L10n",
             samples,
@@ -179,11 +187,11 @@ describe("the Android example", () => {
           const folder = path.join(example, "app", "src");
           yield* expectGoldenTree(app.files, path.join(folder, "main", "l10n"));
           yield* Effect.forEach(
-            R.toEntries({ checks: checked, escapes: escaped }),
+            Record.toEntries({ checks: checked, escapes: escaped }),
             ([name, { files }]) =>
               expectGoldenTree(
                 // The app has its own list of locales.
-                R.filter(files, (_, file) => !file.startsWith("res/xml/")),
+                Record.filter(files, (_, file) => !file.startsWith("res/xml/")),
                 path.join(folder, "debug", name),
               ),
             { concurrency: 1, discard: true },

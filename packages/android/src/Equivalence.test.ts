@@ -3,13 +3,13 @@ import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { assert, describe, it } from "@effect/vitest";
 import { coerceAll } from "@thomasfosterau/effect-l10n/compiler/internal/native";
 import * as Testing from "@thomasfosterau/effect-l10n/compiler/Testing";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import type * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
 import { type Options, target } from "./AndroidTarget";
 import { appOf, simulate } from "./__fixtures__/simulator";
@@ -35,7 +35,7 @@ const typed = (bidiIsolation: "default" | "none") => ({
   ...harness(bidiIsolation),
   params: (message: Lowering.Message, params: Testing.Params) =>
     Option.liftPredicate(coerceAll(message, params), (coerced) =>
-      Arr.every(message.params, (p) => R.has(coerced, p.name)),
+      Array.every(message.params, (param) => Record.has(coerced, param.name)),
     ),
 });
 
@@ -68,7 +68,7 @@ const readSuites = Effect.fn("readSuites")(function* () {
 });
 
 /** English messages, each in languages that have no translation of it. */
-const untranslated: ReadonlyArray<Testing.Case> = Arr.flatMap(
+const untranslated: ReadonlyArray<Testing.Case> = Array.flatMap(
   [
     [".input {$n :integer} .match $n one {{{$n} item}} * {{{$n} items}}", {}],
     [".input {$n :number select=ordinal} .match $n one {{{$n}st}} two {{{$n}nd}} * {{{$n}th}}", {}],
@@ -77,11 +77,11 @@ const untranslated: ReadonlyArray<Testing.Case> = Arr.flatMap(
       { who: "Ana", names: ["Ana", "سارة", "Ben"] },
     ],
   ] as const,
-  ([en, params], i) => {
-    const source = { id: `untranslated${i}`, locales: { en } };
-    return Arr.map(
-      Arr.cartesian(["fr", "lv", "ar", "ja", "pl", "en-AU"], [0, 1, 2, 3, 21]),
-      ([locale, n]): Testing.Case => ({ source, locale, params: { ...params, n } }),
+  ([en, params], index) => {
+    const source = { id: `untranslated${index}`, locales: { en } };
+    return Array.map(
+      Array.cartesian(["fr", "lv", "ar", "ja", "pl", "en-AU"], [0, 1, 2, 3, 21]),
+      ([locale, count]): Testing.Case => ({ source, locale, params: { ...params, n: count } }),
     );
   },
 );
@@ -124,15 +124,18 @@ describe("the Android target against the reference formatter", () => {
         assert.isAbove(cases.length, 200);
         // Each case is its own project, so its locale is its source locale.
         const reports = yield* Effect.forEach(
-          Arr.flatMap(cases, (c) => [[typed("default"), c] as const, [typed("none"), c] as const]),
-          ([each, c]) => Testing.compare(each, [c]),
+          Array.flatMap(cases, (current) => [
+            [typed("default"), current] as const,
+            [typed("none"), current] as const,
+          ]),
+          ([each, current]) => Testing.compare(each, [current]),
           { concurrency: 1 },
         );
         assert.deepStrictEqual(
-          Arr.flatMap(reports, (r) => r.mismatches),
+          Array.flatMap(reports, (report) => report.mismatches),
           [],
         );
-        assert.isAbove(Arr.filter(reports, (r) => r.compared === 1).length, 200);
+        assert.isAbove(Array.filter(reports, (report) => report.compared === 1).length, 200);
       }),
     );
   });

@@ -1,7 +1,7 @@
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as HashSet from "effect/HashSet";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as DataModel from "../DataModel";
 
@@ -12,7 +12,7 @@ export const functionOf = (
   visited: HashSet.HashSet<string> = HashSet.empty(),
 ): Option.Option<DataModel.FunctionRef> =>
   Option.flatMap(
-    Arr.findLast(message.declarations, (declaration) => declaration.name === name),
+    Array.findLast(message.declarations, (declaration) => declaration.name === name),
     (declaration) => {
       const value = declaration.value;
       if (value.function !== undefined) return Option.some(value.function);
@@ -36,10 +36,10 @@ const pluralFunctions: ReadonlyArray<string> = ["number", "integer", "offset", "
  * `exact` only exact numbers; anything else is `other`.
  */
 export const selectionKind = (fn: DataModel.FunctionRef): SelectionKind => {
-  if (!Arr.contains(pluralFunctions, fn.name)) return "other";
+  if (!Array.contains(pluralFunctions, fn.name)) return "other";
   // `:percent` has no `select` option.
   if (fn.name === "percent") return "plural";
-  return Option.match(R.get(fn.options, "select"), {
+  return Option.match(Record.get(fn.options, "select"), {
     onNone: (): SelectionKind => "plural",
     onSome: (operand): SelectionKind =>
       operand.type === "literal" && operand.value === "ordinal"

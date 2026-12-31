@@ -15,11 +15,11 @@ import {
   typesOf,
 } from "@thomasfosterau/effect-l10n/compiler/internal/native";
 import * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import type { Options } from "../AppleTarget";
 import { resourceOptions } from "../internal/format";
@@ -61,7 +61,7 @@ export const Catalog = Schema.fromJsonString(
 export type Catalog = typeof Catalog.Type;
 
 /** Foundation's integer for a plural rule. */
-const countOf = (n: number): number => (Number.isFinite(n) ? Math.trunc(n) : 0);
+const countOf = (count: number): number => (Number.isFinite(count) ? Math.trunc(count) : 0);
 
 /** Fills `%N$@` and `%%` in a format string. */
 const fill = (
@@ -75,6 +75,7 @@ const fill = (
         details: `unexpected specifier in ${format}`,
       });
     }
+
     return format.replaceAll(/%%|%(\d+)\$@/g, (match, index: string) =>
       match === "%%" ? "%" : (args[Number(index) - 1] ?? ""),
     );
@@ -96,7 +97,7 @@ const lookup = (
 ): Effect.Effect<string, SimulationFailed> =>
   Effect.gen(function* () {
     const localization = yield* Effect.fromOption(
-      Arr.findFirst([locale, ...ancestors], (each) =>
+      Array.findFirst([locale, ...ancestors], (each) =>
         Option.fromUndefinedOr(catalog.strings[key]?.localizations[each]),
       ),
     ).pipe(
@@ -109,23 +110,24 @@ const lookup = (
       onNone: () => Effect.succeed(value),
       onSome: (subs) =>
         Effect.forEach(
-          R.toEntries(subs),
+          Record.toEntries(subs),
           ([name, sub]) =>
             Effect.gen(function* () {
-              const n = counts[sub.argNum - args.length - 1] ?? Number.NaN;
-              const category = new Intl.PluralRules(formatLocale).select(countOf(n));
+              const count = counts[sub.argNum - args.length - 1] ?? Number.NaN;
+              const category = new Intl.PluralRules(formatLocale).select(countOf(count));
               const chosen = sub.variations.plural[category] ?? sub.variations.plural["other"];
               if (chosen === undefined) {
                 return yield* new SimulationFailed({
                   details: `${key} has no ${category} variation`,
                 });
               }
+
               return [name, chosen.stringUnit.value] as const;
             }),
           { concurrency: 1 },
         ).pipe(
           Effect.map((pairs) =>
-            Arr.reduce(pairs, value, (text, [name, replacement]) =>
+            Array.reduce(pairs, value, (text, [name, replacement]) =>
               text.replaceAll(`%#@${name}@`, replacement),
             ),
           ),
@@ -152,14 +154,14 @@ export const simulate = (
   { ancestors = [], shownIn }: Where = {},
 ) =>
   Effect.gen(function* () {
-    const lowered = yield* Effect.fromOption(R.get(message.locales, locale)).pipe(
+    const lowered = yield* Effect.fromOption(Record.get(message.locales, locale)).pipe(
       Effect.mapError(() => new SimulationFailed({ details: `no ${locale} in ${message.id}` })),
     );
     // A text from another language or script formats in its own locale.
     const format = Lowering.formatLocale(lowered);
-    const names = R.keys(typesOf(message));
+    const names = Record.keys(typesOf(message));
     const resources = resourceOptions(options, shownIn !== undefined);
-    const nfcParams = R.mapKeys(params, (k) => k.normalize("NFC"));
+    const nfcParams = Record.mapKeys(params, (key) => key.normalize("NFC"));
     const numberOf = (selector: string) =>
       selectionOf(resolveSelector(lowered.declarations, names, selector), nfcParams);
     const shared =
@@ -171,8 +173,8 @@ export const simulate = (
     const args = yield* formatArgs(resource, format, params, options.bidiIsolation);
     const numbers =
       resource.counts !== undefined
-        ? Arr.map(resource.counts, (value) => selectionOf(value, nfcParams))
-        : P.isTagged(resource.body, "Plural")
+        ? Array.map(resource.counts, (value) => selectionOf(value, nfcParams))
+        : Predicate.isTagged(resource.body, "Plural")
           ? [numberOf(resource.body.selector.name)]
           : [];
     const shown = shownIn ?? locale;

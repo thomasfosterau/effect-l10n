@@ -37,40 +37,40 @@ interface Definition {
   }) => Defined | undefined | null;
 }
 
-const attempt = (f: (value: unknown) => unknown) => (v: unknown) => {
+const attempt = (transform: (value: unknown) => unknown) => (value: unknown) => {
   try {
-    return f(v);
+    return transform(value);
   } catch {
     return NO;
   }
 };
-const guard = <A extends ReadonlyArray<unknown>, B>(f: ((...args: A) => B) | undefined) =>
-  typeof f === "function"
+const guard = <A extends ReadonlyArray<unknown>, B>(transform: ((...args: A) => B) | undefined) =>
+  typeof transform === "function"
     ? (...args: A) => {
         try {
-          return f(...args);
+          return transform(...args);
         } catch {
           return undefined;
         }
       }
     : undefined;
 export const $define = (def: Definition): Def => {
-  const o: Record<string, (value: unknown) => unknown> = {};
+  const innerOptions: Record<string, (value: unknown) => unknown> = {};
   const decoders = def.options || {};
-  for (const k of Object.keys(decoders)) o[k] = attempt(decoders[k]!);
+  for (const key of Object.keys(decoders)) innerOptions[key] = attempt(decoders[key]!);
   return {
-    a: attempt(def.operand || ((v) => v)),
-    o,
+    a: attempt(def.operand || ((value) => value)),
+    o: innerOptions,
     l: def.literal,
     i: def.inherit,
-    r: (c, x, options, rejected, arg) => {
-      let v: Defined | undefined | null;
+    r: (context, item, options, rejected, arg) => {
+      let defined: Defined | undefined | null;
       try {
-        v = def.resolve({
-          locale: c.l,
-          dir: c.d,
+        defined = def.resolve({
+          locale: context.l,
+          dir: context.d,
           timeZone: getTimeZone(),
-          operand: x,
+          operand: item,
           options,
           rejected,
           argument: arg === undefined ? undefined : { type: arg.t, value: arg.v, options: arg.o },
@@ -78,14 +78,14 @@ export const $define = (def: Definition): Def => {
       } catch {
         return undefined;
       }
-      if (v === undefined || v === null) return undefined;
+      if (defined === undefined || defined === null) return undefined;
       return {
-        t: v.type,
-        v: v.value,
-        o: v.options || {},
-        d: v.dir || "auto",
-        f: guard(v.format),
-        s: guard(v.select),
+        t: defined.type,
+        v: defined.value,
+        o: defined.options || {},
+        d: defined.dir || "auto",
+        f: guard(defined.format),
+        s: guard(defined.select),
       };
     },
   };

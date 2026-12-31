@@ -4,15 +4,15 @@
 // beyond truncation.
 import * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
 import { parentLocales } from "@thomasfosterau/effect-l10n/Locale";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 
 /** Locales to try after a locale, by locale; the base locale is tried last and left out. */
-export type Chains = R.ReadonlyRecord<string, ReadonlyArray<string>>;
+export type Chains = Record.ReadonlyRecord<string, ReadonlyArray<string>>;
 
 /**
  * Each locale's chain as the runtime walks it: its fallbacks that are
@@ -22,18 +22,18 @@ export type Chains = R.ReadonlyRecord<string, ReadonlyArray<string>>;
 export const chainsOf = (
   locales: ReadonlyArray<string>,
   base: string,
-  fallbacks: R.ReadonlyRecord<string, ReadonlyArray<string>>,
+  fallbacks: Record.ReadonlyRecord<string, ReadonlyArray<string>>,
 ): Chains =>
-  R.fromEntries(
-    Arr.filterMap(locales, (locale) => {
-      const chain = Arr.takeWhile(
-        Arr.filter(
-          Option.getOrElse(R.get(fallbacks, locale), () => []),
-          (l) => l !== locale && Arr.contains(locales, l),
+  Record.fromEntries(
+    Array.filterMap(locales, (locale) => {
+      const chain = Array.takeWhile(
+        Array.filter(
+          Option.getOrElse(Record.get(fallbacks, locale), () => []),
+          (line) => line !== locale && Array.contains(locales, line),
         ),
-        (l) => l !== base,
+        (line) => line !== base,
       );
-      return locale === base || Arr.isReadonlyArrayEmpty(chain)
+      return locale === base || Array.isReadonlyArrayEmpty(chain)
         ? Result.failVoid
         : Result.succeed([locale, chain] as const);
     }),
@@ -47,8 +47,8 @@ export const chainsOf = (
  */
 export const formatLocalesOf = (
   locales: Lowering.Message["locales"],
-): R.ReadonlyRecord<string, string> =>
-  R.filterMap(locales, (lowered, locale) => {
+): Record.ReadonlyRecord<string, string> =>
+  Record.filterMap(locales, (lowered, locale) => {
     const format = Lowering.formatLocale(lowered);
     return format === locale ? Result.failVoid : Result.succeed(format);
   });
@@ -59,39 +59,43 @@ export const formatLocalesOf = (
  * chain resolves to inherits it. The base locale always keeps its own.
  */
 export const ownImplementations = (
-  byLocale: R.ReadonlyRecord<string, string>,
+  byLocale: Record.ReadonlyRecord<string, string>,
   base: string,
   chains: Chains,
-): R.ReadonlyRecord<string, string> => {
+): Record.ReadonlyRecord<string, string> => {
   // Whether a locale keeps its code; a cycle in explicit fallbacks keeps it.
   const keeps = (locale: string, visiting: ReadonlyArray<string>): boolean => {
-    if (locale === base || !R.has(byLocale, locale) || Arr.contains(visiting, locale)) return true;
+    if (locale === base || !Record.has(byLocale, locale) || Array.contains(visiting, locale))
+      return true;
     const resolved = Option.getOrElse(
-      Arr.findFirst(
-        Option.getOrElse(R.get(chains, locale), () => []),
-        (l) => R.has(byLocale, l) && keeps(l, [...visiting, locale]),
+      Array.findFirst(
+        Option.getOrElse(Record.get(chains, locale), () => []),
+        (line) => Record.has(byLocale, line) && keeps(line, [...visiting, locale]),
       ),
       () => base,
     );
     return byLocale[resolved] !== byLocale[locale];
   };
-  return R.filter(byLocale, (_, locale) => keeps(locale, []));
+  return Record.filter(byLocale, (_, locale) => keeps(locale, []));
 };
 
 /** The tag with its last subtag dropped, and any single-letter one before it, as the runtime truncates. */
 const truncate = (tag: string): Option.Option<string> => {
-  const rest = Arr.dropRight(Str.split(tag, "-"), 1);
+  const rest = Array.dropRight(String.split(tag, "-"), 1);
   return Option.map(
-    Arr.findLastIndex(rest, (s) => s.length > 1),
-    (i) => Arr.join(Arr.take(rest, i + 1), "-"),
+    Array.findLastIndex(rest, (text) => text.length > 1),
+    (index) => Array.join(Array.take(rest, index + 1), "-"),
   );
 };
 
 const cldrParent = (tag: string): Option.Option<string> =>
-  Option.orElse(R.get(parentLocales, tag), () => truncate(tag));
+  Option.orElse(Record.get(parentLocales, tag), () => truncate(tag));
 
 const lineage = (tag: string, parent: (t: string) => Option.Option<string>): Array<string> =>
-  Option.match(parent(tag), { onNone: () => [tag], onSome: (p) => [tag, ...lineage(p, parent)] });
+  Option.match(parent(tag), {
+    onNone: () => [tag],
+    onSome: (path) => [tag, ...lineage(path, parent)],
+  });
 
 const depth = (tag: string) => lineage(tag, cldrParent).length;
 
@@ -103,24 +107,24 @@ const depth = (tag: string) => lineage(tag, cldrParent).length;
  */
 export const negotiationParents = (
   locales: ReadonlyArray<string>,
-): R.ReadonlyRecord<string, string> => {
+): Record.ReadonlyRecord<string, string> => {
   const has = (tag: string) =>
-    Arr.some(locales, (l) => Str.toLowerCase(l) === Str.toLowerCase(tag));
-  const nearest = (steps: ReadonlyArray<string>) => Arr.findFirst(steps, has);
-  const reached = (tag: string, parents: R.ReadonlyRecord<string, string>) =>
+    Array.some(locales, (locale) => String.toLowerCase(locale) === String.toLowerCase(tag));
+  const nearest = (steps: ReadonlyArray<string>) => Array.findFirst(steps, has);
+  const reached = (tag: string, parents: Record.ReadonlyRecord<string, string>) =>
     nearest(
-      lineage(tag, (t) =>
-        has(t)
+      lineage(tag, (text) =>
+        has(text)
           ? Option.none()
-          : Option.orElse(R.get(parents, Str.toLowerCase(t)), () => truncate(t)),
+          : Option.orElse(Record.get(parents, String.toLowerCase(text)), () => truncate(text)),
       ),
     );
   // Parents before their children, so a child's walk sees its parent's entry.
-  const tags = Arr.sort(R.keys(parentLocales), Order.mapInput(Order.Number, depth));
-  return Arr.reduce(tags, R.empty<string, string>(), (parents, tag) =>
+  const tags = Array.sort(Record.keys(parentLocales), Order.mapInput(Order.Number, depth));
+  return Array.reduce(tags, Record.empty<string, string>(), (parents, tag) =>
     Option.getOrUndefined(reached(tag, parents)) ===
     Option.getOrUndefined(nearest(lineage(tag, cldrParent)))
       ? parents
-      : R.set(parents, Str.toLowerCase(tag), parentLocales[tag] ?? tag),
+      : Record.set(parents, String.toLowerCase(tag), parentLocales[tag] ?? tag),
   );
 };

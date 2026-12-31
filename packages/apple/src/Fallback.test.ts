@@ -3,7 +3,7 @@ import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { assert, describe, it } from "@effect/vitest";
 import type * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
 import * as Testing from "@thomasfosterau/effect-l10n/compiler/Testing";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -56,9 +56,9 @@ const sources: ReadonlyArray<Testing.Source> = [
 const settings: Testing.Settings = { variants: { "en-001": "en", "en-AU": "en-001" } };
 
 const messageOf = (lowered: Lowering.Project, id: string) =>
-  Effect.fromOption(Arr.findFirst(lowered.messages, (m) => m.id === id));
+  Effect.fromOption(Array.findFirst(lowered.messages, (message) => message.id === id));
 
-const d = DateTime.toDateUtc(DateTime.makeUnsafe("2006-01-02T00:00:00Z"));
+const dateUtc = DateTime.toDateUtc(DateTime.makeUnsafe("2006-01-02T00:00:00Z"));
 
 describe("cross-language fallback text", () => {
   it.layer(Layer.mergeAll(platform, Testing.reference))((scoped) => {
@@ -70,11 +70,11 @@ describe("cross-language fallback text", () => {
         const items = yield* messageOf(lowered, "items");
         const when = yield* messageOf(lowered, "when");
         const at = (
-          m: typeof items,
+          message: typeof items,
           locale: string,
           params: Testing.Params,
           ancestors: ReadonlyArray<string> = [],
-        ) => simulate(catalog, m, locale, params, options, { ancestors });
+        ) => simulate(catalog, message, locale, params, options, { ancestors });
 
         // English text in `fr` and `lv` selects English plural categories.
         assert.strictEqual(yield* at(items, "fr", { count: 0 }), "0 items");
@@ -86,12 +86,18 @@ describe("cross-language fallback text", () => {
         assert.strictEqual(yield* at(items, "en", { count: 0 }), "0 items");
         // A date in fallback text formats as the text's locale; regional
         // inheritance keeps the requested locale, so `en-AU` dates as Australian.
-        assert.strictEqual(yield* at(when, "fr", { d }), yield* at(when, "en", { d }));
+        assert.strictEqual(
+          yield* at(when, "fr", { d: dateUtc }),
+          yield* at(when, "en", { d: dateUtc }),
+        );
         // A translation identical to its source still formats in its own locale.
-        assert.notStrictEqual(yield* at(when, "de", { d }), yield* at(when, "en", { d }));
         assert.notStrictEqual(
-          yield* at(when, "en-AU", { d }, ["en-001", "en"]),
-          yield* at(when, "en", { d }),
+          yield* at(when, "de", { d: dateUtc }),
+          yield* at(when, "en", { d: dateUtc }),
+        );
+        assert.notStrictEqual(
+          yield* at(when, "en-AU", { d: dateUtc }, ["en-001", "en"]),
+          yield* at(when, "en", { d: dateUtc }),
         );
       }),
     );

@@ -64,7 +64,7 @@ export const negotiate = (requested) => {
     for (const range of requested) {
         for (let tag = range; tag !== undefined; tag = parentOf(tag)) {
             const wanted = tag.toLowerCase();
-            const found = locales.find((l) => l.toLowerCase() === wanted);
+            const found = locales.find((locale) => locale.toLowerCase() === wanted);
             if (found !== undefined)
                 return found;
         }
@@ -189,7 +189,7 @@ const canonicalPath = (path, locale) => {
 
 const split = (pathname) => {
     const segment = pathname.split("/")[1] ?? "";
-    const locale = locales.find((l) => l.toLowerCase() === segment.toLowerCase());
+    const locale = locales.find((candidate) => candidate.toLowerCase() === segment.toLowerCase());
     return locale === undefined
         ? [undefined, pathname]
         : [locale, pathname.slice(segment.length + 1) || "/"];
@@ -275,19 +275,23 @@ const writeCookie = (locale) => {
 
 const acceptLanguage = (header) => (header || "")
     .split(",")
-    .map((item, i) => {
+    .map((item, index) => {
     const [tag = "", ...params] = item.trim().split(";");
-    const q = params.map((p) => p.trim()).find((p) => p.startsWith("q="));
-    return { tag: tag.trim(), q: q === undefined ? 1 : Number(q.slice(2)), i };
+    const findText = params.map((param) => param.trim()).find((path) => path.startsWith("q="));
+    return {
+        tag: tag.trim(),
+        q: findText === undefined ? 1 : Number(findText.slice(2)),
+        i: index,
+    };
 })
     .filter((item) => item.tag !== "" && item.tag !== "*" && item.q > 0)
-    .sort((a, b) => b.q - a.q || a.i - b.i)
+    .sort((left, right) => right.q - left.q || left.i - right.i)
     .map((item) => item.tag);
 const requestLanguages = (request) => negotiate(acceptLanguage(request.headers.get("accept-language")));
 
-const storage = (f) => {
+const storage = (transform) => {
     try {
-        return typeof localStorage === "undefined" ? undefined : f();
+        return typeof localStorage === "undefined" ? undefined : transform();
     }
     catch {
         return undefined;

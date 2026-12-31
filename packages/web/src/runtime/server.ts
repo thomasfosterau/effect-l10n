@@ -35,22 +35,25 @@ const context = (): Context => {
   const Variable = host.AsyncContext?.Variable;
   if (typeof Variable === "function") {
     const variable = new Variable();
-    return { run: (value, f) => variable.run(value, f), get: () => variable.get() };
+    return { run: (value, transform) => variable.run(value, transform), get: () => variable.get() };
   }
   const Storage =
     host.AsyncLocalStorage ??
     host.process?.getBuiltinModule?.("node:async_hooks")?.AsyncLocalStorage;
   if (typeof Storage === "function") {
     const storage = new Storage();
-    return { run: (value, f) => storage.run(value, f), get: () => storage.getStore() };
+    return {
+      run: (value, transform) => storage.run(value, transform),
+      get: () => storage.getStore(),
+    };
   }
   let current: Current | undefined;
   return {
-    run: (value, f) => {
+    run: (value, transform) => {
       const previous = current;
       current = value;
       try {
-        return f();
+        return transform();
       } finally {
         current = previous;
       }
@@ -103,14 +106,14 @@ export const middleware = async (
   );
 };
 
-/** Runs `f` with `locale` as the current locale, as the middleware does for a request. */
-export const withLocale = <A>(locale: Locale, f: () => A): A => {
+/** Runs `transform` with `locale` as the current locale, as the middleware does for a request. */
+export const withLocale = <A>(locale: Locale, transform: () => A): A => {
   const current = install();
-  return current.run({ ...current.get(), locale }, f);
+  return current.run({ ...current.get(), locale }, transform);
 };
 
-/** Runs `f` with `timeZone` as the time zone dates and times are in, as the middleware does for a request. */
-export const withTimeZone = <A>(timeZone: string | undefined, f: () => A): A => {
+/** Runs `transform` with `timeZone` as the time zone dates and times are in, as the middleware does for a request. */
+export const withTimeZone = <A>(timeZone: string | undefined, transform: () => A): A => {
   const current = install();
-  return current.run({ ...current.get(), timeZone: knownTimeZone(timeZone) }, f);
+  return current.run({ ...current.get(), timeZone: knownTimeZone(timeZone) }, transform);
 };

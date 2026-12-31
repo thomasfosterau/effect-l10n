@@ -4,12 +4,12 @@ import { afterEach, assert, describe, it, vi } from "@effect/vitest";
 import * as Testing from "@thomasfosterau/effect-l10n/compiler/Testing";
 import { formatToString } from "@thomasfosterau/effect-l10n/messageformat/Formatter";
 import { parse } from "@thomasfosterau/effect-l10n/messageformat/Parser";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import { type Compiled, importFrom, load } from "./__fixtures__/harness";
 import type { Options } from "./WebTarget";
@@ -50,19 +50,20 @@ const app = Effect.fn("app")(function* (
 ) {
   const path = yield* Path.Path;
   const { dir, messages } = yield* load(
-    Arr.map(R.toEntries(sources), ([id, en]) => ({ id, locales: { en } })),
+    Array.map(Record.toEntries(sources), ([id, en]) => ({ id, locales: { en } })),
     options,
     settings,
   );
   const runtime = yield* importFrom<Runtime>(path.join(dir, "runtime.js"));
   const server = yield* importFrom<Server>(path.join(dir, "server.js"));
+
   const message = (id: keyof typeof sources): Effect.Effect<Compiled> =>
-    Effect.orDie(Effect.fromOption(R.get(messages, id)));
+    Effect.orDie(Effect.fromOption(Record.get(messages, id)));
   return { runtime, server, message, plain: yield* message("plain") };
 });
 
-const send = <A>(f: () => Promise<A>) =>
-  Effect.tryPromise({ try: f, catch: (cause) => new RequestFailed({ cause }) });
+const send = <A>(transform: () => Promise<A>) =>
+  Effect.tryPromise({ try: transform, catch: (cause) => new RequestFailed({ cause }) });
 
 const instant = "2026-01-02T15:04:06Z";
 
@@ -99,10 +100,10 @@ const literals = [
 const platform = Layer.mergeAll(NodeFileSystem.layer, NodePath.layer, Testing.reference);
 
 /** Runs with the host's own zone set, as a server or a browser elsewhere has it. */
-const inHost = <A>(zone: string, f: () => A): A => {
+const inHost = <A>(zone: string, transform: () => A): A => {
   vi.stubEnv("TZ", zone);
   assert.strictEqual(new Intl.DateTimeFormat().resolvedOptions().timeZone, zone);
-  const result = f();
+  const result = transform();
   vi.unstubAllEnvs();
   return result;
 };
@@ -121,9 +122,9 @@ describe("the time zone", () => {
         Effect.gen(function* () {
           const { runtime, message } = yield* app();
           const mismatches = yield* Effect.forEach(
-            Arr.cartesian(
-              Arr.cartesian([undefined, ...zones], R.keys(sources)),
-              Arr.map(literals, String),
+            Array.cartesian(
+              Array.cartesian([undefined, ...zones], Record.keys(sources)),
+              Array.map(literals, String),
             ),
             ([[timeZone, id], when]) =>
               Effect.gen(function* () {
@@ -134,13 +135,14 @@ describe("the time zone", () => {
                   locale: "en",
                   params: { when },
                   ...none,
-                  ...R.getSomes({ timeZone: Option.fromUndefinedOr(timeZone) }),
+                  ...Record.getSomes({ timeZone: Option.fromUndefinedOr(timeZone) }),
                 });
+
                 return actual === value ? [] : [{ timeZone, id, when, actual, expected: value }];
               }),
             { concurrency: 1 },
           );
-          assert.deepStrictEqual(Arr.flatten(mismatches), []);
+          assert.deepStrictEqual(Array.flatten(mismatches), []);
         }),
       30_000,
     );
@@ -149,15 +151,17 @@ describe("the time zone", () => {
       Effect.gen(function* () {
         const { runtime, message } = yield* app({ timeZone: "Australia/Melbourne" });
         assert.strictEqual(runtime.getTimeZone(), "Australia/Melbourne");
-        const compiled = yield* Effect.forEach(R.keys(sources), message, { concurrency: 1 });
+        const compiled = yield* Effect.forEach(Record.keys(sources), message, { concurrency: 1 });
         const render = () =>
-          Arr.map(Arr.cartesian(compiled, literals), ([format, when]) => format({ when }, none));
-        const [first, ...rest] = Arr.map(
+          Array.map(Array.cartesian(compiled, literals), ([format, when]) =>
+            format({ when }, none),
+          );
+        const [first, ...rest] = Array.map(
           ["UTC", "America/Los_Angeles", "Pacific/Kiritimati"],
           (host) => inHost(host, render),
         );
         assert.include(first?.[0], "January 3, 2026");
-        Arr.forEach(rest, (text) => assert.deepStrictEqual(text, first));
+        Array.forEach(rest, (text) => assert.deepStrictEqual(text, first));
       }),
     );
 
@@ -256,7 +260,7 @@ describe("the time zone", () => {
           },
           { timeZone: "Asia/Tokyo" },
         );
-        const compiled = yield* Effect.fromOption(R.get(messages, "m"));
+        const compiled = yield* Effect.fromOption(Record.get(messages, "m"));
         assert.strictEqual(compiled({}, none), "Asia/Tokyo");
       }),
     );

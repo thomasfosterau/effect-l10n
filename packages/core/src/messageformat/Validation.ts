@@ -5,11 +5,11 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashSet from "effect/HashSet";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as DataModel from "./DataModel";
@@ -70,7 +70,7 @@ const spanOf = (node: { readonly span?: DataModel.Span }) =>
 const variablesIn = (node: DataModel.Expression | DataModel.Markup): Array<string> => {
   const options = node.type === "markup" ? node.options : (node.function?.options ?? {});
   const operand = node.type === "expression" && "arg" in node ? [node.arg] : [];
-  return Arr.filterMap([...operand, ...R.values(options)], (value) =>
+  return Array.filterMap([...operand, ...Record.values(options)], (value) =>
     value.type === "variable" ? Result.succeed(value.name) : Result.failVoid,
   );
 };
@@ -78,13 +78,13 @@ const variablesIn = (node: DataModel.Expression | DataModel.Markup): Array<strin
 /** Every variable the message reads, outside each declaration's own name. */
 const usedVariables = (message: DataModel.Message): HashSet.HashSet<string> =>
   HashSet.fromIterable([
-    ...Arr.flatMap(message.declarations, (declaration) =>
+    ...Array.flatMap(message.declarations, (declaration) =>
       declaration.type === "input"
-        ? Arr.drop(variablesIn(declaration.value), 1)
+        ? Array.drop(variablesIn(declaration.value), 1)
         : variablesIn(declaration.value),
     ),
-    ...(message.type === "select" ? Arr.map(message.selectors, (s) => s.name) : []),
-    ...Arr.flatMap(placeholders(message), variablesIn),
+    ...(message.type === "select" ? Array.map(message.selectors, (selector) => selector.name) : []),
+    ...Array.flatMap(placeholders(message), variablesIn),
   ]);
 
 /**
@@ -92,16 +92,16 @@ const usedVariables = (message: DataModel.Message): HashSet.HashSet<string> =>
  * declaration (or its own value) used it.
  */
 const checkDeclarations = (message: DataModel.Message): Array<Diagnostic> =>
-  Arr.reduce(
+  Array.reduce(
     message.declarations,
-    { seen: HashSet.empty<string>(), diagnostics: Arr.empty<Diagnostic>() },
+    { seen: HashSet.empty<string>(), diagnostics: Array.empty<Diagnostic>() },
     ({ seen, diagnostics }, declaration) => {
       const reads =
         declaration.type === "input"
-          ? Arr.drop(variablesIn(declaration.value), 1)
+          ? Array.drop(variablesIn(declaration.value), 1)
           : variablesIn(declaration.value);
       const duplicate =
-        HashSet.has(seen, declaration.name) || Arr.contains(reads, declaration.name);
+        HashSet.has(seen, declaration.name) || Array.contains(reads, declaration.name);
       return {
         seen: HashSet.union(seen, HashSet.fromIterable([...reads, declaration.name])),
         diagnostics: duplicate
@@ -121,7 +121,7 @@ const keyId = (key: DataModel.Key): string =>
 
 const checkVariants = (message: DataModel.SelectMessage): Array<Diagnostic> => {
   const selectors = message.selectors.length;
-  const mismatches = Arr.filterMap(message.variants, (variant) =>
+  const mismatches = Array.filterMap(message.variants, (variant) =>
     variant.keys.length === selectors
       ? Result.failVoid
       : Result.succeed(
@@ -130,22 +130,22 @@ const checkVariants = (message: DataModel.SelectMessage): Array<Diagnostic> => {
           ),
         ),
   );
-  const fallback = Arr.some(message.variants, (variant) =>
-    Arr.every(variant.keys, (key) => key.type === "*"),
+  const fallback = Array.some(message.variants, (variant) =>
+    Array.every(variant.keys, (key) => key.type === "*"),
   )
     ? []
     : [error(new MissingFallbackVariant(spanOf(message)))];
-  const groups = Arr.groupBy(message.variants, (variant) =>
-    Arr.join(Arr.map(variant.keys, keyId), "\u0000"),
+  const groups = Array.groupBy(message.variants, (variant) =>
+    Array.join(Array.map(variant.keys, keyId), "\u0000"),
   );
-  const duplicates = Arr.flatMap(R.values(groups), (group) =>
-    Arr.map(Arr.drop(group, 1), (variant) => error(new DuplicateVariant(spanOf(variant)))),
+  const duplicates = Array.flatMap(Record.values(groups), (group) =>
+    Array.map(Array.drop(group, 1), (variant) => error(new DuplicateVariant(spanOf(variant)))),
   );
   return [...mismatches, ...fallback, ...duplicates];
 };
 
 const checkSelectors = (message: DataModel.SelectMessage): Array<Diagnostic> =>
-  Arr.filterMap(message.selectors, (selector) =>
+  Array.filterMap(message.selectors, (selector) =>
     Option.isSome(functionOf(message, selector.name))
       ? Result.failVoid
       : Result.succeed(
@@ -155,7 +155,7 @@ const checkSelectors = (message: DataModel.SelectMessage): Array<Diagnostic> =>
 
 const checkUnusedLocals = (message: DataModel.Message): Array<Diagnostic> => {
   const used = usedVariables(message);
-  return Arr.filterMap(message.declarations, (declaration) =>
+  return Array.filterMap(message.declarations, (declaration) =>
     declaration.type === "local" && !HashSet.has(used, declaration.name)
       ? Result.succeed(
           warning(new UnusedLocal({ ...spanOf(declaration), variable: declaration.name })),
@@ -183,15 +183,15 @@ const pluralCategories = (
   });
 
 const checkPluralKeys = (message: DataModel.SelectMessage, locale: string): Array<Diagnostic> =>
-  Arr.flatMap(message.selectors, (selector, index) =>
+  Array.flatMap(message.selectors, (selector, index) =>
     Option.match(pluralCategories(message, selector, locale), {
       onNone: () => [],
       onSome: (categories) =>
-        Arr.filterMap(message.variants, (variant) => {
+        Array.filterMap(message.variants, (variant) => {
           const key = variant.keys[index];
           return key?.type === "literal" &&
             !isNumberLiteral(key.value) &&
-            !Arr.contains(categories, key.value)
+            !Array.contains(categories, key.value)
             ? Result.succeed(
                 warning(new UnreachableVariant({ ...spanOf(key), key: key.value, locale })),
               )
@@ -233,7 +233,7 @@ export const validateResult = (
   message: DataModel.Message,
 ): Result.Result<DataModel.Message, MessageFormatError> =>
   Option.match(
-    Arr.findFirst(check(message), (diagnostic) => diagnostic.severity === "error"),
+    Array.findFirst(check(message), (diagnostic) => diagnostic.severity === "error"),
     {
       onNone: () => Result.succeed(message),
       onSome: (diagnostic) => Result.fail(new MessageFormatError({ reason: diagnostic.reason })),

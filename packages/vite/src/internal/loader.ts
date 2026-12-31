@@ -3,9 +3,9 @@
 // which files each module imports, so an edit to one loads it again.
 import type { Loaded } from "@thomasfosterau/effect-l10n/bundler/Session";
 import { type Exports, ModuleLoadError } from "@thomasfosterau/effect-l10n/ModuleLoader";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { normalizePath, runnerImport } from "vite";
@@ -16,7 +16,9 @@ const isLocated = Schema.is(
 
 const failure = (file: string, cause: unknown): ModuleLoadError => {
   const details =
-    P.hasProperty(cause, "message") && P.isString(cause.message) ? cause.message : String(cause);
+    Predicate.hasProperty(cause, "message") && Predicate.isString(cause.message)
+      ? cause.message
+      : String(cause);
   return isLocated(cause)
     ? new ModuleLoadError({ file, details, line: cause.loc.line, column: cause.loc.column })
     : new ModuleLoadError({ file, details });
@@ -35,7 +37,7 @@ export const importModule = (file: string): Effect.Effect<Loaded> =>
       }),
       onSuccess: ({ module, dependencies }): Loaded => ({
         exports: Result.succeed(module),
-        files: Arr.map([file, ...dependencies], (path) => normalizePath(path)),
+        files: Array.map([file, ...dependencies], (path) => normalizePath(path)),
       }),
     }),
   );

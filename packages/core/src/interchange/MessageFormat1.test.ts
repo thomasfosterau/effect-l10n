@@ -1,10 +1,10 @@
 import { assert, describe, expect, it } from "@effect/vitest";
 import { createIntl } from "@formatjs/intl";
 import { failingSeeds } from "@thomasfosterau/effect-l10n-testing";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import { Formatter, formatToString } from "../messageformat/Formatter";
 import { DraftFunctions, FunctionRegistry } from "../messageformat/FunctionRegistry";
 import { parse } from "../messageformat/Parser";
@@ -36,11 +36,14 @@ const converted = Effect.fnUntraced(function* (source: string, locale: string, p
     bidiIsolation: "none",
     timeZone: "UTC",
   });
+
   assert.deepStrictEqual(errors, [], source);
   return spaced(value);
 });
 
-const counts: ReadonlyArray<Values> = Arr.map([0, 1, 2, 3, 5, 11, 21, 1.5, 1234], (n) => ({ n }));
+const counts: ReadonlyArray<Values> = Array.map([0, 1, 2, 3, 5, 11, 21, 1.5, 1234], (count) => ({
+  n: count,
+}));
 /** 4 March 2026, 15:06:07 UTC. */
 const when: ReadonlyArray<Values> = [{ d: 1_772_636_767_000 }];
 
@@ -59,7 +62,7 @@ const cases: ReadonlyArray<readonly [string, ReadonlyArray<Values>]> = [
   ["{n, plural, =0 {none} =1 {just one} one {# thing} other {# things}} left", counts],
   [
     "{n, plural, offset:1 =0 {nobody} =1 {{name}} one {{name} and # other} other {{name} and # others}}",
-    Arr.map(counts, (c) => ({ ...c, name: "Ana" })),
+    Array.map(counts, (count) => ({ ...count, name: "Ana" })),
   ],
   ["{n, plural, offset:-1 =2 {two} one {one #} other {other #}}", counts],
   ["{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}", counts],
@@ -78,13 +81,15 @@ const cases: ReadonlyArray<readonly [string, ReadonlyArray<Values>]> = [
   ],
   [
     "{g, select, a {{n, plural, one {A # {name}} other {A #s}}} other {{h, select, b {B #} other {C}}}} end",
-    Arr.flatMap(["a", "b"], (g) =>
-      Arr.flatMap(["b", "c"], (h) => Arr.map([1, 2], (n) => ({ g, h, n, name: "Ana" }))),
+    Array.flatMap(["a", "b"], (text) =>
+      Array.flatMap(["b", "c"], (h) =>
+        Array.map([1, 2], (count) => ({ g: text, h, n: count, name: "Ana" })),
+      ),
     ),
   ],
   [
     "{n, plural, one {{g, select, a {#} other {one}}} other {{n, plural, one {never} other {# more}}}}",
-    Arr.flatMap(["a", "b"], (g) => Arr.map([1, 2], (n) => ({ g, n }))),
+    Array.flatMap(["a", "b"], (text) => Array.map([1, 2], (count) => ({ g: text, n: count }))),
   ],
   // Numbers.
   ["{n, number} {n, number, integer} {n, number, percent}", counts],
@@ -102,7 +107,7 @@ const cases: ReadonlyArray<readonly [string, ReadonlyArray<Values>]> = [
   // Tags.
   [
     "<b>Bold {name}</b> and <i>{n, plural, one {<b>#</b> item} other {# items}}</i><br/> 1 < 2",
-    Arr.map(counts, (c) => ({ ...c, name: "Ana" })),
+    Array.map(counts, (count) => ({ ...count, name: "Ana" })),
   ],
 ];
 
@@ -117,8 +122,10 @@ describe("a converted message", () => {
   )((scoped) => {
     scoped.effect("formats as the original does in formatjs", () =>
       Effect.gen(function* () {
-        const samples = Arr.flatMap(cases, ([source, values]) =>
-          Arr.flatMap(locales, (locale) => Arr.map(values, (value) => ({ source, locale, value }))),
+        const samples = Array.flatMap(cases, ([source, values]) =>
+          Array.flatMap(locales, (locale) =>
+            Array.map(values, (value) => ({ source, locale, value })),
+          ),
         );
         const results = yield* Effect.forEach(
           samples,
@@ -133,7 +140,7 @@ describe("a converted message", () => {
         );
         assert.deepStrictEqual(
           results,
-          Arr.map(samples, (sample) => ({
+          Array.map(samples, (sample) => ({
             ...sample,
             text: original(sample.source, sample.locale, sample.value),
           })),
@@ -152,7 +159,7 @@ const isValid = (source: string) =>
   Effect.flatMap(written(source), (text) =>
     Effect.map(
       Effect.orDie(parse(text)),
-      (message) => Arr.isReadonlyArrayEmpty(check(message)) && serialize(message) === text,
+      (message) => Array.isReadonlyArrayEmpty(check(message)) && serialize(message) === text,
     ),
   );
 
@@ -215,7 +222,7 @@ describe("conversion", () => {
       const { message, warnings } = yield* convert("{0}, {d, date, short}");
       assert.strictEqual(serialize(message), "{$_0}, {$d :date length=short}");
       assert.deepStrictEqual(
-        Arr.map(warnings, ({ offset }) => offset),
+        Array.map(warnings, ({ offset }) => offset),
         [0, 5],
       );
     }),
@@ -236,7 +243,7 @@ describe("conversion", () => {
     ["{n, number, ::currency/EUR .0#}", 0, "UnsupportedFeature"],
     ["{n, plural, offset:100 other {#}}", 0, "UnsupportedFeature"],
     ["{d, date, ::Gy}", 0, "UnsupportedFeature"],
-    [Str.repeat(10)("{a, select, x {x} other {y}}"), 0, "UnsupportedFeature"],
+    [String.repeat(10)("{a, select, x {x} other {y}}"), 0, "UnsupportedFeature"],
   ] as const)("rejects %s", ([source, offset, tag]) =>
     Effect.gen(function* () {
       const { reason } = yield* Effect.flip(convert(source));
@@ -246,7 +253,7 @@ describe("conversion", () => {
 
   it.effect("gives a valid message for whatever it accepts", () =>
     Effect.gen(function* () {
-      const [first, ...rest] = Arr.map(cases, ([source]) => source);
+      const [first, ...rest] = Array.map(cases, ([source]) => source);
       expect(yield* failingSeeds([first ?? "", ...rest], isValid)).toEqual([]);
     }),
   );

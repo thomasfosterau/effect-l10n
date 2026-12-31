@@ -1,8 +1,8 @@
 // What the importers share: a JSON file's messages by key, and the result.
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import type * as DataModel from "../../messageformat/DataModel";
@@ -28,7 +28,7 @@ export const invalid = (offset: number, expected: string): Parsed<never> =>
 /** The texts that a message is made of, checked for the character MessageFormat 2 can't write. */
 export const checkTexts = (texts: ReadonlyArray<string>): Parsed<void> =>
   Option.match(
-    Arr.findFirst(texts, (text) => text.includes("\0")),
+    Array.findFirst(texts, (text) => text.includes("\0")),
     {
       onNone: () => Result.succeed(undefined),
       onSome: (text) => invalid(text.indexOf("\0"), "a character other than U+0000"),
@@ -57,7 +57,7 @@ export const leaves = (
   isLeaf: (value: Schema.Json) => boolean,
   parent = "",
 ): ReadonlyArray<Leaf> =>
-  Arr.flatMap(R.toEntries(json), ([name, value]) => {
+  Array.flatMap(Record.toEntries(json), ([name, value]) => {
     const key = `${parent}${name}`;
     return isObject(value) && !isLeaf(value) ? leaves(value, isLeaf, `${key}.`) : [{ key, value }];
   });
@@ -68,7 +68,7 @@ const decode = Schema.decodeEffect(Schema.fromJsonString(Schema.JsonObject));
 export const decodeFile = (text: string): Effect.Effect<Schema.JsonObject, InvalidFile> =>
   decode(text).pipe(
     Effect.mapBoth({
-      onSuccess: (json) => R.remove(json, "$schema"),
+      onSuccess: (json) => Record.remove(json, "$schema"),
       onFailure: (error) => new InvalidFile({ details: error.message }),
     }),
   );
@@ -77,17 +77,17 @@ export const decodeFile = (text: string): Effect.Effect<Schema.JsonObject, Inval
 export const collect = (
   results: ReadonlyArray<readonly [key: string, result: Parsed<Converted>]>,
 ): Imported => {
-  const [converted, failed] = Arr.partition(results, ([key, result]) =>
+  const [converted, failed] = Array.partition(results, ([key, result]) =>
     Result.mapBoth(result, {
       onFailure: (reason) => new ImportError({ key, reason }),
       onSuccess: (message): Entry => ({ key, id: idOf(key), ...message }),
     }),
   );
-  const owners = R.fromEntries(
-    Arr.map(Arr.reverse(converted), ({ id, key }) => [id, key] as const),
+  const owners = Record.fromEntries(
+    Array.map(Array.reverse(converted), ({ id, key }) => [id, key] as const),
   );
-  const [entries, duplicates] = Arr.partition(converted, (entry) => {
-    const other = Option.getOrElse(R.get(owners, entry.id), () => entry.key);
+  const [entries, duplicates] = Array.partition(converted, (entry) => {
+    const other = Option.getOrElse(Record.get(owners, entry.id), () => entry.key);
     return other === entry.key
       ? Result.succeed(entry)
       : Result.fail(

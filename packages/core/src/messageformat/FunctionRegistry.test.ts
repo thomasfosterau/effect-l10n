@@ -1,10 +1,10 @@
 import { assert, describe, it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import {
@@ -23,8 +23,8 @@ import type { MessageValue } from "./MessageValue";
 const intl = MessageFunction.newIntlCache();
 
 const registry = FunctionRegistry.of({
-  functions: R.fromEntries(
-    Arr.map([...defaults, ...extensions, ...testFunctions], (fn) => [fn.name, fn]),
+  functions: Record.fromEntries(
+    Array.map([...defaults, ...extensions, ...testFunctions], (fn) => [fn.name, fn]),
   ),
 });
 
@@ -71,15 +71,17 @@ const call = (
   const resolution = called.call({
     context: { locale, intl },
     operand,
-    options: R.map(options, (value) =>
-      P.isString(value) ? { value, literal: true } : { value: value.variable, literal: false },
+    options: Record.map(options, (value) =>
+      Predicate.isString(value)
+        ? { value, literal: true }
+        : { value: value.variable, literal: false },
     ),
   });
-  return { value: resolution.value, codes: Arr.map(resolution.errors, (error) => error.code) };
+  return { value: resolution.value, codes: Array.map(resolution.errors, (error) => error.code) };
 };
 
 const isValue = (operand: Operand | MessageValue): operand is MessageValue =>
-  P.isObject(operand) && "select" in operand;
+  Predicate.isObject(operand) && "select" in operand;
 
 /** Calls a function on an operand value, or on an earlier call's result. */
 const apply = (
@@ -94,7 +96,7 @@ const selection = (matches: ReadonlyArray<string>, errors: ReadonlyArray<string>
 
 const resolved = (called: Called): MessageValue =>
   Option.match(called.value, {
-    onNone: () => assert.fail(`no value: ${Arr.join(called.codes, ", ")}`),
+    onNone: () => assert.fail(`no value: ${Array.join(called.codes, ", ")}`),
     onSome: (value) => value,
   });
 
@@ -113,7 +115,7 @@ const select = (called: Called, keys: ReadonlyArray<string>) =>
     Result.getSuccess(selector(keys)).pipe(
       Option.map(({ matches, errors }) => ({
         matches,
-        errors: Arr.map(errors, (error) => error.code),
+        errors: Array.map(errors, (error) => error.code),
       })),
     ),
   );
@@ -446,7 +448,7 @@ const gender = MessageFunction.make({
       format: Option.none(),
       select: Option.some((keys: ReadonlyArray<string>) =>
         Result.succeed({
-          matches: Arr.filter(keys, (key) => key === value || Option.contains(fallback, key)),
+          matches: Array.filter(keys, (key) => key === value || Option.contains(fallback, key)),
           errors: [],
         }),
       ),
@@ -584,7 +586,10 @@ describe(":l10n:relativeTime", () => {
   });
 
   it("reads a number function's value", () => {
-    const n = resolved(apply("integer", 4.7));
-    assert.strictEqual(format(apply("l10n:relativeTime", n, { unit: "minute" })), "in 4 minutes");
+    const messageValue = resolved(apply("integer", 4.7));
+    assert.strictEqual(
+      format(apply("l10n:relativeTime", messageValue, { unit: "minute" })),
+      "in 4 minutes",
+    );
   });
 });

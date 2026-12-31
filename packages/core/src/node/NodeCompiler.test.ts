@@ -29,7 +29,7 @@ describe("compile", () => {
         const { ok, result, report } = yield* run({ cwd, outDir });
         assert.isFalse(ok);
         assert.deepStrictEqual(
-          result.targets.map((t) => [t.target, t.written]),
+          result.targets.map((target) => [target.target, target.written]),
           [["debug", ["ir.json"]]],
         );
         const ir = yield* fs.readFileString(path.join(outDir, "debug", "ir.json"));
@@ -45,7 +45,7 @@ describe("compile", () => {
         const outDir = yield* fs.makeTempDirectoryScoped();
         const { result } = yield* run({ cwd, outDir, targets: ["debug"] });
         assert.deepStrictEqual(
-          result.targets.map((t) => t.target),
+          result.targets.map((target) => target.target),
           ["debug"],
         );
         const error = yield* Effect.flip(run({ cwd, outDir, targets: ["web"] }));

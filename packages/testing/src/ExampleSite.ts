@@ -45,6 +45,7 @@ class Site extends Context.Service<Site, { readonly base: string }>()(
 const get = (url: string) =>
   Effect.gen(function* () {
     const response = yield* HttpClient.get(url);
+
     return {
       status: response.status,
       location: Option.fromUndefinedOr(response.headers["location"]),
@@ -70,6 +71,7 @@ const serve = (start: Start) =>
       });
       const base = `http://localhost:${port}`;
       yield* get(base).pipe(Effect.retry({ schedule: Schedule.spaced("200 millis"), times: 150 }));
+
       return { base };
     }),
   ).pipe(
@@ -79,7 +81,7 @@ const serve = (start: Start) =>
   );
 
 const pathOf = (location: Option.Option<string>, base: string) =>
-  Option.match(location, { onNone: () => "", onSome: (l) => new URL(l, base).pathname });
+  Option.match(location, { onNone: () => "", onSome: (line) => new URL(line, base).pathname });
 
 /**
  * Starts the example's server before the suite and stops it after, and

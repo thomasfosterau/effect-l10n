@@ -1,5 +1,5 @@
-import * as Arr from "effect/Array";
-import * as Str from "effect/String";
+import * as Array from "effect/Array";
+import * as String from "effect/String";
 import { defineConfig } from "vitepress";
 import { modules } from "../internal/api";
 
@@ -12,10 +12,10 @@ const page = (text: string, link: string) => ({ text, link });
  * out of docs/, such as `../examples/ios`, is to the repository.
  */
 const linkOf = (href: string): string =>
-  Str.endsWith("adr/README.md")(href)
-    ? Str.replace("README", "index")(href)
-    : Str.startsWith("../")(href) && !Str.endsWith(".md")(href)
-      ? `${repository}/tree/trunk/${Str.slice("../".length)(href)}`
+  String.endsWith("adr/README.md")(href)
+    ? String.replace("README", "index")(href)
+    : String.startsWith("../")(href) && !String.endsWith(".md")(href)
+      ? `${repository}/tree/trunk/${String.slice("../".length)(href)}`
       : href;
 
 export default defineConfig({
@@ -35,8 +35,8 @@ export default defineConfig({
     languageAlias: { mf2: "txt" },
     config: (md) => {
       md.core.ruler.push("effect-l10n", (state) => {
-        const tokens = Arr.flatMap(state.tokens, (block) => block.children ?? []);
-        Arr.forEach(tokens, (token) => {
+        const tokens = Array.flatMap(state.tokens, (block) => block.children ?? []);
+        Array.forEach(tokens, (token) => {
           const href = token.attrGet("href");
           if (href !== null) token.attrSet("href", linkOf(href));
           // MessageFormat 2's double braces are Vue's too.

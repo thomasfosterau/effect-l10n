@@ -1,13 +1,13 @@
 // Integration tests: whole messages, lowered as a native target lowers them
 // and evaluated as its accessors would, against the reference formatter.
 import { assert, describe, it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import { Locale } from "../../../Locale";
 import { Formatter, formatToString } from "../../../messageformat/Formatter";
@@ -48,17 +48,18 @@ const target: Lowering.TargetInfo = {
 };
 
 /** A message lowered in each locale, its first the source. */
-const lower = Effect.fn("lower")(function* (texts: R.ReadonlyRecord<string, string>) {
+const lower = Effect.fn("lower")(function* (texts: Record.ReadonlyRecord<string, string>) {
   const models = yield* Effect.all(
-    R.map(texts, (text) => parse(text)),
+    Record.map(texts, (text) => parse(text)),
     { concurrency: 1 },
   );
-  const source = yield* Effect.fromOption(Arr.head(R.values(models)));
+  const source = yield* Effect.fromOption(Array.head(Record.values(models)));
+
   const ir = new Ir.Message({
     id: "m",
     doNotTranslate: false,
-    params: Arr.map(paramsOf(source), (p) => new Ir.Param(p)),
-    locales: R.map(
+    params: Array.map(paramsOf(source), (param) => new Ir.Param(param)),
+    locales: Record.map(
       models,
       (message, locale) =>
         new Ir.LocaleMessage({
@@ -81,15 +82,17 @@ const options = (holds: ResourceOptions["holds"]): ResourceOptions => ({
 });
 
 /** Resources that hold every cardinal selector, or only those a platform's own rules can read. */
-const kinds: R.ReadonlyRecord<string, ResourceOptions> = {
+const kinds: Record.ReadonlyRecord<string, ResourceOptions> = {
   "every cardinal": options(() => true),
   "integer cardinals": options((selector) => !selector.digits),
   "no selector": options(() => false),
 };
 
 const fill = (format: Format, args: ReadonlyArray<string>): string =>
-  Arr.join(
-    Arr.map(format, (segment) => (P.isString(segment) ? segment : (args[segment.arg - 1] ?? ""))),
+  Array.join(
+    Array.map(format, (segment) =>
+      Predicate.isString(segment) ? segment : (args[segment.arg - 1] ?? ""),
+    ),
     "",
   );
 
@@ -101,18 +104,19 @@ const textOf = Effect.fn("textOf")(function* (
   params: Inputs,
 ) {
   const args = yield* formatArgs(resource, locale, params, "default");
+
   return ResourceBody.$match(resource.body, {
     Text: ({ format }) => fill(format, args),
     Plural: ({ selector, categories }) => {
       const value = resolveSelector(
         message.locales[locale]?.declarations ?? [],
-        R.keys(typesOf(message)),
+        Record.keys(typesOf(message)),
         selector.name,
       );
       const category = categoryOf(selector, selectionOf(value, params), locale);
       return Option.match(
-        Arr.findFirst(categories, (c) => c.category === category),
-        { onNone: () => `no ${category}`, onSome: (c) => fill(c.format, args) },
+        Array.findFirst(categories, (current) => current.category === category),
+        { onNone: () => `no ${category}`, onSome: (current) => fill(current.format, args) },
       );
     },
   });
@@ -129,7 +133,7 @@ const samples: ReadonlyArray<readonly [string, (n: number) => Inputs]> = [
   ],
   [
     ".input {$a :integer} .input {$b :integer} .match $a $b one one {{1/1 {$a} {$b}}} one * {{1/* {$b}}} * one {{*/1 {$a}}} few few {{few/few}} * * {{{$a} and {$b}}}",
-    (n) => ({ a: n, b: (n * 7) % 13 }),
+    (count) => ({ a: count, b: (count * 7) % 13 }),
   ],
   [
     ".local $c = {$count :integer} {{{#b}{$c}{/b} at {$d :date length=long}, {$amount :currency currency=EUR}}}",
@@ -145,23 +149,23 @@ const samples: ReadonlyArray<readonly [string, (n: number) => Inputs]> = [
   ],
   [
     ".input {$x :number select=exact} .match $x 1 {{one exactly}} 2 {{two exactly}} * {{{$x} {|literal|} {$missing} {$x :unknown}}}",
-    (x) => ({ x }),
+    (xValue) => ({ x: xValue }),
   ],
   [
     ".input {$n :number select=ordinal} .match $n 1 {{first}} one {{{$n}: one}} two {{{$n}: two}} few {{{$n}: few}} many {{{$n}: many}} * {{{$n}: other}}",
-    (n) => ({ n }),
+    (count) => ({ n: count }),
   ],
   [
     ".input {$n :number minimumFractionDigits=1} .match $n 1.0 {{exactly 1.0}} zero {{zero {$n}}} one {{one {$n}}} few {{few {$n}}} many {{many {$n}}} * {{other {$n}}}",
-    (n) => ({ n }),
+    (count) => ({ n: count }),
   ],
   [
     ".input {$n :number maximumSignificantDigits=2} .match $n one {{one {$n}}} few {{few {$n}}} many {{many}} * {{other {$n}}}",
-    (n) => ({ n: n * 1.25 }),
+    (count) => ({ n: count * 1.25 }),
   ],
   [
     "{$who :string u:dir=rtl} {$n :unit unit=meter} {$names :l10n:list} {$n :l10n:relativeTime unit=day}",
-    (n) => ({ who: "Ana", n, names: ["Ana", "Ben"] }),
+    (count) => ({ who: "Ana", n: count, names: ["Ana", "Ben"] }),
   ],
 ];
 
@@ -176,6 +180,7 @@ const limits: Limits = {
 const features = (source: string, decidesResources = false) =>
   Effect.gen(function* () {
     const { message } = yield* lower({ en: source });
+
     const found = check(
       message,
       dispatchesOf(
@@ -187,30 +192,31 @@ const features = (source: string, decidesResources = false) =>
         decidesResources,
       },
     );
-    return Arr.map(found, (u) => u.feature);
+    return Array.map(found, (unsupported) => unsupported.feature);
   });
 
 /** The skeletons of a message's dates. */
 const skeleton = (source: string) =>
   Effect.gen(function* () {
     const { message } = yield* lower({ en: source });
-    const args = Arr.flatMap(
-      R.values(
+
+    const args = Array.flatMap(
+      Record.values(
         dispatchesOf(
           message,
           options(() => true),
         ),
       ),
-      (d) => Arr.flatMap(resourcesOf(d), (r) => r.args),
+      (value) => Array.flatMap(resourcesOf(value), (resource) => resource.args),
     );
-    return Arr.flatMap(args, ({ value }) =>
+    return Array.flatMap(args, ({ value }) =>
       Value.$is("Call")(value) ? [dateSkeleton(value)] : [],
     );
   });
 
 describe("native resources", () => {
   it.layer(reference)((scoped) => {
-    scoped.effect.each(R.toEntries(kinds))(
+    scoped.effect.each(Record.toEntries(kinds))(
       "read as the reference formats, with %s in them",
       ([, resourceOptions]) =>
         Effect.gen(function* () {
@@ -219,19 +225,22 @@ describe("native resources", () => {
             ([source, inputs]) =>
               Effect.gen(function* () {
                 const { models, message } = yield* lower(
-                  R.fromEntries(Arr.map(locales, (l) => [l, source] as const)),
+                  Record.fromEntries(Array.map(locales, (locale) => [locale, source] as const)),
                 );
                 const own = dispatchesOf(message, resourceOptions);
-                const shared = R.map(shareResources(message, own), (s) => s.dispatch);
+                const shared = Record.map(
+                  shareResources(message, own),
+                  (shareResource) => shareResource.dispatch,
+                );
                 return yield* Effect.forEach(
-                  Arr.cartesian(locales, numbers),
-                  ([locale, n]) =>
+                  Array.cartesian(locales, numbers),
+                  ([locale, count]) =>
                     Effect.gen(function* () {
-                      const params = coerceAll(message, inputs(n));
-                      const model = yield* Effect.fromOption(R.get(models, locale));
+                      const params = coerceAll(message, inputs(count));
+                      const model = yield* Effect.fromOption(Record.get(models, locale));
                       const expected = (yield* formatToString(model, { locale, params })).value;
                       const texts = yield* Effect.forEach(
-                        Arr.getSomes([R.get(own, locale), R.get(shared, locale)]),
+                        Array.getSomes([Record.get(own, locale), Record.get(shared, locale)]),
                         (dispatch) =>
                           Effect.flatMap(
                             Effect.fromOption(evaluate(message, locale, dispatch, params)),
@@ -239,7 +248,8 @@ describe("native resources", () => {
                           ),
                         { concurrency: 1 },
                       );
-                      return Arr.every(texts, (text) => text === expected) && texts.length === 2
+
+                      return Array.every(texts, (text) => text === expected) && texts.length === 2
                         ? []
                         : [{ source, locale, params, expected, texts }];
                     }),
@@ -248,7 +258,7 @@ describe("native resources", () => {
               }),
             { concurrency: 1 },
           );
-          assert.deepStrictEqual(Arr.flatten(Arr.flatten(mismatches)), []);
+          assert.deepStrictEqual(Array.flatten(Array.flatten(mismatches)), []);
         }),
       // About 1,500 messages formatted three times.
       30_000,
@@ -266,8 +276,8 @@ describe("native resources", () => {
         dispatchesOf(message, { ...options(() => true), bidiIsolation: "none" }),
       );
       assert.deepStrictEqual(
-        R.map(shared, ({ resources }) =>
-          Arr.map(resources, ({ key, body }) => [
+        Record.map(shared, ({ resources }) =>
+          Array.map(resources, ({ key, body }) => [
             key,
             ResourceBody.$is("Text")(body) ? body.format : [],
           ]),
@@ -293,8 +303,8 @@ describe("native resources", () => {
       const { message } = yield* lower({
         en: ".input {$s :string} .match $s |*| {{star}} * {{other}}",
       });
-      const resources = Arr.flatMap(
-        R.values(
+      const resources = Array.flatMap(
+        Record.values(
           dispatchesOf(
             message,
             options(() => false),
@@ -303,7 +313,7 @@ describe("native resources", () => {
         resourcesOf,
       );
       assert.deepStrictEqual(
-        Arr.map(resources, (r) => r.key),
+        Array.map(resources, (resource) => resource.key),
         ["m#s=|*|", "m#s=*"],
       );
     }),

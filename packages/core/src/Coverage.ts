@@ -3,11 +3,11 @@
  *
  * @since 0.3.0
  */
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as HashSet from "effect/HashSet";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { Reason } from "./Diagnostic";
@@ -61,9 +61,9 @@ export const make = (
   project: Project,
   locales: ReadonlyArray<string> = project.locales,
 ): ReadonlyArray<Coverage> => {
-  const sources = Arr.filter(sourcesOf(project), (source) => !source.doNotTranslate);
+  const sources = Array.filter(sourcesOf(project), (source) => !source.doNotTranslate);
   const indexed = index(project.translations);
-  const served = R.toEntries(project.fallbacks);
+  const served = Record.toEntries(project.fallbacks);
   const partial = partialOf(project);
   const found = validateAll(sources, project.translations, {
     sourceLocale: project.sourceLocale,
@@ -71,23 +71,23 @@ export const make = (
     partial,
   });
   const stale = HashSet.fromIterable(
-    Arr.filterMap(found, (d) =>
-      Reason.guards.StaleTranslation(d.reason) &&
-      d.locale !== undefined &&
-      d.messageId !== undefined
-        ? Result.succeed(keyOf(d.locale, d.messageId))
+    Array.filterMap(found, (diagnostic) =>
+      Reason.guards.StaleTranslation(diagnostic.reason) &&
+      diagnostic.locale !== undefined &&
+      diagnostic.messageId !== undefined
+        ? Result.succeed(keyOf(diagnostic.locale, diagnostic.messageId))
         : Result.failVoid,
     ),
   );
-  const covered = Arr.filter(
+  const covered = Array.filter(
     served,
-    ([locale]) => locale !== project.sourceLocale && Arr.contains(locales, locale),
+    ([locale]) => locale !== project.sourceLocale && Array.contains(locales, locale),
   );
-  return Arr.map(covered, ([locale, chain]) => {
-    const parents = Arr.filter(chain, (each) => each !== project.sourceLocale);
+  return Array.map(covered, ([locale, chain]) => {
+    const parents = Array.filter(chain, (each) => each !== project.sourceLocale);
     // Only a chain of regional variants and layers means to show the source text.
-    const inheritsSource = Arr.every(parents, (each) => Arr.contains(partial, each));
-    const kinds = Arr.map(sources, (source) =>
+    const inheritsSource = Array.every(parents, (each) => Array.contains(partial, each));
+    const kinds = Array.map(sources, (source) =>
       Option.match(resolve(indexed, source.id, parents), {
         onNone: () => (inheritsSource ? "translated" : "missing"),
         onSome: (translation) =>
@@ -102,7 +102,7 @@ export const make = (
           ),
       }),
     );
-    const count = (kind: (typeof kinds)[number]) => Arr.countBy(kinds, (each) => each === kind);
+    const count = (kind: (typeof kinds)[number]) => Array.countBy(kinds, (each) => each === kind);
     return new Coverage({
       locale,
       translated: count("translated"),

@@ -1,9 +1,9 @@
 // The messages a target is compared with the reference formatter on: what
 // goes wrong is mostly plural selection, so they are plural-heavy, in
 // locales that between them use every plural category.
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import type { Case, Params } from "../Testing";
 
 const locales = ["en", "fr", "ru", "pl", "ar", "cy", "ja"];
@@ -17,7 +17,7 @@ const day = DateTime.toDateUtc(DateTime.makeUnsafe("2006-01-02T12:00:00Z"));
 /** Plural-heavy messages, and the parameters for a number. */
 const messages: ReadonlyArray<readonly [string, (n: number) => Params]> = [
   // What any target can hold: one plural selector, no exact keys, no options.
-  ["Hello, {$name}!", (n) => ({ name: `Ana ${n}` })],
+  ["Hello, {$name}!", (count) => ({ name: `Ana ${count}` })],
   ["{$count :integer} / {$count :number}", (count) => ({ count })],
   [
     ".input {$count :integer} .match $count one {{{$count} item in {$place}}} * {{{$count} items in {$place}}}",
@@ -37,7 +37,7 @@ const messages: ReadonlyArray<readonly [string, (n: number) => Params]> = [
   ],
   [
     ".input {$a :integer} .input {$b :integer} .match $a $b one one {{1/1 {$a} {$b}}} one * {{1/* {$b}}} * one {{*/1 {$a}}} few few {{few/few}} * * {{{$a} and {$b}}}",
-    (n) => ({ a: n, b: (n * 7) % 13 }),
+    (count) => ({ a: count, b: (count * 7) % 13 }),
   ],
   [
     ".local $c = {$count :integer} .match $c * {{{#b}{$c}{/b} at {$d :date length=long}, {$amount :currency currency=EUR}}}",
@@ -53,56 +53,56 @@ const messages: ReadonlyArray<readonly [string, (n: number) => Params]> = [
   ],
   [
     ".input {$x :number select=exact} .match $x 1 {{one exactly}} 2 {{two exactly}} * {{{$x} {|literal|} {$missing}}}",
-    (x) => ({ x }),
+    (xValue) => ({ x: xValue }),
   ],
   [
     ".input {$n :number select=ordinal} .match $n 1 {{first}} zero {{{$n}: zero}} one {{{$n}: one}} two {{{$n}: two}} few {{{$n}: few}} many {{{$n}: many}} * {{{$n}: other}}",
-    (n) => ({ n }),
+    (count) => ({ n: count }),
   ],
   // Halves: 1 shows as 1.0, 1.5 as 1.5.
   [
     ".input {$n :number minimumFractionDigits=1} .match $n 1.0 {{exactly 1.0}} zero {{zero {$n}}} one {{one {$n}}} two {{two}} few {{few {$n}}} many {{many {$n}}} * {{other {$n}}}",
-    (n) => ({ n: n / 2 }),
+    (count) => ({ n: count / 2 }),
   ],
   [
     ".input {$n :number maximumSignificantDigits=2} .match $n one {{one {$n}}} few {{few {$n}}} many {{many}} * {{other {$n}}}",
-    (n) => ({ n: n * 1.25 }),
+    (count) => ({ n: count * 1.25 }),
   ],
   [
     ".input {$c :integer} .input {$x :number minimumFractionDigits=1} .match $c $x one one {{{$c}/{$x}: one one}} one * {{one *}} * one {{* one {$x}}} * few {{* few}} * * {{{$c}/{$x}}}",
-    (n) => ({ c: n, x: n % 3 === 0 ? n + 0.5 : n }),
+    (count) => ({ c: count, x: count % 3 === 0 ? count + 0.5 : count }),
   ],
   [
     ".input {$g :string} .input {$n :integer select=ordinal} .match $g $n f one {{she: one}} f * {{she: {$n}}} * two {{two}} * * {{{$n}}}",
-    (n) => ({ g: n % 2 === 0 ? "f" : "x", n }),
+    (count) => ({ g: count % 2 === 0 ? "f" : "x", n: count }),
   ],
   // Percentages select by the digits they show: 1.49% as 1, 1.5% as 2.
   [
     ".input {$p :percent} .match $p 0 {{none}} zero {{zero {$p}}} one {{one {$p}}} two {{two {$p}}} few {{few {$p}}} many {{many {$p}}} * {{{$p} of it}}",
-    (n) => ({ p: n / 100 }),
+    (count) => ({ p: count / 100 }),
   ],
   [
     ".input {$p :percent} .match $p one {{one {$p}}} * {{{$p} of it}}",
-    (n) => ({ p: (n + 0.49) / 100 }),
+    (count) => ({ p: (count + 0.49) / 100 }),
   ],
   [
     ".input {$p :percent maximumFractionDigits=1} .match $p 1.5 {{exactly 1.5}} one {{one {$p}}} few {{few {$p}}} * {{{$p} of it}}",
-    (n) => ({ p: (n + 0.5) / 100 }),
+    (count) => ({ p: (count + 0.5) / 100 }),
   ],
   [
     ".input {$c :integer} .input {$p :percent} .match $p $c one one {{one of one}} one * {{one of {$c}}} * one {{{$p} of one}} * * {{{$p} of {$c}}}",
-    (n) => ({ c: n, p: (n % 3) / 100 }),
+    (count) => ({ c: count, p: (count % 3) / 100 }),
   ],
 ];
 
 /** Every message in every locale with every number. */
 export const samples = (): ReadonlyArray<Case> =>
-  Arr.flatMap(messages, ([text, paramsOf], i) => {
+  Array.flatMap(messages, ([text, paramsOf], index) => {
     const source = {
-      id: `sample${i}`,
-      locales: R.fromEntries(Arr.map(locales, (locale) => [locale, text] as const)),
+      id: `sample${index}`,
+      locales: Record.fromEntries(Array.map(locales, (locale) => [locale, text] as const)),
     };
-    return Arr.flatMap(locales, (locale) =>
-      Arr.map(numbers, (n): Case => ({ source, locale, params: paramsOf(n) })),
+    return Array.flatMap(locales, (locale) =>
+      Array.map(numbers, (count): Case => ({ source, locale, params: paramsOf(count) })),
     );
   });

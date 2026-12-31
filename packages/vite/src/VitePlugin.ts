@@ -8,14 +8,14 @@
  */
 import * as Session from "@thomasfosterau/effect-l10n/bundler/Session";
 import * as VirtualModules from "@thomasfosterau/effect-l10n/bundler/VirtualModules";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as ManagedRuntime from "effect/ManagedRuntime";
 import * as MutableRef from "effect/MutableRef";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
-import * as Str from "effect/String";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
+import * as String from "effect/String";
 import {
   type ErrorPayload,
   type Logger,
@@ -66,7 +66,7 @@ const settingsOf = (options: Options, root: string): Session.Settings => {
     outDir: Option.fromUndefinedOr(options.outDir),
     virtual: output === "virtual",
     declarations: Option.filter(
-      Option.liftPredicate(declarations, P.isString),
+      Option.liftPredicate(declarations, Predicate.isString),
       () => output === "virtual",
     ),
   };
@@ -74,7 +74,7 @@ const settingsOf = (options: Options, root: string): Session.Settings => {
 
 /** What the terminal prints and a failed build says. */
 const textOf = ({ message, frame }: Session.Problem): string =>
-  Str.isEmpty(frame) ? message : frame.trimEnd();
+  String.isEmpty(frame) ? message : frame.trimEnd();
 
 /** What Vite's overlay shows. */
 const payloadOf = ({ message, frame, at }: Session.Problem): ErrorPayload => ({
@@ -83,9 +83,9 @@ const payloadOf = ({ message, frame, at }: Session.Problem): ErrorPayload => ({
     message,
     stack: "",
     plugin: name,
-    ...R.getSomes({ frame: Option.liftPredicate(frame, Str.isNonEmpty) }),
-    ...R.getSomes({ id: Option.map(at, ({ file }) => file) }),
-    ...R.getSomes({ loc: at }),
+    ...Record.getSomes({ frame: Option.liftPredicate(frame, String.isNonEmpty) }),
+    ...Record.getSomes({ id: Option.map(at, ({ file }) => file) }),
+    ...Record.getSomes({ loc: at }),
   },
 });
 
@@ -128,6 +128,7 @@ const rebuild = (
     if (!(yield* session.affects(file, isNewOrGone))) return Option.none();
     yield* session.invalidate(file);
     const before = yield* session.state;
+
     return Option.some({ before, outcome: yield* session.compile });
   });
 
@@ -165,7 +166,7 @@ export const effectL10n = (options: Options = {}): Plugin => {
 
   const showProblem = (server: ViteDevServer) =>
     Effect.map(
-      Effect.flatMap(session, (s) => s.state),
+      Effect.flatMap(session, (state) => state.state),
       ({ problem }) =>
         Option.map(problem, (found) => {
           server.environments.client.hot.send(payloadOf(found));
@@ -174,7 +175,7 @@ export const effectL10n = (options: Options = {}): Plugin => {
 
   const watchInputs = (server: ViteDevServer) =>
     Effect.map(
-      Effect.flatMap(session, (s) => s.inputs),
+      Effect.flatMap(session, (state) => state.inputs),
       (inputs) => {
         server.watcher.add([...watchedPaths(inputs)]);
       },
@@ -191,6 +192,7 @@ export const effectL10n = (options: Options = {}): Plugin => {
           server.environments.client.hot.send({ type: "update", updates: [] });
         }
       }
+
       return change;
     });
 
@@ -216,11 +218,11 @@ export const effectL10n = (options: Options = {}): Plugin => {
 
     async buildStart() {
       const [before, { state }, inputs] = await runtime.runPromise(
-        Effect.flatMap(session, (s) =>
-          Effect.all([s.state, s.compile, s.inputs], { concurrency: 1 }),
+        Effect.flatMap(session, (value) =>
+          Effect.all([value.state, value.compile, value.inputs], { concurrency: 1 }),
         ),
       );
-      Arr.forEach(watchedPaths(inputs), (file) => {
+      Array.forEach(watchedPaths(inputs), (file) => {
         this.addWatchFile(file);
       });
       const fails = Option.isSome(state.problem) && !MutableRef.get(isServing);
@@ -230,7 +232,9 @@ export const effectL10n = (options: Options = {}): Plugin => {
 
     async watchChange(id) {
       if (MutableRef.get(isServing)) return;
-      await runtime.runPromise(Effect.flatMap(session, (s) => s.invalidate(normalizePath(id))));
+      await runtime.runPromise(
+        Effect.flatMap(session, (state) => state.invalidate(normalizePath(id))),
+      );
     },
 
     resolveId(specifier, importer) {
@@ -242,8 +246,8 @@ export const effectL10n = (options: Options = {}): Plugin => {
     async load(id) {
       const file = VirtualModules.fileOf(id);
       if (!isVirtual || Option.isNone(file)) return undefined;
-      const state = await runtime.runPromise(Effect.flatMap(session, (s) => s.ready));
-      return Option.match(Option.flatMap(state.files, R.get(file.value)), {
+      const state = await runtime.runPromise(Effect.flatMap(session, (value) => value.ready));
+      return Option.match(Option.flatMap(state.files, Record.get(file.value)), {
         onNone: () =>
           this.error(
             Option.match(
@@ -283,8 +287,8 @@ export const effectL10n = (options: Options = {}): Plugin => {
       const graph = this.environment.moduleGraph;
       return [
         ...modules,
-        ...Arr.getSomes(
-          Arr.map(outcome.changed, (changed) =>
+        ...Array.getSomes(
+          Array.map(outcome.changed, (changed) =>
             Option.fromUndefinedOr(graph.getModuleById(VirtualModules.idOf(changed))),
           ),
         ),

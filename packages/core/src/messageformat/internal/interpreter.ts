@@ -1,11 +1,11 @@
 // The formatter's interpreter: resolves a message's declarations on demand,
 // selects a variant and formats its pattern, collecting every error. A hot
 // path, so plain code over Results rather than Effects.
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as MutableHashMap from "effect/MutableHashMap";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import type * as DataModel from "../DataModel";
 import {
@@ -65,7 +65,7 @@ const textValue = (context: FunctionContext, text: string, raw: Raw): MessageVal
 
 /** A parameter's value: numbers format as `:number`, primitives as strings. */
 const inputValue = (state: State, raw: Raw): MessageValue => {
-  if (P.isNumber(raw)) {
+  if (Predicate.isNumber(raw)) {
     const number = Option.flatMap(
       state.lookup("number"),
       (fn) =>
@@ -77,7 +77,10 @@ const inputValue = (state: State, raw: Raw): MessageValue => {
     );
     if (Option.isSome(number)) return number.value;
   }
-  return P.isString(raw) || P.isNumber(raw) || P.isBoolean(raw) || P.isBigInt(raw)
+  return Predicate.isString(raw) ||
+    Predicate.isNumber(raw) ||
+    Predicate.isBoolean(raw) ||
+    Predicate.isBigInt(raw)
     ? textValue(state.context, String(raw), raw)
     : { ...textValue(state.context, "", raw), format: Option.none() };
 };
@@ -87,7 +90,7 @@ const report = (state: Environment, error: Reason): void => {
 };
 
 const fromParams = (state: State, name: string): Resolved => {
-  if (R.has(state.params, name))
+  if (Record.has(state.params, name))
     return Result.succeed(plain(inputValue(state, state.params[name])));
   report(state, new UnresolvedVariable({ variable: name }));
   return Result.fail(`$${name}`);
@@ -98,17 +101,20 @@ export const resolveVariable = (state: State, variable: string): Resolved => {
   const name = variable.normalize("NFC");
   const cached = MutableHashMap.get(state.memo, name);
   if (Option.isSome(cached)) return cached.value;
-  const declaration = Arr.findFirst(state.declarations, (d) => d.name.normalize("NFC") === name);
+  const declaration = Array.findFirst(
+    state.declarations,
+    (data) => data.name.normalize("NFC") === name,
+  );
   const resolved = Option.match(declaration, {
     onNone: () => fromParams(state, name),
-    onSome: (d) =>
-      d.type === "input"
-        ? resolveExpression(state, d.value, (other) =>
+    onSome: (data) =>
+      data.type === "input"
+        ? resolveExpression(state, data.value, (other) =>
             other.normalize("NFC") === name
               ? fromParams(state, name)
               : resolveVariable(state, other),
           )
-        : resolveExpression(state, d.value, (other) => resolveVariable(state, other)),
+        : resolveExpression(state, data.value, (other) => resolveVariable(state, other)),
   });
   // A variable whose value fell back falls back to its own name.
   const bound = Result.mapError(resolved, () => `$${name}`);
@@ -132,8 +138,8 @@ const resolveOptions = (
   options: DataModel.Options,
   variable: (name: string) => Resolved,
 ): Record<string, OptionValue> =>
-  R.filterMap(
-    R.filter(options, (_, name) => !isUOption(name)),
+  Record.filterMap(
+    Record.filter(options, (_, name) => !isUOption(name)),
     (operand): Result.Result<OptionValue, string> =>
       operand.type === "literal"
         ? Result.succeed({ value: operand.value, literal: true })
@@ -149,7 +155,7 @@ const uOption = (
   name: string,
   variable: (name: string) => Resolved,
 ): Option.Option<unknown> =>
-  Option.flatMap(R.get(options, name), (operand) =>
+  Option.flatMap(Record.get(options, name), (operand) =>
     operand.type === "literal"
       ? Option.some(operand.value)
       : Result.getSuccess(Result.map(variable(operand.name), ({ value }) => value.value)),
@@ -165,19 +171,19 @@ const annotate = (
   owner: string,
 ): Annotated => {
   const dir = Option.flatMap(uOption(options, "u:dir", variable), (raw) => {
-    if (P.isString(raw) && Arr.contains(directions, raw)) return Option.some(raw);
+    if (Predicate.isString(raw) && Array.contains(directions, raw)) return Option.some(raw);
     report(state, new BadOption({ function: owner, option: "u:dir" }));
     return Option.none();
   });
-  const set = Option.filter(dir, (d) => d !== "inherit");
+  const set = Option.filter(dir, (digits) => digits !== "inherit");
   return {
     value,
     dir: Option.match(set, {
       onNone: () => value.dir,
-      onSome: (d): Direction => (d === "ltr" || d === "rtl" ? d : "auto"),
+      onSome: (digits): Direction => (digits === "ltr" || digits === "rtl" ? digits : "auto"),
     }),
     isolate: Option.isSome(set),
-    id: Option.filter(uOption(options, "u:id", variable), P.isString),
+    id: Option.filter(uOption(options, "u:id", variable), Predicate.isString),
   };
 };
 
@@ -222,7 +228,7 @@ export const resolveExpression = (
     ),
     options: resolveOptions(fn.options, variable),
   });
-  Arr.forEach(resolution.errors, (error) => report(state, error));
+  Array.forEach(resolution.errors, (error) => report(state, error));
   return Option.match(resolution.value, {
     onNone: () => Result.fail(fallbackSource(expression)),
     onSome: (value) => Result.succeed(annotate(state, value, fn.options, variable, fn.name)),
@@ -234,7 +240,7 @@ export const initialState = (
   declarations: ReadonlyArray<DataModel.Declaration>,
 ): State => ({
   ...environment,
-  params: R.mapKeys(environment.params, (name) => name.normalize("NFC")),
+  params: Record.mapKeys(environment.params, (name) => name.normalize("NFC")),
   declarations,
   memo: MutableHashMap.empty(),
 });
@@ -243,8 +249,8 @@ export type { State };
 
 /** The keys at a selector's position that each variant names, without `*`. */
 const keysAt = (message: DataModel.SelectMessage, index: number): Array<string> =>
-  Arr.dedupe(
-    Arr.filterMap(message.variants, (variant) => {
+  Array.dedupe(
+    Array.filterMap(message.variants, (variant) => {
       const key = variant.keys[index];
       return key?.type === "literal" ? Result.succeed(key.value.normalize("NFC")) : Result.failVoid;
     }),
@@ -252,7 +258,7 @@ const keysAt = (message: DataModel.SelectMessage, index: number): Array<string> 
 
 /** Each selector's matching keys, best first; empty for a bad selector. */
 const rankings = (state: State, message: DataModel.SelectMessage): Array<ReadonlyArray<string>> =>
-  Arr.map(message.selectors, (selector, index) => {
+  Array.map(message.selectors, (selector, index) => {
     const bad = (): ReadonlyArray<string> => {
       report(state, new BadSelector({ variable: selector.name }));
       return [];
@@ -265,7 +271,7 @@ const rankings = (state: State, message: DataModel.SelectMessage): Array<Readonl
         Result.match(fn(keysAt(message, index)), {
           onFailure: bad,
           onSuccess: ({ matches, errors }) => {
-            Arr.forEach(errors, (error) => report(state, error));
+            Array.forEach(errors, (error) => report(state, error));
             return matches;
           },
         }),
@@ -281,17 +287,23 @@ export const selectPattern = (
   message: DataModel.SelectMessage,
 ): DataModel.Pattern => {
   const ranks = rankings(state, message);
-  const scored = Arr.filterMap(message.variants, (variant) => {
-    const score = Arr.map(variant.keys, (key, i) => rank(ranks[i] ?? [], key));
-    return Arr.some(score, (s) => s < 0) ? Result.failVoid : Result.succeed({ variant, score });
+  const scored = Array.filterMap(message.variants, (variant) => {
+    const score = Array.map(variant.keys, (key, index) => rank(ranks[index] ?? [], key));
+    return Array.some(score, (start) => start < 0)
+      ? Result.failVoid
+      : Result.succeed({ variant, score });
   });
   // Lexicographic on each selector's rank: earlier selectors decide first.
-  const best = Arr.reduce(scored, Option.none<(typeof scored)[number]>(), (current, next) =>
+  const best = Array.reduce(scored, Option.none<(typeof scored)[number]>(), (current, next) =>
     Option.match(current, {
       onNone: () => Option.some(next),
-      onSome: (c) => {
-        const i = Arr.findFirstIndex(next.score, (s, j) => s !== c.score[j]);
-        return Option.isSome(i) && (next.score[i.value] ?? 0) < (c.score[i.value] ?? 0)
+      onSome: (value) => {
+        const firstIndex = Array.findFirstIndex(
+          next.score,
+          (innerState, index) => innerState !== value.score[index],
+        );
+        return Option.isSome(firstIndex) &&
+          (next.score[firstIndex.value] ?? 0) < (value.score[firstIndex.value] ?? 0)
           ? Option.some(next)
           : current;
       },
@@ -339,11 +351,11 @@ export interface MarkupOptions {
 
 export const markupOptions = (state: State, markup: DataModel.Markup): MarkupOptions => {
   const variable = (name: string) => resolveVariable(state, name);
-  if (R.has(markup.options, "u:dir")) {
+  if (Record.has(markup.options, "u:dir")) {
     report(state, new BadOption({ function: markup.name, option: "u:dir" }));
   }
   return {
-    options: R.map(resolveOptions(markup.options, variable), ({ value }) => value),
-    id: Option.filter(uOption(markup.options, "u:id", variable), P.isString),
+    options: Record.map(resolveOptions(markup.options, variable), ({ value }) => value),
+    id: Option.filter(uOption(markup.options, "u:id", variable), Predicate.isString),
   };
 };

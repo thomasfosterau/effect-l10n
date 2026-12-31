@@ -7,10 +7,10 @@ import type * as Layer from "effect/Layer";
 import * as ManagedRuntime from "effect/ManagedRuntime";
 import * as MutableHashMap from "effect/MutableHashMap";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import { importModule } from "./loader";
 
 export const name = "effect-l10n";
@@ -55,7 +55,7 @@ const settingsOf = (options: Options, root: string): Session.Settings => {
     target: options.target ?? "web",
     outDir: Option.fromUndefinedOr(options.outDir),
     virtual: isVirtual(options),
-    declarations: Option.filter(Option.liftPredicate(declarations, P.isString), () =>
+    declarations: Option.filter(Option.liftPredicate(declarations, Predicate.isString), () =>
       isVirtual(options),
     ),
   };
@@ -89,7 +89,7 @@ const sessionOf = (
 
 /** What is wrong, as a terminal shows it. */
 const textOf = ({ message, frame }: Session.Problem): string =>
-  Str.isEmpty(frame) ? message : frame.trimEnd();
+  String.isEmpty(frame) ? message : frame.trimEnd();
 
 /** One build of the project, as a bundler reports it. */
 export interface Built {
@@ -128,9 +128,10 @@ const builtOf = Effect.fnUntraced(function* (session: Session.Session) {
   const state = yield* session.state;
   const { problem, warnings } = state;
   const { files, translations, catalogs } = yield* session.inputs;
+
   return {
     error: Option.map(problem, textOf),
-    warning: Option.liftPredicate(warnings.trimEnd(), Str.isNonEmpty),
+    warning: Option.liftPredicate(warnings.trimEnd(), String.isNonEmpty),
     files,
     directories: [...Option.toArray(translations), ...catalogs],
     output: Option.getOrElse(state.files, (): FileTree => ({})),
@@ -143,7 +144,7 @@ export const make = (options: Options, root: string): Effect.Effect<Project, nev
     module: (file) =>
       Effect.flatMap(session.state, ({ files, problem }) =>
         Effect.mapError(
-          Effect.fromOption(Option.flatMap(files, R.get(file))),
+          Effect.fromOption(Option.flatMap(files, Record.get(file))),
           () =>
             new MessagesError({
               details:

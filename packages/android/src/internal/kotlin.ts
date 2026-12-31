@@ -2,11 +2,11 @@
 // becomes a call into the support object, with its options resolved here, at
 // build time, through `Intl` as the reference resolves them.
 import { directionOf } from "@thomasfosterau/effect-l10n/messageformat/Formatter";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
-import * as Str from "effect/String";
+import * as Record from "effect/Record";
+import * as String from "effect/String";
 import {
   type Call,
   camelCase,
@@ -37,12 +37,12 @@ import {
 
 /** Code indented by `depth` levels, its blank lines left blank. */
 export const indent = (code: string, depth = 1): string =>
-  Arr.join(
-    Arr.map(code.split("\n"), (line) => (line === "" ? line : `${"    ".repeat(depth)}${line}`)),
+  Array.join(
+    Array.map(code.split("\n"), (line) => (line === "" ? line : `${"    ".repeat(depth)}${line}`)),
     "\n",
   );
 
-const stringEscapes: R.ReadonlyRecord<string, string> = {
+const stringEscapes: Record.ReadonlyRecord<string, string> = {
   "\\": "\\\\",
   '"': '\\"',
   $: "\\$",
@@ -53,16 +53,16 @@ const stringEscapes: R.ReadonlyRecord<string, string> = {
 
 /** A Kotlin string literal. */
 export const kotlinString = (text: string): string =>
-  `"${text.replaceAll(/[\\"$]|[\p{Cc}\p{Cf}]|[^\S ]/gu, (c) =>
-    Option.getOrElse(R.get(stringEscapes, c), () =>
-      c.length === 1 && c !== "\u200D"
-        ? `\\u${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}`
-        : c,
+  `"${text.replaceAll(/[\\"$]|[\p{Cc}\p{Cf}]|[^\S ]/gu, (character) =>
+    Option.getOrElse(Record.get(stringEscapes, character), () =>
+      character.length === 1 && character !== "\u200D"
+        ? `\\u${character.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}`
+        : character,
     ),
   )}"`;
 
 /** Kotlin's hard keywords, which no name can be without backticks. */
-const keywords = Str.split(
+const keywords = String.split(
   "as break class continue do else false for fun if in interface is null object package return super this throw true try typealias typeof val var when while",
   " ",
 );
@@ -71,7 +71,7 @@ const keywords = Str.split(
 export const kotlinIdentifier = (name: string, upper = false): string => {
   const joined = camelCase(name, upper);
   const safe = joined === "" ? "`_`" : /^\p{N}/u.test(joined) ? `_${joined}` : joined;
-  return Arr.contains(keywords, safe) ? `\`${safe}\`` : safe;
+  return Array.contains(keywords, safe) ? `\`${safe}\`` : safe;
 };
 
 /** Each parameter type in Kotlin. */
@@ -81,13 +81,13 @@ export const kotlinTypes = {
   number: "Double",
   instant: "Instant",
   list: "List<String>",
-} satisfies R.ReadonlyRecord<ParamType, string>;
+} satisfies Record.ReadonlyRecord<ParamType, string>;
 
 /** What generated code needs to know about a message's parameters. */
 export interface Scope {
-  readonly types: R.ReadonlyRecord<string, ParamType>;
+  readonly types: Record.ReadonlyRecord<string, ParamType>;
   /** Kotlin names by parameter name. */
-  readonly names: R.ReadonlyRecord<string, string>;
+  readonly names: Record.ReadonlyRecord<string, string>;
   /** The support object's name. */
   readonly support: string;
   /** The locale the text formats in. */
@@ -113,43 +113,43 @@ const nameOf = (scope: Scope, param: string): string =>
   scope.names[param] ?? kotlinIdentifier(param);
 const typeOf = (scope: Scope, param: string): ParamType => scope.types[param] ?? "text";
 
-const doubleLiteral = (n: number): string => {
-  const text = String(n);
+const doubleLiteral = (count: number): string => {
+  const text = globalThis.String(count);
   return /^-?\d+$/.test(text) ? `${text}.0` : text.replace("e+", "e");
 };
 
 const numberLiteral = (text: string): string => {
-  const n = Number(text);
-  return Number.isFinite(n) && text.trim() !== "" ? doubleLiteral(n) : "Double.NaN";
+  const count = Number(text);
+  return Number.isFinite(count) && text.trim() !== "" ? doubleLiteral(count) : "Double.NaN";
 };
 
 /** A value's number, before any function's rounding for display. */
 const numberCode = (scope: Scope, value: Value): string =>
   Value.$match(value, {
-    Literal: (v) => numberLiteral(v.text),
+    Literal: (literal) => numberLiteral(literal.text),
     Fallback: () => "Double.NaN",
-    Param: (v) =>
-      Match.value(typeOf(scope, v.name)).pipe(
-        Match.when("number", () => nameOf(scope, v.name)),
-        Match.when("integer", () => `${nameOf(scope, v.name)}.toDouble()`),
-        Match.when("instant", () => `${nameOf(scope, v.name)}.toEpochMilli().toDouble()`),
+    Param: (param) =>
+      Match.value(typeOf(scope, param.name)).pipe(
+        Match.when("number", () => nameOf(scope, param.name)),
+        Match.when("integer", () => `${nameOf(scope, param.name)}.toDouble()`),
+        Match.when("instant", () => `${nameOf(scope, param.name)}.toEpochMilli().toDouble()`),
         Match.when("list", () => "Double.NaN"),
-        Match.orElse(() => `(${nameOf(scope, v.name)}.toDoubleOrNull() ?: Double.NaN)`),
+        Match.orElse(() => `(${nameOf(scope, param.name)}.toDoubleOrNull() ?: Double.NaN)`),
       ),
-    Call: (v) => {
-      const operand = Option.match(v.operand, {
+    Call: (call) => {
+      const operand = Option.match(call.operand, {
         onNone: () => "Double.NaN",
-        onSome: (o) => numberCode(scope, o),
+        onSome: (options) => numberCode(scope, options),
       });
-      if (v.fn === "integer") {
+      if (call.fn === "integer") {
         // An `Int` has no fraction to lose.
         const whole = Option.exists(
-          v.operand,
-          (o) => Value.$is("Param")(o) && typeOf(scope, o.name) === "integer",
+          call.operand,
+          (options) => Value.$is("Param")(options) && typeOf(scope, options.name) === "integer",
         );
         return whole ? operand : `${scope.support}.truncate(${operand})`;
       }
-      if (v.fn === "offset") return `(${operand} + ${doubleLiteral(offsetOf(v))})`;
+      if (call.fn === "offset") return `(${operand} + ${doubleLiteral(offsetOf(call))})`;
       return operand;
     },
   });
@@ -166,19 +166,22 @@ const selectionCode = (scope: Scope, value: Value): string =>
 /** A value as `:string` reads it: its raw value as text. */
 const stringCode = (scope: Scope, value: Value): string =>
   Value.$match(value, {
-    Literal: (v) => kotlinString(v.text),
+    Literal: (literal) => kotlinString(literal.text),
     Fallback: () => '""',
-    Param: (v) =>
-      Match.value(typeOf(scope, v.name)).pipe(
-        Match.when("text", () => nameOf(scope, v.name)),
-        Match.when("number", () => `${scope.support}.plain(${nameOf(scope, v.name)})`),
+    Param: (param) =>
+      Match.value(typeOf(scope, param.name)).pipe(
+        Match.when("text", () => nameOf(scope, param.name)),
+        Match.when("number", () => `${scope.support}.plain(${nameOf(scope, param.name)})`),
         Match.when("list", () => '""'),
-        Match.orElse(() => `${nameOf(scope, v.name)}.toString()`),
+        Match.orElse(() => `${nameOf(scope, param.name)}.toString()`),
       ),
-    Call: (v) =>
-      v.fn === "string"
-        ? Option.match(v.operand, { onNone: () => '""', onSome: (o) => stringCode(scope, o) })
-        : isTemporal(v.fn)
+    Call: (call) =>
+      call.fn === "string"
+        ? Option.match(call.operand, {
+            onNone: () => '""',
+            onSome: (options) => stringCode(scope, options),
+          })
+        : isTemporal(call.fn)
           ? `${instantCode(scope, value, "null")}.toString()`
           : `${scope.support}.plain(${numberCode(scope, value)})`,
   });
@@ -186,24 +189,24 @@ const stringCode = (scope: Scope, value: Value): string =>
 /** Kotlin for a value's instant; `zone` is the one a literal without an offset is in. */
 const instantCode = (scope: Scope, value: Value, zone: string): string =>
   Value.$match(value, {
-    Literal: (v) => `${scope.support}.instant(${kotlinString(v.text)}, ${zone})`,
+    Literal: (literal) => `${scope.support}.instant(${kotlinString(literal.text)}, ${zone})`,
     Fallback: () => `${scope.support}.instant("", ${zone})`,
-    Param: (v) =>
-      Match.value(typeOf(scope, v.name)).pipe(
-        Match.when("instant", () => nameOf(scope, v.name)),
-        Match.when("text", () => `${scope.support}.instant(${nameOf(scope, v.name)}, ${zone})`),
+    Param: (param) =>
+      Match.value(typeOf(scope, param.name)).pipe(
+        Match.when("instant", () => nameOf(scope, param.name)),
+        Match.when("text", () => `${scope.support}.instant(${nameOf(scope, param.name)}, ${zone})`),
         Match.when("list", () => `${scope.support}.instant("", ${zone})`),
-        Match.orElse(() => `${scope.support}.instant(${numberCode(scope, v)})`),
+        Match.orElse(() => `${scope.support}.instant(${numberCode(scope, param)})`),
       ),
-    Call: (v) =>
-      Option.match(v.operand, {
+    Call: (call) =>
+      Option.match(call.operand, {
         onNone: () => `${scope.support}.instant("", ${zone})`,
-        onSome: (o) => instantCode(scope, o, zone),
+        onSome: (options) => instantCode(scope, options, zone),
       }),
   });
 
 /** Java's rounding modes for `Intl`'s. */
-export const roundingModes: R.ReadonlyRecord<string, string> = {
+export const roundingModes: Record.ReadonlyRecord<string, string> = {
   ceil: "CEILING",
   floor: "FLOOR",
   expand: "UP",
@@ -283,7 +286,7 @@ export const calendars: ReadonlyArray<string> = [
   "roc",
 ];
 
-const signs: R.ReadonlyRecord<string, string> = {
+const signs: Record.ReadonlyRecord<string, string> = {
   always: "ALWAYS",
   exceptZero: "EXCEPT_ZERO",
   never: "NEVER",
@@ -297,23 +300,25 @@ const styleCode = (
 ): string => {
   const fields = Option.match(resolved, {
     onNone: () => [],
-    onSome: (o) => {
-      const least = o.minimumSignificantDigits;
-      const maxFraction = o.maximumFractionDigits ?? 0;
-      const increment = o.roundingIncrement ?? 1;
-      const mode = o.roundingMode ?? "halfExpand";
-      return Arr.getSomes([
-        o.minimumIntegerDigits === 1
+    onSome: (formatOptions) => {
+      const least = formatOptions.minimumSignificantDigits;
+      const maxFraction = formatOptions.maximumFractionDigits ?? 0;
+      const increment = formatOptions.roundingIncrement ?? 1;
+      const mode = formatOptions.roundingMode ?? "halfExpand";
+      return Array.getSomes([
+        formatOptions.minimumIntegerDigits === 1
           ? Option.none()
-          : Option.some(`integer = ${o.minimumIntegerDigits}`),
+          : Option.some(`integer = ${formatOptions.minimumIntegerDigits}`),
         least === undefined
-          ? withFraction && o.minimumFractionDigits !== undefined
-            ? Option.some(`fraction = ${o.minimumFractionDigits}..${maxFraction}`)
+          ? withFraction && formatOptions.minimumFractionDigits !== undefined
+            ? Option.some(`fraction = ${formatOptions.minimumFractionDigits}..${maxFraction}`)
             : Option.none()
-          : Option.some(`significant = ${least}..${o.maximumSignificantDigits ?? least}`),
-        o.useGrouping === false ? Option.some("grouping = false") : Option.none(),
+          : Option.some(
+              `significant = ${least}..${formatOptions.maximumSignificantDigits ?? least}`,
+            ),
+        formatOptions.useGrouping === false ? Option.some("grouping = false") : Option.none(),
         Option.map(
-          R.get(signs, o.signDisplay ?? "auto"),
+          Record.get(signs, formatOptions.signDisplay ?? "auto"),
           (sign) => `sign = ${scope.support}.Sign.${sign}`,
         ),
         mode === "halfExpand"
@@ -327,24 +332,30 @@ const styleCode = (
       ]);
     },
   });
-  return `${scope.support}.NumberStyle(${Arr.join(fields, ", ")})`;
+  return `${scope.support}.NumberStyle(${Array.join(fields, ", ")})`;
 };
 
 const isListParam = (scope: Scope, operand: Option.Option<Value>): boolean =>
-  Option.exists(operand, (o) => Value.$is("Param")(o) && typeOf(scope, o.name) === "list");
+  Option.exists(
+    operand,
+    (options) => Value.$is("Param")(options) && typeOf(scope, options.name) === "list",
+  );
 
 /** A list's strings: its parameter, through any call that passes it on. */
 const itemsCode = (scope: Scope, value: Value): string =>
   Value.$match(value, {
     Literal: () => "emptyList()",
     Fallback: () => "emptyList()",
-    Param: (v) => nameOf(scope, v.name),
-    Call: (v) =>
-      Option.match(v.operand, { onNone: () => "emptyList()", onSome: (o) => itemsCode(scope, o) }),
+    Param: (param) => nameOf(scope, param.name),
+    Call: (call) =>
+      Option.match(call.operand, {
+        onNone: () => "emptyList()",
+        onSome: (options) => itemsCode(scope, options),
+      }),
   });
 
 const callCode = (name: string, args: ReadonlyArray<string>): string =>
-  `${name}(${Arr.join(args, ", ")})`;
+  `${name}(${Array.join(args, ", ")})`;
 
 const listCode = (scope: Scope, value: Call): string => {
   const patterns = listPatternsOf(value, scope.locale);
@@ -352,7 +363,7 @@ const listCode = (scope: Scope, value: Call): string => {
     `pair = ${kotlinString(pair[0])} to ${kotlinString(pair[1])}`,
     `end = ${kotlinString(end[0])} to ${kotlinString(end[1])}`,
   ];
-  const special = Arr.map(patterns.special, (each) =>
+  const special = Array.map(patterns.special, (each) =>
     callCode(`${scope.support}.Ending`, [`Regex(${kotlinString(each.matches)})`, ...ending(each)]),
   );
   return callCode(`${scope.support}.list`, [
@@ -360,57 +371,57 @@ const listCode = (scope: Scope, value: Call): string => {
     ...ending(patterns),
     `start = ${kotlinString(patterns.start)}`,
     `middle = ${kotlinString(patterns.middle)}`,
-    ...(Arr.isReadonlyArrayEmpty(special) ? [] : [`special = ${callCode("listOf", special)}`]),
+    ...(Array.isReadonlyArrayEmpty(special) ? [] : [`special = ${callCode("listOf", special)}`]),
     ...(directionOf(scope.locale) === "rtl" ? ["rightToLeft = true"] : []),
     ...(scope.bidiIsolation === "none" ? ["isolating = false"] : []),
   ]);
 };
 
 const mapCode = (entries: ReadonlyArray<readonly [string, string]>): string =>
-  Arr.isReadonlyArrayEmpty(entries)
+  Array.isReadonlyArrayEmpty(entries)
     ? "emptyMap()"
     : callCode(
         "mapOf",
-        Arr.map(entries, ([key, text]) => `${key} to ${kotlinString(text)}`),
+        Array.map(entries, ([key, text]) => `${key} to ${kotlinString(text)}`),
       );
 
 const relativeTimeCode = (scope: Scope, value: Call): string => {
   const { past, future, named } = relativeTimeOf(value, scope.locale);
   const patterns = (each: RelativeTime.Patterns) =>
-    mapCode(Arr.map(R.toEntries(each), ([key, text]) => [kotlinString(key), text] as const));
+    mapCode(Array.map(Record.toEntries(each), ([key, text]) => [kotlinString(key), text] as const));
   return callCode(`${scope.support}.relativeTime`, [
     numberCode(scope, value),
     `past = ${patterns(past)}`,
     `future = ${patterns(future)}`,
-    `named = ${mapCode(Arr.map(named, ([n, text]) => [doubleLiteral(n), text] as const))}`,
+    `named = ${mapCode(Array.map(named, ([count, text]) => [doubleLiteral(count), text] as const))}`,
     `localization = ${localizationCode(scope)}`,
   ]);
 };
 
-const temporalCode = (scope: Scope, v: Call): string => {
-  const zone = v.options["timeZone"];
+const temporalCode = (scope: Scope, call: Call): string => {
+  const zone = call.options["timeZone"];
   const input = OptionValue.$is("Literal")(zone) && zone.value === "input";
   const zoneCode =
     zone === undefined
       ? "null"
       : OptionValue.$is("Literal")(zone)
-        ? kotlinString(input ? inputZone(v) : zone.value)
+        ? kotlinString(input ? inputZone(call) : zone.value)
         : stringCode(scope, zone.value);
-  const calendar = literalOr(v.options, "calendar", "");
+  const calendar = literalOr(call.options, "calendar", "");
   return callCode(`${scope.support}.date`, [
-    instantCode(scope, v, input ? '"UTC"' : "null"),
-    kotlinString(dateSkeleton(v)),
+    instantCode(scope, call, input ? '"UTC"' : "null"),
+    kotlinString(dateSkeleton(call)),
     `zone = ${zoneCode}`,
     ...(calendar === "" ? [] : [`calendar = ${kotlinString(calendar)}`]),
     `localization = ${localizationCode(scope)}`,
   ]);
 };
 
-const currencyCode = (scope: Scope, v: Call): string => {
-  const code = v.options["currency"];
-  const display = literalOr(v.options, "currencyDisplay", "symbol");
+const currencyCode = (scope: Scope, call: Call): string => {
+  const code = call.options["currency"];
+  const display = literalOr(call.options, "currencyDisplay", "symbol");
   return callCode(`${scope.support}.currency`, [
-    numberCode(scope, v),
+    numberCode(scope, call),
     code === undefined
       ? '"XXX"'
       : OptionValue.$is("Literal")(code)
@@ -423,25 +434,25 @@ const currencyCode = (scope: Scope, v: Call): string => {
       Match.when("never", () => "HIDDEN"),
       Match.orElse(() => "SYMBOL"),
     )}`,
-    styleCode(scope, resolvedFor(v), hasKnownDigits(v)),
+    styleCode(scope, resolvedFor(call), hasKnownDigits(call)),
     localizationCode(scope),
-    ...(literalOr(v.options, "currencySign", "") === "accounting" ? ["accounting = true"] : []),
+    ...(literalOr(call.options, "currencySign", "") === "accounting" ? ["accounting = true"] : []),
   ]);
 };
 
-const unitCode = (scope: Scope, v: Call): string => {
-  const unit = literalOr(v.options, "unit", "");
-  if (!Arr.contains(units, unit)) return kotlinString(`{${fallbackSourceOf(v)}}`);
-  const width = Match.value(literalOr(v.options, "unitDisplay", "short")).pipe(
+const unitCode = (scope: Scope, call: Call): string => {
+  const unit = literalOr(call.options, "unit", "");
+  if (!Array.contains(units, unit)) return kotlinString(`{${fallbackSourceOf(call)}}`);
+  const width = Match.value(literalOr(call.options, "unitDisplay", "short")).pipe(
     Match.when("long", () => "WIDE"),
     Match.when("narrow", () => "NARROW"),
     Match.orElse(() => "SHORT"),
   );
   return callCode(`${scope.support}.measure`, [
-    numberCode(scope, v),
+    numberCode(scope, call),
     `MeasureUnit.${unit.toUpperCase().replaceAll("-", "_")}`,
     `MeasureFormat.FormatWidth.${width}`,
-    styleCode(scope, resolvedFor(v)),
+    styleCode(scope, resolvedFor(call)),
     localizationCode(scope),
   ]);
 };
@@ -449,33 +460,33 @@ const unitCode = (scope: Scope, v: Call): string => {
 /** Kotlin that formats a value as the reference would, in the text's locale. */
 const formatCode = (scope: Scope, value: Value): string =>
   Value.$match(value, {
-    Literal: (v) => kotlinString(v.text),
-    Fallback: (v) => kotlinString(`{${v.source}}`),
-    Param: (v) =>
-      Match.value(typeOf(scope, v.name)).pipe(
-        Match.when("text", () => nameOf(scope, v.name)),
-        Match.when("instant", () => `${nameOf(scope, v.name)}.toString()`),
+    Literal: (literal) => kotlinString(literal.text),
+    Fallback: (fallback) => kotlinString(`{${fallback.source}}`),
+    Param: (param) =>
+      Match.value(typeOf(scope, param.name)).pipe(
+        Match.when("text", () => nameOf(scope, param.name)),
+        Match.when("instant", () => `${nameOf(scope, param.name)}.toString()`),
         // Only `:l10n:list` formats a list.
-        Match.when("list", () => kotlinString(`{$${v.name}}`)),
+        Match.when("list", () => kotlinString(`{$${param.name}}`)),
         Match.orElse(() =>
           callCode(`${scope.support}.decimal`, [
-            numberCode(scope, v),
+            numberCode(scope, param),
             styleCode(scope, resolvedOf({})),
             localizationCode(scope),
           ]),
         ),
       ),
-    Call: (v) => {
-      if (v.fn === "l10n:list") return listCode(scope, v);
-      if (isListParam(scope, v.operand)) return kotlinString(`{${fallbackSourceOf(v)}}`);
-      if (v.fn === "l10n:relativeTime") return relativeTimeCode(scope, v);
-      if (v.fn === "string") return stringCode(scope, v);
-      if (isTemporal(v.fn)) return temporalCode(scope, v);
-      if (v.fn === "currency") return currencyCode(scope, v);
-      if (v.fn === "unit") return unitCode(scope, v);
-      return callCode(`${scope.support}.${v.fn === "percent" ? "percent" : "decimal"}`, [
-        numberCode(scope, v),
-        styleCode(scope, resolvedFor(v)),
+    Call: (call) => {
+      if (call.fn === "l10n:list") return listCode(scope, call);
+      if (isListParam(scope, call.operand)) return kotlinString(`{${fallbackSourceOf(call)}}`);
+      if (call.fn === "l10n:relativeTime") return relativeTimeCode(scope, call);
+      if (call.fn === "string") return stringCode(scope, call);
+      if (isTemporal(call.fn)) return temporalCode(scope, call);
+      if (call.fn === "currency") return currencyCode(scope, call);
+      if (call.fn === "unit") return unitCode(scope, call);
+      return callCode(`${scope.support}.${call.fn === "percent" ? "percent" : "decimal"}`, [
+        numberCode(scope, call),
+        styleCode(scope, resolvedFor(call)),
         localizationCode(scope),
       ]);
     },
@@ -496,7 +507,7 @@ const lookupCode = (
   resource: Resource,
   numberOf: (selector: Selector) => string,
 ): string => {
-  const args = Arr.map(resource.args, (a) => formatCode(scope, a.value));
+  const args = Array.map(resource.args, (arg) => formatCode(scope, arg.value));
   const id = scope.resourceId(resource.key);
   if (!scope.isPlural(resource.key)) {
     return `return ${callCode(`${scope.support}.text`, ["res", id, ...args])}`;
@@ -513,7 +524,7 @@ interface State {
   /** The next local's number, across the whole function. */
   readonly counter: { next: number };
   /** Locals that hold a selector's number, by its name. */
-  readonly numbers: R.ReadonlyRecord<string, string>;
+  readonly numbers: Record.ReadonlyRecord<string, string>;
 }
 
 /** A `when` with a subject, or none to test each condition in turn. */
@@ -522,8 +533,8 @@ const whenCode = (
   cases: ReadonlyArray<readonly [string, string]>,
   otherwise: string,
 ): string =>
-  `when ${subject === "" ? "" : `(${subject}) `}{\n${Arr.join(
-    Arr.map(
+  `when ${subject === "" ? "" : `(${subject}) `}{\n${Array.join(
+    Array.map(
       [...cases, ["else", otherwise] as const],
       ([condition, code]) => `    ${condition} -> {\n${indent(code, 2)}\n    }`,
     ),
@@ -548,12 +559,15 @@ export const dispatchCode = (
   const value = selectorValue(selector);
   const { equals, others } = splitBranches(branches);
   const last = (sub: (tree: Dispatch) => string) =>
-    Option.match(Arr.last(others), { onNone: () => 'return ""', onSome: (b) => sub(b.tree) });
+    Option.match(Array.last(others), {
+      onNone: () => 'return ""',
+      onSome: (other) => sub(other.tree),
+    });
   if (selector.how === "string") {
     const sub = (tree: Dispatch) => dispatchCode(scope, tree, selectorValue, state);
     return whenCode(
       `${scope.support}.nfc(${stringCode(scope, value)})`,
-      Arr.map(equals, ({ key, tree }) => [kotlinString(key), sub(tree)] as const),
+      Array.map(equals, ({ key, tree }) => [kotlinString(key), sub(tree)] as const),
       last(sub),
     );
   }
@@ -563,25 +577,25 @@ export const dispatchCode = (
   const sub = (tree: Dispatch) => dispatchCode(scope, tree, selectorValue, inner);
   const plural = selector.how === "cardinal" || selector.how === "ordinal";
   // Keys of a selector with digit options match the digits it shows, as text.
-  const textual = plural && selector.digits && Arr.isReadonlyArrayNonEmpty(equals);
+  const textual = plural && selector.digits && Array.isReadonlyArrayNonEmpty(equals);
   const digits = textual
     ? `_d${state.counter.next++}`
     : plural
       ? digitsCode(scope, selector, ref)
       : "";
-  const categories = Arr.flatMap(others, ({ world, tree }) =>
+  const categories = Array.flatMap(others, ({ world, tree }) =>
     World.$is("Category")(world) && world.category !== "other"
       ? [[kotlinString(world.category), sub(tree)] as const]
       : [],
   );
-  const rest = Arr.isReadonlyArrayEmpty(categories)
+  const rest = Array.isReadonlyArrayEmpty(categories)
     ? last(sub)
     : whenCode(categoryCode(scope, selector, digits), categories, last(sub));
-  const body = Arr.isReadonlyArrayEmpty(equals)
+  const body = Array.isReadonlyArrayEmpty(equals)
     ? rest
     : whenCode(
         "",
-        Arr.map(
+        Array.map(
           equals,
           ({ key, tree }) =>
             [
@@ -595,5 +609,5 @@ export const dispatchCode = (
     ...(declared === undefined ? [`val ${ref} = ${selectionCode(scope, value)}`] : []),
     ...(textual ? [`val ${digits} = ${digitsCode(scope, selector, ref)}`] : []),
   ];
-  return Arr.join([...bindings, body], "\n");
+  return Array.join([...bindings, body], "\n");
 };

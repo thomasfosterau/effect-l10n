@@ -28,16 +28,16 @@ export const $split = <P, M extends string>(
   });
   return messageOf(
     loaders,
-    (l) => {
-      if (!own(impls, l))
+    (line) => {
+      if (!own(impls, line))
         throw new Error(
           "effect-l10n: locale " +
-            JSON.stringify(l) +
+            JSON.stringify(line) +
             " is not loaded; await loadLocale(" +
-            JSON.stringify(l) +
+            JSON.stringify(line) +
             ") first",
         );
-      return impls[l]!;
+      return impls[line]!;
     },
     formats,
   );

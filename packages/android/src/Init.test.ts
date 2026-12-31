@@ -36,6 +36,7 @@ const exec = (args: ReadonlyArray<string>, cwd: string) =>
         [handle.all.pipe(Stream.decodeText(), Stream.mkString), handle.exitCode],
         { concurrency: "unbounded" },
       );
+
       return { output, code: Number(code) };
     }),
   );

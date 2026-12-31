@@ -1,9 +1,9 @@
 // A parser for ICU MessageFormat 1, as `intl-messageformat` reads it: with
 // its rich-text tags, and `#` as the number only directly in a plural's option.
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import { InvalidSyntax, MessageFormat1Error, UnsupportedFeature } from "../MessageFormat1Error";
 
 type Parsed<A> = Result.Result<A, MessageFormat1Error>;
@@ -87,7 +87,7 @@ class Cursor {
     pattern.lastIndex = this.pos;
     return Option.map(Option.fromNullishOr(pattern.exec(this.source)), (match) => {
       this.pos = pattern.lastIndex;
-      return Arr.map(match, (group) => group);
+      return Array.map(match, (group) => group);
     });
   }
 
@@ -110,7 +110,7 @@ class Cursor {
 
   /** Reads what a sticky pattern matches, or fails. */
   expect(pattern: RegExp, expected: string): Parsed<string> {
-    return Option.match(Option.flatMap(this.read(pattern), Arr.head), {
+    return Option.match(Option.flatMap(this.read(pattern), Array.head), {
       onNone: () => this.fail(expected),
       onSome: Result.succeed,
     });
@@ -128,11 +128,11 @@ const readApostrophe = (cursor: Cursor, context: Context): string => {
     return "'";
   }
   const quotes = context.plural ? "{}<>#" : "{}<>";
-  if (Str.isEmpty(next) || !quotes.includes(next)) {
+  if (String.isEmpty(next) || !quotes.includes(next)) {
     cursor.pos++;
     return "'";
   }
-  return Option.match(Option.flatMap(cursor.read(quotation), Arr.get(1)), {
+  return Option.match(Option.flatMap(cursor.read(quotation), Array.get(1)), {
     onNone: () => "",
     onSome: (text) => text.replaceAll("''", "'"),
   });
@@ -167,7 +167,7 @@ const parseNodes = (cursor: Cursor, context: Context): Parsed<ReadonlyArray<Node
     const nodes: Array<Node> = [];
     for (;;) {
       const value = readText(cursor, context);
-      if (Str.isNonEmpty(value)) nodes.push({ type: "text", value });
+      if (String.isNonEmpty(value)) nodes.push({ type: "text", value });
       const char = cursor.peek();
       if (char === "" || char === "}" || cursor.source.startsWith("</", cursor.pos)) return nodes;
       if (cursor.take("#")) nodes.push({ type: "hash" });
@@ -181,14 +181,15 @@ const parseTag = (cursor: Cursor, context: Context): Parsed<Node> =>
     const offset = cursor.pos;
     const opening = Option.getOrElse(cursor.read(openingTag), (): ReadonlyArray<string> => []);
     const [, name = "", standalone] = opening;
-    if (Str.isEmpty(name)) return yield* cursor.fail("a tag without attributes");
+    if (String.isEmpty(name)) return yield* cursor.fail("a tag without attributes");
     // As `intl-messageformat` does, which has no value to replace it with.
     if (standalone === "/") return { type: "text", value: `<${name}/>` };
     const nodes = yield* parseNodes(cursor, { ...context, nested: true });
-    const closing = Option.flatMap(cursor.read(closingTag), Arr.get(1));
+    const closing = Option.flatMap(cursor.read(closingTag), Array.get(1));
     if (!Option.contains(closing, name)) {
       return yield* cursor.fail(`\`</${name}>\` to end the tag at ${offset}`);
     }
+
     return { type: "tag", name, nodes, offset };
   });
 
@@ -207,12 +208,12 @@ const parseArgument = (cursor: Cursor, context: Context): Parsed<Node> =>
     cursor.skipWhitespace();
     const type = yield* cursor.expect(identifier, "an argument's type");
     cursor.skipWhitespace();
-    const format = Arr.findFirst(formats, (kind) => kind === type);
+    const format = Array.findFirst(formats, (kind) => kind === type);
     if (Option.isSome(format)) {
       const style = yield* parseStyle(cursor);
       return { type: "format", kind: format.value, name, style, offset };
     }
-    const choice = Arr.findFirst(choices, (kind) => kind === type);
+    const choice = Array.findFirst(choices, (kind) => kind === type);
     if (Option.isSome(choice)) {
       return yield* parseChoice(cursor, context, { kind: choice.value, name, offset });
     }
@@ -228,9 +229,10 @@ const parseStyle = (cursor: Cursor): Parsed<string> =>
   Result.gen(function* () {
     if (cursor.take("}")) return "";
     yield* cursor.expect(/,/y, "`,` or `}` after the argument's type");
-    const style = Str.trim(yield* cursor.expect(styleText, "a style"));
-    if (Str.isEmpty(style)) return yield* cursor.fail("a style");
+    const style = String.trim(yield* cursor.expect(styleText, "a style"));
+    if (String.isEmpty(style)) return yield* cursor.fail("a style");
     yield* cursor.expect(/\}/y, "`}` to end the argument");
+
     return style;
   });
 
@@ -254,7 +256,7 @@ const parseChoice = (
         numeric && cursor.take("=")
           ? `=${Number(yield* cursor.expect(integer, "a whole number after `=`"))}`
           : yield* cursor.expect(identifier, "an option");
-      if (Arr.some(cases, (other) => other.key === key)) {
+      if (Array.some(cases, (other) => other.key === key)) {
         return yield* cursor.fail("an option that isn't there already", at);
       }
       cursor.skipWhitespace();
@@ -263,9 +265,10 @@ const parseChoice = (
       yield* cursor.expect(/\}/y, "`}` to end the option");
       cases.push({ key, nodes });
     }
-    if (!Arr.some(cases, ({ key }) => key === "other")) {
+    if (!Array.some(cases, ({ key }) => key === "other")) {
       return yield* cursor.fail("an `other` option", argument.offset);
     }
+
     return { type: "choice", ...argument, subtract, cases };
   });
 
@@ -283,5 +286,6 @@ export const parse = (source: string, tags: boolean): Parsed<ReadonlyArray<Node>
     }
     const nodes = yield* parseNodes(cursor, { nested: false, plural: false, tags });
     if (cursor.pos < source.length) return yield* cursor.fail("a tag that was opened");
+
     return nodes;
   });

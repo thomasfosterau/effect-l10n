@@ -1,10 +1,10 @@
 import { assert, describe, it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import bidi from "./__conformance__/bidi.json" with { type: "json" };
@@ -64,9 +64,9 @@ const suites: ResolvedOptions = {
   "functions/time.json": time,
 };
 
-const cases = Arr.flatMap(R.toEntries(suites), ([file, json]) => {
+const cases = Array.flatMap(Record.toEntries(suites), ([file, json]) => {
   const suite = Schema.decodeUnknownSync(Suite)(json);
-  return Arr.map(suite.tests, (test) => ({
+  return Array.map(suite.tests, (test) => ({
     name: `${file}: ${test.src}`,
     test: { ...suite.defaultTestProperties, ...test },
   }));
@@ -75,8 +75,10 @@ const cases = Arr.flatMap(R.toEntries(suites), ([file, json]) => {
 /** A part as the suite writes it: `Option` fields set or left out. */
 const plain = (part: Part): ResolvedOptions => {
   const fields: ResolvedOptions = { ...part };
-  return R.getSomes(
-    R.map(fields, (value: Json) => (Option.isOption(value) ? value : Option.some<Json>(value))),
+  return Record.getSomes(
+    Record.map(fields, (value: Json) =>
+      Option.isOption(value) ? value : Option.some<Json>(value),
+    ),
   );
 };
 
@@ -84,17 +86,17 @@ const plain = (part: Part): ResolvedOptions => {
 type Json = ResolvedOptions[string];
 
 const matches = (expected: Json, actual: Json): boolean => {
-  if (Arr.isArray(expected)) {
+  if (Array.isArray(expected)) {
     return (
-      Arr.isArray(actual) &&
+      Array.isArray(actual) &&
       expected.length === actual.length &&
-      Arr.every(expected, (item, i) => matches(item, actual[i]))
+      Array.every(expected, (item, index) => matches(item, actual[index]))
     );
   }
-  if (P.isObject(expected)) {
+  if (Predicate.isObject(expected)) {
     return (
-      P.isObject(actual) &&
-      Arr.every(R.toEntries(expected), ([key, value]) => matches(value, actual[key]))
+      Predicate.isObject(actual) &&
+      Array.every(Record.toEntries(expected), ([key, value]) => matches(value, actual[key]))
     );
   }
   return expected === actual;
@@ -113,25 +115,27 @@ describe("conformance", () => {
         const options = {
           locale: test.locale ?? "en-US",
           bidiIsolation: test.bidiIsolation ?? "none",
-          params: R.fromEntries(Arr.map(test.params ?? [], ({ name, value }) => [name, value])),
+          params: Record.fromEntries(
+            Array.map(test.params ?? [], ({ name, value }) => [name, value]),
+          ),
         };
         const parsed = parseResult(test.src);
         if (Result.isFailure(parsed)) {
           assert.deepStrictEqual(
             [parsed.failure.reason.code],
-            Arr.map(test.expErrors ?? [], ({ type }) => type),
+            Array.map(test.expErrors ?? [], ({ type }) => type),
           );
           return;
         }
         const formatted = yield* formatToString(parsed.success, options);
         assert.deepStrictEqual(
-          Arr.map(formatted.errors, (error) => error.code),
-          Arr.map(test.expErrors ?? [], ({ type }) => type),
+          Array.map(formatted.errors, (error) => error.code),
+          Array.map(test.expErrors ?? [], ({ type }) => type),
         );
         if (test.exp !== undefined) assert.strictEqual(formatted.value, test.exp);
         if (test.expParts !== undefined) {
           const parts = yield* formatToParts(parsed.success, options);
-          const actual = Arr.map(parts.value, plain);
+          const actual = Array.map(parts.value, plain);
           assert.isTrue(matches(test.expParts, actual));
         }
       }),
@@ -148,9 +152,10 @@ const parse = (source: string) =>
 const format = (source: string, params: Record<string, string | number> = {}, locale = "en") =>
   Effect.gen(function* () {
     const formatted = yield* formatToString(parse(source), { locale, params });
+
     return {
       value: formatted.value,
-      errors: Arr.map(formatted.errors, (error) => error.code),
+      errors: Array.map(formatted.errors, (error) => error.code),
     };
   });
 
@@ -162,7 +167,7 @@ const zoned = (options: string, when: string, timeZone: string) =>
       params: { when },
       timeZone,
     }),
-    ({ value, errors }) => (Arr.isReadonlyArrayEmpty(errors) ? value : errors),
+    ({ value, errors }) => (Array.isReadonlyArrayEmpty(errors) ? value : errors),
   );
 
 describe("Formatter", () => {
@@ -251,7 +256,7 @@ describe("Formatter", () => {
     scoped.effect("formats markup as parts and as nothing in a string", () =>
       Effect.gen(function* () {
         const parts = yield* formatToParts(parse("{#b u:id=x}bold{/b}"), { locale: "en" });
-        assert.deepStrictEqual(Arr.map(parts.value, plain), [
+        assert.deepStrictEqual(Array.map(parts.value, plain), [
           { type: "markup", kind: "open", name: "b", options: {}, id: "x" },
           { type: "text", value: "bold" },
           { type: "markup", kind: "close", name: "b", options: {} },

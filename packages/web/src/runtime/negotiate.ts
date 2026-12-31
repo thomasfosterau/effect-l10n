@@ -17,7 +17,7 @@ export const negotiate = (requested: ReadonlyArray<string>): Locale | undefined 
   for (const range of requested) {
     for (let tag: string | undefined = range; tag !== undefined; tag = parentOf(tag)) {
       const wanted = tag.toLowerCase();
-      const found = locales.find((l) => l.toLowerCase() === wanted);
+      const found = locales.find((locale) => locale.toLowerCase() === wanted);
       if (found !== undefined) return found;
     }
   }

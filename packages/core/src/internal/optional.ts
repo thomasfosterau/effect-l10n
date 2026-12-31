@@ -1,5 +1,5 @@
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 
 /** `{ [key]: value }` when `value` is present, else `{}`: an optional key under `exactOptionalPropertyTypes`. */
 export const optionalKey = <K extends string, A>(
@@ -8,5 +8,5 @@ export const optionalKey = <K extends string, A>(
 ): Partial<Record<K, A>> =>
   Option.match(value, {
     onNone: () => ({}),
-    onSome: (present) => R.singleton(key, present),
+    onSome: (present) => Record.singleton(key, present),
   });

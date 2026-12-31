@@ -16,10 +16,10 @@ import {
 import * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
 import type { FileTree } from "@thomasfosterau/effect-l10n/compiler/Target";
 import { androidQualifier, Locale } from "@thomasfosterau/effect-l10n/Locale";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import type { Options } from "../AndroidTarget";
 import { type Compiled, compile } from "../internal/resources";
@@ -30,9 +30,9 @@ export class SimulationFailed extends Schema.TaggedError<
   { readonly brand: unique symbol }
 >()("SimulationFailed", { details: Schema.String }) {}
 
-const entities: R.ReadonlyRecord<string, string> = { lt: "<", gt: ">", amp: "&" };
+const entities: Record.ReadonlyRecord<string, string> = { lt: "<", gt: ">", amp: "&" };
 
-const escaped: R.ReadonlyRecord<string, string> = { n: "\n", t: "\t" };
+const escaped: Record.ReadonlyRecord<string, string> = { n: "\n", t: "\t" };
 
 /** An element's text as `Resources.getText` returns it. */
 export const readText = (xml: string): string => {
@@ -42,38 +42,43 @@ export const readText = (xml: string): string => {
     .replaceAll(/\s+/g, " ")
     .replaceAll(/^ | $/g, "")
     .replaceAll(/(?<!\\)((?:\\\\)*)"/g, "$1")
-    .replaceAll(/\\(?:u([0-9A-Fa-f]{4})|(.))/gsu, (_, hex: string = "", c: string) =>
-      hex === "" ? (escaped[c] ?? c) : String.fromCharCode(Number.parseInt(hex, 16)),
+    .replaceAll(/\\(?:u([0-9A-Fa-f]{4})|(.))/gsu, (_, hex: string = "", character: string) =>
+      hex === ""
+        ? (escaped[character] ?? character)
+        : String.fromCharCode(Number.parseInt(hex, 16)),
     );
 };
 
 /** A table's strings, and its plurals by category. */
 export interface Table {
-  readonly strings: R.ReadonlyRecord<string, string>;
-  readonly plurals: R.ReadonlyRecord<string, R.ReadonlyRecord<string, string>>;
+  readonly strings: Record.ReadonlyRecord<string, string>;
+  readonly plurals: Record.ReadonlyRecord<string, Record.ReadonlyRecord<string, string>>;
 }
 
 const matches = (pattern: RegExp, text: string): ReadonlyArray<readonly [string, string]> =>
-  Arr.map(Array.from(text.matchAll(pattern)), (m) => [m[1] ?? "", m[2] ?? ""] as const);
+  Array.map(
+    globalThis.Array.from(text.matchAll(pattern)),
+    (match) => [match[1] ?? "", match[2] ?? ""] as const,
+  );
 
 /** A `strings.xml`. */
 export const readTable = (xml: string): Table => {
   const text = xml.replaceAll(/<!--.*?-->/gs, "");
   return {
-    strings: R.fromEntries(
-      Arr.map(
+    strings: Record.fromEntries(
+      Array.map(
         matches(/<string name="([^"]+)"[^>]*>([^<]*)<\/string>/g, text),
         ([name, value]) => [name, readText(value)] as const,
       ),
     ),
-    plurals: R.fromEntries(
-      Arr.map(
+    plurals: Record.fromEntries(
+      Array.map(
         matches(/<plurals name="([^"]+)"[^>]*>(.*?)<\/plurals>/gs, text),
         ([name, items]) =>
           [
             name,
-            R.fromEntries(
-              Arr.map(
+            Record.fromEntries(
+              Array.map(
                 matches(/<item quantity="(\w+)">([^<]*)<\/item>/g, items),
                 ([category, value]) => [category, readText(value)] as const,
               ),
@@ -89,7 +94,7 @@ const fill = (
   format: string,
   args: ReadonlyArray<string>,
 ): Effect.Effect<string, SimulationFailed> => {
-  if (Arr.isReadonlyArrayEmpty(args)) return Effect.succeed(format);
+  if (Array.isReadonlyArrayEmpty(args)) return Effect.succeed(format);
   return format.replaceAll(/%%|%\d+\$s/g, "").includes("%")
     ? Effect.fail(new SimulationFailed({ details: `unexpected specifier in ${format}` }))
     : Effect.succeed(
@@ -104,8 +109,8 @@ const tag = Schema.decodeSync(Locale);
 /** What an app has: its tables by path, and its messages by ID. */
 export interface App {
   readonly bidiIsolation: Options["bidiIsolation"];
-  readonly tables: R.ReadonlyRecord<string, Table>;
-  readonly messages: R.ReadonlyRecord<string, Compiled>;
+  readonly tables: Record.ReadonlyRecord<string, Table>;
+  readonly messages: Record.ReadonlyRecord<string, Compiled>;
 }
 
 /** The app that emitted files and the messages they are from make. */
@@ -115,12 +120,15 @@ export const appOf = (
   options: Pick<Options, "bidiIsolation" | "markup">,
 ): App => ({
   bidiIsolation: options.bidiIsolation,
-  tables: R.map(
-    R.filter(files, (_, path) => path.endsWith("/strings.xml")),
+  tables: Record.map(
+    Record.filter(files, (_, path) => path.endsWith("/strings.xml")),
     (xml) => readTable(xml),
   ),
-  messages: R.fromEntries(
-    Arr.map(messages, (m) => [m.id, compile(m, resourceOptions(options), "")] as const),
+  messages: Record.fromEntries(
+    Array.map(
+      messages,
+      (message) => [message.id, compile(message, resourceOptions(options), "")] as const,
+    ),
   ),
 });
 
@@ -133,12 +141,12 @@ export const simulate = Effect.fn("simulate")(function* (
   locale: string,
   params: Inputs,
 ) {
-  const compiled = yield* Effect.fromOption(R.get(app.messages, id)).pipe(
+  const compiled = yield* Effect.fromOption(Record.get(app.messages, id)).pipe(
     Effect.mapError(missing(`no ${id}`)),
   );
   const { message, names, plurals, locales } = compiled;
   const resource: Resource = yield* Effect.fromOption(
-    Option.flatMap(R.get(locales, locale), ({ dispatch }) =>
+    Option.flatMap(Record.get(locales, locale), ({ dispatch }) =>
       evaluate(message, locale, dispatch, params),
     ),
   ).pipe(Effect.mapError(missing(`no branch of ${id} in ${locale}`)));
@@ -149,7 +157,7 @@ export const simulate = Effect.fn("simulate")(function* (
   const lowered = message.locales[locale];
   const declarations = lowered?.declarations ?? [];
   const spoken = lowered === undefined ? locale : Lowering.formatLocale(lowered);
-  const text = Arr.contains(plurals, resource.key)
+  const text = Array.contains(plurals, resource.key)
     ? table?.plurals[name]?.[
         ResourceBody.$match(resource.body, {
           Text: () => "other",
@@ -157,8 +165,8 @@ export const simulate = Effect.fn("simulate")(function* (
             categoryOf(
               selector,
               selectionOf(
-                resolveSelector(declarations, R.keys(typesOf(message)), selector.name),
-                R.mapKeys(params, (k) => k.normalize("NFC")),
+                resolveSelector(declarations, Record.keys(typesOf(message)), selector.name),
+                Record.mapKeys(params, (key) => key.normalize("NFC")),
               ),
               spoken,
             ),

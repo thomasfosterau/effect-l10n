@@ -1,17 +1,17 @@
 // Names and comments in generated code.
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
-import * as Str from "effect/String";
+import * as Record from "effect/Record";
+import * as String from "effect/String";
 import type * as Lowering from "../../Lowering";
 
 /** What a message tells its translators and callers: its description, then its context. */
 export const commentOf = (message: Lowering.Message): Option.Option<string> => {
-  const parts = Arr.getSomes([
+  const parts = Array.getSomes([
     Option.fromUndefinedOr(message.description),
     Option.map(Option.fromUndefinedOr(message.context), (context) => `Context: ${context}`),
   ]);
-  return Arr.isReadonlyArrayEmpty(parts) ? Option.none() : Option.some(Arr.join(parts, "\n\n"));
+  return Array.isReadonlyArrayEmpty(parts) ? Option.none() : Option.some(Array.join(parts, "\n\n"));
 };
 
 /**
@@ -19,9 +19,9 @@ export const commentOf = (message: Lowering.Message): Option.Option<string> => {
  * has no letter or digit.
  */
 export const camelCase = (name: string, upper = false): string =>
-  Arr.join(
-    Arr.map(Arr.filter(name.split(/[^\p{L}\p{N}]+/u), Str.isNonEmpty), (word, i) =>
-      i === 0 && !upper
+  Array.join(
+    Array.map(Array.filter(name.split(/[^\p{L}\p{N}]+/u), String.isNonEmpty), (word, index) =>
+      index === 0 && !upper
         ? `${word.charAt(0).toLowerCase()}${word.slice(1)}`
         : `${word.charAt(0).toUpperCase()}${word.slice(1)}`,
     ),
@@ -33,19 +33,19 @@ export const namesOf = (
   message: Lowering.Message,
   identifier: (name: string) => string,
   reserved: ReadonlyArray<string> = [],
-): R.ReadonlyRecord<string, string> =>
-  Arr.reduce(message.params, R.empty<string, string>(), (names, p) => {
-    const base = identifier(p.name);
-    const taken = [...reserved, ...R.values(names)];
-    const free = (name: string) => !Arr.contains(taken, name);
+): Record.ReadonlyRecord<string, string> =>
+  Array.reduce(message.params, Record.empty<string, string>(), (names, param) => {
+    const base = identifier(param.name);
+    const taken = [...reserved, ...Record.values(names)];
+    const free = (name: string) => !Array.contains(taken, name);
     const name = free(base)
       ? base
       : Option.getOrElse(
-          Arr.findFirst(
-            Arr.map(Arr.range(2, taken.length + 2), (i) => `${base}${i}`),
+          Array.findFirst(
+            Array.map(Array.range(2, taken.length + 2), (index) => `${base}${index}`),
             free,
           ),
           () => base,
         );
-    return R.set(names, p.name.normalize("NFC"), name);
+    return Record.set(names, param.name.normalize("NFC"), name);
   });

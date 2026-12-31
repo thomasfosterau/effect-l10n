@@ -3,13 +3,13 @@ import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { assert, describe, it } from "@effect/vitest";
 import * as Testing from "@thomasfosterau/effect-l10n/compiler/Testing";
 import { expectGoldenTree } from "@thomasfosterau/effect-l10n-testing";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import { Options, target } from "./AndroidTarget";
 import { emit, project } from "./__fixtures__/harness";
 import { readTable } from "./__fixtures__/simulator";
@@ -24,8 +24,9 @@ const findings = (source: string, options: typeof Options.Encoded = { kotlin: fa
   Effect.gen(function* () {
     const lowered = yield* project([{ id: "m", locales: { en: source } }]);
     const decoded = yield* decodeOptions(options);
-    return Arr.flatMap(lowered.messages, (message) =>
-      Arr.map(target.check?.(message, decoded) ?? [], (u) => u.feature),
+
+    return Array.flatMap(lowered.messages, (message) =>
+      Array.map(target.check?.(message, decoded) ?? [], (unsupported) => unsupported.feature),
     );
   });
 
@@ -59,7 +60,7 @@ const detailsOf = (ids: ReadonlyArray<string>, options: typeof Options.Encoded) 
   Effect.map(
     Effect.flip(
       emit(
-        Arr.map(ids, (id) => ({ id, locales: { en: id } })),
+        Array.map(ids, (id) => ({ id, locales: { en: id } })),
         options,
       ),
     ),
@@ -141,7 +142,7 @@ describe("AndroidTarget", () => {
         },
       ];
       const files = yield* emit(sources, { kotlin: false });
-      assert.deepStrictEqual(Arr.sort(R.keys(files), Str.Order), [
+      assert.deepStrictEqual(Array.sort(Record.keys(files), String.Order), [
         "res/values-b+sr+Latn/strings.xml",
         "res/values-in/strings.xml",
         "res/values-iw/strings.xml",
@@ -158,8 +159,8 @@ describe("AndroidTarget", () => {
       const files = yield* emit([{ id: "hello", locales: { de: "Hallo", en: "Hello" } }], {
         kotlin,
       });
-      const strings = R.map(
-        R.filter(files, (_, path) => path.endsWith("strings.xml")),
+      const strings = Record.map(
+        Record.filter(files, (_, path) => path.endsWith("strings.xml")),
         (xml) => readTable(xml).strings,
       );
       assert.deepStrictEqual(strings, {
@@ -175,8 +176,8 @@ describe("AndroidTarget", () => {
       const files = yield* emit(fixture, { kotlin });
       const en = readTable(files["res/values/strings.xml"] ?? "");
       const pt = readTable(files["res/values-pt-rBR/strings.xml"] ?? "");
-      assert.sameMembers([...R.keys(en.strings)], [...R.keys(pt.strings)]);
-      assert.sameMembers([...R.keys(en.plurals)], [...R.keys(pt.plurals)]);
+      assert.sameMembers([...Record.keys(en.strings)], [...Record.keys(pt.strings)]);
+      assert.sameMembers([...Record.keys(en.plurals)], [...Record.keys(pt.plurals)]);
     }),
   );
 
@@ -189,7 +190,7 @@ describe("AndroidTarget", () => {
           {
             id: "units",
             doNotTranslate: true,
-            locales: R.map(
+            locales: Record.map(
               { en: "", pl: "" },
               () => ".input {$n :integer} .match $n one {{{$n} unit}} * {{{$n} units}}",
             ),
@@ -282,7 +283,9 @@ describe("AndroidTarget", () => {
         "{#link href=$url}x{/link}",
       ];
       assert.deepStrictEqual(
-        Arr.flatten(yield* Effect.forEach(ordinary, (s) => findings(s), { concurrency: 1 })),
+        Array.flatten(
+          yield* Effect.forEach(ordinary, (text) => findings(text), { concurrency: 1 }),
+        ),
         [],
       );
       assert.deepStrictEqual(

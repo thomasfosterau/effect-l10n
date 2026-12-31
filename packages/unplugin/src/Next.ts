@@ -6,16 +6,16 @@
  *
  * @since 0.3.0
  */
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as FileSystem from "effect/FileSystem";
 import * as MutableHashMap from "effect/MutableHashMap";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
@@ -73,13 +73,13 @@ const report = ({ error, warning }: Project.Built) =>
 
 const directoriesOf = (built: Project.Built) =>
   Effect.map(Effect.service(Path.Path), (path) => {
-    const parents = Arr.map(
-      Arr.filter(built.files, (file) => !file.includes("/node_modules/")),
+    const parents = Array.map(
+      Array.filter(built.files, (file) => !file.includes("/node_modules/")),
       (file) => path.dirname(file),
     );
     return {
-      whole: Arr.sort(Arr.dedupe(built.directories), Order.String),
-      shallow: Arr.sort(Arr.difference(Arr.dedupe(parents), built.directories), Order.String),
+      whole: Array.sort(Array.dedupe(built.directories), Order.String),
+      shallow: Array.sort(Array.difference(Array.dedupe(parents), built.directories), Order.String),
     };
   });
 
@@ -108,8 +108,8 @@ const follow = Effect.fnUntraced(function* (project: Project.Project, built: Pro
   const last = yield* Ref.make(built);
   yield* Stream.mergeAll(
     [
-      ...Arr.map(directories.whole, (directory) => watch(directory, true)),
-      ...Arr.map(directories.shallow, (directory) => watch(directory, false)),
+      ...Array.map(directories.whole, (directory) => watch(directory, true)),
+      ...Array.map(directories.shallow, (directory) => watch(directory, false)),
     ],
     { concurrency: "unbounded" },
   ).pipe(
@@ -117,13 +117,13 @@ const follow = Effect.fnUntraced(function* (project: Project.Project, built: Pro
     Stream.mapEffect(() => project.refresh),
     Stream.tap((next) =>
       Effect.flatMap(Ref.getAndSet(last, next), (before) =>
-        Eq.equals([before.error, before.warning], [next.error, next.warning])
+        Equal.equals([before.error, before.warning], [next.error, next.warning])
           ? Effect.void
           : report(next),
       ),
     ),
     Stream.mapEffect(directoriesOf),
-    Stream.takeWhile((found) => Eq.equals(found, directories)),
+    Stream.takeWhile((found) => Equal.equals(found, directories)),
     Stream.runDrain,
   );
   return yield* Ref.get(last);
@@ -187,5 +187,5 @@ export const withEffectL10n =
   (config: Config = {}, options: Options = {}) =>
   async (phase: string, context: { defaultConfig: NextConfig }): Promise<NextConfig> => {
     if (phase === developing || isBuilding(phase)) await compile(options, phase);
-    return P.isFunction(config) ? config(phase, context) : config;
+    return Predicate.isFunction(config) ? config(phase, context) : config;
   };

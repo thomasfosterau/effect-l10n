@@ -3,17 +3,17 @@
 // bundled the way each recommends, and imported for format throughput.
 import { parse } from "@formatjs/icu-messageformat-parser";
 import { compileCatalog } from "@inlang/paraglide-js";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import { chromium, type Page } from "playwright";
 import { build } from "vite-plus";
 import type { Source } from "@thomasfosterau/effect-l10n/compiler/Testing";
@@ -27,8 +27,8 @@ class BenchFailed extends Schema.TaggedError<BenchFailed, { readonly brand: uniq
   { step: Schema.String, cause: Schema.Unknown },
 ) {}
 
-const attempt = <A>(step: string, f: () => Promise<A>) =>
-  Effect.tryPromise({ try: f, catch: (cause) => new BenchFailed({ step, cause }) });
+const attempt = <A>(step: string, transform: () => Promise<A>) =>
+  Effect.tryPromise({ try: transform, catch: (cause) => new BenchFailed({ step, cause }) });
 
 /** Forty locales across the plural rule families; a benchmark takes the first 2, 10 or 40. */
 export const allLocales: ReadonlyArray<string> = [
@@ -78,22 +78,20 @@ export const allLocales: ReadonlyArray<string> = [
 const locale = "de";
 
 /** Each kind of message the app uses, five times over. */
-const copies = Arr.range(0, 4);
+const copies = Array.range(0, 4);
 
 /** Every message's ID and the parameters the app calls it with. */
-const calls: ReadonlyArray<readonly [string, R.ReadonlyRecord<string, unknown>]> = Arr.flatMap(
-  copies,
-  (i) => [
-    [`greeting${i}`, { name: "Ana" }],
-    [`items${i}`, { count: 3 }],
+const calls: ReadonlyArray<readonly [string, Record.ReadonlyRecord<string, unknown>]> =
+  Array.flatMap(copies, (copy) => [
+    [`greeting${copy}`, { name: "Ana" }],
+    [`items${copy}`, { count: 3 }],
     // 2026-12-02, as milliseconds since the epoch.
-    [`when${i}`, { when: 1_796_169_600_000 }],
-    [`price${i}`, { amount: 12.5 }],
-  ],
-);
+    [`when${copy}`, { when: 1_796_169_600_000 }],
+    [`price${copy}`, { amount: 12.5 }],
+  ]);
 
-const forLocales = (locales: ReadonlyArray<string>, f: (locale: string) => string) =>
-  R.fromEntries(Arr.map(locales, (l) => [l, f(l)] as const));
+const forLocales = (locales: ReadonlyArray<string>, transform: (locale: string) => string) =>
+  Record.fromEntries(Array.map(locales, (line) => [line, transform(line)] as const));
 
 /**
  * How long each message's text is: `short` for interface labels, `long`
@@ -101,12 +99,12 @@ const forLocales = (locales: ReadonlyArray<string>, f: (locale: string) => strin
  */
 export type Length = "short" | "long";
 
-const wordsPerText: R.ReadonlyRecord<Length, number> = { short: 3, long: 60 };
+const wordsPerText: Record.ReadonlyRecord<Length, number> = { short: 3, long: 60 };
 
 /** A seeded generator of numbers in [0, 1), so every run writes the same catalog. */
 const random = (seed: string) => {
-  let state = Arr.reduce(Str.split(seed, ""), 2166136261, (h, c) =>
-    Math.imul(h ^ c.charCodeAt(0), 16777619),
+  let state = Array.reduce(String.split(seed, ""), 2166136261, (h, part) =>
+    Math.imul(h ^ part.charCodeAt(0), 16777619),
   );
   return () => {
     state = Math.imul(state ^ (state >>> 15), 2246822507) + 0x9e3779b9;
@@ -114,72 +112,75 @@ const random = (seed: string) => {
   };
 };
 
-const syllables = Str.split("ka la mi no re su ta ve zo ri pe du an el or is un et ha gu", " ");
+const syllables = String.split("ka la mi no re su ta ve zo ri pe du an el or is un et ha gu", " ");
 
 /**
  * Translated text: words from a vocabulary of the locale's own, so locales
  * compress against each other no better than real translations do.
  */
-const say = (length: Length, l: string, key: string): string => {
-  const vocabulary = random(l);
-  const words = Arr.makeBy(400, () =>
-    Arr.join(
-      Arr.makeBy(
+const say = (length: Length, line: string, key: string): string => {
+  const vocabulary = random(line);
+  const words = Array.makeBy(400, () =>
+    Array.join(
+      Array.makeBy(
         1 + Math.floor(vocabulary() * 3),
         () => syllables[Math.floor(vocabulary() * syllables.length)] ?? "",
       ),
       "",
     ),
   );
-  const pick = random(`${l}:${key}`);
-  return Arr.join(
-    Arr.makeBy(wordsPerText[length], () => words[Math.floor(pick() * words.length)] ?? ""),
+  const pick = random(`${line}:${key}`);
+  return Array.join(
+    Array.makeBy(wordsPerText[length], () => words[Math.floor(pick() * words.length)] ?? ""),
     " ",
   );
 };
 
 /** The messages in MessageFormat 2, for effect-l10n. */
 const mf2 = (length: Length, locales: ReadonlyArray<string>): ReadonlyArray<Source> =>
-  Arr.flatMap(copies, (i) => [
+  Array.flatMap(copies, (copy) => [
     {
-      id: `greeting${i}`,
-      locales: forLocales(locales, (l) => `${say(length, l, `greeting${i}`)} {$name}!`),
+      id: `greeting${copy}`,
+      locales: forLocales(locales, (line) => `${say(length, line, `greeting${copy}`)} {$name}!`),
     },
     {
-      id: `items${i}`,
+      id: `items${copy}`,
       locales: forLocales(
         locales,
-        (l) =>
-          `.input {$count :integer} .match $count one {{${say(length, l, `items${i}.one`)}}} * {{{$count} ${say(length, l, `items${i}`)}}}`,
+        (line) =>
+          `.input {$count :integer} .match $count one {{${say(length, line, `items${copy}.one`)}}} * {{{$count} ${say(length, line, `items${copy}`)}}}`,
       ),
     },
     {
-      id: `when${i}`,
+      id: `when${copy}`,
       locales: forLocales(
         locales,
-        (l) => `${say(length, l, `when${i}`)} {$when :date length=long}`,
+        (line) => `${say(length, line, `when${copy}`)} {$when :date length=long}`,
       ),
     },
     {
-      id: `price${i}`,
+      id: `price${copy}`,
       locales: forLocales(
         locales,
-        (l) => `${say(length, l, `price${i}`)} {$amount :currency currency=EUR}`,
+        (line) => `${say(length, line, `price${copy}`)} {$amount :currency currency=EUR}`,
       ),
     },
   ]);
 
 /** The messages in ICU MessageFormat, for formatjs. */
-const icu = (length: Length, l: string): R.ReadonlyRecord<string, string> =>
-  R.fromEntries(
-    Arr.flatMap(copies, (i) => [
-      [`greeting${i}`, `${say(length, l, `greeting${i}`)} {name}!`] as const,
+const icu = (length: Length, line: string): Record.ReadonlyRecord<string, string> =>
+  Record.fromEntries(
+    Array.flatMap(copies, (copy) => [
+      [`greeting${copy}`, `${say(length, line, `greeting${copy}`)} {name}!`] as const,
       [
-        `items${i}`,
-        `{count, plural, one {${say(length, l, `items${i}.one`)}} other {# ${say(length, l, `items${i}`)}}}`,
+        `items${copy}`,
+        `{count, plural, one {${say(length, line, `items${copy}.one`)}} other {# ${say(length, line, `items${copy}`)}}}`,
       ] as const,
-      [`when${i}`, `${say(length, l, `when${i}`)} {when, date, long}`] as const,
-      [`price${i}`, `${say(length, l, `price${i}`)} {amount, number, ::currency/EUR}`] as const,
+      [`when${copy}`, `${say(length, line, `when${copy}`)} {when, date, long}`] as const,
+      [
+        `price${copy}`,
+        `${say(length, line, `price${copy}`)} {amount, number, ::currency/EUR}`,
+      ] as const,
     ]),
   );
 
@@ -198,15 +199,15 @@ const variable = (name: string): Expression => ({
 const call = (
   name: string,
   fn: string,
-  options: R.ReadonlyRecord<string, string> = {},
+  options: Record.ReadonlyRecord<string, string> = {},
 ): Expression => ({
   type: "expression",
   arg: { type: "variable-reference", name },
   annotation: {
     type: "function-reference",
     name: fn,
-    options: Arr.map(R.toEntries(options), ([n, value]) => ({
-      name: n,
+    options: Array.map(Record.toEntries(options), ([node, value]) => ({
+      name: node,
       value: { type: "literal", value },
     })),
   },
@@ -223,57 +224,57 @@ const bundles = (length: Length, locales: ReadonlyArray<string>): ReadonlyArray<
   ): Bundle => ({
     id,
     declarations,
-    messages: Arr.map(locales, (l) => ({
-      id: `${id}-${l}`,
+    messages: Array.map(locales, (line) => ({
+      id: `${id}-${line}`,
       bundle_id: id,
-      locale: l,
-      selectors: Arr.map(selectors, (name) => ({ type: "variable-reference", name })),
-      variants: Arr.map(variants(l), (v, n) => ({
-        id: `${id}-${l}-${n}`,
-        message_id: `${id}-${l}`,
-        ...v,
+      locale: line,
+      selectors: Array.map(selectors, (name) => ({ type: "variable-reference", name })),
+      variants: Array.map(variants(line), (variant, index) => ({
+        id: `${id}-${line}-${index}`,
+        message_id: `${id}-${line}`,
+        ...variant,
       })),
     })),
   });
-  return Arr.flatMap(copies, (i) => [
-    bundle(`greeting${i}`, [input("name")], [], (l) => [
+  return Array.flatMap(copies, (copy) => [
+    bundle(`greeting${copy}`, [input("name")], [], (line) => [
       {
         matches: [],
-        pattern: [text(`${say(length, l, `greeting${i}`)} `), variable("name"), text("!")],
+        pattern: [text(`${say(length, line, `greeting${copy}`)} `), variable("name"), text("!")],
       },
     ]),
     bundle(
-      `items${i}`,
+      `items${copy}`,
       [
         input("count"),
         { type: "local-variable", name: "countPlural", value: call("count", "plural") },
       ],
       ["countPlural"],
-      (l) => [
+      (line) => [
         {
           matches: [{ type: "literal-match", key: "countPlural", value: "one" }],
-          pattern: [text(say(length, l, `items${i}.one`))],
+          pattern: [text(say(length, line, `items${copy}.one`))],
         },
         {
           matches: [{ type: "catchall-match", key: "countPlural" }],
-          pattern: [call("count", "number"), text(` ${say(length, l, `items${i}`)}`)],
+          pattern: [call("count", "number"), text(` ${say(length, line, `items${copy}`)}`)],
         },
       ],
     ),
-    bundle(`when${i}`, [input("when")], [], (l) => [
+    bundle(`when${copy}`, [input("when")], [], (line) => [
       {
         matches: [],
         pattern: [
-          text(`${say(length, l, `when${i}`)} `),
+          text(`${say(length, line, `when${copy}`)} `),
           call("when", "datetime", { dateStyle: "long" }),
         ],
       },
     ]),
-    bundle(`price${i}`, [input("amount")], [], (l) => [
+    bundle(`price${copy}`, [input("amount")], [], (line) => [
       {
         matches: [],
         pattern: [
-          text(`${say(length, l, `price${i}`)} `),
+          text(`${say(length, line, `price${copy}`)} `),
           call("amount", "number", { style: "currency", currency: "EUR" }),
         ],
       },
@@ -283,7 +284,7 @@ const bundles = (length: Length, locales: ReadonlyArray<string>): ReadonlyArray<
 
 /** A library's output for some locales, and the app that uses it. */
 export interface App {
-  readonly files: R.ReadonlyRecord<string, string>;
+  readonly files: Record.ReadonlyRecord<string, string>;
   /**
    * `entry.js`: exports `setup`, which makes {@link locale} current and
    * resolves to a function that formats every message.
@@ -295,15 +296,15 @@ export interface App {
   readonly alias?: ReadonlyArray<{ readonly find: RegExp; readonly replacement: string }>;
 }
 
-const args = (params: R.ReadonlyRecord<string, unknown>) =>
-  `{ ${Arr.join(
-    Arr.map(R.toEntries(params), ([k, v]) => `${k}: ${json(v)}`),
+const args = (params: Record.ReadonlyRecord<string, unknown>) =>
+  `{ ${Array.join(
+    Array.map(Record.toEntries(params), ([key, value]) => `${key}: ${json(value)}`),
     ", ",
   )} }`;
 
-const callList = (f: (id: string, params: string) => string) =>
-  `[\n${Arr.join(
-    Arr.map(calls, ([id, params]) => `    ${f(id, args(params))},`),
+const callList = (transform: (id: string, params: string) => string) =>
+  `[\n${Array.join(
+    Array.map(calls, ([id, params]) => `    ${transform(id, args(params))},`),
     "\n",
   )}\n  ]`;
 
@@ -328,6 +329,7 @@ const effectL10n = Effect.fn("effectL10n")(function* (
         : ["cookie", "globalVariable", "preferredLanguage", "baseLocale"],
     layout,
   });
+
   const load = layout === "split" ? `\n  await loadLocale(${quote(locale)});` : "";
   // A per-locale build imports its locale's tree, as a bundler alias would resolve it.
   const messages = layout === "perLocale" ? `./messages/${locale}.js` : "./messages.js";
@@ -371,6 +373,7 @@ const paraglide = Effect.fn("paraglide")(function* (
       },
     }),
   );
+
   return {
     files,
     entry: `import { m } from "./messages.js";
@@ -390,13 +393,20 @@ export const setup = async () => {
  * catalog per locale loaded on demand, and the parser aliased away.
  */
 const formatjs = (length: Length, locales: ReadonlyArray<string>): App => ({
-  files: R.fromEntries(
-    Arr.map(locales, (l) => [`${l}.json`, json(R.map(icu(length, l), (m) => parse(m)))] as const),
+  files: Record.fromEntries(
+    Array.map(
+      locales,
+      (line) =>
+        [`${line}.json`, json(Record.map(icu(length, line), (message) => parse(message)))] as const,
+    ),
   ),
   entry: `import { createIntl, createIntlCache } from "@formatjs/intl";
 
-const catalogs = { ${Arr.join(
-    Arr.map(locales, (l) => `${quote(l)}: () => import("./${l}.json", { with: { type: "json" } })`),
+const catalogs = { ${Array.join(
+    Array.map(
+      locales,
+      (line) => `${quote(line)}: () => import("./${line}.json", { with: { type: "json" } })`,
+    ),
     ", ",
   )} };
 const cache = createIntlCache();
@@ -451,13 +461,18 @@ const write = Effect.fn("write")(function* (app: App) {
   yield* fs.makeDirectory(parent, { recursive: true });
   const dir = yield* fs.makeTempDirectoryScoped({ directory: parent });
   yield* Effect.forEach(
-    R.toEntries({ ...app.files, "entry.js": app.entry, "package.json": `{ "type": "module" }` }),
+    Record.toEntries({
+      ...app.files,
+      "entry.js": app.entry,
+      "package.json": `{ "type": "module" }`,
+    }),
     ([file, contents]) =>
       fs
         .makeDirectory(path.dirname(path.join(dir, file)), { recursive: true })
         .pipe(Effect.andThen(fs.writeFileString(path.join(dir, file), contents))),
     { concurrency: 1, discard: true },
   );
+
   return dir;
 });
 
@@ -510,10 +525,15 @@ const bundle = Effect.fn("bundle")(function* (app: App) {
       },
     }),
   );
-  const chunks: ReadonlyArray<Chunk> = Arr.flatMap(Arr.isArray(output) ? output : [output], (r) =>
-    P.hasProperty(r, "output") && Arr.isArray(r.output)
-      ? Arr.filterMap(r.output, (c) => (isChunk(c) ? Result.succeed(c) : Result.failVoid))
-      : [],
+
+  const chunks: ReadonlyArray<Chunk> = Array.flatMap(
+    Array.isArray(output) ? output : [output],
+    (result) =>
+      Predicate.hasProperty(result, "output") && Array.isArray(result.output)
+        ? Array.filterMap(result.output, (current) =>
+            isChunk(current) ? Result.succeed(current) : Result.failVoid,
+          )
+        : [],
   );
   return chunks;
 });
@@ -521,29 +541,35 @@ const bundle = Effect.fn("bundle")(function* (app: App) {
 /** Bundles and minifies the app; the chunks a visitor in {@link locale} loads. */
 export const size = Effect.fn("size")(function* (app: App) {
   const chunks = yield* bundle(app);
-  const byName = R.fromEntries(Arr.map(chunks, (c) => [c.fileName, c] as const));
+  const byName = Record.fromEntries(Array.map(chunks, (chunk) => [chunk.fileName, chunk] as const));
   const closure = (
     names: ReadonlyArray<string>,
     seen: ReadonlyArray<string> = [],
   ): ReadonlyArray<string> =>
-    Arr.reduce(names, seen, (acc, name) =>
-      Arr.contains(acc, name) ? acc : closure(byName[name]?.imports ?? [], [...acc, name]),
+    Array.reduce(names, seen, (acc, name) =>
+      Array.contains(acc, name) ? acc : closure(byName[name]?.imports ?? [], [...acc, name]),
     );
   const loaded = closure(
-    Arr.map(
-      Arr.filter(
+    Array.map(
+      Array.filter(
         chunks,
-        (c) =>
-          c.isEntry ||
-          Arr.some(c.moduleIds, (id) => Option.exists(app.localeOf(id), (l) => l === locale)),
+        (chunk) =>
+          chunk.isEntry ||
+          Array.some(chunk.moduleIds, (id) =>
+            Option.exists(app.localeOf(id), (line) => line === locale),
+          ),
       ),
-      (c) => c.fileName,
+      (chunk) => chunk.fileName,
     ),
   );
   const sizes = yield* Effect.forEach(loaded, (name) => gzipped(byName[name]?.code ?? ""), {
     concurrency: "unbounded",
   });
-  return { bytes: Arr.reduce(sizes, 0, (a, b) => a + b), requests: loaded.length } satisfies Size;
+
+  return {
+    bytes: Array.reduce(sizes, 0, (total, second) => total + second),
+    requests: loaded.length,
+  } satisfies Size;
 });
 
 /** Writes the app and imports its entry, ready to format in Node. */
@@ -581,13 +607,13 @@ const timing = (url: string) => `(async () => {
 /** Serves the app's chunks from {@link origin} and times it on a fresh page. */
 const inPage = (page: Page, chunks: ReadonlyArray<Chunk>) =>
   Effect.gen(function* () {
-    const byPath: R.ReadonlyRecord<string, string> = R.fromEntries(
-      Arr.map(chunks, (c) => [`/${c.fileName}`, c.code] as const),
+    const byPath: Record.ReadonlyRecord<string, string> = Record.fromEntries(
+      Array.map(chunks, (chunk) => [`/${chunk.fileName}`, chunk.code] as const),
     );
     const entry = Option.getOrElse(
       Option.map(
-        Arr.findFirst(chunks, (c) => c.isEntry),
-        (c) => c.fileName,
+        Array.findFirst(chunks, (chunk) => chunk.isEntry),
+        (chunk) => chunk.fileName,
       ),
       () => "app.js",
     );
@@ -599,7 +625,7 @@ const inPage = (page: Page, chunks: ReadonlyArray<Chunk>) =>
             ? { contentType: "text/html", body: "<!doctype html>" }
             : {
                 contentType: "text/javascript",
-                body: Option.getOrElse(R.get(byPath, pathname), () => ""),
+                body: Option.getOrElse(Record.get(byPath, pathname), () => ""),
               },
         );
       }),
@@ -608,7 +634,8 @@ const inPage = (page: Page, chunks: ReadonlyArray<Chunk>) =>
     const result: unknown = yield* attempt("format", () =>
       page.evaluate(timing(`${origin}/${entry}`)),
     );
-    return P.isNumber(result) ? result : Number.NaN;
+
+    return Predicate.isNumber(result) ? result : Number.NaN;
   });
 
 /**
@@ -625,11 +652,11 @@ export const browserThroughput = Effect.fn("browserThroughput")(function* (
       chromium.launch(
         Option.match(executablePath, {
           onNone: () => ({}),
-          onSome: (p) => ({ executablePath: p }),
+          onSome: (path) => ({ executablePath: path }),
         }),
       ),
     ),
-    (b) => attempt("close", () => b.close()).pipe(Effect.ignore),
+    (other) => attempt("close", () => other.close()).pipe(Effect.ignore),
   );
   return yield* Effect.forEach(
     apps,
@@ -638,7 +665,7 @@ export const browserThroughput = Effect.fn("browserThroughput")(function* (
         const chunks = yield* bundle(app);
         const page = yield* Effect.acquireRelease(
           attempt("page", () => browser.newPage()),
-          (p) => attempt("close", () => p.close()).pipe(Effect.ignore),
+          (part) => attempt("close", () => part.close()).pipe(Effect.ignore),
         );
         return yield* inPage(page, chunks);
       }).pipe(Effect.scoped),

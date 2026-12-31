@@ -2,8 +2,8 @@ import { describe, expect, it } from "vite-plus/test";
 import { render, tree } from "./Rich";
 import type { Part } from "./Runtime";
 
-const t = (value: string): Part<"b" | "i" | "br"> => ({ type: "text", value });
-const m = (
+const thunk = (value: string): Part<"b" | "i" | "br"> => ({ type: "text", value });
+const callback = (
   kind: "open" | "close" | "standalone",
   name: "b" | "i" | "br",
 ): Part<"b" | "i" | "br"> => ({
@@ -32,17 +32,17 @@ describe("tree", () => {
 
   it("nests markup and merges adjacent text", () => {
     const parts: Array<Part<"b" | "i" | "br">> = [
-      t("a "),
+      thunk("a "),
       { type: "bidiIsolation", value: "⁨" },
       { type: "number", value: "3", parts: [], locale: "en" },
       { type: "bidiIsolation", value: "⁩" },
-      m("open", "b"),
-      t("bold "),
-      m("open", "i"),
-      t("both"),
-      m("close", "i"),
-      m("close", "b"),
-      m("standalone", "br"),
+      callback("open", "b"),
+      thunk("bold "),
+      callback("open", "i"),
+      thunk("both"),
+      callback("close", "i"),
+      callback("close", "b"),
+      callback("standalone", "br"),
       { type: "fallback", source: "$name" },
     ];
     expect(tree(parts)).toEqual([
@@ -62,7 +62,15 @@ describe("tree", () => {
   });
 
   it("closes the elements opened inside the one a close part ends", () => {
-    expect(tree([m("open", "b"), m("open", "i"), t("x"), m("close", "b"), t("y")])).toEqual([
+    expect(
+      tree([
+        callback("open", "b"),
+        callback("open", "i"),
+        thunk("x"),
+        callback("close", "b"),
+        thunk("y"),
+      ]),
+    ).toEqual([
       {
         type: "markup",
         name: "b",
@@ -76,7 +84,7 @@ describe("tree", () => {
   });
 
   it("drops an unmatched close and ends what is left open", () => {
-    expect(tree([m("close", "i"), m("open", "b"), t("x")])).toEqual([
+    expect(tree([callback("close", "i"), callback("open", "b"), thunk("x")])).toEqual([
       { type: "markup", name: "b", options: {}, children: [{ type: "text", value: "x" }] },
     ]);
   });
@@ -94,10 +102,13 @@ describe("tree", () => {
 
 describe("render", () => {
   it("renders depth first", () => {
-    const out = render(tree([t("a"), m("open", "b"), t("c"), m("close", "b")]), {
-      text: (value) => value,
-      markup: (node, children) => `[${node.name}:${children.join("")}]`,
-    });
+    const out = render(
+      tree([thunk("a"), callback("open", "b"), thunk("c"), callback("close", "b")]),
+      {
+        text: (value) => value,
+        markup: (node, children) => `[${node.name}:${children.join("")}]`,
+      },
+    );
     expect(out).toEqual(["a", "[b:c]"]);
   });
 });

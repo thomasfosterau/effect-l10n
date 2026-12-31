@@ -6,13 +6,13 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import {
   type Diagnostic,
   DuplicateMessageId,
@@ -122,16 +122,18 @@ export interface Entry {
 }
 
 /** A value a module exports. */
-type Exported = R.ReadonlyRecord<string, unknown>[string];
+type Exported = Record.ReadonlyRecord<string, unknown>[string];
 
 const walk = (
   value: Exported,
   path: ReadonlyArray<string>,
   file: Option.Option<string>,
 ): ReadonlyArray<Entry> => {
-  if (isMessage(value)) return [{ id: value.id ?? Arr.join(path, "."), message: value, file }];
-  if (!P.isObject(value)) return [];
-  return Arr.flatMap(R.toEntries(value), ([key, child]) => walk(child, [...path, key], file));
+  if (isMessage(value)) return [{ id: value.id ?? Array.join(path, "."), message: value, file }];
+  if (!Predicate.isObject(value)) return [];
+  return Array.flatMap(Record.toEntries(value), ([key, child]) =>
+    walk(child, [...path, key], file),
+  );
 };
 
 /**
@@ -142,10 +144,10 @@ const walk = (
  * @since 0.1.0
  */
 export const entries = (
-  exports: R.ReadonlyRecord<string, unknown>,
+  exports: Record.ReadonlyRecord<string, unknown>,
   file: Option.Option<string> = Option.none(),
 ): ReadonlyArray<Entry> =>
-  Arr.flatMap(R.toEntries(exports), ([key, value]) =>
+  Array.flatMap(Record.toEntries(exports), ([key, value]) =>
     walk(value, key === "default" && !isMessage(value) ? [] : [key], file),
   );
 
@@ -173,10 +175,10 @@ export type Platform = typeof Platform.Type;
  * @since 0.1.0
  */
 export const identifierOf = (id: string, platform: Platform): string => {
-  const segments = Str.split(id, ".");
+  const segments = String.split(id, ".");
   return platform === "android"
-    ? Arr.join(Arr.map(segments, Str.snakeCase), "_")
-    : Arr.join(Arr.map(segments, Str.camelCase), ".");
+    ? Array.join(Array.map(segments, String.snakeCase), "_")
+    : Array.join(Array.map(segments, String.camelCase), ".");
 };
 
 const isMessageId = Schema.is(MessageId);
@@ -197,30 +199,33 @@ export const check = (
   all: ReadonlyArray<Entry>,
   overrides: Overrides = {},
 ): ReadonlyArray<Diagnostic> => {
-  const invalid = Arr.filterMap(all, (entry) =>
+  const invalid = Array.filterMap(all, (entry) =>
     isMessageId(entry.id)
       ? Result.failVoid
       : Result.succeed(
           report(overrides, "error", new InvalidMessageId({ id: entry.id }), location(entry)),
         ),
   );
-  const byId = Arr.groupBy(all, (entry) => entry.id);
-  const duplicates = Arr.filterMap(R.toEntries(byId), ([id, group]) =>
+  const byId = Array.groupBy(all, (entry) => entry.id);
+  const duplicates = Array.filterMap(Record.toEntries(byId), ([id, group]) =>
     group.length > 1
       ? Result.succeed(
           report(
             overrides,
             "error",
-            new DuplicateMessageId({ id, files: Arr.getSomes(Arr.map(group, (e) => e.file)) }),
+            new DuplicateMessageId({
+              id,
+              files: Array.getSomes(Array.map(group, (entry) => entry.file)),
+            }),
             { messageId: id },
           ),
         )
       : Result.failVoid,
   );
-  const valid = Arr.filter(R.keys(byId), isMessageId);
-  const collisions = Arr.flatMap(Platform.literals, (platform) =>
-    Arr.filterMap(
-      R.toEntries(Arr.groupBy(valid, (id) => identifierOf(id, platform))),
+  const valid = Array.filter(Record.keys(byId), isMessageId);
+  const collisions = Array.flatMap(Platform.literals, (platform) =>
+    Array.filterMap(
+      Record.toEntries(Array.groupBy(valid, (id) => identifierOf(id, platform))),
       ([identifier, ids]) =>
         ids.length > 1
           ? Result.succeed(
@@ -229,5 +234,5 @@ export const check = (
           : Result.failVoid,
     ),
   );
-  return Arr.getSomes([...invalid, ...duplicates, ...collisions]);
+  return Array.getSomes([...invalid, ...duplicates, ...collisions]);
 };

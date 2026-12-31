@@ -6,13 +6,13 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as SchemaIssue from "effect/SchemaIssue";
 import { Code, type Overrides, Severity } from "./Diagnostic";
@@ -47,8 +47,10 @@ export interface Target<S extends OptionsSchema = OptionsSchema> {
   readonly plugin?: unknown;
 }
 
-const isTarget = (u: unknown): u is Target =>
-  P.isObject(u) && P.isString(u["target"]) && Schema.isSchema(u["schema"]);
+const isTarget = (input: unknown): input is Target =>
+  Predicate.isObject(input) &&
+  Predicate.isString(input["target"]) &&
+  Schema.isSchema(input["schema"]);
 
 /**
  * Declares a target for the config: `defineTarget("web", WebOptions)` gives
@@ -63,11 +65,13 @@ export const defineTarget =
   <S extends OptionsSchema>(target: string, schema: S) =>
   (options: S["Encoded"]): Target<S> => ({ target, options, schema });
 
-const isFunction = (u: unknown): u is MessageFunction =>
-  P.isObject(u) && P.isString(u["name"]) && P.isFunction(u["call"]);
+const isFunction = (input: unknown): input is MessageFunction =>
+  Predicate.isObject(input) &&
+  Predicate.isString(input["name"]) &&
+  Predicate.isFunction(input["call"]);
 
-const isTranslator = (u: unknown): u is TranslatorService =>
-  P.isObject(u) && P.isFunction(u["translate"]);
+const isTranslator = (input: unknown): input is TranslatorService =>
+  Predicate.isObject(input) && Predicate.isFunction(input["translate"]);
 
 const isCode = Schema.is(Code);
 
@@ -77,7 +81,7 @@ const Severities = Schema.Record(Schema.String, Severity).pipe(
     Schema.makeFilter(
       (severities) =>
         Option.match(
-          Arr.findFirst(R.keys(severities), (key) => !isCode(key)),
+          Array.findFirst(Record.keys(severities), (key) => !isCode(key)),
           { onNone: () => true, onSome: (key) => `severities has ${key}, which isn't a code` },
         ),
       {
@@ -224,12 +228,12 @@ export const Config = Schema.Struct({
 }).check(
   Schema.makeFilter(
     (config) =>
-      config.instructions === undefined || P.isString(config.instructions)
+      config.instructions === undefined || Predicate.isString(config.instructions)
         ? true
         : Option.match(
-            Arr.findFirst(
-              R.keys(config.instructions.locales ?? {}),
-              (key) => !Arr.some(config.locales, (locale) => locale === key),
+            Array.findFirst(
+              Record.keys(config.instructions.locales ?? {}),
+              (key) => !Array.some(config.locales, (locale) => locale === key),
             ),
             {
               onNone: () => true,
@@ -244,7 +248,7 @@ export const Config = Schema.Struct({
   ),
   Schema.makeFilter(
     (config) =>
-      Arr.contains(config.locales, config.sourceLocale) ||
+      Array.contains(config.locales, config.sourceLocale) ||
       `sourceLocale ${config.sourceLocale} must be one of locales`,
     {
       identifier: "SourceLocaleInLocales",
@@ -255,9 +259,9 @@ export const Config = Schema.Struct({
   Schema.makeFilter(
     (config) =>
       Option.match(
-        Arr.findFirst(
-          R.keys(config.fallbacks),
-          (key) => !Arr.some(config.locales, (locale) => locale === key),
+        Array.findFirst(
+          Record.keys(config.fallbacks),
+          (key) => !Array.some(config.locales, (locale) => locale === key),
         ),
         { onNone: () => true, onSome: (key) => `fallbacks has ${key}, which isn't in locales` },
       ),
@@ -270,9 +274,9 @@ export const Config = Schema.Struct({
   Schema.makeFilter(
     (config) =>
       Option.match(
-        Arr.findFirst(
+        Array.findFirst(
           config.layers,
-          (layer) => layer === config.sourceLocale || Arr.contains(config.locales, layer),
+          (layer) => layer === config.sourceLocale || Array.contains(config.locales, layer),
         ),
         { onNone: () => true, onSome: (layer) => `layers has ${layer}, which is in locales` },
       ),
@@ -285,8 +289,8 @@ export const Config = Schema.Struct({
   Schema.makeFilter(
     (config) =>
       Option.match(
-        Arr.findFirst(config.pseudoLocales, (pseudo) =>
-          Arr.some([...config.locales, ...config.layers], (locale) => locale === pseudo),
+        Array.findFirst(config.pseudoLocales, (pseudo) =>
+          Array.some([...config.locales, ...config.layers], (locale) => locale === pseudo),
         ),
         {
           onNone: () => true,
@@ -311,23 +315,26 @@ const variantProblem = (config: {
   readonly sourceLocale: string;
   readonly locales: ReadonlyArray<string>;
   readonly layers: ReadonlyArray<string>;
-  readonly variants: R.ReadonlyRecord<string, string>;
-  readonly fallbacks: R.ReadonlyRecord<string, unknown>;
+  readonly variants: Record.ReadonlyRecord<string, string>;
+  readonly fallbacks: Record.ReadonlyRecord<string, unknown>;
 }): Option.Option<string> => {
   const known = [...config.locales, ...config.layers];
-  const parentOf = (locale: string) => R.get(config.variants, locale);
+  const parentOf = (locale: string) => Record.get(config.variants, locale);
   const cycles = (locale: string, seen: ReadonlyArray<string>): boolean =>
-    Option.exists(parentOf(locale), (p) => Arr.contains(seen, p) || cycles(p, [...seen, p]));
-  return Arr.findFirst(R.toEntries(config.variants), ([variant, parent]) =>
+    Option.exists(
+      parentOf(locale),
+      (path) => Array.contains(seen, path) || cycles(path, [...seen, path]),
+    );
+  return Array.findFirst(Record.toEntries(config.variants), ([variant, parent]) =>
     variant === config.sourceLocale
       ? Option.some(`variants has ${variant}, the source locale`)
-      : !Arr.contains(known, variant)
+      : !Array.contains(known, variant)
         ? Option.some(`variants has ${variant}, which isn't in locales or layers`)
-        : !Arr.contains(known, parent)
+        : !Array.contains(known, parent)
           ? Option.some(
               `variants gives ${variant} the parent ${parent}, which isn't in locales or layers`,
             )
-          : R.has(config.fallbacks, variant)
+          : Record.has(config.fallbacks, variant)
             ? Option.some(`${variant} is in both variants and fallbacks`)
             : cycles(variant, [variant])
               ? Option.some(`the parents of ${variant} form a cycle`)

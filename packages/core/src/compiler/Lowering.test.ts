@@ -1,9 +1,9 @@
 import { assert, describe, it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import { Locale } from "../Locale";
 import * as DataModel from "../messageformat/DataModel";
@@ -43,7 +43,7 @@ const plural: Capabilities = {
   hasAccessors: true,
 };
 
-const targets: R.ReadonlyRecord<string, Capabilities> = {
+const targets: Record.ReadonlyRecord<string, Capabilities> = {
   any: all,
   plural,
   "plural with exact keys": {
@@ -92,7 +92,7 @@ const messages: ReadonlyArray<readonly [string, (n: number) => ResolvedOptions]>
     stringByPlural,
     (count) => ({
       count,
-      g: Arr.get(["male", "female", "x"], count % 3).pipe(Option.getOrElse(() => "x")),
+      g: Array.get(["male", "female", "x"], count % 3).pipe(Option.getOrElse(() => "x")),
     }),
   ],
   [
@@ -121,7 +121,7 @@ const matcher =
         selectors: [new DataModel.VariableRef({ name: node.selector })],
         variants: [
           new DataModel.Variant({ keys: [new DataModel.CatchallKey({})], value: ["*"] }),
-          ...Arr.map(
+          ...Array.map(
             left,
             (key) =>
               new DataModel.Variant({
@@ -136,7 +136,7 @@ const matcher =
         params,
         bidiIsolation: "none",
       }).value;
-      return best === "*" ? [] : [best, ...ranked(Arr.filter(left, (k) => k !== best))];
+      return best === "*" ? [] : [best, ...ranked(Array.filter(left, (key) => key !== best))];
     };
     return ranked(keys);
   };
@@ -186,10 +186,10 @@ const formatLowered = (
   params: ResolvedOptions,
 ) => {
   const pattern = Plan.evaluate(lowered.plan, matcher(formatter, model, locale, params));
-  const preformatted = R.fromEntries(
-    Arr.map(lowered.preformat, (p) => [
-      p.name,
-      format(formatter, lowered.declarations, [p.expression], locale, params),
+  const preformatted = Record.fromEntries(
+    Array.map(lowered.preformat, (preformat) => [
+      preformat.name,
+      format(formatter, lowered.declarations, [preformat.expression], locale, params),
     ]),
   );
   return Option.map(pattern, (found) =>
@@ -197,18 +197,20 @@ const formatLowered = (
   );
 };
 
-const cases = Arr.flatMap(messages, ([source, paramsOf]) =>
-  Arr.flatMap(locales, (locale) => Arr.map(numbers, (n) => [source, locale, paramsOf(n)] as const)),
+const cases = Array.flatMap(messages, ([source, paramsOf]) =>
+  Array.flatMap(locales, (locale) =>
+    Array.map(numbers, (count) => [source, locale, paramsOf(count)] as const),
+  ),
 );
 
 describe("lowering", () => {
   it("samples every plural category of every test locale", () => {
-    const missing = Arr.flatMap(locales, (locale) =>
-      Arr.flatMap(["cardinal", "ordinal"] as const, (type) => {
+    const missing = Array.flatMap(locales, (locale) =>
+      Array.flatMap(["cardinal", "ordinal"] as const, (type) => {
         const rules = new Intl.PluralRules(locale, { type });
-        const hit = Arr.map(numbers, (n) => rules.select(n));
-        return Arr.map(
-          Arr.difference(rules.resolvedOptions().pluralCategories, hit),
+        const hit = Array.map(numbers, (count) => rules.select(count));
+        return Array.map(
+          Array.difference(rules.resolvedOptions().pluralCategories, hit),
           (category) => `${locale} ${type} ${category}`,
         );
       }),
@@ -217,7 +219,7 @@ describe("lowering", () => {
   });
 
   it.layer(layer)((scoped) => {
-    Arr.forEach(R.toEntries(targets), ([target, capabilities]) =>
+    Array.forEach(Record.toEntries(targets), ([target, capabilities]) =>
       scoped.effect(`keeps every message's output for a ${target} target`, () =>
         Effect.gen(function* () {
           const formatter = yield* Formatter;
@@ -229,6 +231,7 @@ describe("lowering", () => {
                 name: target,
                 capabilities,
               });
+
               const options = { locale, params, bidiIsolation: "none" } as const;
               const expected = formatter.formatToString(model, options).value;
               const actual = formatLowered(formatter, model, lowered, locale, params);
@@ -241,7 +244,7 @@ describe("lowering", () => {
             { concurrency: 1 },
           );
           assert.deepStrictEqual(
-            Arr.filter(results, (r) => r.diagnostics > 0 || !r.matches),
+            Array.filter(results, (result) => result.diagnostics > 0 || !result.matches),
             [],
           );
         }),
@@ -259,7 +262,11 @@ describe("lowering", () => {
       assert.instanceOf(exact, Plan.Switch);
       assert.instanceOf(categories, Plan.Switch);
       assert.deepStrictEqual(
-        [exact.kind, Arr.map(exact.cases, (c) => c.key), Arr.map(categories.cases, (c) => c.key)],
+        [
+          exact.kind,
+          Array.map(exact.cases, (current) => current.key),
+          Array.map(categories.cases, (current) => current.key),
+        ],
         ["exact", ["1"], ["one", "other"]],
       );
     }),
@@ -289,7 +296,12 @@ describe("lowering", () => {
         },
       });
       assert.deepStrictEqual(
-        Arr.map(diagnostics, (d) => [d.code, d.message, d.messageId, d.locale]),
+        Array.map(diagnostics, (diagnostic) => [
+          diagnostic.code,
+          diagnostic.message,
+          diagnostic.messageId,
+          diagnostic.locale,
+        ]),
         [
           [
             "unsupported-feature",

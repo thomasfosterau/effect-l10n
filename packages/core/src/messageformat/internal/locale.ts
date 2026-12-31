@@ -1,4 +1,4 @@
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Iterable from "effect/Iterable";
 import * as MutableHashMap from "effect/MutableHashMap";
 import * as Option from "effect/Option";
@@ -16,7 +16,7 @@ const computeDirection = (locale: string): Direction =>
     {
       onFailure: () => "auto",
       onSuccess: (script) =>
-        script === undefined ? "auto" : Arr.contains(rtlScripts, script) ? "rtl" : "ltr",
+        script === undefined ? "auto" : Array.contains(rtlScripts, script) ? "rtl" : "ltr",
     },
   );
 

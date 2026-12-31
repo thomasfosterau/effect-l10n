@@ -6,12 +6,12 @@ import type * as Lowering from "@thomasfosterau/effect-l10n/compiler/Lowering";
 import type * as Plan from "@thomasfosterau/effect-l10n/compiler/Plan";
 import * as Target from "@thomasfosterau/effect-l10n/compiler/Target";
 import type * as DataModel from "@thomasfosterau/effect-l10n/messageformat/DataModel";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 
 export const Options = Schema.Struct({
@@ -20,7 +20,7 @@ export const Options = Schema.Struct({
 });
 
 /** The end of an interpolation that formats as a MessageFormat function does. */
-const formats: R.ReadonlyRecord<string, string> = {
+const formats: Record.ReadonlyRecord<string, string> = {
   string: "",
   number: ", number",
   integer: ", number(maximumFractionDigits: 0)",
@@ -39,16 +39,16 @@ const functionOf = (
 ): Option.Option<DataModel.FunctionRef> =>
   Option.orElse(Option.fromUndefinedOr(expression.function), () =>
     Option.flatMap(
-      Arr.findFirst(declarations, (d) => d.type === "input" && d.name === expression.arg.name),
+      Array.findFirst(declarations, (d) => d.type === "input" && d.name === expression.arg.name),
       (d) => Option.fromUndefinedOr(d.value.function),
     ),
   );
 
 const isLocal = ({ declarations }: Lowering.Lowered, name: string): boolean =>
-  Arr.some(declarations, (d) => d.type === "local" && d.name === name);
+  Array.some(declarations, (d) => d.type === "local" && d.name === name);
 
 const convertPart = (lowered: Lowering.Lowered, part: DataModel.Pattern[number]): Converted => {
-  if (P.isString(part)) {
+  if (Predicate.isString(part)) {
     return /\{\{|\{$|\$t\(/.test(part)
       ? unsupported("text that i18next reads as a placeholder")
       : converted(part);
@@ -64,7 +64,7 @@ const convertPart = (lowered: Lowering.Lowered, part: DataModel.Pattern[number])
   return Option.match(functionOf(lowered, part as DataModel.VariableExpression), {
     onNone: () => converted(`{{${name}}}`),
     onSome: (fn) =>
-      R.isEmptyReadonlyRecord(fn.options)
+      Record.isEmptyReadonlyRecord(fn.options)
         ? converted(`{{${name}${formats[fn.name] ?? ""}}}`)
         : unsupported(`options of :${fn.name}`),
   });
@@ -96,14 +96,14 @@ const entriesOf = (id: string, lowered: Lowering.Lowered): ReadonlyArray<Entry> 
     key,
     parts: Option.match(patternOf(plan), {
       onNone: () => [unsupported("this selection")],
-      onSome: Arr.map((part) => convertPart(lowered, part)),
+      onSome: Array.map((part) => convertPart(lowered, part)),
     }),
   });
   const { plan } = lowered;
   if (plan._tag !== "Switch") return [entry(id, plan)];
   const { selector, kind, cases } = plan;
   return kind === "plural" && selector === "count" && !isLocal(lowered, selector)
-    ? Arr.map(cases, (c) => entry(`${id}_${c.key}`, c.plan))
+    ? Array.map(cases, (c) => entry(`${id}_${c.key}`, c.plan))
     : [{ key: id, parts: [unsupported(`${kind} selection on $${selector}`)] }];
 };
 
@@ -112,15 +112,15 @@ const fileOf = (
   project: Lowering.Project,
   locale: string,
 ): Effect.Effect<string, Target.TargetError> => {
-  const entries = Arr.flatMap(project.messages, (message) =>
-    Option.match(R.get(message.locales, locale), {
+  const entries = Array.flatMap(project.messages, (message) =>
+    Option.match(Record.get(message.locales, locale), {
       onNone: () => [],
       onSome: (lowered) => entriesOf(message.id, lowered),
     }),
   );
-  const keys = Arr.map(entries, ({ key }) => key);
+  const keys = Array.map(entries, ({ key }) => key);
   return Option.match(
-    Arr.findFirst(keys, (key, i) => keys.indexOf(key) !== i),
+    Array.findFirst(keys, (key, i) => keys.indexOf(key) !== i),
     {
       onSome: (key) =>
         Effect.fail(
@@ -130,11 +130,11 @@ const fileOf = (
           }),
         ),
       onNone: () => {
-        const texts = R.fromEntries(
-          Arr.map(entries, ({ key, parts }) => [
+        const texts = Record.fromEntries(
+          Array.map(entries, ({ key, parts }) => [
             key,
-            Arr.join(
-              Arr.map(parts, (part) => ("text" in part ? part.text : "")),
+            Array.join(
+              Array.map(parts, (part) => ("text" in part ? part.text : "")),
               "",
             ),
           ]),
@@ -154,17 +154,17 @@ export const target: Target.Target<typeof Options> = {
     selectors: "plural",
     maxSelectors: 1,
     hasExactKeys: false,
-    functions: R.keys(formats),
+    functions: Record.keys(formats),
     markup: "strip",
     hasAccessors: false,
   },
   // What the capabilities can't say.
   check: (message) =>
-    Arr.flatMap(R.toEntries(message.locales), ([locale, lowered]) =>
-      Arr.map(
-        Arr.dedupe(
-          Arr.flatMap(entriesOf(message.id, lowered), ({ parts }) =>
-            Arr.flatMap(parts, (part) => ("unsupported" in part ? [part.unsupported] : [])),
+    Array.flatMap(Record.toEntries(message.locales), ([locale, lowered]) =>
+      Array.map(
+        Array.dedupe(
+          Array.flatMap(entriesOf(message.id, lowered), ({ parts }) =>
+            Array.flatMap(parts, (part) => ("unsupported" in part ? [part.unsupported] : [])),
           ),
         ),
         (feature) => ({ locale, feature }),
@@ -181,7 +181,7 @@ export const target: Target.Target<typeof Options> = {
           ),
         { concurrency: 1 },
       ),
-      R.fromEntries,
+      Record.fromEntries,
     ),
   // An app calls a message by its ID: `t("cart.items", { count })`.
   accessors: (id) => [id],

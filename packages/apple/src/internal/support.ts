@@ -1,9 +1,9 @@
 // The Swift every generated accessor calls: lookup in the chosen
 // localization's table, and formatting with Foundation's format styles,
 // set up as the reference formatter sets up `Intl`.
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import type { Ancestors } from "./inheritance";
 import { categorySource } from "./categories";
 import { indent, swiftString } from "./swift";
@@ -38,12 +38,12 @@ const resourceCode = (options: SupportOptions): string =>
     : "";
 
 const ancestorsCode = (ancestors: Ancestors): string => {
-  const entries = Arr.map(
-    R.toEntries(ancestors),
+  const entries = Array.map(
+    Record.toEntries(ancestors),
     ([variant, locales]) =>
-      `${swiftString(variant)}: [${Arr.join(Arr.map(locales, swiftString), ", ")}]`,
+      `${swiftString(variant)}: [${Array.join(Array.map(locales, swiftString), ", ")}]`,
   );
-  return Arr.isReadonlyArrayEmpty(entries) ? "[:]" : `[${Arr.join(entries, ", ")}]`;
+  return Array.isReadonlyArrayEmpty(entries) ? "[:]" : `[${Array.join(entries, ", ")}]`;
 };
 
 /** The support enum's Swift source. */
@@ -53,7 +53,7 @@ export const supportSource = (options: SupportOptions): string => `enum ${option
   /** The time zone \`${options.name}.withTimeZone\` chose for the current task. */
   static let zoneOverride = TaskLocal<TimeZone?>(wrappedValue: nil)
   static let table = ${swiftString(options.table)}
-  static let localizations: [String] = [${Arr.join(Arr.map(options.locales, swiftString), ", ")}]
+  static let localizations: [String] = [${Array.join(Array.map(options.locales, swiftString), ", ")}]
   /** The localizations a regional variant inherits from, nearest first. */
   static let ancestors: [String: [String]] = ${ancestorsCode(options.ancestors)}
   static let source = ${swiftString(options.sourceLocale)}

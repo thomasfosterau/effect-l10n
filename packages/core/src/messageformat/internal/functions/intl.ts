@@ -1,7 +1,7 @@
 // Functions beyond the spec's defaults, over `Intl` formatters the platform
 // already ships. They live in the `l10n:` namespace, since the spec reserves
 // `u:` for its own.
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
@@ -42,10 +42,10 @@ const directions = {
 const isolateItems = (parts: ReadonlyArray<ListPart>, locale: string): ReadonlyArray<ListPart> => {
   const { isolate, other, start } = directions[localeDirection(locale) === "rtl" ? "rtl" : "ltr"];
   const isOther = (part: ListPart) => part.type === "element" && other.test(part.value);
-  if (parts.length < 2 || !Arr.some(parts, isOther)) return parts;
+  if (parts.length < 2 || !Array.some(parts, isOther)) return parts;
   return [
     ...start,
-    ...Arr.flatMap(parts, (part) =>
+    ...Array.flatMap(parts, (part) =>
       isOther(part)
         ? [
             { type: "bidiIsolation", value: isolate },
@@ -87,8 +87,8 @@ export const list = MessageFunction.make({
               context.bidiIsolation === "none" ? items : isolateItems(items, context.locale);
             return {
               type: "l10n:list",
-              value: Arr.join(
-                Arr.map(parts, (part) => part.value),
+              value: Array.join(
+                Array.map(parts, (part) => part.value),
                 "",
               ),
               parts,
@@ -135,8 +135,8 @@ export const relativeTime = MessageFunction.make({
             const parts = formatter.formatToParts(operand, unit);
             return {
               type: "l10n:relativeTime",
-              value: Arr.join(
-                Arr.map(parts, (part) => part.value),
+              value: Array.join(
+                Array.map(parts, (part) => part.value),
                 "",
               ),
               parts,

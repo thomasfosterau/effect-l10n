@@ -5,37 +5,40 @@ import {
   type Rule,
   rulesOf,
 } from "@thomasfosterau/effect-l10n/compiler/internal/native";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import { indent, swiftString } from "./swift";
 
 const swiftRelation = (relation: Relation): string => {
   const operand = `o.${relation.operand}`;
-  const x = Option.match(relation.modulo, {
+  const match = Option.match(relation.modulo, {
     onNone: () => operand,
-    onSome: (m) =>
+    onSome: (size) =>
       relation.operand === "n"
-        ? `${operand}.truncatingRemainder(dividingBy: ${m})`
-        : `${operand} % ${m}`,
+        ? `${operand}.truncatingRemainder(dividingBy: ${size})`
+        : `${operand} % ${size}`,
   });
-  const values = Arr.map(relation.values, String);
-  const ranges = Arr.map(relation.ranges, ([low, high]) => `${low}...${high}`);
-  return `${relation.negated ? "!" : ""}matches(${x}, [${Arr.join(values, ", ")}], [${Arr.join(ranges, ", ")}])`;
+  const values = Array.map(relation.values, String);
+  const ranges = Array.map(relation.ranges, ([low, high]) => `${low}...${high}`);
+  return `${relation.negated ? "!" : ""}matches(${match}, [${Array.join(values, ", ")}], [${Array.join(ranges, ", ")}])`;
 };
 
 /** A condition as a Swift expression over operands `o`. */
 const swiftCondition = (condition: Condition): string =>
-  Arr.join(
-    Arr.map(condition, (and) => {
-      const joined = Arr.join(Arr.map(and, swiftRelation), " && ");
+  Array.join(
+    Array.map(condition, (and) => {
+      const joined = Array.join(Array.map(and, swiftRelation), " && ");
       return condition.length > 1 && and.length > 1 ? `(${joined})` : joined;
     }),
     " || ",
   );
 
 const swiftRules = (rules: ReadonlyArray<Rule>): string =>
-  Arr.join(
-    Arr.map(rules, (rule) => `if ${swiftCondition(rule.condition)} { return "${rule.category}" }`),
+  Array.join(
+    Array.map(
+      rules,
+      (rule) => `if ${swiftCondition(rule.condition)} { return "${rule.category}" }`,
+    ),
     "\n",
   );
 
@@ -44,24 +47,27 @@ const swiftRules = (rules: ReadonlyArray<Rule>): string =>
  * ordinal rules over the operands of a number's digits.
  */
 export const categorySource = (locales: ReadonlyArray<string>): string => {
-  const cases = Arr.flatMap(["cardinal", "ordinal"] as const, (type) =>
-    Arr.flatMap(locales, (locale) => {
+  const cases = Array.flatMap(["cardinal", "ordinal"] as const, (type) =>
+    Array.flatMap(locales, (locale) => {
       const rules = rulesOf(locale, type);
-      return Arr.isReadonlyArrayEmpty(rules)
+      return Array.isReadonlyArrayEmpty(rules)
         ? []
         : [{ pattern: `(${type === "ordinal"}, ${swiftString(locale)})`, code: swiftRules(rules) }];
     }),
   );
-  const grouped = Arr.map(Arr.dedupe(Arr.map(cases, (c) => c.code)), (code) => ({
-    patterns: Arr.flatMap(cases, (c) => (c.code === code ? [c.pattern] : [])),
+  const grouped = Array.map(Array.dedupe(Array.map(cases, (current) => current.code)), (code) => ({
+    patterns: Array.flatMap(cases, (current) => (current.code === code ? [current.pattern] : [])),
     code,
   }));
-  const body = Arr.isReadonlyArrayEmpty(grouped)
+  const body = Array.isReadonlyArrayEmpty(grouped)
     ? `return "other"`
     : `guard let o = operands(digits) else { return "other" }
 switch (ordinal, localization) {
-${Arr.join(
-  Arr.map(grouped, (g) => `case ${Arr.join(g.patterns, ", ")}:\n${indent(g.code, "  ")}`),
+${Array.join(
+  Array.map(
+    grouped,
+    (group) => `case ${Array.join(group.patterns, ", ")}:\n${indent(group.code, "  ")}`,
+  ),
   "\n",
 )}
 default:

@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
@@ -48,7 +48,7 @@ describe("conformance", () => {
   // The syntax suite's messages are valid, apart from those it expects to fail.
   it.each(
     Schema.decodeSync(Suite)(syntax)
-      .tests.filter(({ expErrors = [] }) => Arr.isReadonlyArrayEmpty(expErrors))
+      .tests.filter(({ expErrors = [] }) => Array.isReadonlyArrayEmpty(expErrors))
       .map(({ src }) => src),
   )("%j has no data model errors", (source) => {
     assert.deepStrictEqual(codes(source), []);

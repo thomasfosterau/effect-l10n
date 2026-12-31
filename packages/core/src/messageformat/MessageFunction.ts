@@ -6,10 +6,10 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as MutableHashMap from "effect/MutableHashMap";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { BadOperand, BadOption, FunctionError } from "./MessageFormatError";
@@ -50,10 +50,13 @@ const memoize = <O extends object, A>(
 ): ((locale: string, options: O) => Result.Result<A, unknown>) => {
   const cache = MutableHashMap.empty<string, A>();
   return (locale, options) => {
-    const key = Arr.join(
+    const key = Array.join(
       [
         locale,
-        ...Arr.map(R.toEntries(options), ([name, value]) => `${String(name)}=${String(value)}`),
+        ...Array.map(
+          Record.toEntries(options),
+          ([name, value]) => `${String(name)}=${String(value)}`,
+        ),
       ],
       "\u0000",
     );
@@ -235,24 +238,24 @@ export const make = <Operand, const Fields extends OptionFields>(
   definition: Definition<Operand, Fields>,
 ): MessageFunction<Operand, OptionsOf<Fields>> => {
   const decodeOperand = Schema.decodeUnknownOption(definition.operand);
-  const decoders = R.map(definition.options, (codec) => Schema.decodeUnknownOption(codec));
+  const decoders = Record.map(definition.options, (codec) => Schema.decodeUnknownOption(codec));
   const literal = definition.literal ?? [];
-  const inherit = definition.inherit ?? R.keys(definition.options);
+  const inherit = definition.inherit ?? Record.keys(definition.options);
   const badOption = (option: string) => new BadOption({ function: definition.name, option });
 
   const candidates = (call: Call): Array<Candidate> => {
-    const explicit = Arr.filter(R.keys(call.options), (name) => R.has(decoders, name));
+    const explicit = Array.filter(Record.keys(call.options), (name) => Record.has(decoders, name));
     const inherited = Option.match(call.operand, {
       onNone: () => [],
       onSome: (operand) =>
-        Arr.filter(
+        Array.filter(
           inherit,
-          (name) => R.has(operand.options, name) && !Arr.contains(explicit, name),
+          (name) => Record.has(operand.options, name) && !Array.contains(explicit, name),
         ).map((name) => ({ name, option: { value: operand.options[name], literal: false } })),
     });
     return [
       ...inherited,
-      ...Arr.filterMap(explicit, (name) =>
+      ...Array.filterMap(explicit, (name) =>
         Result.fromNullishOr(call.options[name], () => undefined).pipe(
           Result.map((option) => ({ name, option })),
         ),
@@ -271,23 +274,23 @@ export const make = <Operand, const Fields extends OptionFields>(
           errors: [new BadOperand({ function: definition.name })],
         }),
         onSome: (operand) => {
-          const decoded = Arr.map(candidates(call), ({ name, option }) => ({
+          const decoded = Array.map(candidates(call), ({ name, option }) => ({
             name,
             value:
-              Arr.contains(literal, name) && !option.literal
+              Array.contains(literal, name) && !option.literal
                 ? Option.none()
                 : Option.flatMap(Option.fromNullishOr(decoders[name]), (decode) =>
                     decode(option.value),
                   ),
           }));
-          const rejected = Arr.filterMap(decoded, ({ name, value }) =>
+          const rejected = Array.filterMap(decoded, ({ name, value }) =>
             Option.isNone(value) ? Result.succeed(name) : Result.failVoid,
           );
-          const options = R.fromEntries(
-            Arr.filterMap(decoded, ({ name, value }) =>
+          const options = Record.fromEntries(
+            Array.filterMap(decoded, ({ name, value }) =>
               Option.match(value, {
                 onNone: () => Result.failVoid,
-                onSome: (v) => Result.succeed([name, v] as const),
+                onSome: (innerValue) => Result.succeed([name, innerValue] as const),
               }),
             ),
           );
@@ -299,14 +302,14 @@ export const make = <Operand, const Fields extends OptionFields>(
             options: options,
             rejected,
           });
-          const reported = Arr.map(rejected, badOption);
+          const reported = Array.map(rejected, badOption);
           return Result.match(resolved, {
             onSuccess: (value) => ({ value: Option.some(value), errors: reported }),
             // A handler may fail because of an option this call already reported.
             onFailure: (error) => ({
               value: Option.none(),
               errors:
-                FunctionError.guards.BadOption(error) && Arr.contains(rejected, error.option)
+                FunctionError.guards.BadOption(error) && Array.contains(rejected, error.option)
                   ? reported
                   : [...reported, error],
             }),

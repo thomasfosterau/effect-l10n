@@ -1,10 +1,10 @@
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import { assert, describe, it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import { cardinal, ordinal } from "./cldr";
 import { operandsOf, parseCondition, rulesOf, select } from "./plurals";
@@ -31,10 +31,11 @@ const fromCldr = (file: string, key: string) =>
     const fs = yield* FileSystem.FileSystem;
     const text = yield* fs.readFileString(`${cldrCore}${file}.json`);
     const decoded = yield* Schema.decodeEffect(Supplemental(key))(text);
-    return R.map(decoded.supplemental[key] ?? {}, (rules) =>
-      R.filter(
-        R.fromEntries(
-          Arr.map(R.toEntries(rules), ([name, rule]) => [
+
+    return Record.map(decoded.supplemental[key] ?? {}, (rules) =>
+      Record.filter(
+        Record.fromEntries(
+          Array.map(Record.toEntries(rules), ([name, rule]) => [
             name.replace("pluralRule-count-", ""),
             withoutSamples(rule),
           ]),
@@ -46,12 +47,12 @@ const fromCldr = (file: string, key: string) =>
 
 const withoutSamples = (rule: string) => (rule.split("@")[0] ?? "").trim();
 
-type Table = R.ReadonlyRecord<string, R.ReadonlyRecord<string, string>>;
+type Table = Record.ReadonlyRecord<string, Record.ReadonlyRecord<string, string>>;
 
-const tables: R.ReadonlyRecord<"cardinal" | "ordinal", Table> = { cardinal, ordinal };
+const tables: Record.ReadonlyRecord<"cardinal" | "ordinal", Table> = { cardinal, ordinal };
 
 const numbers = [
-  ...Arr.range(0, 120),
+  ...Array.range(0, 120),
   1000,
   1001,
   10000,
@@ -67,17 +68,17 @@ const numbers = [
 ];
 
 /** Each number with its digits at 0 to 2 minimum fraction digits, the same in every locale. */
-const shown = Arr.map([0, 1, 2], (fraction) => {
+const shown = Array.map([0, 1, 2], (fraction) => {
   const format = new Intl.NumberFormat("en", {
     minimumFractionDigits: fraction,
     useGrouping: false,
   });
   return {
     fraction,
-    numbers: Arr.map(numbers, (n) => ({
-      n,
-      digits: format.format(n),
-      operands: operandsOf(format.format(n)),
+    numbers: Array.map(numbers, (count) => ({
+      n: count,
+      digits: format.format(count),
+      operands: operandsOf(format.format(count)),
     })),
   };
 });
@@ -107,24 +108,24 @@ describe("CLDR plural rules", () => {
   });
 
   it("all parse", () => {
-    const unparsed = Arr.flatMap(R.values(tables), (table) =>
-      Arr.flatMap(R.values(table), (rules) =>
-        Arr.filter(R.values(rules), (rule) => Option.isNone(parseCondition(rule))),
+    const unparsed = Array.flatMap(Record.values(tables), (table) =>
+      Array.flatMap(Record.values(table), (rules) =>
+        Array.filter(Record.values(rules), (rule) => Option.isNone(parseCondition(rule))),
       ),
     );
     assert.deepStrictEqual(unparsed, []);
   });
 
   it("select as Intl.PluralRules does, by the digits a number shows", () => {
-    const mismatches = Arr.flatMap(["cardinal", "ordinal"] as const, (type) => {
-      const locales = Intl.PluralRules.supportedLocalesOf(R.keys(tables[type]));
-      return Arr.flatMap(locales, (locale) => {
+    const mismatches = Array.flatMap(["cardinal", "ordinal"] as const, (type) => {
+      const locales = Intl.PluralRules.supportedLocalesOf(Record.keys(tables[type]));
+      return Array.flatMap(locales, (locale) => {
         const rules = rulesOf(locale, type);
-        return Arr.flatMap(shown, ({ fraction, numbers: cases }) => {
+        return Array.flatMap(shown, ({ fraction, numbers: cases }) => {
           const intl = new Intl.PluralRules(locale, { type, minimumFractionDigits: fraction });
-          return Arr.flatMap(cases, ({ n, digits, operands }) => {
-            const actual = Option.map(operands, (o) => select(rules, o));
-            const expected = intl.select(n);
+          return Array.flatMap(cases, ({ n: count, digits, operands }) => {
+            const actual = Option.map(operands, (options) => select(rules, options));
+            const expected = intl.select(count);
             return Option.contains(actual, expected)
               ? []
               : [{ type, locale, digits, expected, actual }];

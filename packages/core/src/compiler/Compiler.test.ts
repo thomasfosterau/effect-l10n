@@ -2,17 +2,17 @@ import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { expectGoldenTree } from "@thomasfosterau/effect-l10n-testing";
 import { assert, describe, it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Order from "effect/Order";
 import * as Path from "effect/Path";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as PlatformError from "effect/PlatformError";
 import * as Queue from "effect/Queue";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
@@ -44,11 +44,11 @@ const perMessage = make({
   capabilities,
   emit: (project) =>
     Effect.succeed(
-      R.fromEntries(
-        Arr.flatMap(project.messages, (message) =>
-          Arr.map(R.values(message.locales), (l): readonly [string, string] => [
-            `${l.locale}/${message.id}.txt`,
-            `${l.from} ${Plan.leaves(l.plan).length}\n`,
+      Record.fromEntries(
+        Array.flatMap(project.messages, (message) =>
+          Array.map(Record.values(message.locales), (value): readonly [string, string] => [
+            `${value.locale}/${message.id}.txt`,
+            `${value.from} ${Plan.leaves(value.plan).length}\n`,
           ]),
         ),
       ),
@@ -85,7 +85,7 @@ const picky = make({
   capabilities,
   emit: () => Effect.succeed({}),
   check: (message) =>
-    Arr.filterMap(R.keys(message.locales), (locale) =>
+    Array.filterMap(Record.keys(message.locales), (locale) =>
       locale === "ar"
         ? Result.succeed({ locale, feature: `Arabic ${message.id}` })
         : Result.failVoid,
@@ -118,7 +118,7 @@ const buildWith = (root: string, config: Input<string, string>) =>
   Effect.flatMap(compilerFor(root, config), (compiler) => compiler.build);
 
 const targetNamed = (result: BuildResult, name: string) =>
-  Effect.fromOption(Arr.findFirst(result.targets, (t) => t.target === name));
+  Effect.fromOption(Array.findFirst(result.targets, (target) => target.target === name));
 
 const baseConfig = (outDir: string): Input<string> => ({
   sourceLocale: "en",
@@ -148,6 +148,7 @@ const copyFixture = Effect.fn("copyFixture")(function* () {
         ),
     { concurrency: 1, discard: true },
   );
+
   return root;
 });
 
@@ -181,9 +182,9 @@ describe("Compiler", () => {
         const target = yield* targetNamed(result, "debug");
         const located = yield* compiler.locate(result);
         assert.deepStrictEqual(
-          Arr.map(
-            Arr.filter(located, (l) => l.diagnostic.code === "syntax-error"),
-            (l) => [l.diagnostic.file, l.start?.line, l.start?.column],
+          Array.map(
+            Array.filter(located, (left) => left.diagnostic.code === "syntax-error"),
+            (left) => [left.diagnostic.file, left.start?.line, left.start?.column],
           ),
           [["src/app.messages.ts", 17, 29]],
         );
@@ -215,7 +216,7 @@ describe("Compiler", () => {
         const compiler = yield* compilerFor(root, baseConfig("generated"));
         const result = yield* compiler.check;
         const target = yield* targetNamed(result, "per-message");
-        assert.lengthOf(R.keys(target.files), 9);
+        assert.lengthOf(Record.keys(target.files), 9);
         assert.deepStrictEqual(target.written, []);
         assert.isFalse(yield* fs.exists(path.join(root, "generated")));
       }),
@@ -230,6 +231,7 @@ describe("Compiler", () => {
         const run = buildWith(root, baseConfig("generated"));
         const files = Effect.fnUntraced(function* (result: BuildResult, name: string) {
           const target = yield* targetNamed(result, name);
+
           return { written: target.written, removed: target.removed };
         });
 
@@ -299,9 +301,9 @@ describe("Compiler", () => {
                 buildWith(root, { ...baseConfig("generated"), targets: [perMessage({})] }),
               );
               assert.strictEqual(error._tag, "CompileError");
-              if (P.isTagged(error, "CompileError")) {
+              if (Predicate.isTagged(error, "CompileError")) {
                 assert.strictEqual(error.reason._tag, "OutputError");
-                if (P.isTagged(error.reason, "OutputError")) {
+                if (Predicate.isTagged(error.reason, "OutputError")) {
                   assert.strictEqual(error.reason.file, entry);
                 }
               }
@@ -322,10 +324,10 @@ describe("Compiler", () => {
           targets: [failing({}), defineTarget("mystery", Schema.Struct({}))({}), perMessage({})],
         });
         assert.deepStrictEqual(
-          Arr.map(result.targets, (t) => [
-            t.target,
-            t.emitted,
-            Arr.map(t.diagnostics, (d) => d.code),
+          Array.map(result.targets, (target) => [
+            target.target,
+            target.emitted,
+            Array.map(target.diagnostics, (diagnostic) => diagnostic.code),
           ]),
           [
             ["failing", false, ["target-failed"]],
@@ -349,9 +351,17 @@ describe("Compiler", () => {
         const target = yield* targetNamed(result, "picky");
         assert.isTrue(target.emitted);
         assert.deepStrictEqual(
-          Arr.map(
-            Arr.filter(target.diagnostics, (d) => d.code === "unsupported-feature"),
-            (d) => [d.severity, d.messageId, d.locale, d.file],
+          Array.map(
+            Array.filter(
+              target.diagnostics,
+              (diagnostic) => diagnostic.code === "unsupported-feature",
+            ),
+            (diagnostic) => [
+              diagnostic.severity,
+              diagnostic.messageId,
+              diagnostic.locale,
+              diagnostic.file,
+            ],
           ),
           [
             ["warning", "greeting", "ar", "src/app.messages.ts"],
@@ -373,7 +383,7 @@ describe("Compiler", () => {
 export const colour = Message.make(${json(colour)});
 export const greeting = Message.make("Hello, {$name}!");
 `;
-        const translations = (locale: string, messages: R.ReadonlyRecord<string, unknown>) =>
+        const translations = (locale: string, messages: Record.ReadonlyRecord<string, unknown>) =>
           fs.writeFileString(
             path.join(root, "translations", `${locale}.json`),
             json({ locale, messages }),
@@ -400,7 +410,7 @@ export const greeting = Message.make("Hello, {$name}!");
         const first = yield* compiler.check;
         assert.deepStrictEqual(first.all, []);
         const target = yield* targetNamed(first, "per-message");
-        assert.deepStrictEqual(Arr.sort(R.keys(target.files), Order.String), [
+        assert.deepStrictEqual(Array.sort(Record.keys(target.files), Order.String), [
           "en-AU/colour.txt",
           "en-AU/greeting.txt",
           "en-GB/colour.txt",
@@ -418,7 +428,11 @@ export const greeting = Message.make("Hello, {$name}!");
         yield* fs.writeFileString(path.join(root, "app.messages.ts"), catalog("Colors"));
         const changed = yield* compiler.check;
         assert.deepStrictEqual(
-          Arr.map(changed.all, (d) => [d.code, d.messageId, d.locale]),
+          Array.map(changed.all, (diagnostic) => [
+            diagnostic.code,
+            diagnostic.messageId,
+            diagnostic.locale,
+          ]),
           [["stale-translation", "colour", "en-001"]],
         );
       }),
@@ -514,7 +528,7 @@ export const greeting = Message.make("Hello, {$name}!");
         assert.isTrue(Result.isSuccess(rebuilt));
         if (Result.isSuccess(rebuilt)) {
           assert.isTrue(
-            Arr.some(rebuilt.success.project.messages, (message) => message.id === "extra"),
+            Array.some(rebuilt.success.project.messages, (message) => message.id === "extra"),
           );
         }
       }),

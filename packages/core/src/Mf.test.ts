@@ -1,11 +1,11 @@
 import { assert, describe, it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Order from "effect/Order";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { expectTypeOf } from "vite-plus/test";
@@ -84,10 +84,10 @@ describe("selection", () => {
       { 0: "nothing", other: inner },
     )}`;
     const model = Mf.toModel(message);
-    assert.deepStrictEqual(model.type === "select" ? Arr.map(model.selectors, (s) => s.name) : [], [
-      "tone",
-      "n",
-    ]);
+    assert.deepStrictEqual(
+      model.type === "select" ? Array.map(model.selectors, (selector) => selector.name) : [],
+      ["tone", "n"],
+    );
     // tone: formal, *; n: 0, one, *.
     assert.strictEqual(model.type === "select" ? model.variants.length : 0, 6);
     const source = Mf.toSource(message);
@@ -119,10 +119,10 @@ describe("selection", () => {
         const items = Mf.toModel(
           Mf.t`${name} has ${Mf.plural(count, { 0: "no items", one: "one item", other: Mf.t`${count} items` })}`,
         );
-        const format = (n: number) =>
+        const format = (total: number) =>
           formatToString(items, {
             locale: "en",
-            params: { name: "Ali", count: n },
+            params: { name: "Ali", count: total },
             bidiIsolation: "none",
           });
         assert.strictEqual((yield* format(0)).value, "Ali has no items");
@@ -248,10 +248,10 @@ interface Keyed<K extends string> {
 }
 
 const fragment = (spec: ReadonlyArray<Node>): Mf.Piece<unknown> =>
-  Mf.concat(...Arr.map(spec, build));
+  Mf.concat(...Array.map(spec, build));
 
 const casesOf = <K extends string>(cases: Keyed<K>) => ({
-  ...R.fromEntries(Arr.map(cases.keyed, ([key, body]) => [key, fragment(body)] as const)),
+  ...Record.fromEntries(Array.map(cases.keyed, ([key, body]) => [key, fragment(body)] as const)),
   other: fragment(cases.other),
 });
 
@@ -273,12 +273,12 @@ const build: (node: Node) => Mf.Part = Match.type<Node>().pipe(
 
 // A repeated key keeps its last body, as `casesOf` does.
 const namesInCases = <K extends string>(cases: Keyed<K>): ReadonlyArray<string> => [
-  ...Arr.flatMap(R.values(R.fromEntries(cases.keyed)), namesIn),
+  ...Array.flatMap(Record.values(Record.fromEntries(cases.keyed)), namesIn),
   ...namesIn(cases.other),
 ];
 
 const namesIn = (spec: ReadonlyArray<Node>): ReadonlyArray<string> =>
-  Arr.flatMap(
+  Array.flatMap(
     spec,
     Match.type<Node>().pipe(
       Match.discriminatorsExhaustive("kind")({
@@ -292,7 +292,7 @@ const namesIn = (spec: ReadonlyArray<Node>): ReadonlyArray<string> =>
     ),
   );
 
-const sortedNames = (names: ReadonlyArray<string>) => Arr.sort(Arr.dedupe(names), Order.String);
+const sortedNames = (names: ReadonlyArray<string>) => Array.sort(Array.dedupe(names), Order.String);
 
 it.prop(
   "builds valid MF2 that parses back to the same model and params",
@@ -302,10 +302,10 @@ it.prop(
     const model = Mf.toModel(piece);
     const source = Mf.toSource(piece);
     const reparsed = parseResult(source);
-    assert.isTrue(Result.isSuccess(reparsed) && Eq.equals(reparsed.success, model), source);
+    assert.isTrue(Result.isSuccess(reparsed) && Equal.equals(reparsed.success, model), source);
     assert.isTrue(Result.isSuccess(validateResult(model)), source);
     assert.deepStrictEqual(
-      sortedNames(Arr.map(params(model), (p) => p.name)),
+      sortedNames(Array.map(params(model), (param) => param.name)),
       sortedNames(namesIn(spec)),
     );
   },

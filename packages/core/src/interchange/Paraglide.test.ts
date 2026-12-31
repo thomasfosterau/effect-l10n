@@ -1,9 +1,9 @@
 import { assert, describe, it } from "@effect/vitest";
 import { failingSeeds } from "@thomasfosterau/effect-l10n-testing";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import { parse } from "../messageformat/Parser";
 import * as Serializer from "../messageformat/Serializer";
@@ -14,17 +14,17 @@ const encode = Schema.encodeSync(Schema.fromJsonString(Schema.Json));
 
 const read = (value: Schema.Json) =>
   Effect.map(Paraglide.read(encode({ message: value })), ({ entries, failures }) => ({
-    texts: Arr.map(entries, ({ message }) => Serializer.serialize(message)),
-    warnings: Arr.flatMap(entries, ({ warnings }) => warnings),
-    failures: Arr.map(failures, ({ reason }) => reason),
+    texts: Array.map(entries, ({ message }) => Serializer.serialize(message)),
+    warnings: Array.flatMap(entries, ({ warnings }) => warnings),
+    failures: Array.map(failures, ({ reason }) => reason),
   }));
 
 const complex = (
   declarations: ReadonlyArray<string>,
-  match: R.ReadonlyRecord<string, string>,
+  match: Record.ReadonlyRecord<string, string>,
   selectors?: ReadonlyArray<string>,
 ): Schema.Json => [
-  { declarations, match, ...R.getSomes({ selectors: Option.fromUndefinedOr(selectors) }) },
+  { declarations, match, ...Record.getSomes({ selectors: Option.fromUndefinedOr(selectors) }) },
 ];
 
 const count = "input count";
@@ -48,12 +48,12 @@ const isValid = (source: string) =>
             return Effect.map(
               Effect.orDie(parse(text)),
               (again) =>
-                Arr.isReadonlyArrayEmpty(check(again)) && Serializer.serialize(again) === text,
+                Array.isReadonlyArrayEmpty(check(again)) && Serializer.serialize(again) === text,
             );
           },
           { concurrency: 1 },
         ),
-        (results) => Arr.every(results, (valid) => valid),
+        (results) => Array.every(results, (valid) => valid),
       ),
   );
 
@@ -168,7 +168,7 @@ describe("Paraglide.read", () => {
         encode({ nav: { home: [{ match: { "x=*": "Home" }, description: "The start" }] } }),
       );
       assert.deepStrictEqual(
-        Arr.map(entries, ({ id, description }) => [id, description]),
+        Array.map(entries, ({ id, description }) => [id, description]),
         [["nav.home", "The start"]],
       );
     }),
@@ -214,7 +214,7 @@ describe("Paraglide.read", () => {
       Effect.gen(function* () {
         const { failures } = yield* read(source);
         assert.deepStrictEqual(
-          Arr.map(failures, (reason) => [reason._tag, "offset" in reason ? reason.offset : -1]),
+          Array.map(failures, (reason) => [reason._tag, "offset" in reason ? reason.offset : -1]),
           [[tag, offset]],
         );
       }),

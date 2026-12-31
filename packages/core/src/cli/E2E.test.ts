@@ -6,7 +6,7 @@ import * as NodeChildProcessSpawner from "@effect/platform-node-shared/NodeChild
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { assert, describe, it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -18,7 +18,7 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import * as TestClock from "effect/testing/TestClock";
 
 const here = new URL(".", import.meta.url).pathname;
@@ -52,6 +52,7 @@ const exec = (args: ReadonlyArray<string>, cwd: string) =>
         [text(handle.stdout), text(handle.stderr), handle.exitCode],
         { concurrency: "unbounded" },
       );
+
       return { stdout, stderr, code: Number(code) };
     }),
   );
@@ -65,6 +66,7 @@ const copy = Effect.fn("copy")(function* (name?: string) {
   if (name !== undefined) {
     yield* fs.copy(path.join(here, "__fixtures__", name), root, { overwrite: true });
   }
+
   return root;
 });
 
@@ -163,9 +165,9 @@ describe("the effect-l10n binary", () => {
             Stream.splitLines,
             Stream.tap((line) => Effect.sync(() => seen.push(line))),
             Stream.tap((line) =>
-              Str.startsWith("Watching")(line)
+              String.startsWith("Watching")(line)
                 ? Deferred.succeed(started, undefined)
-                : Str.includes("Compiled 3 messages")(line)
+                : String.includes("Compiled 3 messages")(line)
                   ? Deferred.succeed(rebuilt, undefined)
                   : Effect.void,
             ),
@@ -182,7 +184,7 @@ describe("the effect-l10n binary", () => {
           const code = yield* handle.exitCode;
           yield* Fiber.join(watching);
           assert.include(
-            Arr.join(seen, "\n"),
+            Array.join(seen, "\n"),
             "Compiled 3 messages in 2 locales for debug: 2 errors.",
           );
           assert.strictEqual(Number(code), 130);
@@ -238,7 +240,7 @@ export default Translation.make(catalog, "de", {
           yield* handle.stderr.pipe(
             Stream.decodeText(),
             Stream.splitLines,
-            Stream.filter(Str.includes("Compiled")),
+            Stream.filter(String.includes("Compiled")),
             Stream.runForEach((line) => Queue.offer(builds, line)),
             Effect.forkScoped,
           );

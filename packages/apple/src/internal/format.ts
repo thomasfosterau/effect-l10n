@@ -7,26 +7,26 @@ import {
   type ResourceOptions,
 } from "@thomasfosterau/effect-l10n/compiler/internal/native";
 import type * as DataModel from "@thomasfosterau/effect-l10n/messageformat/DataModel";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 
 /** How markup becomes text: dropped, or Markdown. */
 export type MarkupMode = "strip" | "markdown";
 
 /** A format as Foundation reads it. */
 export const formatString = (format: Format): string =>
-  Arr.join(
-    Arr.map(format, (segment) =>
-      P.isString(segment) ? segment.replaceAll("%", "%%") : `%${segment.arg}$@`,
+  Array.join(
+    Array.map(format, (segment) =>
+      Predicate.isString(segment) ? segment.replaceAll("%", "%%") : `%${segment.arg}$@`,
     ),
     "",
   );
 
 const escapeMarkdown = (text: string): string => text.replaceAll(/[\\`*_[\]~]/g, "\\$&");
 
-const markdown: R.ReadonlyRecord<string, readonly [string, string]> = {
+const markdown: Record.ReadonlyRecord<string, readonly [string, string]> = {
   b: ["**", "**"],
   strong: ["**", "**"],
   i: ["*", "*"],
@@ -48,7 +48,7 @@ const markdownOf = (part: DataModel.Markup, before: DataModel.Pattern): string =
       onSome: (h) => (h.type === "literal" ? `](${h.value.replaceAll(")", "%29")})` : "]()"),
     });
   }
-  return Option.match(R.get(markdown, part.name), {
+  return Option.match(Record.get(markdown, part.name), {
     onNone: () => "",
     onSome: ([open, close]) => (part.kind === "open" ? open : close),
   });

@@ -6,7 +6,7 @@
  * @since 0.1.0
  */
 import * as Effect from "effect/Effect";
-import * as Eq from "effect/Equal";
+import * as Equal from "effect/Equal";
 import * as Hash from "effect/Hash";
 import * as Schema from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
@@ -86,8 +86,8 @@ const withoutSpan = <A extends Spanned>(node: A): Omit<A, "span"> => Struct.omit
 export class Literal extends Schema.Class<Literal, { readonly brand: unique symbol }>(
   "@thomasfosterau/effect-l10n/messageformat/Literal",
 )({ type: Schema.tag("literal"), value: Characters, span }) {
-  [Eq.symbol](that: Eq.Equal): boolean {
-    return that instanceof Literal && Eq.equals(withoutSpan(this), withoutSpan(that));
+  [Equal.symbol](that: Equal.Equal): boolean {
+    return that instanceof Literal && Equal.equals(withoutSpan(this), withoutSpan(that));
   }
   [Hash.symbol](): number {
     return Hash.structure(withoutSpan(this));
@@ -103,8 +103,8 @@ export class Literal extends Schema.Class<Literal, { readonly brand: unique symb
 export class VariableRef extends Schema.Class<VariableRef, { readonly brand: unique symbol }>(
   "@thomasfosterau/effect-l10n/messageformat/VariableRef",
 )({ type: Schema.tag("variable"), name: Name, span }) {
-  [Eq.symbol](that: Eq.Equal): boolean {
-    return that instanceof VariableRef && Eq.equals(withoutSpan(this), withoutSpan(that));
+  [Equal.symbol](that: Equal.Equal): boolean {
+    return that instanceof VariableRef && Equal.equals(withoutSpan(this), withoutSpan(that));
   }
   [Hash.symbol](): number {
     return Hash.structure(withoutSpan(this));
@@ -175,8 +175,8 @@ const attributesField = Attributes.pipe(
 export class FunctionRef extends Schema.Class<FunctionRef, { readonly brand: unique symbol }>(
   "@thomasfosterau/effect-l10n/messageformat/FunctionRef",
 )({ type: Schema.tag("function"), name: Identifier, options: optionsField, span }) {
-  [Eq.symbol](that: Eq.Equal): boolean {
-    return that instanceof FunctionRef && Eq.equals(withoutSpan(this), withoutSpan(that));
+  [Equal.symbol](that: Equal.Equal): boolean {
+    return that instanceof FunctionRef && Equal.equals(withoutSpan(this), withoutSpan(that));
   }
   [Hash.symbol](): number {
     return Hash.structure(withoutSpan(this));
@@ -199,8 +199,8 @@ export class LiteralExpression extends Schema.Class<
   attributes: attributesField,
   span,
 }) {
-  [Eq.symbol](that: Eq.Equal): boolean {
-    return that instanceof LiteralExpression && Eq.equals(withoutSpan(this), withoutSpan(that));
+  [Equal.symbol](that: Equal.Equal): boolean {
+    return that instanceof LiteralExpression && Equal.equals(withoutSpan(this), withoutSpan(that));
   }
   [Hash.symbol](): number {
     return Hash.structure(withoutSpan(this));
@@ -223,8 +223,8 @@ export class VariableExpression extends Schema.Class<
   attributes: attributesField,
   span,
 }) {
-  [Eq.symbol](that: Eq.Equal): boolean {
-    return that instanceof VariableExpression && Eq.equals(withoutSpan(this), withoutSpan(that));
+  [Equal.symbol](that: Equal.Equal): boolean {
+    return that instanceof VariableExpression && Equal.equals(withoutSpan(this), withoutSpan(that));
   }
   [Hash.symbol](): number {
     return Hash.structure(withoutSpan(this));
@@ -246,8 +246,8 @@ export class FunctionExpression extends Schema.Class<
   attributes: attributesField,
   span,
 }) {
-  [Eq.symbol](that: Eq.Equal): boolean {
-    return that instanceof FunctionExpression && Eq.equals(withoutSpan(this), withoutSpan(that));
+  [Equal.symbol](that: Equal.Equal): boolean {
+    return that instanceof FunctionExpression && Equal.equals(withoutSpan(this), withoutSpan(that));
   }
   [Hash.symbol](): number {
     return Hash.structure(withoutSpan(this));
@@ -285,8 +285,8 @@ export class Markup extends Schema.Class<Markup, { readonly brand: unique symbol
   attributes: attributesField,
   span,
 }) {
-  [Eq.symbol](that: Eq.Equal): boolean {
-    return that instanceof Markup && Eq.equals(withoutSpan(this), withoutSpan(that));
+  [Equal.symbol](that: Equal.Equal): boolean {
+    return that instanceof Markup && Equal.equals(withoutSpan(this), withoutSpan(that));
   }
   [Hash.symbol](): number {
     return Hash.structure(withoutSpan(this));
@@ -341,8 +341,8 @@ export class InputDeclaration extends Schema.Class<
   get name(): Name {
     return this.value.arg.name;
   }
-  [Eq.symbol](that: Eq.Equal): boolean {
-    return that instanceof InputDeclaration && Eq.equals(withoutSpan(this), withoutSpan(that));
+  [Equal.symbol](that: Equal.Equal): boolean {
+    return that instanceof InputDeclaration && Equal.equals(withoutSpan(this), withoutSpan(that));
   }
   [Hash.symbol](): number {
     return Hash.structure(withoutSpan(this));
@@ -387,8 +387,8 @@ export class LocalDeclaration extends Schema.Class<
   value: Expression,
   span,
 }) {
-  [Eq.symbol](that: Eq.Equal): boolean {
-    return that instanceof LocalDeclaration && Eq.equals(withoutSpan(this), withoutSpan(that));
+  [Equal.symbol](that: Equal.Equal): boolean {
+    return that instanceof LocalDeclaration && Equal.equals(withoutSpan(this), withoutSpan(that));
   }
   [Hash.symbol](): number {
     return Hash.structure(withoutSpan(this));
@@ -424,8 +424,8 @@ const declarationsField = Schema.Array(Declaration).pipe(
 export class CatchallKey extends Schema.Class<CatchallKey, { readonly brand: unique symbol }>(
   "@thomasfosterau/effect-l10n/messageformat/CatchallKey",
 )({ type: Schema.tag("*"), value: Schema.optionalKey(Schema.String), span }) {
-  [Eq.symbol](that: Eq.Equal): boolean {
-    return that instanceof CatchallKey && Eq.equals(withoutSpan(this), withoutSpan(that));
+  [Equal.symbol](that: Equal.Equal): boolean {
+    return that instanceof CatchallKey && Equal.equals(withoutSpan(this), withoutSpan(that));
   }
   [Hash.symbol](): number {
     return Hash.structure(withoutSpan(this));
@@ -455,8 +455,8 @@ export type Key = typeof Key.Type;
 export class Variant extends Schema.Class<Variant, { readonly brand: unique symbol }>(
   "@thomasfosterau/effect-l10n/messageformat/Variant",
 )({ keys: Schema.NonEmptyArray(Key), value: Pattern, span }) {
-  [Eq.symbol](that: Eq.Equal): boolean {
-    return that instanceof Variant && Eq.equals(withoutSpan(this), withoutSpan(that));
+  [Equal.symbol](that: Equal.Equal): boolean {
+    return that instanceof Variant && Equal.equals(withoutSpan(this), withoutSpan(that));
   }
   [Hash.symbol](): number {
     return Hash.structure(withoutSpan(this));
@@ -477,8 +477,8 @@ export class PatternMessage extends Schema.Class<PatternMessage, { readonly bran
   pattern: Pattern,
   span,
 }) {
-  [Eq.symbol](that: Eq.Equal): boolean {
-    return that instanceof PatternMessage && Eq.equals(withoutSpan(this), withoutSpan(that));
+  [Equal.symbol](that: Equal.Equal): boolean {
+    return that instanceof PatternMessage && Equal.equals(withoutSpan(this), withoutSpan(that));
   }
   [Hash.symbol](): number {
     return Hash.structure(withoutSpan(this));
@@ -502,8 +502,8 @@ export class SelectMessage extends Schema.Class<SelectMessage, { readonly brand:
   variants: Schema.NonEmptyArray(Variant),
   span,
 }) {
-  [Eq.symbol](that: Eq.Equal): boolean {
-    return that instanceof SelectMessage && Eq.equals(withoutSpan(this), withoutSpan(that));
+  [Equal.symbol](that: Equal.Equal): boolean {
+    return that instanceof SelectMessage && Equal.equals(withoutSpan(this), withoutSpan(that));
   }
   [Hash.symbol](): number {
     return Hash.structure(withoutSpan(this));

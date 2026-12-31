@@ -2,12 +2,12 @@ import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { assert, describe, it } from "@effect/vitest";
 import { parse } from "@thomasfosterau/effect-l10n/messageformat/Parser";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import ts from "typescript";
 import { referenceFunctions, webFunctions } from "./__fixtures__/functions";
@@ -18,7 +18,7 @@ import { Options, targetFor } from "./WebTarget";
 interface Case {
   readonly src: string;
   readonly locale?: string;
-  readonly params: ReadonlyArray<R.ReadonlyRecord<string, unknown>>;
+  readonly params: ReadonlyArray<Record.ReadonlyRecord<string, unknown>>;
 }
 
 const cases: ReadonlyArray<Case> = [
@@ -53,9 +53,9 @@ const cases: ReadonlyArray<Case> = [
 const options = { functions: webFunctions };
 
 /** Whether the web target for some options formats `:x:shout` natively. */
-const formats = (o: typeof Options.Encoded) => {
-  const functions = targetFor(o).capabilities.functions;
-  return functions === "all" || Arr.contains(functions, "x:shout");
+const formats = (value: typeof Options.Encoded) => {
+  const functions = targetFor(value).capabilities.functions;
+  return functions === "all" || Array.contains(functions, "x:shout");
 };
 
 describe("custom functions", () => {
@@ -70,27 +70,32 @@ describe("custom functions", () => {
     scoped.effect("format and select as the reference implementations do", () =>
       Effect.gen(function* () {
         const { messages } = yield* load(
-          Arr.map(cases, (c, i) => ({ id: `m${i}`, locales: { [c.locale ?? "en"]: c.src } })),
+          Array.map(cases, (current, index) => ({
+            id: `m${index}`,
+            locales: { [current.locale ?? "en"]: current.src },
+          })),
           options,
         );
         const mismatches = yield* Effect.forEach(
           cases,
-          (c, i) =>
+          (current, index) =>
             Effect.gen(function* () {
-              const message = yield* parse(c.src);
-              const compiled = yield* Effect.fromOption(R.get(messages, `m${i}`));
+              const message = yield* parse(current.src);
+              const compiled = yield* Effect.fromOption(Record.get(messages, `m${index}`));
               const found = yield* Effect.forEach(
-                Arr.cartesian(c.params, ["default", "none"] as const),
-                ([params, bidi]) => compare(message, compiled, c.locale ?? "en", params, bidi),
+                Array.cartesian(current.params, ["default", "none"] as const),
+                ([params, bidi]) =>
+                  compare(message, compiled, current.locale ?? "en", params, bidi),
                 { concurrency: 1 },
               );
-              return Arr.map(Arr.getSomes(found), (m) => ({ src: c.src, ...m }));
+
+              return Array.map(Array.getSomes(found), (some) => ({ src: current.src, ...some }));
             }),
           { concurrency: 1 },
         );
-        assert.deepStrictEqual(Arr.flatten(mismatches), []);
+        assert.deepStrictEqual(Array.flatten(mismatches), []);
         const none = { bidiIsolation: "none" } as const;
-        const at = (i: number) => R.get(messages, `m${i}`).pipe(Effect.fromOption);
+        const at = (index: number) => Record.get(messages, `m${index}`).pipe(Effect.fromOption);
         assert.strictEqual((yield* at(1))({ g: "feminine" }, none), "she");
         assert.strictEqual((yield* at(2))({ w: "hi", n: 2 }, none), "HI / HI HI HI / HI HI");
         assert.strictEqual((yield* at(3))({ w: "hey" }, none), "HEY HEY then HEY HEY HEY HEY");
@@ -104,7 +109,7 @@ describe("custom functions", () => {
     scoped.effect("fall back without an implementation", () =>
       Effect.gen(function* () {
         const { messages } = yield* load([{ id: "m", locales: { en: "{$w :x:shout}!" } }]);
-        const compiled = yield* Effect.fromOption(R.get(messages, "m"));
+        const compiled = yield* Effect.fromOption(Record.get(messages, "m"));
         assert.strictEqual(compiled({ w: "hi" }, { bidiIsolation: "none" }), "{$w}!");
       }),
     );
@@ -117,7 +122,7 @@ describe("custom functions", () => {
               "{ resolve: () => ({ type: 'string', value: 'x', format: () => ({ type: 'string', value: 'replaced' }) }) }",
           },
         });
-        const compiled = yield* Effect.fromOption(R.get(messages, "m"));
+        const compiled = yield* Effect.fromOption(Record.get(messages, "m"));
         assert.strictEqual(compiled({ w: "hi" }, { bidiIsolation: "none" }), "replaced");
       }),
     );
@@ -140,12 +145,12 @@ describe("custom functions", () => {
           skipLibCheck: true,
         });
         assert.deepStrictEqual(
-          Arr.map(ts.getPreEmitDiagnostics(program), (d) =>
-            ts.flattenDiagnosticMessageText(d.messageText, "\n"),
+          Array.map(ts.getPreEmitDiagnostics(program), (preEmitDiagnostic) =>
+            ts.flattenDiagnosticMessageText(preEmitDiagnostic.messageText, "\n"),
           ),
           [],
         );
-        const internal = yield* importFrom<R.ReadonlyRecord<string, unknown>>(
+        const internal = yield* importFrom<Record.ReadonlyRecord<string, unknown>>(
           path.join(dir, "internal.js"),
         );
         assert.isDefined(internal["$fn_x_3a_shout"]);
@@ -199,8 +204,8 @@ export const other = (part: Part): boolean => part.type === "x:other";
             types: [],
           });
           assert.deepStrictEqual(
-            Arr.map(ts.getPreEmitDiagnostics(program), (d) =>
-              ts.flattenDiagnosticMessageText(d.messageText, "\n"),
+            Array.map(ts.getPreEmitDiagnostics(program), (preEmitDiagnostic) =>
+              ts.flattenDiagnosticMessageText(preEmitDiagnostic.messageText, "\n"),
             ),
             [],
           );
@@ -228,7 +233,7 @@ describe("default function regressions", () => {
             locales: { ru: ".input {$n :percent} .match $n one {{one}} * {{other}}" },
           },
         ]);
-        const message = yield* Effect.fromOption(R.get(messages, "percent"));
+        const message = yield* Effect.fromOption(Record.get(messages, "percent"));
         assert.strictEqual(message({ n: 0.0149 }, { locale: "ru", bidiIsolation: "none" }), "one");
       }),
     );
@@ -238,7 +243,7 @@ describe("default function regressions", () => {
         const { messages } = yield* load([
           { id: "time", locales: { en: "{|2006-01-02T15:04:06+10:00| :time timeZone=input}" } },
         ]);
-        const message = yield* Effect.fromOption(R.get(messages, "time"));
+        const message = yield* Effect.fromOption(Record.get(messages, "time"));
         assert.strictEqual(spaced(message({}, { locale: "en", bidiIsolation: "none" })), "3:04 PM");
       }),
     );
@@ -255,14 +260,14 @@ describe("default function regressions", () => {
           { id: "floating", locales: { en: "{|2006-01-02T15:04:06| :time timeZone=input}" } },
           { id: "parameter", locales: { en: "{$when :time timeZone=input}" } },
         ]);
-        const chained = yield* Effect.fromOption(R.get(messages, "chained"));
+        const chained = yield* Effect.fromOption(Record.get(messages, "chained"));
         assert.strictEqual(spaced(chained({}, { locale: "en", bidiIsolation: "none" })), "3:04 PM");
-        const floating = yield* Effect.fromOption(R.get(messages, "floating"));
+        const floating = yield* Effect.fromOption(Record.get(messages, "floating"));
         assert.strictEqual(
           spaced(floating({}, { locale: "en", bidiIsolation: "none" })),
           "3:04 PM",
         );
-        const parameter = yield* Effect.fromOption(R.get(messages, "parameter"));
+        const parameter = yield* Effect.fromOption(Record.get(messages, "parameter"));
         const at = (when: string) =>
           spaced(parameter({ when }, { locale: "en", bidiIsolation: "none" }));
         assert.strictEqual(at("2006-01-02T15:04:06+10:00"), "3:04 PM");

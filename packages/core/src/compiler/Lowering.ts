@@ -7,12 +7,12 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array";
-import * as Eq from "effect/Equal";
+import * as Array from "effect/Array";
+import * as Equal from "effect/Equal";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { optionalKey } from "../internal/optional";
@@ -149,7 +149,7 @@ const cldrCategories: ReadonlyArray<string> = ["zero", "one", "two", "few", "man
 /** The locale's plural categories for a kind, in CLDR order. */
 const categoriesOf = (locale: string, kind: Plan.Kind): ReadonlyArray<string> => {
   const found = PluralRules.categories(locale, kind === "ordinal" ? "ordinal" : "cardinal");
-  return Arr.filter(cldrCategories, (c) => Arr.contains(found, c));
+  return Array.filter(cldrCategories, (cldrCategory) => Array.contains(found, cldrCategory));
 };
 
 const withCases = (
@@ -164,7 +164,7 @@ const withCases = (
     kind: fields.kind ?? node.kind,
     at: fields.at ?? node.at,
     cases,
-    ...Option.match(otherwise, { onNone: () => ({}), onSome: (o) => ({ otherwise: o }) }),
+    ...Option.match(otherwise, { onNone: () => ({}), onSome: (plan) => ({ otherwise: plan }) }),
   });
 
 /**
@@ -178,25 +178,25 @@ const withCases = (
  */
 export const expandCategories = (node: Plan.Switch, locale: string): Plan.Plan => {
   const otherwise = Option.fromUndefinedOr(node.otherwise);
-  const exact = Arr.filter(node.cases, (c) => !Arr.contains(cldrCategories, c.key));
-  const categories = Arr.getSomes(
-    Arr.map(categoriesOf(locale, node.kind), (category) =>
+  const exact = Array.filter(node.cases, (current) => !Array.contains(cldrCategories, current.key));
+  const categories = Array.getSomes(
+    Array.map(categoriesOf(locale, node.kind), (category) =>
       Option.map(
         Plan.chainOf([
           ...Option.toArray(
             Option.map(
-              Arr.findFirst(node.cases, (c) => c.key === category),
-              (c) => c.plan,
+              Array.findFirst(node.cases, (current) => current.key === category),
+              (current) => current.plan,
             ),
           ),
           ...Option.toArray(otherwise),
         ]),
-        (p) => new Plan.Case({ key: category, plan: p }),
+        (plan) => new Plan.Case({ key: category, plan }),
       ),
     ),
   );
   const byCategory = withCases(node, {}, categories, Option.none());
-  return Arr.isReadonlyArrayNonEmpty(exact)
+  return Array.isReadonlyArrayNonEmpty(exact)
     ? new Plan.Chain({
         plans: [withCases(node, { kind: "exact" }, exact, Option.none()), byCategory],
       })
@@ -213,21 +213,27 @@ const place = (
 ): Plan.Plan =>
   Match.valueTags(plan, {
     Leaf: (leaf): Plan.Plan => leaf,
-    Chain: (c): Plan.Plan =>
-      new Plan.Chain({ plans: Arr.map(c.plans, (p) => place(p, locale, capabilities, depth)) }),
+    Chain: (chain): Plan.Plan =>
+      new Plan.Chain({
+        plans: Array.map(chain.plans, (part) => place(part, locale, capabilities, depth)),
+      }),
     Switch: (node): Plan.Plan => {
       const room = capabilities.maxSelectors === undefined || depth < capabilities.maxSelectors;
-      const placed = (at: Plan.Placement, s: Plan.Switch): Plan.Switch => {
+      const placed = (at: Plan.Placement, state: Plan.Switch): Plan.Switch => {
         const next = at === "resource" ? depth + 1 : depth;
         return withCases(
-          s,
+          state,
           { at },
-          Arr.map(
-            s.cases,
-            (c) => new Plan.Case({ key: c.key, plan: place(c.plan, locale, capabilities, next) }),
+          Array.map(
+            state.cases,
+            (current) =>
+              new Plan.Case({
+                key: current.key,
+                plan: place(current.plan, locale, capabilities, next),
+              }),
           ),
-          Option.map(Option.fromUndefinedOr(s.otherwise), (o) =>
-            place(o, locale, capabilities, next),
+          Option.map(Option.fromUndefinedOr(state.otherwise), (options) =>
+            place(options, locale, capabilities, next),
           ),
         );
       };
@@ -239,16 +245,16 @@ const place = (
       return Match.valueTags(expanded, {
         Chain: (chain): Plan.Plan =>
           new Plan.Chain({
-            plans: Arr.map(chain.plans, (s) =>
-              s instanceof Plan.Switch
+            plans: Array.map(chain.plans, (state) =>
+              state instanceof Plan.Switch
                 ? placed(
-                    s.kind === "exact" && !capabilities.hasExactKeys ? "accessor" : "resource",
-                    s,
+                    state.kind === "exact" && !capabilities.hasExactKeys ? "accessor" : "resource",
+                    state,
                   )
-                : s,
+                : state,
             ),
           }),
-        Switch: (s): Plan.Plan => placed("resource", s),
+        Switch: (state): Plan.Plan => placed("resource", state),
         Leaf: (leaf): Plan.Plan => leaf,
       });
     },
@@ -269,7 +275,7 @@ export const placeSelectors = (
 ): Plan.Plan => place(plan, locale, capabilities, 0);
 
 const isExpression = (part: DataModel.Pattern[number]): part is DataModel.Expression =>
-  !P.isString(part) && part.type === "expression";
+  !Predicate.isString(part) && part.type === "expression";
 
 const functionName = (
   declarations: Pick<DataModel.Message, "declarations">,
@@ -286,10 +292,10 @@ const functionName = (
 
 /** `_0`, `_1`, … skipping names the message already uses. */
 const freshNames = (taken: ReadonlyArray<string>, count: number): ReadonlyArray<string> =>
-  Arr.take(
-    Arr.filter(
-      Arr.map(Arr.range(0, count + taken.length), (i) => `_${i}`),
-      (name) => !Arr.contains(taken, name),
+  Array.take(
+    Array.filter(
+      Array.map(Array.range(0, count + taken.length), (index) => `_${index}`),
+      (name) => !Array.contains(taken, name),
     ),
     count,
   );
@@ -310,26 +316,30 @@ export const preformat = (
   const supported = capabilities.functions;
   if (supported === "all") return [plan, []];
   const unsupported = (expression: DataModel.Expression) =>
-    Option.exists(functionName(message, expression), (name) => !Arr.contains(supported, name));
-  const found = Arr.dedupeWith(
-    Arr.filter(
-      Arr.flatMap(Plan.leaves(plan), (p) => Arr.filter(p, isExpression)),
+    Option.exists(functionName(message, expression), (name) => !Array.contains(supported, name));
+  const found = Array.dedupeWith(
+    Array.filter(
+      Array.flatMap(Plan.leaves(plan), (leaf) => Array.filter(leaf, isExpression)),
       unsupported,
     ),
-    Eq.equals,
+    Equal.equals,
   );
   const names = freshNames(taken, found.length);
-  const pre = Arr.zipWith(names, found, (name, expression) => new Preformat({ name, expression }));
+  const pre = Array.zipWith(
+    names,
+    found,
+    (name, expression) => new Preformat({ name, expression }),
+  );
   const rewritten = Plan.mapLeaves(plan, (pattern) =>
-    Arr.map(pattern, (part) =>
+    Array.map(pattern, (part) =>
       isExpression(part)
         ? Option.match(
-            Arr.findFirst(pre, (p) => Eq.equals(p.expression, part)),
+            Array.findFirst(pre, (value) => Equal.equals(value.expression, part)),
             {
               onNone: () => part,
-              onSome: (p) =>
+              onSome: (value) =>
                 new DataModel.VariableExpression({
-                  arg: new DataModel.VariableRef({ name: p.name }),
+                  arg: new DataModel.VariableRef({ name: value.name }),
                 }),
             },
           )
@@ -347,17 +357,17 @@ export const preformat = (
  */
 export const stripMarkup = (plan: Plan.Plan): Plan.Plan =>
   Plan.mapLeaves(plan, (pattern) =>
-    Arr.filter(pattern, (part) => P.isString(part) || part.type !== "markup"),
+    Array.filter(pattern, (part) => Predicate.isString(part) || part.type !== "markup"),
   );
 
 const accessorSwitches = (plan: Plan.Plan): ReadonlyArray<Plan.Switch> =>
   Match.valueTags(plan, {
     Leaf: () => [],
-    Chain: (c) => Arr.flatMap(c.plans, accessorSwitches),
-    Switch: (s) => [
-      ...(s.at === "accessor" ? [s] : []),
-      ...Arr.flatMap(s.cases, (c) => accessorSwitches(c.plan)),
-      ...(s.otherwise === undefined ? [] : accessorSwitches(s.otherwise)),
+    Chain: (chain) => Array.flatMap(chain.plans, accessorSwitches),
+    Switch: (state) => [
+      ...(state.at === "accessor" ? [state] : []),
+      ...Array.flatMap(state.cases, (current) => accessorSwitches(current.plan)),
+      ...(state.otherwise === undefined ? [] : accessorSwitches(state.otherwise)),
     ],
   });
 
@@ -390,20 +400,21 @@ export const lowerLocale = (
   const model = localized.message;
   const placed = placeSelectors(Plan.fromMessage(model), localized.locale, capabilities);
   const taken = [
-    ...Arr.map(message.params, (p) => p.name),
-    ...Arr.map(model.declarations, (d) => d.name),
+    ...Array.map(message.params, (param) => param.name),
+    ...Array.map(model.declarations, (declaration) => declaration.name),
   ];
   const [formatted, pre] = preformat(placed, model, taken, capabilities);
   const plan = capabilities.markup === "strip" ? stripMarkup(formatted) : formatted;
   const features = capabilities.hasAccessors
     ? []
     : [
-        ...Arr.map(
+        ...Array.map(
           accessorSwitches(plan),
-          (s) => `selection on $${s.selector}${s.function === "" ? "" : ` with :${s.function}`}`,
+          (accessorSwitch) =>
+            `selection on $${accessorSwitch.selector}${accessorSwitch.function === "" ? "" : ` with :${accessorSwitch.function}`}`,
         ),
-        ...Arr.filterMap(pre, (p) =>
-          Option.match(functionName(model, p.expression), {
+        ...Array.filterMap(pre, (part) =>
+          Option.match(functionName(model, part.expression), {
             onNone: () => Result.failVoid,
             onSome: (name) => Result.succeed(`:${name} formatting`),
           }),
@@ -414,8 +425,8 @@ export const lowerLocale = (
     locale: localized.locale,
     ...optionalKey("file", Option.fromUndefinedOr(message.file)),
   };
-  const diagnostics = Arr.getSomes(
-    Arr.map(Arr.dedupe(features), (feature) =>
+  const diagnostics = Array.getSomes(
+    Array.map(Array.dedupe(features), (feature) =>
       report(
         overrides,
         "error",
@@ -447,15 +458,15 @@ export const lowerMessage = (
   target: TargetInfo,
   overrides: Overrides = {},
 ): readonly [Message, ReadonlyArray<Diagnostic>] => {
-  const lowered = R.map(message.locales, (localized) =>
+  const lowered = Record.map(message.locales, (localized) =>
     lowerLocale(message, localized, target, overrides),
   );
   return [
     new Message({
       ...Struct.omit(message, ["locales"]),
-      locales: R.map(lowered, ([l]) => l),
+      locales: Record.map(lowered, ([item]) => item),
     }),
-    Arr.flatMap(R.values(lowered), ([, d]) => d),
+    Array.flatMap(Record.values(lowered), ([, diagnostics]) => diagnostics),
   ];
 };
 

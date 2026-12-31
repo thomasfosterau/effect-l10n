@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
-import * as Arr from "effect/Array";
-import * as Eq from "effect/Equal";
-import * as P from "effect/Predicate";
+import * as Array from "effect/Array";
+import * as Equal from "effect/Equal";
+import * as Predicate from "effect/Predicate";
 import * as Result from "effect/Result";
 import * as DataModel from "../messageformat/DataModel";
 import { parseResult } from "../messageformat/Parser";
@@ -17,7 +17,8 @@ const pseudo = (source: string, locale: PseudoLocale) =>
 const canonical = (source: string) =>
   Result.match(parseResult(source), { onFailure: (error) => error.message, onSuccess: serialize });
 
-const placeholders = (pattern: DataModel.Pattern) => Arr.filter(pattern, P.not(P.isString));
+const placeholders = (pattern: DataModel.Pattern) =>
+  Array.filter(pattern, Predicate.not(Predicate.isString));
 
 /** A message without its literal text: what must survive untouched. */
 const skeleton = (message: DataModel.Message) => {
@@ -26,15 +27,15 @@ const skeleton = (message: DataModel.Message) => {
     : {
         declarations: message.declarations,
         selectors: message.selectors,
-        keys: Arr.map(message.variants, ({ keys }) => keys),
-        patterns: Arr.map(message.variants, ({ value }) => placeholders(value)),
+        keys: Array.map(message.variants, ({ keys }) => keys),
+        patterns: Array.map(message.variants, ({ value }) => placeholders(value)),
       };
 };
 
 describe("pseudoMessage", () => {
   it.prop("changes only literal text", [DataModel.Message, PseudoLocales], ([message, locale]) => {
     const changed = pseudoMessage(message, locale);
-    assert.isTrue(Eq.equals(skeleton(changed), skeleton(message)));
+    assert.isTrue(Equal.equals(skeleton(changed), skeleton(message)));
   });
 
   it("accents, lengthens and brackets en-XA", () => {
@@ -44,7 +45,7 @@ describe("pseudoMessage", () => {
       canonical(".input {$n :integer} .match $n one {{[ÖÖñéé îţééɱ]}} * {{}}"),
     );
     const text = "The quick brown fox jumps over the lazy dog and settles down for the afternoon.";
-    const ratio = Arr.fromIterable(pseudo(text, "en-XA")).length / text.length;
+    const ratio = Array.fromIterable(pseudo(text, "en-XA")).length / text.length;
     assert.isTrue(ratio > 1.2 && ratio < 1.4, `${ratio}`);
   });
 

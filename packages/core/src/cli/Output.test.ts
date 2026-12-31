@@ -1,12 +1,12 @@
 import { Diagnostic, TargetFailed } from "../Diagnostic";
 import { Located, Position } from "../Report";
 import { assert, describe, it } from "@effect/vitest";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as TerminalCapabilities from "effect/cli/TerminalCapabilities";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Str from "effect/String";
+import * as String from "effect/String";
 import * as TestConsole from "effect/testing/TestConsole";
 import * as Output from "./Output";
 
@@ -24,8 +24,10 @@ const located = (severity: "error" | "warning") =>
 
 /** `text` without its SGR escapes. */
 const stripAnsi = (text: string) =>
-  Arr.join(
-    Arr.map(Str.split(text, "\u001B["), (part, i) => (i === 0 ? part : part.replace(/^\d+m/, ""))),
+  Array.join(
+    Array.map(String.split(text, "\u001B["), (part, index) =>
+      index === 0 ? part : part.replace(/^\d+m/, ""),
+    ),
     "",
   );
 
@@ -41,7 +43,7 @@ const withColour = (canColor: boolean) =>
   );
 
 const stderr = Effect.map(TestConsole.errorLines, (lines) =>
-  Arr.join(Arr.map(lines, String), "\n"),
+  Array.join(Array.map(lines, globalThis.String), "\n"),
 );
 
 describe("Output", () => {

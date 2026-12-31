@@ -1,5 +1,5 @@
 import * as Testing from "@thomasfosterau/effect-l10n/compiler/Testing";
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
@@ -28,6 +28,7 @@ const load = Effect.fnUntraced(function* ({ files, options }: Testing.Output<typ
       Object.entries(files).map(([path, text]) => [path, Schema.decodeEffect(File)(text)]),
     ),
   );
+
   return (id: string, locale: string, params: Testing.Params) =>
     Effect.sync(() => {
       const table = texts[`${locale}/${options.namespace}.json`] ?? {};
@@ -50,8 +51,8 @@ const load = Effect.fnUntraced(function* ({ files, options }: Testing.Output<typ
 const findings = (text: string) =>
   Effect.runPromise(
     Effect.map(Testing.project(target, [{ id: "m", locales: { en: text } }]), (project) =>
-      Arr.flatMap(project.messages, (m) =>
-        Arr.map(target.check?.(m, { namespace: "app" }) ?? [], (u) => u.feature),
+      Array.flatMap(project.messages, (m) =>
+        Array.map(target.check?.(m, { namespace: "app" }) ?? [], (u) => u.feature),
       ),
     ),
   );

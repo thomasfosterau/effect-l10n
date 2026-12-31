@@ -6,13 +6,13 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array";
+import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
-import * as R from "effect/Record";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import type * as DataModel from "./DataModel";
 import { DraftFunctions, FunctionRegistry, lookup } from "./FunctionRegistry";
@@ -169,6 +169,7 @@ export class Formatter extends Context.Service<
     Effect.gen(function* () {
       const registry = yield* FunctionRegistry;
       const drafts = yield* DraftFunctions;
+
       const intl = newIntlCache();
       const formatToParts = (message: DataModel.Message, options: FormatOptions) =>
         partsOf(message, options, {
@@ -176,7 +177,7 @@ export class Formatter extends Context.Service<
             locale: options.locale,
             intl,
             bidiIsolation: options.bidiIsolation ?? "default",
-            ...R.getSomes({ timeZone: knownZone(intl, options.timeZone) }),
+            ...Record.getSomes({ timeZone: knownZone(intl, options.timeZone) }),
           },
           lookup: (name) => lookup(registry, name, drafts),
           params: options.params ?? {},
@@ -186,7 +187,7 @@ export class Formatter extends Context.Service<
         formatToParts,
         formatToString: (message, options) => {
           const { value, errors } = formatToParts(message, options);
-          return { value: Arr.join(Arr.map(value, partToString), ""), errors };
+          return { value: Array.join(Array.map(value, partToString), ""), errors };
         },
       };
     }),
@@ -291,14 +292,14 @@ const partsOf = (
   options: FormatOptions,
   environment: Environment,
 ): Formatted<ReadonlyArray<Part>> => {
-  const invalid = Arr.filter(
+  const invalid = Array.filter(
     diagnosticsOf(message),
     (diagnostic) => diagnostic.severity === "error",
   );
-  if (Arr.isArrayNonEmpty(invalid)) {
+  if (Array.isArrayNonEmpty(invalid)) {
     return {
       value: [{ type: "fallback", source: "�" }],
-      errors: Arr.map(invalid, (diagnostic) => diagnostic.reason),
+      errors: Array.map(invalid, (diagnostic) => diagnostic.reason),
     };
   }
   const state = initialState(environment, message.declarations);
@@ -307,8 +308,8 @@ const partsOf = (
       ? Option.none<Direction>()
       : Option.some(options.dir ?? localeDirection(options.locale));
   const pattern = message.type === "message" ? message.pattern : selectPattern(state, message);
-  const value = Arr.flatMap(pattern, (part): ReadonlyArray<Part> => {
-    if (P.isString(part)) return [{ type: "text", value: part }];
+  const value = Array.flatMap(pattern, (part): ReadonlyArray<Part> => {
+    if (Predicate.isString(part)) return [{ type: "text", value: part }];
     return part.type === "markup" ? [markupPart(state, part)] : placeholderParts(state, part, bidi);
   });
   return { value, errors: state.errors };

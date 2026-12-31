@@ -7,12 +7,12 @@ import { type Impl, type Params, run } from "./internal";
 
 /** A message in one locale, with its direction resolved when it was emitted. */
 export const $fixed = <P, M extends string>(
-  l: string,
-  d: "ltr" | "rtl",
+  line: string,
+  digits: "ltr" | "rtl",
   impl: Impl,
-  requested: string = l,
+  requested: string = line,
 ): Message<P, M> => {
-  const at = (s: boolean, params: Params | undefined, options: MessageOptions | undefined) => {
+  const at = (flag: boolean, params: Params | undefined, options: MessageOptions | undefined) => {
     if (options !== undefined && options.locale !== undefined && options.locale !== requested)
       throw new Error(
         "effect-l10n: this build has only the locale " +
@@ -20,7 +20,7 @@ export const $fixed = <P, M extends string>(
           ", not " +
           JSON.stringify(options.locale),
       );
-    return run(impl, l, d, s, params, options);
+    return run(impl, line, digits, flag, params, options);
   };
   const format = (params?: Params, options?: MessageOptions) => at(true, params, options);
   format.parts = (params?: Params, options?: MessageOptions) => at(false, params, options);

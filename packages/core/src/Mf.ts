@@ -6,13 +6,13 @@
  *
  * @since 0.1.0
  */
-import * as Arr from "effect/Array";
-import * as Eq from "effect/Equal";
+import * as Array from "effect/Array";
+import * as Equal from "effect/Equal";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import * as P from "effect/Predicate";
+import * as Predicate from "effect/Predicate";
 import * as Pipeable from "effect/Pipeable";
-import * as R from "effect/Record";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import type * as Types from "effect/Types";
@@ -186,9 +186,9 @@ type Only<C, K extends string> = {
   readonly [X in Exclude<`${Exclude<KnownKeys<C>, symbol>}`, K>]: never;
 };
 
-const isPiece = (part: Part): part is Piece<unknown> => P.isObject(part);
+const isPiece = (part: Part): part is Piece<unknown> => Predicate.isObject(part);
 
-const isVariable = (value: OptionValue): value is AnyVariable => P.isObject(value);
+const isVariable = (value: OptionValue): value is AnyVariable => Predicate.isObject(value);
 
 const nodesOf = (part: Part): ReadonlyArray<Node> =>
   isPiece(part) ? part.nodes : [{ _tag: "Text", text: String(part) }];
@@ -198,8 +198,8 @@ const operand = (value: OptionValue): DataModel.Operand =>
     ? new DataModel.VariableRef({ name: value.name })
     : new DataModel.Literal({ value: String(value) });
 
-const optionsOf = (options: R.ReadonlyRecord<string, OptionValue>): DataModel.Options =>
-  R.map(options, operand);
+const optionsOf = (options: Record.ReadonlyRecord<string, OptionValue>): DataModel.Options =>
+  Record.map(options, operand);
 
 const Unannotated = Schema.Union([Schema.String, Schema.Finite, Schema.Boolean, Schema.BigInt]);
 
@@ -232,7 +232,7 @@ export const call =
     options?: O & Only<O, keyof Options & string>,
   ): Variable<N, Exclude<Operand, undefined>, ExtraOf<ParamsOfAll<O>>> =>
     new VariableImpl(
-      P.isString(target) ? target : target.name,
+      Predicate.isString(target) ? target : target.name,
       Option.some(new DataModel.FunctionRef({ name: fn.name, options: optionsOf(options ?? {}) })),
     );
 
@@ -340,25 +340,29 @@ export const relativeTime = call(IntlFunctions.relativeTime);
  */
 export const concat = <const A extends ReadonlyArray<Part>>(
   ...parts: A
-): Piece<Merge<ParamsOf<A[number]>>> => new PieceImpl(Arr.flatMap(parts, nodesOf));
+): Piece<Merge<ParamsOf<A[number]>>> => new PieceImpl(Array.flatMap(parts, nodesOf));
 
-/**
- * A pattern fragment: `` Mf.t`${count} items` ``. Its parameters are those
- * of every hole.
- *
- * @category patterns
- * @since 0.1.0
- */
-export const t = <const A extends ReadonlyArray<Part>>(
+const template = <const A extends ReadonlyArray<Part>>(
   strings: TemplateStringsArray,
   ...parts: A
 ): Piece<Merge<ParamsOf<A[number]>>> =>
   new PieceImpl(
-    Arr.flatMap(strings, (text, i) => [
+    Array.flatMap(strings, (text, index) => [
       ...nodesOf(text),
-      ...Option.match(Arr.get(parts, i), { onNone: () => [], onSome: nodesOf }),
+      ...Option.match(Array.get(parts, index), { onNone: () => [], onSome: nodesOf }),
     ]),
   );
+
+export {
+  /**
+   * A pattern fragment: `` Mf.t`${count} items` ``. Its parameters are those
+   * of every hole.
+   *
+   * @category patterns
+   * @since 0.1.0
+   */
+  template as t,
+};
 
 /**
  * Markup around a fragment: `{#link href=$url}terms{/link}`.
@@ -368,7 +372,7 @@ export const t = <const A extends ReadonlyArray<Part>>(
  */
 export const markup = <
   const C extends Part,
-  const O extends R.ReadonlyRecord<string, OptionValue> = None,
+  const O extends Record.ReadonlyRecord<string, OptionValue> = None,
 >(
   name: string,
   children: C,
@@ -389,7 +393,7 @@ export const markup = <
  * @category patterns
  * @since 0.1.0
  */
-export const standalone = <const O extends R.ReadonlyRecord<string, OptionValue> = None>(
+export const standalone = <const O extends Record.ReadonlyRecord<string, OptionValue> = None>(
   name: string,
   options?: O,
 ): Piece<Merge<ParamsOfAll<O>>> =>
@@ -430,25 +434,25 @@ const matchOn = (
   target: Target,
   fallback: string,
   extra: DataModel.Options,
-  cases: R.ReadonlyRecord<string, Part>,
+  cases: Record.ReadonlyRecord<string, Part>,
 ): MatchNode => {
-  const entries = R.toEntries(cases);
+  const entries = Record.toEntries(cases);
   // Without `other`, the cases are every key, so the last one can be `*`.
   const last = Option.orElse(
-    Arr.findFirst(entries, ([key]) => key === "other"),
-    () => Arr.last(entries),
+    Array.findFirst(entries, ([key]) => key === "other"),
+    () => Array.last(entries),
   );
-  const base = P.isString(target)
+  const base = Predicate.isString(target)
     ? new DataModel.FunctionRef({ name: fallback })
     : Option.getOrElse(target.annotation, () => new DataModel.FunctionRef({ name: fallback }));
   return {
     _tag: "Match",
-    name: P.isString(target) ? target : target.name,
+    name: Predicate.isString(target) ? target : target.name,
     annotation: new DataModel.FunctionRef({
       name: base.name,
       options: { ...base.options, ...extra },
     }),
-    cases: Arr.filterMap(entries, ([key, part]) =>
+    cases: Array.filterMap(entries, ([key, part]) =>
       Option.exists(last, ([lastKey]) => lastKey === key)
         ? Result.failVoid
         : Result.succeed([key, nodesOf(part)] as const),
@@ -527,7 +531,7 @@ export const select = <const V extends Target, const C extends SelectCases<KeysO
 // over every selected variable, with a variant per combination of keys.
 
 const matchesIn = (nodes: ReadonlyArray<Node>): ReadonlyArray<MatchNode> =>
-  Arr.flatMap(
+  Array.flatMap(
     nodes,
     Match.type<Node>().pipe(
       Match.tagsExhaustive({
@@ -536,7 +540,7 @@ const matchesIn = (nodes: ReadonlyArray<Node>): ReadonlyArray<MatchNode> =>
         Markup: (node) => Option.match(node.children, { onNone: () => [], onSome: matchesIn }),
         Match: (node) => [
           node,
-          ...Arr.flatMap(node.cases, ([, body]) => matchesIn(body)),
+          ...Array.flatMap(node.cases, ([, body]) => matchesIn(body)),
           ...matchesIn(node.other),
         ],
       }),
@@ -551,17 +555,19 @@ interface Selector {
 
 const selectorsOf = (nodes: ReadonlyArray<Node>): ReadonlyArray<Selector> => {
   const matches = matchesIn(nodes);
-  return Arr.map(
-    Arr.dedupeWith(matches, (a, b) => a.name === b.name),
+  return Array.map(
+    Array.dedupeWith(matches, (left, right) => left.name === right.name),
     (first) => {
-      const same = Arr.filter(matches, (m) => m.name === first.name);
-      if (!Arr.every(same, (m) => Eq.equals(m.annotation, first.annotation))) {
+      const same = Array.filter(matches, (match) => match.name === first.name);
+      if (!Array.every(same, (matchNode) => Equal.equals(matchNode.annotation, first.annotation))) {
         throw new ConflictingSelector({ variable: first.name });
       }
       return {
         name: first.name,
         annotation: first.annotation,
-        keys: Arr.dedupe(Arr.flatMap(same, (m) => Arr.map(m.cases, ([key]) => key))),
+        keys: Array.dedupe(
+          Array.flatMap(same, (matchNode) => Array.map(matchNode.cases, ([key]) => key)),
+        ),
       };
     },
   );
@@ -571,10 +577,10 @@ type Element = DataModel.Pattern[number];
 
 const render = (
   nodes: ReadonlyArray<Node>,
-  choice: R.ReadonlyRecord<string, string>,
-  inputs: R.ReadonlyRecord<string, DataModel.FunctionRef>,
+  choice: Record.ReadonlyRecord<string, string>,
+  inputs: Record.ReadonlyRecord<string, DataModel.FunctionRef>,
 ): ReadonlyArray<Element> =>
-  Arr.flatMap(
+  Array.flatMap(
     nodes,
     Match.type<Node>().pipe(
       Match.tagsExhaustive({
@@ -584,7 +590,8 @@ const render = (
           // A placeholder formatted as its `.input` declares reads it bare.
           const own = Option.filter(
             node.annotation,
-            (fn) => !Option.exists(R.get(inputs, node.name), (input) => Eq.equals(input, fn)),
+            (fn) =>
+              !Option.exists(Record.get(inputs, node.name), (input) => Equal.equals(input, fn)),
           );
           return [
             Option.match(own, {
@@ -608,7 +615,7 @@ const render = (
           render(
             Option.getOrElse(
               Option.map(
-                Arr.findFirst(node.cases, ([key]) => key === choice[node.name]),
+                Array.findFirst(node.cases, ([key]) => key === choice[node.name]),
                 ([, body]) => body,
               ),
               () => node.other,
@@ -622,27 +629,27 @@ const render = (
 
 /** Joins adjacent text and drops empty text, which the data model forbids. */
 const normalise = (elements: ReadonlyArray<Element>): DataModel.Pattern =>
-  Arr.reduce(elements, Arr.empty<Element>(), (out, element) => {
-    if (!P.isString(element)) return [...out, element];
+  Array.reduce(elements, Array.empty<Element>(), (out, element) => {
+    if (!Predicate.isString(element)) return [...out, element];
     if (element === "") return out;
-    return Option.match(Option.filter(Arr.last(out), P.isString), {
+    return Option.match(Option.filter(Array.last(out), Predicate.isString), {
       onNone: () => [...out, element],
-      onSome: (last) => [...Arr.dropRight(out, 1), last + element],
+      onSome: (last) => [...Array.dropRight(out, 1), last + element],
     });
   });
 
 /** A selector's keys, then the catch-all (none). */
-const keysOf = (selector: Selector): Arr.NonEmptyReadonlyArray<Option.Option<string>> =>
-  Arr.append(Arr.map(selector.keys, Option.some), Option.none());
+const keysOf = (selector: Selector): Array.NonEmptyReadonlyArray<Option.Option<string>> =>
+  Array.append(Array.map(selector.keys, Option.some), Option.none());
 
 const combinations = (
-  selectors: Arr.NonEmptyReadonlyArray<Selector>,
-): Arr.NonEmptyReadonlyArray<Arr.NonEmptyReadonlyArray<Option.Option<string>>> =>
-  Arr.reduce(
-    Arr.tailNonEmpty(selectors),
-    Arr.map(keysOf(Arr.headNonEmpty(selectors)), Arr.of),
+  selectors: Array.NonEmptyReadonlyArray<Selector>,
+): Array.NonEmptyReadonlyArray<Array.NonEmptyReadonlyArray<Option.Option<string>>> =>
+  Array.reduce(
+    Array.tailNonEmpty(selectors),
+    Array.map(keysOf(Array.headNonEmpty(selectors)), Array.of),
     (acc, selector) =>
-      Arr.flatMap(acc, (combo) => Arr.map(keysOf(selector), (key) => Arr.append(combo, key))),
+      Array.flatMap(acc, (combo) => Array.map(keysOf(selector), (key) => Array.append(combo, key))),
   );
 
 const keyOf = (key: Option.Option<string>): DataModel.Key =>
@@ -660,28 +667,35 @@ const keyOf = (key: Option.Option<string>): DataModel.Key =>
  */
 export const toModel = (self: Piece<unknown>): DataModel.Message => {
   const selectors = selectorsOf(self.nodes);
-  if (!Arr.isReadonlyArrayNonEmpty(selectors)) {
+  if (!Array.isReadonlyArrayNonEmpty(selectors)) {
     return new DataModel.PatternMessage({ pattern: normalise(render(self.nodes, {}, {})) });
   }
-  const inputs = R.fromEntries(Arr.map(selectors, (s) => [s.name, s.annotation] as const));
+  const inputs = Record.fromEntries(
+    Array.map(selectors, (selector) => [selector.name, selector.annotation] as const),
+  );
   return new DataModel.SelectMessage({
-    declarations: Arr.map(
+    declarations: Array.map(
       selectors,
-      (s) =>
+      (selector) =>
         new DataModel.InputDeclaration({
           value: new DataModel.VariableExpression({
-            arg: new DataModel.VariableRef({ name: s.name }),
-            function: s.annotation,
+            arg: new DataModel.VariableRef({ name: selector.name }),
+            function: selector.annotation,
           }),
         }),
     ),
-    selectors: Arr.map(selectors, (s) => new DataModel.VariableRef({ name: s.name })),
-    variants: Arr.map(combinations(selectors), (combo) => {
-      const choice = R.getSomes(
-        R.fromEntries(Arr.zipWith(selectors, combo, (s, key) => [s.name, key] as const)),
+    selectors: Array.map(
+      selectors,
+      (selector) => new DataModel.VariableRef({ name: selector.name }),
+    ),
+    variants: Array.map(combinations(selectors), (combo) => {
+      const choice = Record.getSomes(
+        Record.fromEntries(
+          Array.zipWith(selectors, combo, (selector, key) => [selector.name, key] as const),
+        ),
       );
       return new DataModel.Variant({
-        keys: Arr.map(combo, keyOf),
+        keys: Array.map(combo, keyOf),
         value: normalise(render(self.nodes, choice, inputs)),
       });
     }),
@@ -714,4 +728,4 @@ export const toMessage = <A>(self: Piece<A>): Typed<A> =>
 export const message = <const A extends ReadonlyArray<Part>>(
   strings: TemplateStringsArray,
   ...parts: A
-): Typed<Merge<ParamsOf<A[number]>>> => toMessage(t(strings, ...parts));
+): Typed<Merge<ParamsOf<A[number]>>> => toMessage(template(strings, ...parts));

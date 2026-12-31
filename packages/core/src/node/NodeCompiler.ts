@@ -68,6 +68,7 @@ export const compile = (options: Options = {}): Promise<CompileResult> => {
         const compiler = yield* Compiler;
         const result = yield* compiler.build;
         const located = yield* compiler.locate(result);
+
         return { ok: result.ok, result, report: Report.text(located) };
       }),
     )
