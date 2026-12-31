@@ -1,0 +1,352 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "effect-l10n messages",
+  "scopeName": "effect-l10n.injection",
+  "injectionSelector": "L:source -comment -string -meta.message.effect-l10n",
+  "patterns": [
+    {
+      "include": "#make"
+    },
+    {
+      "include": "#translation"
+    }
+  ],
+  "repository": {
+    "make": {
+      "name": "meta.message.effect-l10n",
+      "begin": "\\b(Message)\\s*(\\.)\\s*(make)\\s*(\\()",
+      "beginCaptures": {
+        "1": {
+          "name": "variable.other.object.ts"
+        },
+        "2": {
+          "name": "punctuation.accessor.ts"
+        },
+        "3": {
+          "name": "entity.name.function.ts"
+        },
+        "4": {
+          "name": "meta.brace.round.ts"
+        }
+      },
+      "end": "\\)",
+      "patterns": [
+        {
+          "begin": "(?<=\\()(?=\\s*([\\\"'`/]|$))",
+          "end": "(?<=[\\\"'`])|(?=[^\\s\\\"'`/])",
+          "patterns": [
+            {
+              "include": "source.ts#comment"
+            },
+            {
+              "include": "#literal"
+            }
+          ]
+        },
+        {
+          "include": "source.ts#expression"
+        },
+        {
+          "match": ",",
+          "name": "punctuation.separator.comma.ts"
+        }
+      ],
+      "endCaptures": {
+        "0": {
+          "name": "meta.brace.round.ts"
+        }
+      }
+    },
+    "translation": {
+      "name": "meta.message.effect-l10n",
+      "begin": "\\b(Translation)\\s*(\\.)\\s*(make|partial)\\s*(\\()",
+      "beginCaptures": {
+        "1": {
+          "name": "variable.other.object.ts"
+        },
+        "2": {
+          "name": "punctuation.accessor.ts"
+        },
+        "3": {
+          "name": "entity.name.function.ts"
+        },
+        "4": {
+          "name": "meta.brace.round.ts"
+        }
+      },
+      "end": "\\)",
+      "endCaptures": {
+        "0": {
+          "name": "meta.brace.round.ts"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#messages"
+        },
+        {
+          "include": "source.ts#expression"
+        },
+        {
+          "match": ",",
+          "name": "punctuation.separator.comma.ts"
+        }
+      ]
+    },
+    "messages": {
+      "begin": "\\{",
+      "end": "\\}",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.block.ts"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.block.ts"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#entry"
+        },
+        {
+          "match": "[\\p{L}_$][\\p{L}\\p{N}_$]*(?=\\s*:)",
+          "name": "meta.object-literal.key.ts"
+        },
+        {
+          "include": "source.ts#expression"
+        },
+        {
+          "match": ",",
+          "name": "punctuation.separator.comma.ts"
+        }
+      ]
+    },
+    "entry": {
+      "begin": ":",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.separator.key-value.ts"
+        }
+      },
+      "end": "(?<=[\\\"'`])|(?=[^\\s\\\"'`/])",
+      "patterns": [
+        {
+          "include": "source.ts#comment"
+        },
+        {
+          "include": "#literal"
+        }
+      ]
+    },
+    "literal": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.messageformat.effect-l10n",
+          "begin": "\"",
+          "end": "\"|$",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.begin.ts"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.end.ts"
+            }
+          },
+          "contentName": "meta.text.messageformat",
+          "patterns": [
+            {
+              "include": "#message"
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.single.messageformat.effect-l10n",
+          "begin": "'",
+          "end": "'|$",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.begin.ts"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.end.ts"
+            }
+          },
+          "contentName": "meta.text.messageformat",
+          "patterns": [
+            {
+              "include": "#message"
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.template.messageformat.effect-l10n",
+          "begin": "`",
+          "end": "`",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.begin.ts"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.end.ts"
+            }
+          },
+          "contentName": "meta.text.messageformat",
+          "patterns": [
+            {
+              "include": "#message"
+            }
+          ]
+        }
+      ]
+    },
+    "message": {
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#declaration"
+        },
+        {
+          "include": "#pattern"
+        },
+        {
+          "include": "#placeholder"
+        },
+        {
+          "include": "#key"
+        }
+      ]
+    },
+    "escape": {
+      "match": "\\\\(\\\\[\\\\{|}]|u\\{[0-9A-Fa-f]+\\}|u[0-9A-Fa-f]{4}|x[0-9A-Fa-f]{2}|.)",
+      "name": "constant.character.escape.messageformat"
+    },
+    "declaration": {
+      "match": "(?<=^|[\\\"'`\\s}]|\\\\n|\\\\t)\\.(input|local|match)\\b",
+      "name": "keyword.control.messageformat"
+    },
+    "pattern": {
+      "begin": "\\{\\{",
+      "end": "\\}\\}|(?=[\\\"`])",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.block.begin.messageformat"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.messageformat"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#placeholder"
+        }
+      ]
+    },
+    "placeholder": {
+      "begin": "\\{",
+      "end": "\\}|(?=[\\\"'`])",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.begin.messageformat"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.end.messageformat"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escape"
+        },
+        {
+          "include": "#variable"
+        },
+        {
+          "include": "#function"
+        },
+        {
+          "include": "#markup"
+        },
+        {
+          "include": "#attribute"
+        },
+        {
+          "include": "#option"
+        },
+        {
+          "include": "#quoted"
+        },
+        {
+          "include": "#number"
+        }
+      ]
+    },
+    "variable": {
+      "match": "\\$[\\p{L}_][\\p{L}\\p{N}_.\\-:]*?(?=[\\s}=:\\\"'`\\\\]|$)",
+      "name": "variable.parameter.messageformat"
+    },
+    "function": {
+      "match": ":[\\p{L}_][\\p{L}\\p{N}_.\\-:]*",
+      "name": "entity.name.function.messageformat"
+    },
+    "markup": {
+      "match": "(?<=\\{)\\s*([#/])([\\p{L}_][\\p{L}\\p{N}_.\\-:]*)|/(?=\\})",
+      "name": "entity.name.tag.messageformat"
+    },
+    "attribute": {
+      "match": "@[\\p{L}_][\\p{L}\\p{N}_.\\-:]*",
+      "name": "entity.other.attribute-name.messageformat"
+    },
+    "option": {
+      "match": "([\\p{L}_][\\p{L}\\p{N}_.\\-:]*)\\s*(=)",
+      "captures": {
+        "1": {
+          "name": "entity.other.attribute-name.messageformat"
+        },
+        "2": {
+          "name": "keyword.operator.assignment.messageformat"
+        }
+      }
+    },
+    "quoted": {
+      "begin": "\\|",
+      "end": "\\||(?=[\\\"`])",
+      "name": "string.quoted.other.messageformat",
+      "patterns": [
+        {
+          "include": "#escape"
+        }
+      ]
+    },
+    "number": {
+      "match": "-?\\b\\d+(\\.\\d+)?\\b",
+      "name": "constant.numeric.messageformat"
+    },
+    "key": {
+      "patterns": [
+        {
+          "include": "#variable"
+        },
+        {
+          "match": "(?<!\\S)\\*(?=\\s)|(?<=\\\\n)\\*(?=\\s)",
+          "name": "keyword.operator.wildcard.messageformat"
+        }
+      ]
+    }
+  }
+}
