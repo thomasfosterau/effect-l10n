@@ -16,6 +16,7 @@ import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as SchemaIssue from "effect/SchemaIssue";
 import { Code, type Overrides, Severity } from "./Diagnostic";
+import type { Format } from "./Exchange";
 import { PseudoLocale } from "./internal/pseudo";
 import { Locale } from "./Locale";
 import type { MessageFunction } from "./messageformat/MessageFunction";
@@ -72,6 +73,12 @@ const isFunction = (input: unknown): input is MessageFunction =>
 
 const isTranslator = (input: unknown): input is TranslatorService =>
   Predicate.isObject(input) && Predicate.isFunction(input["translate"]);
+
+const isFormat = (input: unknown): input is Format =>
+  Predicate.isObject(input) &&
+  Array.isArray(input["extensions"]) &&
+  Predicate.isFunction(input["write"]) &&
+  Predicate.isFunction(input["read"]);
 
 const isCode = Schema.is(Code);
 
@@ -151,7 +158,7 @@ export type Instructions = typeof Instructions.Type;
 
 /**
  * The config schema. Decoding canonicalises locales and fills defaults:
- * no layers, variants, code to look for unused messages in, fallbacks, pseudo-locales, functions, targets, required
+ * no layers, variants, code to look for unused messages in, fallbacks, pseudo-locales, exchange formats, functions, targets, required
  * review or severity overrides, JSON translations in `translations/`, and output in `generated/l10n/`, one
  * directory per target.
  *
@@ -195,6 +202,13 @@ export const Config = Schema.Struct({
     ),
     Schema.annotateKey({
       description: "Where the translations are; JSON files in `translations/` without it",
+    }),
+  ),
+  exchange: Schema.Array(Schema.declare(isFormat, { expected: "an exchange Format" })).pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed([])),
+    Schema.annotateKey({
+      description:
+        "The file formats `export` and `import` use beside flat JSON, such as `Xliff.xliff2()`",
     }),
   ),
   functions: Schema.Array(Schema.declare(isFunction, { expected: "a MessageFunction" })).pipe(
@@ -381,6 +395,11 @@ export interface Input<L extends string, Y extends string = never> {
   readonly catalogs: readonly [string, ...Array<string>];
   readonly outDir?: string;
   readonly translations?: typeof Translations.Encoded;
+  /**
+   * The file formats `export` and `import` use for translation tools, beside
+   * flat JSON; the extension of the files' path chooses one.
+   */
+  readonly exchange?: ReadonlyArray<Format>;
   readonly functions?: ReadonlyArray<MessageFunction>;
   readonly targets?: ReadonlyArray<Target>;
   /**

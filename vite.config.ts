@@ -38,6 +38,7 @@ export default defineConfig({
           "@thomasfosterau/effect-l10n-svelte#check",
           "@thomasfosterau/effect-l10n-vite#check",
           "@thomasfosterau/effect-l10n-unplugin#check",
+          "@thomasfosterau/effect-l10n-interchange#check",
           "@thomasfosterau/effect-l10n-docs#check",
         ],
         cache: { input: cacheInputs, output: [] },

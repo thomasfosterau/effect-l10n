@@ -1,0 +1,66 @@
+{
+  "name": "@thomasfosterau/effect-l10n-interchange",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The effect-l10n exchange formats that need a parser of their own: XLIFF 2, for translation tools",
+  "keywords": [
+    "effect",
+    "i18n",
+    "l10n",
+    "messageformat",
+    "translation",
+    "xliff",
+    "xliff2"
+  ],
+  "homepage": "https://github.com/thomasfosterau/effect-l10n/tree/trunk/packages/interchange#readme",
+  "bugs": {
+    "url": "https://github.com/thomasfosterau/effect-l10n/issues"
+  },
+  "license": "MIT",
+  "author": "Thomas Foster <me@thomasfoster.au>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thomasfosterau/effect-l10n.git",
+    "directory": "packages/interchange"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE.md"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./Xliff": {
+      "types": "./dist/Xliff.d.ts",
+      "default": "./dist/Xliff.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@thomasfosterau/effect-l10n": "workspace:*",
+    "@thomasfosterau/effect-parse": "catalog:",
+    "@thomasfosterau/effect-xml": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/language-service": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@thomasfosterau/effect-l10n-testing": "workspace:*",
+    "@types/node": "catalog:",
+    "effect": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "peerDependencies": {
+    "effect": "catalog:platform-node-peers"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

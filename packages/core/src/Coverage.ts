@@ -4,16 +4,14 @@
  * @since 0.3.0
  */
 import * as Array from "effect/Array";
-import * as HashSet from "effect/HashSet";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Record from "effect/Record";
-import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import { Reason } from "./Diagnostic";
-import { chainsOf, partialOf, sourcesOf } from "./internal/projectSources";
+import { partialOf, sourcesOf } from "./internal/projectSources";
+import { staleIn } from "./internal/stale";
 import type { Project } from "./Project";
-import { index, resolve, validateAll } from "./Translation";
+import { index, resolve } from "./Translation";
 
 /**
  * What a locale shows for the project's translatable messages, each counted
@@ -46,8 +44,6 @@ export class Coverage extends Schema.Class<Coverage, { readonly brand: unique sy
   }
 }
 
-const keyOf = (locale: string, messageId: string) => `${locale}\u0000${messageId}`;
-
 /**
  * The coverage of each locale the project serves besides the source, or of
  * `locales`. It doesn't depend on the severities the project gives findings.
@@ -65,20 +61,7 @@ export const make = (
   const indexed = index(project.translations);
   const served = Record.toEntries(project.fallbacks);
   const partial = partialOf(project);
-  const found = validateAll(sources, project.translations, {
-    sourceLocale: project.sourceLocale,
-    chains: chainsOf(project),
-    partial,
-  });
-  const stale = HashSet.fromIterable(
-    Array.filterMap(found, (diagnostic) =>
-      Reason.guards.StaleTranslation(diagnostic.reason) &&
-      diagnostic.locale !== undefined &&
-      diagnostic.messageId !== undefined
-        ? Result.succeed(keyOf(diagnostic.locale, diagnostic.messageId))
-        : Result.failVoid,
-    ),
-  );
+  const isStale = staleIn(project, sources);
   const covered = Array.filter(
     served,
     ([locale]) => locale !== project.sourceLocale && Array.contains(locales, locale),
@@ -93,8 +76,7 @@ export const make = (
         onSome: (translation) =>
           Match.value(translation.state).pipe(
             Match.when(
-              (state) =>
-                state === "stale" || HashSet.has(stale, keyOf(translation.locale, source.id)),
+              () => isStale(translation.locale, source.id),
               () => "stale" as const,
             ),
             Match.when("new", () => "new" as const),

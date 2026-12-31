@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:2.0" xmlns:mda="urn:oasis:names:tc:xliff:metadata:2.0" version="2.0" srcLang="en" trgLang="de">
+  <file id="messages">
+    <unit id="home.greeting" name="home.greeting" canResegment="no">
+      <mda:metadata>
+        <mda:metaGroup category="effect-l10n">
+          <mda:meta type="source">Hello, {$name}! {#b}Read {$count :integer} more{/b}</mda:meta>
+          <mda:meta type="structure"/>
+          <mda:meta type="stale">yes</mda:meta>
+        </mda:metaGroup>
+      </mda:metadata>
+      <notes>
+        <note category="description">On the home page</note>
+        <note category="context">Friendly &lt;not&gt; formal &amp; short</note>
+      </notes>
+      <originalData>
+        <data id="d1">{$name}</data>
+        <data id="d2">{#b}</data>
+        <data id="d3">{/b}</data>
+        <data id="d4">{$count :integer}</data>
+      </originalData>
+      <segment id="other" state="final">
+        <source xml:space="preserve">Hello, <ph id="1" dataRef="d1" disp="{$name}"/>! <pc id="2" dataRefStart="d2" dataRefEnd="d3" dispStart="{#b}" dispEnd="{/b}">Read <ph id="3" dataRef="d4" disp="{$count}"/> more</pc></source>
+        <target xml:space="preserve"><pc id="2" dataRefStart="d2" dataRefEnd="d3" dispStart="{#b}" dispEnd="{/b}"><ph id="3" dataRef="d4" disp="{$count}"/> weitere lesen</pc>, <ph id="1" dataRef="d1" disp="{$name}"/>!</target>
+      </segment>
+    </unit>
+  </file>
+</xliff>

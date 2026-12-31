@@ -35,6 +35,7 @@ import * as Coverage from "../Coverage";
 import * as Project from "../Project";
 import * as Report from "../Report";
 import * as Translator from "../Translator";
+import * as Documents from "./Documents";
 import * as Flat from "./Flat";
 import * as Init from "./Init";
 import * as Migrate from "./Migrate";
@@ -799,19 +800,26 @@ const exportFlat = Command.make(
   { files: flatFiles },
   Effect.fn("Cli.export")(function* ({ files }) {
     const { cwd, config, project } = yield* loadProject();
-    const written = yield* Flat.write(cwd, config, project, files);
+    const written = yield* Option.match(yield* Documents.formatOf(config, files), {
+      onNone: () => Flat.write(cwd, config, project, files),
+      onSome: (format) => Documents.write(cwd, config, project, format, files),
+    });
     yield* Effect.logInfo(
       `Exported ${count(written.messages, "message")} and ${count(written.translations, "translation")}, ${count(written.files.length, "file")} written.`,
     );
   }),
 ).pipe(
   Command.withDescription(
-    "Write each locale's texts as flat JSON, message ID to text, for translation tools",
+    "Write each locale's texts for translation tools: in the config's exchange format for the files' extension, or as flat JSON, message ID to text",
   ),
   Command.withExamples([
     {
       command: "effect-l10n export 'flat/{locale}.json'",
       description: "Write flat/en.json, flat/de.json and so on",
+    },
+    {
+      command: "effect-l10n export 'xliff/{locale}.xlf'",
+      description: "Write XLIFF, with `xliff2()` in the config's `exchange`",
     },
   ]),
 );
@@ -821,7 +829,9 @@ const importFlat = Command.make(
   {
     files: flatFiles,
     state: Flag.Literals("state", ["new", "translated", "reviewed", "final"]).pipe(
-      Flag.withDescription("What new and changed translations become (default: translated)"),
+      Flag.withDescription(
+        "What new and changed translations become, unless the file says (default: translated)",
+      ),
       Flag.withDefault("translated"),
     ),
     dryRun: Flag.Boolean("dry-run").pipe(
@@ -831,7 +841,10 @@ const importFlat = Command.make(
   },
   Effect.fn("Cli.import")(function* ({ files, state, dryRun }) {
     const { flags, cwd, config, project, dir } = yield* loadProject();
-    const found = yield* Flat.read(cwd, config, project, { files, state });
+    const found = yield* Option.match(yield* Documents.formatOf(config, files), {
+      onNone: () => Flat.read(cwd, config, project, { files, state }),
+      onSome: (format) => Documents.read(cwd, config, project, format, { files, state }),
+    });
     const written = dryRun ? [] : yield* Translator.save(found.translations, dir);
     yield* logNotes(found.notes);
     yield* Output.print(flags.format, yield* Report.locateAll(project, found.diagnostics, cwd));
@@ -847,7 +860,7 @@ const importFlat = Command.make(
   }),
 ).pipe(
   Command.withDescription(
-    "Read translations back from flat JSON files, keeping those whose text hasn't changed as they are",
+    "Read translations back from the files `export` wrote, keeping those that haven't changed as they are",
   ),
   Command.withExamples([
     {

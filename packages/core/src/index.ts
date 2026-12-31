@@ -27,6 +27,11 @@ export * as Coverage from "./Coverage";
 export * as Diagnostic from "./Diagnostic";
 
 /**
+ * @since 0.3.0
+ */
+export * as Exchange from "./Exchange";
+
+/**
  * @since 0.1.0
  */
 export * as Locale from "./Locale";

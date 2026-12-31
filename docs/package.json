@@ -9,6 +9,7 @@
     "@thomasfosterau/effect-l10n": "workspace:*",
     "@thomasfosterau/effect-l10n-android": "workspace:*",
     "@thomasfosterau/effect-l10n-apple": "workspace:*",
+    "@thomasfosterau/effect-l10n-interchange": "workspace:*",
     "@thomasfosterau/effect-l10n-svelte": "workspace:*",
     "@thomasfosterau/effect-l10n-unplugin": "workspace:*",
     "@thomasfosterau/effect-l10n-vite": "workspace:*",

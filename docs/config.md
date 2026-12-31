@@ -20,6 +20,7 @@ What `effect-l10n.config.ts` holds. `defineConfig` types it as you write it, and
 | `translations.format` | `"json" \| "xliff2"` | required | The translation files' format; `xliff2` isn't read yet |
 | `translations.dir` | `string` | required | The directory they are in, relative to the config |
 | `translations.modules` | `boolean` | `false` | Whether to load TypeScript translation modules too, which runs them |
+| `exchange` | `Array<exchange Format>` | `[]` | The file formats `export` and `import` use beside flat JSON, such as `Xliff.xliff2()` |
 | `functions` | `Array<MessageFunction>` | `[]` | The project's own MessageFormat functions |
 | `targets` | `Array<target>` | `[]` | What to compile the messages to, such as `web({ … })` |
 | `usedIn` | `Array<string>` | `[]` | Globs of the app's own code, for `validate` to find unused messages |
