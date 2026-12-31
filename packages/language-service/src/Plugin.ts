@@ -7,75 +7,22 @@
  * @since 0.3.0
  */
 import * as Array from "effect/Array";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 import * as ManagedRuntime from "effect/ManagedRuntime";
 import * as Option from "effect/Option";
-import * as Schema from "effect/Schema";
-import { Formatter } from "@thomasfosterau/effect-l10n/messageformat/Formatter";
-import {
-  DraftFunctions,
-  FunctionRegistry,
-} from "@thomasfosterau/effect-l10n/messageformat/FunctionRegistry";
 import type ts from "typescript";
 import { completions } from "./internal/completions";
-import {
-  embedded,
-  messageAt,
-  offsetOf,
-  positionOf,
-  type Embedded,
-  type TypeScript,
-} from "./internal/embedded";
-import { findings, valid } from "./internal/findings";
-import { preview, type Row } from "./internal/preview";
-
-/** The plugin's options, beside its `name` in `compilerOptions.plugins`. */
-const Options = Schema.Struct({
-  /** The locale `Message.make` text is in, whose plural rules its variants are checked against. */
-  sourceLocale: Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed("en"))),
-  /** The locales a source message is previewed in; `sourceLocale` alone by default. */
-  locales: Schema.optionalKey(Schema.Array(Schema.String)),
-  /** The names of the project's own functions, which would otherwise be reported as unknown. */
-  functions: Schema.Array(Schema.String).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
-});
-
-type Options = typeof Options.Type;
-
-const defaults: Options = { sourceLocale: "en", functions: [] };
-
-const decodeOptions = Schema.decodeUnknownOption(Options);
-
-const services = Effect.all(
-  { formatter: Formatter, registry: FunctionRegistry },
-  { concurrency: 1 },
-);
-
-// Draft functions are on because every target takes them.
-const layer = Formatter.layer.pipe(
-  Layer.provideMerge(FunctionRegistry.layer),
-  Layer.provide(Layer.succeed(DraftFunctions, true)),
-);
+import { embedded, messageAt, offsetOf, positionOf, type Embedded } from "./internal/embedded";
+import { marks } from "./internal/marks";
+import { decodeOptions, defaults, type Options } from "./internal/options";
+import { hover } from "./internal/hover";
+import { layer, services, type Services } from "./internal/services";
 
 /** TypeScript numbers its diagnostics; ours have names, so they share one. */
 const code = 10_646;
 
-const table = (locale: string, rows: ReadonlyArray<Row>): string => {
-  const width = Math.max(...Array.map(rows, ({ keys }) => keys.length), 0);
-  return Array.join(
-    Array.map(
-      rows,
-      ({ keys, text }) => `${locale}  ${width === 0 ? "" : `${keys.padEnd(width)}  `}${text}`,
-    ),
-    "\n",
-  );
-};
-
-type Services = Effect.Success<typeof services>;
-
 /** The message texts in a file. */
 const messagesOf = (
-  typescript: TypeScript,
+  typescript: typeof ts,
   service: ts.LanguageService,
   fileName: string,
 ): ReadonlyArray<Embedded> =>
@@ -85,64 +32,47 @@ const messagesOf = (
   });
 
 const diagnosticsOf = (
-  typescript: TypeScript,
+  typescript: typeof ts,
   service: ts.LanguageService,
   fileName: string,
   options: Options,
   functions: Services["registry"]["functions"],
 ): ReadonlyArray<ts.Diagnostic> => {
   const file = service.getProgram()?.getSourceFile(fileName);
-  return Array.flatMap(messagesOf(typescript, service, fileName), (message) =>
-    Array.map(
-      findings(message.text, {
-        locale: Option.getOrElse(message.locale, () => options.sourceLocale),
-        functions,
-        custom: options.functions,
-      }),
-      (finding) => {
-        const start = positionOf(message, finding.start);
-        return {
-          category:
-            finding.severity === "error"
-              ? typescript.DiagnosticCategory.Error
-              : typescript.DiagnosticCategory.Warning,
-          code,
-          file,
-          start,
-          // At the end of the text, the closing quote is marked.
-          length: Math.max(positionOf(message, finding.end) - start, 1),
-          messageText: `${finding.message} (${finding.code})`,
-          source: "effect-l10n",
-        };
-      },
-    ),
+  return Array.map(
+    marks(messagesOf(typescript, service, fileName), options, functions),
+    (mark) => ({
+      category:
+        mark.severity === "error"
+          ? typescript.DiagnosticCategory.Error
+          : typescript.DiagnosticCategory.Warning,
+      code,
+      file,
+      start: mark.start,
+      length: mark.end - mark.start,
+      messageText: `${mark.message} (${mark.code})`,
+      source: "effect-l10n",
+    }),
   );
 };
 
 const quickInfoOf = (
-  typescript: TypeScript,
+  typescript: typeof ts,
   message: Embedded,
   options: Options,
   formatter: Services["formatter"],
 ): Option.Option<ts.QuickInfo> =>
-  Option.map(valid(message.text), (model) => {
-    const locales = Option.match(message.locale, {
-      onNone: () => options.locales ?? [options.sourceLocale],
-      onSome: Array.of,
-    });
-    const rows = Array.map(locales, (locale) => table(locale, preview(formatter, model, locale)));
-    return {
-      kind: typescript.ScriptElementKind.string,
-      kindModifiers: "",
-      textSpan: { start: message.start, length: message.end - message.start },
-      displayParts: [],
-      // Editors read documentation as Markdown.
-      documentation: [{ kind: "text", text: `\`\`\`text\n${Array.join(rows, "\n")}\n\`\`\`` }],
-    };
-  });
+  Option.map(hover(message, options, formatter), (text) => ({
+    kind: typescript.ScriptElementKind.string,
+    kindModifiers: "",
+    textSpan: { start: message.start, length: message.end - message.start },
+    displayParts: [],
+    // Editors read documentation as Markdown.
+    documentation: [{ kind: "text", text }],
+  }));
 
 const completionsOf = (
-  typescript: TypeScript,
+  typescript: typeof ts,
   message: Embedded,
   position: number,
   options: Options,
@@ -180,7 +110,7 @@ const completionsOf = (
  * @category constructors
  * @since 0.3.0
  */
-export const init = (modules: { readonly typescript: TypeScript }): ts.server.PluginModule => {
+export const init = (modules: { readonly typescript: typeof ts }): ts.server.PluginModule => {
   const { typescript } = modules;
   const { formatter, registry } = ManagedRuntime.make(layer).runSync(services);
   return {

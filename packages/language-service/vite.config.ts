@@ -2,8 +2,8 @@ import { mergeConfig } from "vite-plus";
 import { packageConfig } from "../../vite.package";
 
 export default mergeConfig(
-  // The end-to-end tests load the plugin into a tsserver, from `dist/`.
-  packageConfig({ Plugin: "src/Plugin.ts" }, { testsUseBuild: true }),
+  // The end-to-end tests start tsserver with the plugin, and the language server, from `dist/`.
+  packageConfig({ Plugin: "src/Plugin.ts", bin: "src/bin.ts" }, { testsUseBuild: true }),
   {
     run: {
       tasks: {
