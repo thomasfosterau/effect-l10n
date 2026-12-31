@@ -112,6 +112,10 @@
       {
         "name": "interchange-formats",
         "patterns": ["packages/interchange/**"]
+      },
+      {
+        "name": "language-service",
+        "patterns": ["packages/language-service/**"]
       }
     ],
     "rules": [
@@ -178,6 +182,10 @@
       {
         "from": "interchange-formats",
         "allow": ["messageformat", "core", "testing"]
+      },
+      {
+        "from": "language-service",
+        "allow": ["messageformat"]
       }
     ],
     "coverage": {

@@ -164,6 +164,7 @@ packages/android/.e2e/
 # The Vite plugin tests' scratch projects
 packages/vite/.e2e/
 packages/unplugin/.e2e/
+packages/language-service/.e2e/
 
 # The documentation site's type-checked samples
 docs/.samples/

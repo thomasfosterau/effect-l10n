@@ -39,6 +39,7 @@ export default defineConfig({
           "@thomasfosterau/effect-l10n-vite#check",
           "@thomasfosterau/effect-l10n-unplugin#check",
           "@thomasfosterau/effect-l10n-interchange#check",
+          "@thomasfosterau/effect-l10n-language-service#check",
           "@thomasfosterau/effect-l10n-docs#check",
         ],
         cache: { input: cacheInputs, output: [] },
@@ -299,6 +300,7 @@ export default defineConfig({
       "packages/android/.e2e/**",
       "packages/vite/.e2e/**",
       "packages/unplugin/.e2e/**",
+      "packages/language-service/.e2e/**",
       // Written from the pages by the docs' `check`.
       "docs/.samples/**",
       "docs/samples/generated/**",
