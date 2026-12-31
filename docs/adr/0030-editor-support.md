@@ -20,6 +20,6 @@ TypeScript 5 and 6 load language-service plugins. TypeScript 7 reads `plugins` a
 
 ## Consequences
 
-- Nothing here helps an editor on TypeScript 7 yet.
+- Nothing here helps an editor on TypeScript 7; [ADR 0031](0031-language-server.md) does.
 - A message made through a wrapper function, or re-exported from another module, isn't found.
 - The locales are written twice, in the config and in `tsconfig.json`.

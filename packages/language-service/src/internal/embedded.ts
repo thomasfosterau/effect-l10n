@@ -8,11 +8,62 @@ import * as Option from "effect/Option";
 import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as String from "effect/String";
-import type ts from "typescript";
 import { offsetsOf } from "./literal";
 
-/** The TypeScript the editor runs, which hands itself to the plugin. */
-export type TypeScript = typeof ts;
+// The parts of a syntax tree this reads. TypeScript 6's nodes and TypeScript 7's
+// both have them, though neither's types accept the other's.
+interface Node {
+  readonly end: number;
+  getStart(file?: SourceFile): number;
+  forEachChild(visit: (node: Node) => void): void;
+}
+interface Text extends Node {
+  readonly text: string;
+}
+interface NamespaceImport extends Node {
+  readonly name: Text;
+}
+interface NamedImports extends Node {
+  readonly elements: ReadonlyArray<{ readonly name: Text; readonly propertyName?: Text }>;
+}
+interface ImportDeclaration extends Node {
+  readonly moduleSpecifier: Node;
+  readonly importClause?: { readonly namedBindings?: NamespaceImport | NamedImports };
+}
+interface PropertyAccessExpression extends Node {
+  readonly expression: Node;
+  readonly name: Text;
+}
+interface CallExpression extends Node {
+  readonly expression: Node;
+  readonly arguments: ReadonlyArray<Node>;
+}
+interface ObjectLiteralExpression extends Node {
+  readonly properties: ReadonlyArray<Node>;
+}
+interface PropertyAssignment extends Node {
+  readonly name: Node;
+  readonly initializer: Node;
+}
+
+/** A parsed file. */
+export interface SourceFile extends Node {
+  readonly text: string;
+  readonly statements: ReadonlyArray<Node>;
+}
+
+/** TypeScript's node tests: the `typescript` module's own, or those of `typescript/ast/is`. */
+export interface Syntax {
+  isCallExpression(node: Node): node is CallExpression;
+  isIdentifier(node: Node): node is Text;
+  isImportDeclaration(node: Node): node is ImportDeclaration;
+  isNamespaceImport(node: Node): node is NamespaceImport;
+  isNoSubstitutionTemplateLiteral(node: Node): node is Text;
+  isObjectLiteralExpression(node: Node): node is ObjectLiteralExpression;
+  isPropertyAccessExpression(node: Node): node is PropertyAccessExpression;
+  isPropertyAssignment(node: Node): node is PropertyAssignment;
+  isStringLiteral(node: Node): node is Text;
+}
 
 /** One message's text, and where it is in the file. */
 export interface Embedded {
@@ -43,12 +94,12 @@ const moduleOf = (specifier: string): Option.Option<Path> => {
     : Option.none();
 };
 
-const bindingsOf = (typescript: TypeScript, file: ts.SourceFile): Bindings =>
+const bindingsOf = (syntax: Syntax, file: SourceFile): Bindings =>
   Record.fromEntries(
     Array.flatMap(file.statements, (statement): ReadonlyArray<readonly [string, Path]> => {
       if (
-        !typescript.isImportDeclaration(statement) ||
-        !typescript.isStringLiteral(statement.moduleSpecifier)
+        !syntax.isImportDeclaration(statement) ||
+        !syntax.isStringLiteral(statement.moduleSpecifier)
       ) {
         return [];
       }
@@ -57,7 +108,7 @@ const bindingsOf = (typescript: TypeScript, file: ts.SourceFile): Bindings =>
         onNone: () => [],
         onSome: (path) => {
           if (bindings === undefined) return [];
-          return typescript.isNamespaceImport(bindings)
+          return syntax.isNamespaceImport(bindings)
             ? [[bindings.name.text, path]]
             : Array.map(bindings.elements, (element) => [
                 element.name.text,
@@ -68,14 +119,10 @@ const bindingsOf = (typescript: TypeScript, file: ts.SourceFile): Bindings =>
     }),
   );
 
-const pathOf = (
-  typescript: TypeScript,
-  bindings: Bindings,
-  expression: ts.Expression,
-): Option.Option<Path> => {
-  if (typescript.isIdentifier(expression)) return Record.get(bindings, expression.text);
-  return typescript.isPropertyAccessExpression(expression)
-    ? Option.map(pathOf(typescript, bindings, expression.expression), (path) => [
+const pathOf = (syntax: Syntax, bindings: Bindings, expression: Node): Option.Option<Path> => {
+  if (syntax.isIdentifier(expression)) return Record.get(bindings, expression.text);
+  return syntax.isPropertyAccessExpression(expression)
+    ? Option.map(pathOf(syntax, bindings, expression.expression), (path) => [
         ...path,
         expression.name.text,
       ])
@@ -83,8 +130,8 @@ const pathOf = (
 };
 
 const embed = (
-  file: ts.SourceFile,
-  node: ts.StringLiteralLike,
+  file: SourceFile,
+  node: Text,
   about: Pick<Embedded, "locale" | "params">,
 ): Embedded => {
   const start = node.getStart(file) + 1;
@@ -94,29 +141,36 @@ const embed = (
   return { text: node.text, start, end, offsets: offsetsOf(file.text.slice(start, end)), ...about };
 };
 
+/** A string, or a template without `${…}`. */
+const isLiteral = (syntax: Syntax, node: Node): node is Text =>
+  syntax.isStringLiteral(node) || syntax.isNoSubstitutionTemplateLiteral(node);
+
 const literalAt = (
-  typescript: TypeScript,
-  nodes: ReadonlyArray<ts.Expression>,
+  syntax: Syntax,
+  nodes: ReadonlyArray<Node>,
   index: number,
-): Option.Option<ts.StringLiteralLike> =>
-  Option.filter(Array.get(nodes, index), typescript.isStringLiteralLike);
+): Option.Option<Text> => Option.filter(Array.get(nodes, index), (node) => isLiteral(syntax, node));
 
 const propertiesAt = (
-  typescript: TypeScript,
-  nodes: ReadonlyArray<ts.Expression>,
+  syntax: Syntax,
+  nodes: ReadonlyArray<Node>,
   index: number,
-): ReadonlyArray<ts.PropertyAssignment> =>
-  Option.match(Option.filter(Array.get(nodes, index), typescript.isObjectLiteralExpression), {
-    onNone: () => [],
-    onSome: (object) => Array.filter(object.properties, typescript.isPropertyAssignment),
-  });
+): ReadonlyArray<PropertyAssignment> =>
+  Option.match(
+    Option.filter(Array.get(nodes, index), (node) => syntax.isObjectLiteralExpression(node)),
+    {
+      onNone: () => [],
+      onSome: (object) =>
+        Array.filter(object.properties, (node) => syntax.isPropertyAssignment(node)),
+    },
+  );
 
 /** The parameters named in `Message.make`'s options. */
-const paramsOf = (typescript: TypeScript, call: ts.CallExpression): ReadonlyArray<string> =>
-  Array.flatMap(propertiesAt(typescript, call.arguments, 1), (property) =>
-    typescript.isIdentifier(property.name) && property.name.text === "params"
-      ? Array.filterMap(propertiesAt(typescript, [property.initializer], 0), ({ name }) =>
-          typescript.isIdentifier(name) || typescript.isStringLiteral(name)
+const paramsOf = (syntax: Syntax, call: CallExpression): ReadonlyArray<string> =>
+  Array.flatMap(propertiesAt(syntax, call.arguments, 1), (property) =>
+    syntax.isIdentifier(property.name) && property.name.text === "params"
+      ? Array.filterMap(propertiesAt(syntax, [property.initializer], 0), ({ name }) =>
+          syntax.isIdentifier(name) || syntax.isStringLiteral(name)
             ? Result.succeed(name.text)
             : Result.failVoid,
         )
@@ -124,36 +178,36 @@ const paramsOf = (typescript: TypeScript, call: ts.CallExpression): ReadonlyArra
   );
 
 const messagesIn = (
-  typescript: TypeScript,
-  file: ts.SourceFile,
+  syntax: Syntax,
+  file: SourceFile,
   bindings: Bindings,
-  call: ts.CallExpression,
+  call: CallExpression,
 ): ReadonlyArray<Embedded> => {
-  const callee = Option.map(pathOf(typescript, bindings, call.expression), Array.join("."));
+  const callee = Option.map(pathOf(syntax, bindings, call.expression), Array.join("."));
   if (Option.contains(callee, "Message.make")) {
-    return Array.map(Option.toArray(literalAt(typescript, call.arguments, 0)), (literal) =>
-      embed(file, literal, { locale: Option.none(), params: paramsOf(typescript, call) }),
+    return Array.map(Option.toArray(literalAt(syntax, call.arguments, 0)), (literal) =>
+      embed(file, literal, { locale: Option.none(), params: paramsOf(syntax, call) }),
     );
   }
   if (!Option.exists(callee, (name) => /^Translation\.(?:make|partial)$/.test(name))) return [];
-  const locale = Option.map(literalAt(typescript, call.arguments, 1), ({ text }) => text);
-  return Array.filterMap(propertiesAt(typescript, call.arguments, 2), ({ initializer }) =>
-    typescript.isStringLiteralLike(initializer)
+  const locale = Option.map(literalAt(syntax, call.arguments, 1), ({ text }) => text);
+  return Array.filterMap(propertiesAt(syntax, call.arguments, 2), ({ initializer }) =>
+    isLiteral(syntax, initializer)
       ? Result.succeed(embed(file, initializer, { locale, params: [] }))
       : Result.failVoid,
   );
 };
 
 /** Every message text in a file, in order. */
-export const embedded = (typescript: TypeScript, file: ts.SourceFile): ReadonlyArray<Embedded> => {
-  const bindings = bindingsOf(typescript, file);
+export const embedded = (syntax: Syntax, file: SourceFile): ReadonlyArray<Embedded> => {
+  const bindings = bindingsOf(syntax, file);
   if (Record.isEmptyReadonlyRecord(bindings)) return [];
   const found = Array.empty<Embedded>();
-  const visit = (node: ts.Node): void => {
-    if (typescript.isCallExpression(node)) {
-      found.push(...messagesIn(typescript, file, bindings, node));
+  const visit = (node: Node): void => {
+    if (syntax.isCallExpression(node)) {
+      found.push(...messagesIn(syntax, file, bindings, node));
     }
-    typescript.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(file);
   return found;

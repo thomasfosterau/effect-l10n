@@ -3,12 +3,31 @@
 > [!WARNING]
 > Experimental, and not published yet: the options will change before 1.0.
 
-`@thomasfosterau/effect-l10n-language-service` is a TypeScript plugin that reads the MessageFormat 2 text in your code as you write it. It works in any editor that uses TypeScript's own language server, on TypeScript 5 or 6.
+`@thomasfosterau/effect-l10n-language-service` reads the MessageFormat 2 text in your code as you write it. It comes in two forms, which do the same things:
+
+- a **language server**, `effect-l10n-language-server`, for any editor that can start one;
+- a **plugin** for editors that run TypeScript 5 or 6. TypeScript 7 ignores plugins.
 
 > [!IMPORTANT]
-> TypeScript 7 ignores language-service plugins. A project can compile with TypeScript 7 and still use the plugin, if the editor runs TypeScript 6. Otherwise, `effect-l10n validate` and `watch` report the same mistakes ([the CLI](cli.md)).
+> VS Code starts a language server only through an extension, and there isn't one yet. On TypeScript 7 in VS Code, `effect-l10n validate` and `watch` report the same mistakes ([the CLI](cli.md)).
 
-## Setting it up
+## The language server
+
+Install the package as a development dependency, and have your editor run `effect-l10n-language-server` for TypeScript and JavaScript files, beside the server it already has. In Neovim 0.11 or later:
+
+```lua
+vim.lsp.config("effect_l10n", {
+  cmd = { "node_modules/.bin/effect-l10n-language-server" },
+  filetypes = { "typescript", "typescriptreact", "javascript", "javascriptreact" },
+  root_markers = { "effect-l10n.config.ts" },
+  init_options = { sourceLocale = "en", locales = { "en", "de", "ar" } },
+})
+vim.lsp.enable("effect_l10n")
+```
+
+The [options](#options) are the protocol's `initializationOptions`. The server brings its own copy of TypeScript 7.1, whose experimental API it reads your files with, so it doesn't matter which version your project uses. It speaks over standard input and output, and accepts `--stdio`.
+
+## The plugin
 
 Install the package as a development dependency, and list it in `tsconfig.json`:
 
@@ -26,7 +45,11 @@ Install the package as a development dependency, and list it in `tsconfig.json`:
 }
 ```
 
-VS Code loads a project's plugins only when it runs the project's TypeScript: run **TypeScript: Select TypeScript Version**, then **Use Workspace Version**. The plugin has its own options because it doesn't run your `effect-l10n.config.ts`.
+VS Code loads a project's plugins only when it runs the project's TypeScript: run **TypeScript: Select TypeScript Version**, then **Use Workspace Version**.
+
+## Options
+
+The server and the plugin have options of their own because they don't run your `effect-l10n.config.ts`.
 
 | Option         | Default              | Meaning                                                                               |
 | -------------- | -------------------- | ------------------------------------------------------------------------------------- |

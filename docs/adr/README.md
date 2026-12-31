@@ -34,6 +34,7 @@ Each record states one decision: the context that forced it, the decision, and i
 | [0028](0028-documentation-site.md)         | The documentation site is VitePress over `docs/`                     | Accepted                                                  |
 | [0029](0029-exchange-formats.md)           | Exchange formats are values in the config, and XLIFF 2 is one        | Accepted                                                  |
 | [0030](0030-editor-support.md)             | Editors check message text through a TypeScript plugin               | Accepted                                                  |
+| [0031](0031-language-server.md)            | A language server checks message text on TypeScript 7                | Accepted                                                  |
 
 ## Writing a new one
 

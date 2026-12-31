@@ -2,11 +2,12 @@
   "name": "@thomasfosterau/effect-l10n-language-service",
   "version": "0.0.0",
   "private": true,
-  "description": "Editor support for effect-l10n messages: a TypeScript language-service plugin that marks MessageFormat 2 errors, previews messages and completes variables and functions",
+  "description": "Editor support for effect-l10n messages: a language server, and a plugin for TypeScript 5 and 6, that mark MessageFormat 2 errors, preview messages and complete variables and functions",
   "keywords": [
     "effect",
     "i18n",
     "l10n",
+    "language-server",
     "language-service",
     "messageformat",
     "typescript",
@@ -23,6 +24,9 @@
     "url": "git+https://github.com/thomasfosterau/effect-l10n.git",
     "directory": "packages/language-service"
   },
+  "bin": {
+    "effect-l10n-language-server": "./dist/bin.js"
+  },
   "files": [
     "dist",
     "index.cjs",
@@ -31,7 +35,9 @@
     "LICENSE.md"
   ],
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/bin.js"
+  ],
   "main": "./index.cjs",
   "types": "./index.d.cts",
   "exports": {
@@ -44,11 +50,12 @@
     "access": "public"
   },
   "dependencies": {
-    "@thomasfosterau/effect-l10n": "workspace:*"
+    "@effect/platform-node-shared": "catalog:",
+    "@thomasfosterau/effect-l10n": "workspace:*",
+    "@typescript/native": "catalog:"
   },
   "devDependencies": {
     "@effect/language-service": "catalog:",
-    "@effect/platform-node-shared": "catalog:",
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
     "effect": "catalog:",
@@ -58,6 +65,11 @@
   "peerDependencies": {
     "effect": "catalog:platform-node-peers",
     "typescript": "catalog:peers"
+  },
+  "peerDependenciesMeta": {
+    "typescript": {
+      "optional": true
+    }
   },
   "engines": {
     "node": ">=22.18"
