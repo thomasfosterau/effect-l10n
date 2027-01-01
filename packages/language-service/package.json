@@ -33,7 +33,8 @@
   ],
   "type": "module",
   "sideEffects": [
-    "./dist/bin.js"
+    "./dist/bin.js",
+    "./dist/status.js"
   ],
   "exports": {
     "./server": {

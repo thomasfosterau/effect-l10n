@@ -45,18 +45,31 @@ export class Coverage extends Schema.Class<Coverage, { readonly brand: unique sy
 }
 
 /**
- * The coverage of each locale the project serves besides the source, or of
- * `locales`. It doesn't depend on the severities the project gives findings.
- * Messages marked `doNotTranslate` aren't counted, nor are any that don't
- * parse.
+ * What a locale shows for one message: a current translation, one still in
+ * state `new`, one whose source has changed since, or none.
  *
- * @category queries
+ * @category models
  * @since 0.3.0
  */
-export const make = (
-  project: Project,
-  locales: ReadonlyArray<string> = project.locales,
-): ReadonlyArray<Coverage> => {
+export const Status = Schema.Literals(["translated", "new", "stale", "missing"]);
+
+/** @since 0.3.0 */
+export type Status = typeof Status.Type;
+
+/**
+ * A message's status in one locale.
+ *
+ * @category models
+ * @since 0.3.0
+ */
+export interface MessageStatus {
+  readonly messageId: string;
+  readonly locale: string;
+  readonly status: Status;
+}
+
+/** Each locale's status for every message that is counted. */
+const survey = (project: Project, locales: ReadonlyArray<string>) => {
   const sources = Array.filter(sourcesOf(project), (source) => !source.doNotTranslate);
   const indexed = index(project.translations);
   const served = Record.toEntries(project.fallbacks);
@@ -70,9 +83,9 @@ export const make = (
     const parents = Array.filter(chain, (each) => each !== project.sourceLocale);
     // Only a chain of regional variants and layers means to show the source text.
     const inheritsSource = Array.every(parents, (each) => Array.contains(partial, each));
-    const kinds = Array.map(sources, (source) =>
-      Option.match(resolve(indexed, source.id, parents), {
-        onNone: () => (inheritsSource ? "translated" : "missing"),
+    const messages = Array.map(sources, (source): MessageStatus => {
+      const status = Option.match(resolve(indexed, source.id, parents), {
+        onNone: (): Status => (inheritsSource ? "translated" : "missing"),
         onSome: (translation) =>
           Match.value(translation.state).pipe(
             Match.when(
@@ -82,9 +95,28 @@ export const make = (
             Match.when("new", () => "new" as const),
             Match.orElse(() => "translated" as const),
           ),
-      }),
-    );
-    const count = (kind: (typeof kinds)[number]) => Array.countBy(kinds, (each) => each === kind);
+      });
+      return { messageId: source.id, locale, status };
+    });
+    return { locale, messages };
+  });
+};
+
+/**
+ * The coverage of each locale the project serves besides the source, or of
+ * `locales`. It doesn't depend on the severities the project gives findings.
+ * Messages marked `doNotTranslate` aren't counted, nor are any that don't
+ * parse.
+ *
+ * @category queries
+ * @since 0.3.0
+ */
+export const make = (
+  project: Project,
+  locales: ReadonlyArray<string> = project.locales,
+): ReadonlyArray<Coverage> =>
+  Array.map(survey(project, locales), ({ locale, messages }) => {
+    const count = (status: Status) => Array.countBy(messages, (each) => each.status === status);
     return new Coverage({
       locale,
       translated: count("translated"),
@@ -93,4 +125,15 @@ export const make = (
       missing: count("missing"),
     });
   });
-};
+
+/**
+ * What {@link make} counts, one message and locale at a time.
+ *
+ * @category queries
+ * @since 0.3.0
+ */
+export const statuses = (
+  project: Project,
+  locales: ReadonlyArray<string> = project.locales,
+): ReadonlyArray<MessageStatus> =>
+  Array.flatMap(survey(project, locales), ({ messages }) => messages);

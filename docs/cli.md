@@ -41,7 +41,7 @@ effect-l10n compile
 - **Stale**: the source changed after it was translated.
 - **Missing**: no translation.
 
-**Coverage** is the share that is translated or new, rounded down. `--locale <code>`, repeatable, shows only some locales, and `--threshold <percent>` exits with 1 when any shown is below it, so CI can fail on it. `Coverage.make` gives the same numbers from code.
+**Coverage** is the share that is translated or new, rounded down. `--locale <code>`, repeatable, shows only some locales, and `--threshold <percent>` exits with 1 when any shown is below it, so CI can fail on it. `Coverage.make` gives the same numbers from code, and `Coverage.statuses` each message behind them.
 
 `sync` gives each JSON translation that has no `sourceHash` or `contextHash` the hash of today's, so that a later change to its source shows it as stale. Without one a translation always counts as current. It leaves the text, the state and the hashes there are, so it never hides that a translation is stale. It lists translations whose message is gone, and `--prune` deletes them. A renamed message is a new one unless its `id` option keeps the old ID, so rename before you prune. `status` shows what is stale or missing.
 
