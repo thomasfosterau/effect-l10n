@@ -54,23 +54,28 @@ const converse = Effect.fn("converse")(function* (messages: ReadonlyArray<Schema
   return { sent: yield* Stream.runCollect(sent), code: yield* handle.exitCode };
 }, Effect.scoped);
 
-/** A project whose only catalog has two messages with the same text. */
+/** A project whose only catalog has two messages with the same text, which call its own function. */
 const files = {
   "effect-l10n.config.ts": `import { defineConfig } from "@thomasfosterau/effect-l10n/Config";
+import * as MessageFunction from "@thomasfosterau/effect-l10n/messageformat/MessageFunction";
+import * as Schema from "effect/Schema";
 console.log("loading");
 export default defineConfig({
   sourceLocale: "en",
   locales: ["en", "de", "fr"],
   catalogs: ["src/*.messages.ts"],
+  functions: [
+    MessageFunction.make({ name: "shout", operand: Schema.String, options: {}, resolve: () => {} }),
+  ],
   targets: [],
 });`,
   "src/app.messages.ts": `import { Catalog, Message } from "@thomasfosterau/effect-l10n";
 export default Catalog.make({
   hello: Message.make("Hello"),
-  open: Message.make("Open"),
-  state: { open: Message.make("Open") },
+  open: Message.make("Open {$what :shout}"),
+  state: { open: Message.make("Open {$what :shout}") },
 });`,
-  "translations/de.json": `{ "locale": "de", "messages": { "hello": "Hallo", "open": "Öffnen" } }`,
+  "translations/de.json": `{ "locale": "de", "messages": { "hello": "Hallo", "open": "{$what :shout} öffnen" } }`,
 };
 
 const hello = { locale: "fr", messages: { hello: "Bonjour" } };
@@ -157,6 +162,10 @@ const Marked = Schema.Struct({
   }),
 });
 
+const Hovered = Schema.Struct({
+  result: Schema.Struct({ contents: Schema.Struct({ value: Schema.String }) }),
+});
+
 const mark = (offset: number) => ({
   range: { start: placeOf(linesOf(source), offset), end: placeOf(linesOf(source), offset + 1) },
   severity: 1,
@@ -221,7 +230,7 @@ describe("the language server", () => {
       }),
     );
 
-    scoped.effect("shows which translations a message has, and again after one is added", () =>
+    scoped.effect("follows the project's config and translations as they change", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const directory = yield* project();
@@ -234,6 +243,10 @@ describe("the language server", () => {
             Effect.flatMap(Schema.decodeUnknownEffect(Schema.Struct({ method: Schema.String }))),
             Effect.map((message) => assert.strictEqual(message.method, method)),
           );
+        const marked = Effect.fnUntraced(function* (count: number) {
+          const { params } = yield* Schema.decodeUnknownEffect(Marked)(yield* Queue.take(pull));
+          assert.lengthOf(params.diagnostics, count);
+        });
         const hints = Effect.fnUntraced(function* (id: number) {
           yield* Queue.offer(input, {
             jsonrpc: "2.0",
@@ -269,7 +282,7 @@ describe("the language server", () => {
                   didChangeWatchedFiles: { dynamicRegistration: true },
                 },
               },
-              initializationOptions: { translationStatus: true },
+              initializationOptions: { runConfig: true },
             },
           },
           { jsonrpc: "2.0", method: "initialized", params: {} },
@@ -288,13 +301,22 @@ describe("the language server", () => {
         ]);
         yield* Queue.take(pull);
         yield* sends("client/registerCapability");
-        yield* sends("textDocument/publishDiagnostics");
+        // Until the config has run, its function isn't known.
+        yield* marked(2);
+        yield* marked(0);
         yield* sends("workspace/inlayHint/refresh");
-        // The two messages that read "Open" differ, so neither has a hint.
+        // The two messages that open something differ, so neither has a hint.
         assert.deepStrictEqual(
           yield* hints(1),
           shown(1, "1/2 translated", "de  translated\nfr  missing"),
         );
+
+        yield* Queue.offer(input, {
+          ...ask(3, "hover", { line: 2, character: 24 }),
+          params: { textDocument: { uri: catalog }, position: { line: 2, character: 24 } },
+        });
+        const { result } = yield* Schema.decodeUnknownEffect(Hovered)(yield* Queue.take(pull));
+        assert.strictEqual(result.contents.value, "```text\nen  Hello\nde  Hello\nfr  Hello\n```");
 
         const french = `${directory}/translations/fr.json`;
         yield* fs.writeFileString(french, yield* Schema.encodeEffect(Json)(hello));
@@ -303,6 +325,7 @@ describe("the language server", () => {
           method: "workspace/didChangeWatchedFiles",
           params: { changes: [{ uri: `file://${french}`, type: 1 }] },
         });
+        yield* marked(0);
         yield* sends("workspace/inlayHint/refresh");
         assert.deepStrictEqual(
           yield* hints(2),

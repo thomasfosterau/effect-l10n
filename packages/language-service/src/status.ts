@@ -1,6 +1,6 @@
 /**
- * Loads the project in the working directory and writes the status of its
- * translations to standard output. The language server runs it as a process
+ * Loads the project in the working directory and writes its locales,
+ * its functions and the status of its translations to standard output. The language server runs it as a process
  * of its own, because a module once loaded can't be loaded afresh.
  *
  * @since 0.3.0
@@ -50,7 +50,12 @@ const program = Effect.fn("status")(function* () {
         }),
     }),
   );
-  const line = yield* Schema.encodeEffect(Report)(entries);
+  const line = yield* Schema.encodeEffect(Report)({
+    sourceLocale: config.sourceLocale,
+    locales: config.locales,
+    functions: Array.map(config.functions, ({ name }) => name),
+    messages: entries,
+  });
 
   yield* Stream.run(Stream.make(`\n${line}\n`), stdio.stdout({ endOnDone: false }));
 });

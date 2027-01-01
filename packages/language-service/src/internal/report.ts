@@ -1,5 +1,5 @@
 /**
- * What a project's translations look like, as the process that runs the
+ * What a project's config and translations say, as the process that runs the
  * project's config tells the server.
  */
 import * as Status from "@thomasfosterau/effect-l10n/Coverage";
@@ -18,6 +18,15 @@ const Entry = Schema.Struct({
 export type Entry = typeof Entry.Type;
 
 /** It is written on one line, the last, since the project's code may write others. */
-export const Report = Schema.fromJsonString(Schema.Array(Entry));
+export const Report = Schema.fromJsonString(
+  Schema.Struct({
+    sourceLocale: Schema.String,
+    /** The config's locales, the source locale among them. */
+    locales: Schema.Array(Schema.String),
+    /** The names of the project's own functions. */
+    functions: Schema.Array(Schema.String),
+    messages: Schema.Array(Entry),
+  }),
+);
 
 export type Report = typeof Report.Type;

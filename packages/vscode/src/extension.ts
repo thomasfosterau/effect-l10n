@@ -4,6 +4,8 @@
  */
 import * as Array from "effect/Array";
 import * as Option from "effect/Option";
+import * as Predicate from "effect/Predicate";
+import * as Record from "effect/Record";
 import * as vscode from "vscode";
 import { LanguageClient, TransportKind } from "vscode-languageclient/node";
 import { serverFor } from "./server";
@@ -12,15 +14,20 @@ const languages = ["typescript", "typescriptreact", "javascript", "javascriptrea
 
 const section = "effectL10n";
 
+/** The settings that are set; the server takes the rest from the project's config. */
 const optionsFor = (folder: vscode.WorkspaceFolder) => {
   const settings = vscode.workspace.getConfiguration(section, folder.uri);
-  const locales = settings.get<ReadonlyArray<string>>("locales", []);
-  const options = {
-    sourceLocale: settings.get("sourceLocale", "en"),
-    functions: settings.get<ReadonlyArray<string>>("functions", []),
-    translationStatus: settings.get("translationStatus", true),
+  return {
+    ...Record.filter(
+      {
+        sourceLocale: settings.get("sourceLocale"),
+        locales: settings.get("locales"),
+        functions: settings.get("functions"),
+      },
+      Predicate.isNotNullish,
+    ),
+    runConfig: settings.get("runConfig", true),
   };
-  return Array.isReadonlyArrayNonEmpty(locales) ? { ...options, locales } : options;
 };
 
 const clientFor = (folder: vscode.WorkspaceFolder, module: string): LanguageClient =>

@@ -8,13 +8,13 @@ It runs the language server your project has installed, so the messages are chec
 vp add -D @thomasfosterau/effect-l10n-language-service
 ```
 
-| Setting                        | Default | Meaning                                                                                                                  |
-| ------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `effectL10n.sourceLocale`      | `"en"`  | The locale of `Message.make` text                                                                                        |
-| `effectL10n.locales`           | `[]`    | The locales a source message is previewed in; the source locale alone when empty                                         |
-| `effectL10n.functions`         | `[]`    | The names of the project's own functions                                                                                 |
-| `effectL10n.translationStatus` | `true`  | Show how many locales each message is translated into, which runs the project's config and catalogs when a file is saved |
-| `effectL10n.packageFolder`     | `"."`   | The folder whose `node_modules` has the language service, when that isn't the workspace folder, as in a monorepo         |
+| Setting                    | Default      | Meaning                                                                                                                                         |
+| -------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `effectL10n.sourceLocale`  | the config's | The locale of `Message.make` text                                                                                                               |
+| `effectL10n.locales`       | the config's | The locales a source message is previewed in                                                                                                    |
+| `effectL10n.functions`     | the config's | The names of the project's own functions                                                                                                        |
+| `effectL10n.runConfig`     | `true`       | Run the project's config and catalogs when a file is saved, for the settings above and to show how many locales each message is translated into |
+| `effectL10n.packageFolder` | `"."`        | The folder whose `node_modules` has the language service, when that isn't the workspace folder, as in a monorepo                                |
 
 After installing or updating the language service, run **effect-l10n: Restart Language Server**. If nothing happens, the **effect-l10n** output channel says where it looked. A workspace you haven't trusted gets the highlighting alone, because the server is the project's own code.
 
