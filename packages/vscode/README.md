@@ -28,3 +28,5 @@ cd /tmp/effect-l10n && tar xzf effect-l10n-vscode-*.tgz && cd package
 vp dlx @vscode/vsce package --no-dependencies --out ../effect-l10n.vsix
 code --install-extension ../effect-l10n.vsix
 ```
+
+It bundles other libraries, whose licences are in `dist/licenses.md`.
