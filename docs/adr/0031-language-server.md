@@ -20,7 +20,7 @@ TypeScript 7.1 has an experimental API (`typescript/async`) that parses text it 
 
 ## Consequences
 
-- VS Code needs an extension to start the server. Until there is one, it is for editors that are configured with a command.
+- VS Code needs an extension to start the server ([ADR 0032](0032-vscode-extension.md)); other editors are configured with its command.
 - The package installs TypeScript 7's executable, even when the project has another version of it.
 - TypeScript runs as a second process, which parses but never checks types.
 - A new TypeScript version may need changes here, and is taken with the repository's own.

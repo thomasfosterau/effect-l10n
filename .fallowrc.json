@@ -116,6 +116,10 @@
       {
         "name": "language-service",
         "patterns": ["packages/language-service/**"]
+      },
+      {
+        "name": "vscode",
+        "patterns": ["packages/vscode/**"]
       }
     ],
     "rules": [
@@ -186,6 +190,10 @@
       {
         "from": "language-service",
         "allow": ["messageformat"]
+      },
+      {
+        "from": "vscode",
+        "allow": []
       }
     ],
     "coverage": {

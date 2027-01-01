@@ -9,7 +9,9 @@ export default mergeConfig(
       tasks: {
         "check:package": {
           // The entry tsserver requires is CommonJS, which loads the ESM in `dist/`.
-          command: "publint --strict --pack npm && attw --pack . --profile node16",
+          // `./server` is a program, for editors to find and run, not import.
+          command:
+            "publint --strict --pack npm && attw --pack . --profile node16 --exclude-entrypoints ./server",
         },
       },
     },

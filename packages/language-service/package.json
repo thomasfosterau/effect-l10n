@@ -44,6 +44,10 @@
     ".": {
       "types": "./index.d.cts",
       "default": "./index.cjs"
+    },
+    "./server": {
+      "types": "./dist/bin.d.ts",
+      "default": "./dist/bin.js"
     }
   },
   "publishConfig": {

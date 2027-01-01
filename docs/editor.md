@@ -8,12 +8,17 @@
 - a **language server**, `effect-l10n-language-server`, for any editor that can start one;
 - a **plugin** for editors that run TypeScript 5 or 6. TypeScript 7 ignores plugins.
 
-> [!IMPORTANT]
-> VS Code starts a language server only through an extension, and there isn't one yet. On TypeScript 7 in VS Code, `effect-l10n validate` and `watch` report the same mistakes ([the CLI](cli.md)).
+In VS Code, an extension starts the server and highlights message text.
+
+## VS Code
+
+Install the package as a development dependency, and the `effect-l10n` extension. The extension isn't in the Marketplace yet: build it from [`packages/vscode`](https://github.com/thomasfosterau/effect-l10n/tree/trunk/packages/vscode), whose README lists its settings. They are the [options](#options) under `effectL10n.`, and `effectL10n.packageFolder`, the folder to find the server in when that isn't the workspace folder.
+
+The extension runs the server your project has installed, on TypeScript 7 or any other version. In a workspace you haven't trusted, it only highlights.
 
 ## The language server
 
-Install the package as a development dependency, and have your editor run `effect-l10n-language-server` for TypeScript and JavaScript files, beside the server it already has. In Neovim 0.11 or later:
+For other editors, install the package as a development dependency, and have your editor run `effect-l10n-language-server` for TypeScript and JavaScript files, beside the server it already has. In Neovim 0.11 or later:
 
 ```lua
 vim.lsp.config("effect_l10n", {

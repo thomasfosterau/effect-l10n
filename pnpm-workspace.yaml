@@ -82,6 +82,13 @@ catalog:
   # `vite` and `vitest` must equal what this vite-plus pins; `vp migrate`
   # re-pins them.
   vite-plus: 1.12.0
+  # The VS Code extension (packages/vscode). `@types/vscode` is the oldest
+  # release the extension supports, which vscode-languageclient is built against:
+  # keep it equal to the extension's `engines.vscode`.
+  "@types/vscode": 1.106.0
+  vscode-languageclient: ^12.0.0
+  # Its grammar's tests run on Shiki, which VitePress uses too.
+  shiki: ^4.8.2
   # The documentation site (docs). Exact: VitePress 2, the first on Vite 8, is
   # an alpha, whose releases may break each other.
   vitepress: 2.0.0-alpha.21

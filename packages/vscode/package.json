@@ -1,0 +1,126 @@
+{
+  "name": "effect-l10n-vscode",
+  "displayName": "effect-l10n",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Checks, previews, completes and highlights MessageFormat 2 text in effect-l10n messages",
+  "categories": [
+    "Linters",
+    "Programming Languages"
+  ],
+  "keywords": [
+    "effect",
+    "i18n",
+    "l10n",
+    "localization",
+    "messageformat"
+  ],
+  "homepage": "https://github.com/thomasfosterau/effect-l10n/tree/trunk/packages/vscode#readme",
+  "bugs": {
+    "url": "https://github.com/thomasfosterau/effect-l10n/issues"
+  },
+  "license": "MIT",
+  "author": "Thomas Foster <me@thomasfoster.au>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thomasfosterau/effect-l10n.git",
+    "directory": "packages/vscode"
+  },
+  "publisher": "thomasfosterau",
+  "files": [
+    "dist",
+    "syntaxes",
+    "README.md",
+    "LICENSE.md"
+  ],
+  "type": "module",
+  "main": "./dist/extension.js",
+  "devDependencies": {
+    "@effect/language-service": "catalog:",
+    "@thomasfosterau/effect-l10n-language-service": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/vscode": "catalog:",
+    "effect": "catalog:",
+    "shiki": "catalog:",
+    "vite-plus": "catalog:",
+    "vscode-languageclient": "catalog:"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "effectL10n.restart",
+        "title": "Restart Language Server",
+        "category": "effect-l10n"
+      }
+    ],
+    "configuration": {
+      "title": "effect-l10n",
+      "properties": {
+        "effectL10n.sourceLocale": {
+          "type": "string",
+          "default": "en",
+          "scope": "resource",
+          "description": "The locale of Message.make text, whose plural rules its variants are checked by."
+        },
+        "effectL10n.locales": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "resource",
+          "description": "The locales a source message is previewed in. When empty, the source locale alone."
+        },
+        "effectL10n.functions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "resource",
+          "description": "The names of the project's own functions, so that they are completed and not reported."
+        },
+        "effectL10n.packageFolder": {
+          "type": "string",
+          "default": ".",
+          "scope": "resource",
+          "description": "The folder whose node_modules has @thomasfosterau/effect-l10n-language-service, relative to the workspace folder."
+        }
+      }
+    },
+    "grammars": [
+      {
+        "scopeName": "effect-l10n.injection",
+        "path": "./syntaxes/injection.tmLanguage.json",
+        "injectTo": [
+          "source.ts",
+          "source.tsx",
+          "source.js",
+          "source.js.jsx"
+        ]
+      }
+    ]
+  },
+  "activationEvents": [
+    "onLanguage:javascript",
+    "onLanguage:javascriptreact",
+    "onLanguage:typescript",
+    "onLanguage:typescriptreact"
+  ],
+  "engines": {
+    "vscode": "^1.106.0"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Highlights messages. Checks, previews and completion run the project's own copy of the language server, so they need a trusted workspace.",
+      "restrictedConfigurations": [
+        "effectL10n.packageFolder"
+      ]
+    },
+    "virtualWorkspaces": {
+      "supported": "limited",
+      "description": "Highlights messages. Checks, previews and completion need the project's files on disk."
+    }
+  }
+}
