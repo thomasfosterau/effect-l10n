@@ -189,7 +189,7 @@
       },
       {
         "from": "language-service",
-        "allow": ["messageformat"]
+        "allow": ["messageformat", "core"]
       },
       {
         "from": "vscode",

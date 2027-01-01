@@ -18,6 +18,7 @@ const optionsFor = (folder: vscode.WorkspaceFolder) => {
   const options = {
     sourceLocale: settings.get("sourceLocale", "en"),
     functions: settings.get<ReadonlyArray<string>>("functions", []),
+    translationStatus: settings.get("translationStatus", true),
   };
   return Array.isReadonlyArrayNonEmpty(locales) ? { ...options, locales } : options;
 };

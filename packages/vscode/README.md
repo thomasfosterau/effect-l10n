@@ -1,6 +1,6 @@
 # effect-l10n for VS Code
 
-Checks the MessageFormat 2 text in [effect-l10n](https://github.com/thomasfosterau/effect-l10n) messages as you write it: errors as you type, a preview of the message in each locale on hover, completion of variables and functions, and highlighting inside the string. Private until its first release.
+Checks the MessageFormat 2 text in [effect-l10n](https://github.com/thomasfosterau/effect-l10n) messages as you write it: errors as you type, a preview of the message in each locale on hover, completion of variables and functions, which locales have a translation, and highlighting inside the string. Private until its first release.
 
 It runs the language server your project has installed, so the messages are checked by the version you compile them with:
 
@@ -8,12 +8,13 @@ It runs the language server your project has installed, so the messages are chec
 vp add -D @thomasfosterau/effect-l10n-language-service
 ```
 
-| Setting                    | Default | Meaning                                                                                                          |
-| -------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
-| `effectL10n.sourceLocale`  | `"en"`  | The locale of `Message.make` text                                                                                |
-| `effectL10n.locales`       | `[]`    | The locales a source message is previewed in; the source locale alone when empty                                 |
-| `effectL10n.functions`     | `[]`    | The names of the project's own functions                                                                         |
-| `effectL10n.packageFolder` | `"."`   | The folder whose `node_modules` has the language service, when that isn't the workspace folder, as in a monorepo |
+| Setting                        | Default | Meaning                                                                                                                  |
+| ------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `effectL10n.sourceLocale`      | `"en"`  | The locale of `Message.make` text                                                                                        |
+| `effectL10n.locales`           | `[]`    | The locales a source message is previewed in; the source locale alone when empty                                         |
+| `effectL10n.functions`         | `[]`    | The names of the project's own functions                                                                                 |
+| `effectL10n.translationStatus` | `true`  | Show how many locales each message is translated into, which runs the project's config and catalogs when a file is saved |
+| `effectL10n.packageFolder`     | `"."`   | The folder whose `node_modules` has the language service, when that isn't the workspace folder, as in a monorepo         |
 
 After installing or updating the language service, run **effect-l10n: Restart Language Server**. If nothing happens, the **effect-l10n** output channel says where it looked. A workspace you haven't trusted gets the highlighting alone, because the server is the project's own code.
 

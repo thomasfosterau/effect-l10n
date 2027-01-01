@@ -4,11 +4,14 @@ import * as NodeChildProcessSpawner from "@effect/platform-node-shared/NodeChild
 import * as NodeFileSystem from "@effect/platform-node-shared/NodeFileSystem";
 import * as NodePath from "@effect/platform-node-shared/NodePath";
 import { assert, describe, it } from "@effect/vitest";
-import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Path from "effect/Path";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as Queue from "effect/Queue";
+import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { linesOf, placeOf } from "./internal/lines";
@@ -22,29 +25,77 @@ const platform = NodeChildProcessSpawner.layer.pipe(
 
 const Json = Schema.fromJsonString(Schema.Json);
 
-/** Sends messages to a server, and collects its output and exit code. */
-const converse = Effect.fn("converse")(function* (messages: ReadonlyArray<Schema.Json>) {
+/** Runs a server on the bodies in `input`, and gives its process and what it sends. */
+const serve = Effect.fnUntraced(function* (input: Stream.Stream<Schema.Json>) {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const bodies = yield* Effect.forEach(messages, (message) => Schema.encodeEffect(Json)(message), {
-    concurrency: 1,
-  });
   const handle = yield* spawner.spawn(
     ChildProcess.make(process.execPath, [bin, "--stdio"], {
       // An editor keeps the server's input open, so it has to exit by itself.
-      stdin: Stream.fromIterable(Array.map(bodies, frame)).pipe(
+      stdin: input.pipe(
+        Stream.mapEffect((message) => Effect.orDie(Schema.encodeEffect(Json)(message))),
+        Stream.map(frame),
         Stream.concat(Stream.never),
         Stream.encodeText,
       ),
     }),
   );
-  const sent = yield* handle.stdout.pipe(
+  const sent = handle.stdout.pipe(
     unframe,
     Stream.mapEffect((body) => Schema.decodeEffect(Json)(body)),
-    Stream.runCollect,
   );
 
-  return { sent, code: yield* handle.exitCode };
+  return { handle, sent };
+});
+
+/** Sends messages to a server, and collects its output and exit code. */
+const converse = Effect.fn("converse")(function* (messages: ReadonlyArray<Schema.Json>) {
+  const { handle, sent } = yield* serve(Stream.fromIterable(messages));
+
+  return { sent: yield* Stream.runCollect(sent), code: yield* handle.exitCode };
 }, Effect.scoped);
+
+/** A project whose only catalog has two messages with the same text. */
+const files = {
+  "effect-l10n.config.ts": `import { defineConfig } from "@thomasfosterau/effect-l10n/Config";
+console.log("loading");
+export default defineConfig({
+  sourceLocale: "en",
+  locales: ["en", "de", "fr"],
+  catalogs: ["src/*.messages.ts"],
+  targets: [],
+});`,
+  "src/app.messages.ts": `import { Catalog, Message } from "@thomasfosterau/effect-l10n";
+export default Catalog.make({
+  hello: Message.make("Hello"),
+  open: Message.make("Open"),
+  state: { open: Message.make("Open") },
+});`,
+  "translations/de.json": `{ "locale": "de", "messages": { "hello": "Hallo", "open": "Öffnen" } }`,
+};
+
+const hello = { locale: "fr", messages: { hello: "Bonjour" } };
+
+/** Writes the project to a temporary directory that can import the package. */
+const project = Effect.fnUntraced(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const directory = yield* fs.makeTempDirectoryScoped();
+  yield* fs.symlink(
+    new URL("../node_modules", import.meta.url).pathname,
+    path.join(directory, "node_modules"),
+  );
+  yield* Effect.forEach(
+    Record.toEntries(files),
+    ([name, text]) =>
+      Effect.andThen(
+        fs.makeDirectory(path.dirname(path.join(directory, name)), { recursive: true }),
+        fs.writeFileString(path.join(directory, name), text),
+      ),
+    { concurrency: 1 },
+  );
+
+  return directory;
+});
 
 const uri = "untitled:app.messages.tsx";
 
@@ -167,6 +218,128 @@ describe("the language server", () => {
           answered("last", null),
         ]);
         assert.strictEqual(code, 0);
+      }),
+    );
+
+    scoped.effect("shows which translations a message has, and again after one is added", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const directory = yield* project();
+        const catalog = `file://${directory}/src/app.messages.ts`;
+        const input = yield* Queue.unbounded<Schema.Json>();
+        const { sent } = yield* serve(Stream.fromQueue(input));
+        const pull = yield* Stream.toQueue(sent, { capacity: "unbounded" });
+        const sends = (method: string) =>
+          Queue.take(pull).pipe(
+            Effect.flatMap(Schema.decodeUnknownEffect(Schema.Struct({ method: Schema.String }))),
+            Effect.map((message) => assert.strictEqual(message.method, method)),
+          );
+        const hints = Effect.fnUntraced(function* (id: number) {
+          yield* Queue.offer(input, {
+            jsonrpc: "2.0",
+            id,
+            method: "textDocument/inlayHint",
+            params: { textDocument: { uri: catalog }, range: {} },
+          });
+
+          return yield* Queue.take(pull);
+        });
+        const shown = (id: number, label: string, rows: string) =>
+          answered(id, [
+            {
+              position: placeOf(
+                linesOf(files["src/app.messages.ts"]),
+                files["src/app.messages.ts"].indexOf('"Hello"') + 7,
+              ),
+              paddingLeft: true,
+              label,
+              tooltip: { kind: "markdown", value: `\`\`\`text\n${rows}\n\`\`\`` },
+            },
+          ]);
+
+        yield* Queue.offerAll(input, [
+          {
+            ...initialize,
+            params: {
+              processId: null,
+              rootUri: `file://${directory}`,
+              capabilities: {
+                workspace: {
+                  inlayHint: { refreshSupport: true },
+                  didChangeWatchedFiles: { dynamicRegistration: true },
+                },
+              },
+              initializationOptions: { translationStatus: true },
+            },
+          },
+          { jsonrpc: "2.0", method: "initialized", params: {} },
+          {
+            jsonrpc: "2.0",
+            method: "textDocument/didOpen",
+            params: {
+              textDocument: {
+                uri: catalog,
+                languageId: "typescript",
+                version: 1,
+                text: files["src/app.messages.ts"],
+              },
+            },
+          },
+        ]);
+        yield* Queue.take(pull);
+        yield* sends("client/registerCapability");
+        yield* sends("textDocument/publishDiagnostics");
+        yield* sends("workspace/inlayHint/refresh");
+        // The two messages that read "Open" differ, so neither has a hint.
+        assert.deepStrictEqual(
+          yield* hints(1),
+          shown(1, "1/2 translated", "de  translated\nfr  missing"),
+        );
+
+        const french = `${directory}/translations/fr.json`;
+        yield* fs.writeFileString(french, yield* Schema.encodeEffect(Json)(hello));
+        yield* Queue.offer(input, {
+          jsonrpc: "2.0",
+          method: "workspace/didChangeWatchedFiles",
+          params: { changes: [{ uri: `file://${french}`, type: 1 }] },
+        });
+        yield* sends("workspace/inlayHint/refresh");
+        assert.deepStrictEqual(
+          yield* hints(2),
+          shown(2, "2/2 translated", "de  translated\nfr  translated"),
+        );
+      }),
+    );
+
+    scoped.effect("doesn't run a project unless the editor says it may", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const directory = yield* project();
+        const catalog = `file://${directory}/src/app.messages.ts`;
+        const proof = `${directory}/ran`;
+        yield* fs.writeFileString(
+          `${directory}/effect-l10n.config.ts`,
+          `import { writeFileSync } from "node:fs"; writeFileSync("ran", "");`,
+        );
+        const { sent } = yield* converse([
+          { ...initialize, params: { processId: null, rootUri: `file://${directory}` } },
+          {
+            ...open,
+            params: {
+              textDocument: {
+                uri: catalog,
+                languageId: "typescript",
+                version: 1,
+                text: files["src/app.messages.ts"],
+              },
+            },
+          },
+          ask(1, "inlayHint", at("")),
+          shutdown,
+          exit,
+        ]);
+        assert.deepStrictEqual(sent.slice(2), [answered(1, null), answered("last", null)]);
+        assert.isFalse(yield* fs.exists(proof));
       }),
     );
 

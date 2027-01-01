@@ -1,8 +1,8 @@
 /**
  * A language server for the MessageFormat 2 text in `Message.make`,
  * `Translation.make` and `Translation.partial`, which an editor runs beside
- * TypeScript's own: errors as you type, a preview on hover, and completion of
- * variables and functions.
+ * TypeScript's own: errors as you type, a preview on hover, completion of
+ * variables and functions, and which translations each message has.
  *
  * @since 0.3.0
  */
@@ -10,6 +10,7 @@ import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
+import * as Path from "effect/Path";
 import * as Record from "effect/Record";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
@@ -18,13 +19,16 @@ import * as Stream from "effect/Stream";
 import { completions } from "./internal/completions";
 import { messageAt, offsetOf, positionOf, type Embedded } from "./internal/embedded";
 import { ExitedEarly } from "./internal/errors";
+import { hint } from "./internal/hints";
 import { hover } from "./internal/hover";
 import { linesOf, offsetAt, placeOf, Position, type Lines } from "./internal/lines";
 import { marks } from "./internal/marks";
 import { decodeOptions, defaults, type Options } from "./internal/options";
 import { Parser } from "./internal/parser";
 import { frame, unframe } from "./internal/protocol";
+import type { Report } from "./internal/report";
 import { services, type Services } from "./internal/services";
+import * as Statuses from "./internal/statuses";
 
 const Id = Schema.Union([Schema.Int, Schema.String]);
 
@@ -34,13 +38,30 @@ const Identifier = Schema.Struct({ uri: Schema.String });
 
 const At = Schema.Struct({ textDocument: Identifier, position: Position });
 
+/** What the editor can do that the server makes use of. */
+const Workspace = Schema.Struct({
+  inlayHint: Schema.optionalKey(
+    Schema.Struct({ refreshSupport: Schema.optionalKey(Schema.Boolean) }),
+  ),
+  didChangeWatchedFiles: Schema.optionalKey(
+    Schema.Struct({ dynamicRegistration: Schema.optionalKey(Schema.Boolean) }),
+  ),
+});
+
 /** What the server answers or acts on. */
 const Incoming = Schema.Union([
   Schema.Struct({
     method: Schema.Literal("initialize"),
     id: Id,
-    params: Schema.Struct({ initializationOptions: Schema.optionalKey(Schema.Json) }),
+    params: Schema.Struct({
+      rootUri: Schema.optionalKey(Schema.NullOr(Schema.String)),
+      capabilities: Schema.Struct({
+        workspace: Workspace.pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
+      }).pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
+      initializationOptions: Schema.Json.pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
+    }),
   }),
+  Schema.Struct({ method: Schema.Literal("initialized") }),
   Schema.Struct({ method: Schema.Literal("shutdown"), id: Id }),
   Schema.Struct({ method: Schema.Literal("exit") }),
   Schema.Struct({
@@ -66,6 +87,19 @@ const Incoming = Schema.Union([
     method: Schema.Literal("textDocument/didClose"),
     params: Schema.Struct({ textDocument: Identifier }),
   }),
+  Schema.Struct({
+    method: Schema.Literal("textDocument/didSave"),
+    params: Schema.Struct({ textDocument: Identifier }),
+  }),
+  Schema.Struct({
+    method: Schema.Literal("workspace/didChangeWatchedFiles"),
+    params: Schema.Struct({ changes: Schema.Array(Identifier) }),
+  }),
+  Schema.Struct({
+    method: Schema.Literal("textDocument/inlayHint"),
+    id: Id,
+    params: Schema.Struct({ textDocument: Identifier }),
+  }),
   Schema.Struct({ method: Schema.Literal("textDocument/hover"), id: Id, params: At }),
   Schema.Struct({ method: Schema.Literal("textDocument/completion"), id: Id, params: At }),
 ]).pipe(Schema.toTaggedUnion("method"));
@@ -82,14 +116,31 @@ const encode = Schema.encodeEffect(Schema.fromJsonString(Schema.Json));
 
 const capabilities = {
   positionEncoding: "utf-16",
-  textDocumentSync: { openClose: true, change: 1 },
+  textDocumentSync: { openClose: true, change: 1, save: true },
   hoverProvider: true,
+  inlayHintProvider: true,
   completionProvider: { triggerCharacters: ["$", ":"] },
 };
 
 const severities = { error: 1, warning: 2 };
 
 const kinds = { function: 3, variable: 6 };
+
+/** Asks the editor to say when a file the project may be made of changes, however it does. */
+const watch = {
+  method: "client/registerCapability",
+  params: {
+    registrations: [
+      {
+        id: "sources",
+        method: "workspace/didChangeWatchedFiles",
+        registerOptions: {
+          watchers: [{ globPattern: "**/*.{json,ts,mts,cts,tsx,js,mjs,cjs,jsx}" }],
+        },
+      },
+    ],
+  },
+};
 
 const methodNotFound = -32_601;
 
@@ -98,6 +149,8 @@ interface Document {
   readonly fileName: string;
   readonly lines: Lines;
   readonly messages: ReadonlyArray<Embedded>;
+  /** Its place in a project, when the server may run projects. */
+  readonly member: Option.Option<Statuses.Member>;
 }
 
 const extensions: Record.ReadonlyRecord<string, string> = {
@@ -171,6 +224,23 @@ const completionsOf = (
     },
   );
 
+/** The status of each source message, after its text. */
+const hintsOf = (document: Document, file: string, report: Report): Schema.Json =>
+  Array.getSomes(
+    Array.map(document.messages, (message) =>
+      Option.map(
+        Option.filter(Statuses.statusesOf(report, file, message.text), () =>
+          Option.isNone(message.locale),
+        ),
+        (statuses) => ({
+          position: placeOf(document.lines, message.end + 1),
+          paddingLeft: true,
+          ...hint(statuses),
+        }),
+      ),
+    ),
+  );
+
 /**
  * Serves one editor over standard input and output until it says to exit, or
  * its input ends.
@@ -184,11 +254,46 @@ export const run = Effect.fn("LanguageServer.run")(function* () {
   const { formatter, registry } = yield* services;
   const options = yield* Ref.make(defaults);
   const documents = yield* Ref.make(HashMap.empty<string, Document>());
+  const path = yield* Path.Path;
+  const root = yield* Ref.make(Option.none<string>());
+  const client = yield* Ref.make<typeof Workspace.Type>({});
   const stopping = yield* Ref.make(false);
 
   const send = Effect.fnUntraced(function* (message: Record.ReadonlyRecord<string, Schema.Json>) {
     const body = yield* encode({ jsonrpc: "2.0", ...message });
     yield* Stream.run(Stream.make(frame(body)), stdio.stdout({ endOnDone: false }));
+  });
+
+  /** The path of a file on disk, which not every open document is. */
+  const pathOf = (uri: string) =>
+    Effect.fromOption(Option.liftThrowable(() => new URL(uri))()).pipe(
+      Effect.flatMap((url) => path.fromFileUrl(url)),
+      Effect.option,
+    );
+
+  const statuses = yield* Statuses.make(
+    Effect.flatMap(Ref.get(client), ({ inlayHint }) =>
+      inlayHint?.refreshSupport === true
+        ? Effect.ignore(send({ id: "refresh", method: "workspace/inlayHint/refresh" }))
+        : Effect.void,
+    ),
+  );
+
+  /** The file's project, if the editor lets the server run it and the file has messages. */
+  const memberOf = Effect.fnUntraced(function* (uri: string, messages: ReadonlyArray<Embedded>) {
+    const { translationStatus } = yield* Ref.get(options);
+    if (!translationStatus || Array.isReadonlyArrayEmpty(messages)) return Option.none();
+    const both = Option.all([yield* pathOf(uri), yield* Ref.get(root)]);
+
+    return yield* Option.match(both, {
+      onNone: () => Effect.succeedNone,
+      onSome: ([file, top]) => statuses.open(file, top),
+    });
+  });
+
+  const changed = Effect.fnUntraced(function* (uris: ReadonlyArray<string>) {
+    const files = yield* Effect.forEach(uris, pathOf, { concurrency: 1 });
+    yield* statuses.changed(Array.getSomes(files));
   });
 
   const reply = (id: Id, result: Option.Option<Schema.Json>) =>
@@ -208,9 +313,16 @@ export const run = Effect.fn("LanguageServer.run")(function* () {
     { uri, version }: { readonly uri: string; readonly version: number },
     fileName: string,
     text: string,
+    known: Option.Option<Statuses.Member>,
   ) {
     const messages = yield* parser.messages(fileName, text);
-    const document = { fileName, lines: linesOf(text), messages };
+    const member = Option.isSome(known) ? known : yield* memberOf(uri, messages);
+    const document = {
+      fileName,
+      lines: linesOf(text),
+      messages,
+      member,
+    };
     yield* Ref.update(documents, HashMap.set(uri, document));
     yield* publish(uri, diagnosticsOf(document, yield* Ref.get(options), registry.functions), {
       version,
@@ -238,24 +350,35 @@ export const run = Effect.fn("LanguageServer.run")(function* () {
 
   const handle = Incoming.match({
     initialize: ({ id, params }) =>
-      Effect.andThen(
-        configure(params.initializationOptions ?? {}),
-        reply(id, Option.some({ capabilities, serverInfo: { name: "effect-l10n" } })),
-      ),
+      Effect.gen(function* () {
+        yield* configure(params.initializationOptions);
+        yield* Ref.set(client, params.capabilities.workspace);
+        yield* Ref.set(root, yield* pathOf(params.rootUri ?? ""));
+        yield* reply(id, Option.some({ capabilities, serverInfo: { name: "effect-l10n" } }));
+      }),
+    initialized: () =>
+      Effect.gen(function* () {
+        const { translationStatus } = yield* Ref.get(options);
+        const { didChangeWatchedFiles } = yield* Ref.get(client);
+        if (translationStatus && didChangeWatchedFiles?.dynamicRegistration === true) {
+          yield* send({ id: "watch", ...watch });
+        }
+      }),
     shutdown: ({ id }) => Effect.andThen(Ref.set(stopping, true), reply(id, Option.none())),
     exit: () =>
       Effect.flatMap(Ref.get(stopping), (asked) =>
         asked ? Effect.void : Effect.fail(new ExitedEarly()),
       ),
     "textDocument/didOpen": ({ params: { textDocument } }) =>
-      read(textDocument, fileNameOf(textDocument.languageId), textDocument.text),
+      read(textDocument, fileNameOf(textDocument.languageId), textDocument.text, Option.none()),
     "textDocument/didChange": ({ params: { textDocument, contentChanges } }) =>
       Effect.flatMap(Ref.get(documents), (open) =>
         Option.match(
           Option.all([HashMap.get(open, textDocument.uri), Array.last(contentChanges)]),
           {
             onNone: () => Effect.void,
-            onSome: ([{ fileName }, { text }]) => read(textDocument, fileName, text),
+            onSome: ([{ fileName, member }, { text }]) =>
+              read(textDocument, fileName, text, member),
           },
         ),
       ),
@@ -264,6 +387,24 @@ export const run = Effect.fn("LanguageServer.run")(function* () {
         Ref.update(documents, HashMap.remove(textDocument.uri)),
         publish(textDocument.uri, [], {}),
       ),
+    "textDocument/didSave": ({ params: { textDocument } }) => changed([textDocument.uri]),
+    "workspace/didChangeWatchedFiles": ({ params: { changes } }) =>
+      changed(Array.map(changes, ({ uri }) => uri)),
+    "textDocument/inlayHint": ({ id, params: { textDocument } }) =>
+      Effect.gen(function* () {
+        const document = HashMap.get(yield* Ref.get(documents), textDocument.uri);
+        const hints = yield* Option.match(
+          Option.all([document, Option.flatMap(document, ({ member }) => member)]),
+          {
+            onNone: () => Effect.succeedNone,
+            onSome: ([open, { directory, file }]) =>
+              Effect.map(statuses.report(directory), (report) =>
+                Option.some(hintsOf(open, file, report)),
+              ),
+          },
+        );
+        yield* reply(id, hints);
+      }),
     "textDocument/hover": ({ id, params }) =>
       answer(id, params, (located, current) => hoverOf(located, current, formatter)),
     "textDocument/completion": ({ id, params }) =>
@@ -287,4 +428,4 @@ export const run = Effect.fn("LanguageServer.run")(function* () {
       }),
     ),
   );
-});
+}, Effect.scoped);

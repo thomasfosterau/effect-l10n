@@ -4,7 +4,7 @@ import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { MessageId } from "./Catalog";
-import { make } from "./Coverage";
+import { make, statuses } from "./Coverage";
 import { Locale } from "./Locale";
 import { Message } from "./Message";
 import { parseResult } from "./messageformat/Parser";
@@ -102,5 +102,19 @@ describe("make", () => {
     assert.deepStrictEqual(counts([layer], ["en-AU"]), [
       ["en-AU", { translated: 3, new: 0, stale: 1, missing: 0 }],
     ]);
+  });
+});
+
+describe("statuses", () => {
+  it("says which messages are behind each count", () => {
+    assert.deepStrictEqual(
+      Array.map(statuses(project(german), ["de"]), ({ messageId, status }) => [messageId, status]),
+      [
+        ["colour", "translated"],
+        ["hello", "new"],
+        ["bye", "stale"],
+        ["later", "missing"],
+      ],
+    );
   });
 });

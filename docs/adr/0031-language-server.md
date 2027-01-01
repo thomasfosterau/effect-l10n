@@ -16,7 +16,7 @@ TypeScript 7.1 has an experimental API (`typescript/async`) that parses text it 
 - It uses the engine's own parser, validation and formatter, so it can't disagree with the compiler about a message. A preview finds its values by trying samples until each variant has been selected.
 - It depends on an exact version of TypeScript, and doesn't use the project's. The API may change in any release, and parsing doesn't depend on the project. A project on TypeScript 6 can use the server too.
 - The protocol is written here, over Effect's streams, rather than taken from a library: the server needs eight methods and a length header.
-- It doesn't load the project's config, which would run the project's code in the editor. What it needs to know, such as the locales, is in the protocol's `initializationOptions`.
+- It doesn't load the project's config for these, which would run the project's code in the editor; [ADR 0033](0033-translation-status-in-editors.md) does for something else, when asked. What it needs to know, such as the locales, is in the protocol's `initializationOptions`.
 - It asks for a file's whole text on each change, and parses all of it.
 
 ## Consequences
