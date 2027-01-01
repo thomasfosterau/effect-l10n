@@ -1,4 +1,4 @@
-/** Keeps the status of each open project's translations up to date. */
+/** Keeps what each open project's config and translations say up to date. */
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as FiberMap from "effect/FiberMap";
@@ -21,9 +21,6 @@ export interface Member {
 /** Long enough for an editor or a command to finish writing several files. */
 const settling = "300 millis";
 
-/** Before the first run ends. */
-const unknown: Report = [];
-
 const sourcePattern = /\.(?:json|[cm]?[jt]s|[jt]sx)$/;
 
 /**
@@ -35,7 +32,7 @@ export const statusesOf = (
   file: string,
   text: string,
 ): Option.Option<Entry["statuses"]> => {
-  const found = Array.filterMap(report, (entry) =>
+  const found = Array.filterMap(report.messages, (entry) =>
     entry.file === file && entry.text === text ? Result.succeed(entry.statuses) : Result.failVoid,
   );
   const same = Array.every(found, (statuses) =>
@@ -50,20 +47,22 @@ export const statusesOf = (
 };
 
 /** Runs each project it is told of, again when its files change, and `refreshed` after each run. */
-export const make = Effect.fnUntraced(function* (refreshed: Effect.Effect<void>) {
+export const make = Effect.fnUntraced(function* (
+  refreshed: (directory: string, report: Report) => Effect.Effect<void>,
+) {
   const path = yield* Path.Path;
   const projects = yield* Projects;
-  const reports = yield* Ref.make(HashMap.empty<string, Report>());
+  const reports = yield* Ref.make(HashMap.empty<string, Option.Option<Report>>());
   const runs = yield* FiberMap.make<string>();
 
   /** Starts over when a run is under way, which ends its process. */
   const run = (directory: string) =>
     projects.report(directory).pipe(
-      Effect.flatMap((report) => Ref.update(reports, HashMap.set(directory, report))),
-      Effect.andThen(refreshed),
+      Effect.tap((report) => Ref.update(reports, HashMap.set(directory, Option.some(report)))),
+      Effect.flatMap((report) => refreshed(directory, report)),
       // What was last known is kept, for a file saved halfway through a change.
       Effect.catchTag("StatusError", (error) =>
-        Effect.logWarning(`No translation status for ${directory}: ${error.details}`),
+        Effect.logWarning(`Could not run the project in ${directory}: ${error.details}`),
       ),
       Effect.delay(settling),
       FiberMap.run(runs, directory),
@@ -83,7 +82,10 @@ export const make = Effect.fnUntraced(function* (refreshed: Effect.Effect<void>)
       yield* Effect.forEach(
         Option.toArray(Option.filter(found, (directory) => !HashMap.has(known, directory))),
         (directory) =>
-          Effect.andThen(Ref.update(reports, HashMap.set(directory, unknown)), run(directory)),
+          Effect.andThen(
+            Ref.update(reports, HashMap.set(directory, Option.none())),
+            run(directory),
+          ),
         { concurrency: 1, discard: true },
       );
 
@@ -101,10 +103,8 @@ export const make = Effect.fnUntraced(function* (refreshed: Effect.Effect<void>)
       );
       yield* Effect.forEach(affected, run, { concurrency: 1, discard: true });
     }),
-    /** What the last run that worked said about a project. */
+    /** What the last run that worked said about a project, once one has. */
     report: (directory: string) =>
-      Effect.map(Ref.get(reports), (known) =>
-        Option.getOrElse(HashMap.get(known, directory), () => unknown),
-      ),
+      Effect.map(Ref.get(reports), (known) => Option.flatten(HashMap.get(known, directory))),
   };
 });

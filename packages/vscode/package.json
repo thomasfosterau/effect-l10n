@@ -57,34 +57,43 @@
       "title": "effect-l10n",
       "properties": {
         "effectL10n.sourceLocale": {
-          "type": "string",
-          "default": "en",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
           "scope": "resource",
-          "description": "The locale of Message.make text, whose plural rules its variants are checked by."
+          "description": "The locale of Message.make text, whose plural rules its variants are checked by. When unset, the config's."
         },
         "effectL10n.locales": {
-          "type": "array",
+          "type": [
+            "array",
+            "null"
+          ],
           "items": {
             "type": "string"
           },
-          "default": [],
+          "default": null,
           "scope": "resource",
-          "description": "The locales a source message is previewed in. When empty, the source locale alone."
+          "description": "The locales a source message is previewed in. When unset, the config's."
         },
         "effectL10n.functions": {
-          "type": "array",
+          "type": [
+            "array",
+            "null"
+          ],
           "items": {
             "type": "string"
           },
-          "default": [],
+          "default": null,
           "scope": "resource",
-          "description": "The names of the project's own functions, so that they are completed and not reported."
+          "description": "The names of the project's own functions, so that they are completed and not reported. When unset, the config's."
         },
-        "effectL10n.translationStatus": {
+        "effectL10n.runConfig": {
           "type": "boolean",
           "default": true,
           "scope": "resource",
-          "description": "Show how many locales each message is translated into, after its text. This runs the project's effect-l10n.config.ts and catalogs when a file is saved."
+          "description": "Run the project's effect-l10n.config.ts and catalogs when a file is saved, for the settings above that are unset and to show how many locales each message is translated into."
         },
         "effectL10n.packageFolder": {
           "type": "string",

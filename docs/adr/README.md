@@ -36,7 +36,7 @@ Each record states one decision: the context that forced it, the decision, and i
 | [0030](0030-editor-support.md)                | Editors check message text through a TypeScript plugin               | Superseded by [0031](0031-language-server.md)             |
 | [0031](0031-language-server.md)               | A language server checks message text on TypeScript 7                | Accepted                                                  |
 | [0032](0032-vscode-extension.md)              | The VS Code extension starts the project's own language server       | Accepted                                                  |
-| [0033](0033-translation-status-in-editors.md) | The language server runs the project to show translation status      | Accepted                                                  |
+| [0033](0033-running-the-config-in-editors.md) | The language server runs the project's config when allowed           | Accepted                                                  |
 
 ## Writing a new one
 

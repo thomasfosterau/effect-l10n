@@ -23,7 +23,7 @@ import { hint } from "./internal/hints";
 import { hover } from "./internal/hover";
 import { linesOf, offsetAt, placeOf, Position, type Lines } from "./internal/lines";
 import { marks } from "./internal/marks";
-import { decodeOptions, defaults, type Options } from "./internal/options";
+import { decodeOptions, defaults, settingsOf, type Settings } from "./internal/options";
 import { Parser } from "./internal/parser";
 import { frame, unframe } from "./internal/protocol";
 import type { Report } from "./internal/report";
@@ -146,6 +146,7 @@ const methodNotFound = -32_601;
 
 /** An open file. */
 interface Document {
+  readonly version: number;
   readonly fileName: string;
   readonly lines: Lines;
   readonly messages: ReadonlyArray<Embedded>;
@@ -170,10 +171,10 @@ const rangeOf = ({ lines }: Document, start: number, end: number) => ({
 
 const diagnosticsOf = (
   document: Document,
-  options: Options,
+  settings: Settings,
   functions: Services["registry"]["functions"],
 ) =>
-  Array.map(marks(document.messages, options, functions), (mark) => ({
+  Array.map(marks(document.messages, settings, functions), (mark) => ({
     range: rangeOf(document, mark.start, mark.end),
     severity: severities[mark.severity],
     code: mark.code,
@@ -195,24 +196,24 @@ type Located = Option.Option.Value<ReturnType<typeof locate>>;
 
 const hoverOf = (
   { document, message }: Located,
-  options: Options,
+  settings: Settings,
   formatter: Services["formatter"],
 ): Option.Option<Schema.Json> =>
-  Option.map(hover(message, options, formatter), (value) => ({
+  Option.map(hover(message, settings, formatter), (value) => ({
     contents: { kind: "markdown", value },
     range: rangeOf(document, message.start, message.end),
   }));
 
 const completionsOf = (
   { document, message, position }: Located,
-  options: Options,
+  settings: Settings,
   functions: Services["registry"]["functions"],
 ): Option.Option<Schema.Json> =>
   Option.map(
     completions(message.text, offsetOf(message, position), {
       params: message.params,
       functions,
-      custom: options.functions,
+      custom: settings.functions,
     }),
     ({ start, entries }) => {
       const range = rangeOf(document, positionOf(message, start), position);
@@ -271,18 +272,65 @@ export const run = Effect.fn("LanguageServer.run")(function* () {
       Effect.option,
     );
 
-  const statuses = yield* Statuses.make(
-    Effect.flatMap(Ref.get(client), ({ inlayHint }) =>
-      inlayHint?.refreshSupport === true
-        ? Effect.ignore(send({ id: "refresh", method: "workspace/inlayHint/refresh" }))
-        : Effect.void,
-    ),
+  const publish = (
+    uri: string,
+    diagnostics: Schema.Json,
+    version: Record.ReadonlyRecord<string, number>,
+  ) =>
+    send({
+      method: "textDocument/publishDiagnostics",
+      params: { uri, diagnostics, ...version },
+    });
+
+  const refreshHints = Effect.flatMap(Ref.get(client), ({ inlayHint }) =>
+    inlayHint?.refreshSupport === true
+      ? send({ id: "refresh", method: "workspace/inlayHint/refresh" })
+      : Effect.void,
   );
+
+  /** Publishes what is wrong with a document's messages. */
+  const mark = Effect.fnUntraced(function* (
+    uri: string,
+    document: Document,
+    report: Option.Option<Report>,
+  ) {
+    const settings = settingsOf(yield* Ref.get(options), report);
+    yield* publish(uri, diagnosticsOf(document, settings, registry.functions), {
+      version: document.version,
+    });
+  });
+
+  const statuses = yield* Statuses.make((directory, report) =>
+    Effect.gen(function* () {
+      const members = HashMap.filter(yield* Ref.get(documents), ({ member }) =>
+        Option.exists(member, (each) => each.directory === directory),
+      );
+      yield* Effect.forEach(
+        HashMap.entries(members),
+        ([uri, document]) => mark(uri, document, Option.some(report)),
+        {
+          concurrency: 1,
+          discard: true,
+        },
+      );
+      yield* refreshHints;
+    }).pipe(Effect.ignore),
+  );
+
+  const reportOf = ({ member }: Document) =>
+    Option.match(member, {
+      onNone: () => Effect.succeedNone,
+      onSome: ({ directory }) => statuses.report(directory),
+    });
+
+  const settingsFor = Effect.fnUntraced(function* (document: Document) {
+    return settingsOf(yield* Ref.get(options), yield* reportOf(document));
+  });
 
   /** The file's project, if the editor lets the server run it and the file has messages. */
   const memberOf = Effect.fnUntraced(function* (uri: string, messages: ReadonlyArray<Embedded>) {
-    const { translationStatus } = yield* Ref.get(options);
-    if (!translationStatus || Array.isReadonlyArrayEmpty(messages)) return Option.none();
+    const { runConfig } = yield* Ref.get(options);
+    if (!runConfig || Array.isReadonlyArrayEmpty(messages)) return Option.none();
     const both = Option.all([yield* pathOf(uri), yield* Ref.get(root)]);
 
     return yield* Option.match(both, {
@@ -299,16 +347,6 @@ export const run = Effect.fn("LanguageServer.run")(function* () {
   const reply = (id: Id, result: Option.Option<Schema.Json>) =>
     send({ id, result: Option.getOrNull(result) });
 
-  const publish = (
-    uri: string,
-    diagnostics: Schema.Json,
-    version: Record.ReadonlyRecord<string, number>,
-  ) =>
-    send({
-      method: "textDocument/publishDiagnostics",
-      params: { uri, diagnostics, ...version },
-    });
-
   const read = Effect.fnUntraced(function* (
     { uri, version }: { readonly uri: string; readonly version: number },
     fileName: string,
@@ -322,24 +360,24 @@ export const run = Effect.fn("LanguageServer.run")(function* () {
       lines: linesOf(text),
       messages,
       member,
+      version,
     };
     yield* Ref.update(documents, HashMap.set(uri, document));
-    yield* publish(uri, diagnosticsOf(document, yield* Ref.get(options), registry.functions), {
-      version,
-    });
+    yield* mark(uri, document, yield* reportOf(document));
   });
 
   const answer = Effect.fnUntraced(function* (
     id: Id,
     at: typeof At.Type,
-    result: (located: Located, options: Options) => Option.Option<Schema.Json>,
+    result: (located: Located, settings: Settings) => Option.Option<Schema.Json>,
   ) {
     const located = locate(yield* Ref.get(documents), at);
-    const current = yield* Ref.get(options);
-    yield* reply(
-      id,
-      Option.flatMap(located, (found) => result(found, current)),
-    );
+    const answered = yield* Option.match(located, {
+      onNone: () => Effect.succeedNone,
+      onSome: (found) =>
+        Effect.map(settingsFor(found.document), (settings) => result(found, settings)),
+    });
+    yield* reply(id, answered);
   });
 
   const configure = (given: Schema.Json) =>
@@ -358,9 +396,9 @@ export const run = Effect.fn("LanguageServer.run")(function* () {
       }),
     initialized: () =>
       Effect.gen(function* () {
-        const { translationStatus } = yield* Ref.get(options);
+        const { runConfig } = yield* Ref.get(options);
         const { didChangeWatchedFiles } = yield* Ref.get(client);
-        if (translationStatus && didChangeWatchedFiles?.dynamicRegistration === true) {
+        if (runConfig && didChangeWatchedFiles?.dynamicRegistration === true) {
           yield* send({ id: "watch", ...watch });
         }
       }),
@@ -393,16 +431,16 @@ export const run = Effect.fn("LanguageServer.run")(function* () {
     "textDocument/inlayHint": ({ id, params: { textDocument } }) =>
       Effect.gen(function* () {
         const document = HashMap.get(yield* Ref.get(documents), textDocument.uri);
-        const hints = yield* Option.match(
-          Option.all([document, Option.flatMap(document, ({ member }) => member)]),
-          {
-            onNone: () => Effect.succeedNone,
-            onSome: ([open, { directory, file }]) =>
-              Effect.map(statuses.report(directory), (report) =>
-                Option.some(hintsOf(open, file, report)),
-              ),
-          },
-        );
+        const report = yield* Option.match(document, {
+          onNone: () => Effect.succeedNone,
+          onSome: reportOf,
+        });
+        const hints = Option.gen(function* () {
+          const open = yield* document;
+          const { file } = yield* open.member;
+
+          return hintsOf(open, file, yield* report);
+        });
         yield* reply(id, hints);
       }),
     "textDocument/hover": ({ id, params }) =>
