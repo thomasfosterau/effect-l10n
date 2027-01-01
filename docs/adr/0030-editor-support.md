@@ -1,6 +1,6 @@
 # 0030. Editors check message text through a TypeScript plugin
 
-- **Status:** Accepted
+- **Status:** Superseded by [0031](0031-language-server.md)
 - **Date:** 2026-12-31
 
 ## Context

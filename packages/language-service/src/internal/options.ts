@@ -18,5 +18,5 @@ export const defaults: Options = { sourceLocale: "en", functions: [] };
 
 const decode = Schema.decodeUnknownOption(Options);
 
-/** Reads the options an editor or `tsconfig.json` gives. */
+/** Reads the options an editor gives. */
 export const decodeOptions = (given: Schema.Json): Option.Option<Options> => decode(given);

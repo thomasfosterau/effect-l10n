@@ -2,7 +2,7 @@
   "name": "@thomasfosterau/effect-l10n-language-service",
   "version": "0.0.0",
   "private": true,
-  "description": "Editor support for effect-l10n messages: a language server, and a plugin for TypeScript 5 and 6, that mark MessageFormat 2 errors, preview messages and complete variables and functions",
+  "description": "Editor support for effect-l10n messages: a language server that marks MessageFormat 2 errors, previews messages and completes variables and functions",
   "keywords": [
     "effect",
     "i18n",
@@ -10,8 +10,7 @@
     "language-server",
     "language-service",
     "messageformat",
-    "typescript",
-    "typescript-plugin"
+    "typescript"
   ],
   "homepage": "https://github.com/thomasfosterau/effect-l10n/tree/trunk/packages/language-service#readme",
   "bugs": {
@@ -29,8 +28,6 @@
   },
   "files": [
     "dist",
-    "index.cjs",
-    "index.d.cts",
     "README.md",
     "LICENSE.md"
   ],
@@ -38,13 +35,7 @@
   "sideEffects": [
     "./dist/bin.js"
   ],
-  "main": "./index.cjs",
-  "types": "./index.d.cts",
   "exports": {
-    ".": {
-      "types": "./index.d.cts",
-      "default": "./index.cjs"
-    },
     "./server": {
       "types": "./dist/bin.d.ts",
       "default": "./dist/bin.js"
@@ -67,13 +58,7 @@
     "vite-plus": "catalog:"
   },
   "peerDependencies": {
-    "effect": "catalog:platform-node-peers",
-    "typescript": "catalog:peers"
-  },
-  "peerDependenciesMeta": {
-    "typescript": {
-      "optional": true
-    }
+    "effect": "catalog:platform-node-peers"
   },
   "engines": {
     "node": ">=22.18"

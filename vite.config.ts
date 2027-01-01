@@ -301,7 +301,6 @@ export default defineConfig({
       "packages/android/.e2e/**",
       "packages/vite/.e2e/**",
       "packages/unplugin/.e2e/**",
-      "packages/language-service/.e2e/**",
       // Written from the pages by the docs' `check`.
       "docs/.samples/**",
       "docs/samples/generated/**",
