@@ -1,7 +1,7 @@
 import { mergeConfig } from "vite-plus";
 import { packageConfig } from "../../vite.package";
 
-export default mergeConfig(packageConfig({ extension: "src/extension.ts" }), {
+export default mergeConfig(packageConfig({}, { build: "vp build" }), {
   run: {
     tasks: {
       "check:package": {
@@ -10,13 +10,14 @@ export default mergeConfig(packageConfig({ extension: "src/extension.ts" }), {
       },
     },
   },
-  pack: {
-    // VS Code installs no dependencies, so everything but its own API is in the one file.
-    platform: "node",
-    deps: { alwaysBundle: [/.*/], neverBundle: ["vscode"], onlyBundle: false },
-    fixedExtension: false,
-    unbundle: false,
-    dts: false,
+  // VS Code installs no dependencies, so everything but its own API is in the
+  // one file, and Vite lists the licences of what it bundled beside it.
+  build: {
+    ssr: "src/extension.ts",
+    target: "node22",
     minify: true,
+    rolldownOptions: { external: ["vscode"] },
+    license: { fileName: "licenses.md" },
   },
+  ssr: { noExternal: true },
 });
