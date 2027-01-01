@@ -2,7 +2,7 @@
 
 [Changesets](https://github.com/changesets/changesets) manages versions and changelogs; publishing is npm [trusted publishing](https://docs.npmjs.com/trusted-publishers) (OIDC) from the protected `release` environment. There is no `NPM_TOKEN`.
 
-A package is `"private": true` until it ships a public API, and Changesets skips private packages. The PR that gives a package its first API removes `private` and adds a `minor` changeset, releasing it at the next version the public packages share. The core, web and Svelte packages and the language server are public; the others are still private.
+A package is `"private": true` until it ships a public API, and Changesets skips private packages. The PR that gives a package its first API removes `private` and adds a `minor` changeset, releasing it at the next version the public packages share. The core, web and Svelte packages are public; the others are still private.
 
 ## Release flow
 

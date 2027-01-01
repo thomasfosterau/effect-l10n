@@ -5,7 +5,7 @@ You write messages once, in TypeScript. The compiler turns them, with their tran
 You need Node 22.18 or later. The commands below use [Vite+](https://viteplus.dev) (`vp`); with npm, use `npm install` and `npx`.
 
 > [!CAUTION]
-> effect-l10n is experimental, and its API will change before 1.0. The core, web and Svelte packages and the language server are on npm; the Apple, Android and bundler packages aren't yet.
+> effect-l10n is experimental, and its API will change before 1.0. The core, web and Svelte packages are on npm; the Apple, Android and bundler packages aren't yet.
 
 ## 1. Set up the project
 
