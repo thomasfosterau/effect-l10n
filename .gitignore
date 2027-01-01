@@ -161,6 +161,9 @@ packages/android/.e2e/
 # Alchemy's local cache (alchemy.run.ts).
 .alchemy/
 
+# The VS Code extension, packaged
+packages/vscode/.pack/
+
 # The Vite plugin tests' scratch projects
 packages/vite/.e2e/
 packages/unplugin/.e2e/

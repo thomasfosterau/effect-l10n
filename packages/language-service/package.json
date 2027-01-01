@@ -1,7 +1,6 @@
 {
   "name": "@thomasfosterau/effect-l10n-language-service",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.2.0",
   "description": "Editor support for effect-l10n messages: a language server that marks MessageFormat 2 errors, previews messages and completes variables and functions",
   "keywords": [
     "effect",

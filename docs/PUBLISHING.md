@@ -2,7 +2,7 @@
 
 [Changesets](https://github.com/changesets/changesets) manages versions and changelogs; publishing is npm [trusted publishing](https://docs.npmjs.com/trusted-publishers) (OIDC) from the protected `release` environment. There is no `NPM_TOKEN`.
 
-A package is `"private": true` until it ships a public API, and Changesets skips private packages. The PR that gives a package its first API removes `private` and adds a `minor` changeset, releasing it as `0.1.0`. The core, web and Svelte packages are public; the Apple target and the testing helpers are still private.
+A package is `"private": true` until it ships a public API, and Changesets skips private packages. The PR that gives a package its first API removes `private` and adds a `minor` changeset, releasing it at the next version the public packages share. The core, web and Svelte packages and the language server are public; the others are still private.
 
 ## Release flow
 
@@ -50,3 +50,13 @@ Run from the repository root. Replace `<package-directory>` with only the unpubl
 Do not push local tags, including with `git push origin --tags`. After the Version Packages PR merges, the release workflow skips versions already on npm and creates the tags and GitHub releases.
 
 After the first publish creates the npm package, configure its Trusted Publisher on npmjs.com for GitHub Actions: repository `thomasfosterau/effect-l10n`, workflow `release.yml`, environment `release`. Under **Allowed actions**, enable **Allow `npm publish` / Direct publishing**. npm defaults new Trusted Publishers to staged publishing only; without this setting, the release workflow fails with `403 OIDC permission denied for this action`. Configure the Trusted Publisher within 2 days of running the release workflow so it does not expire; a new unused binding expires after 2 days.
+
+## The VS Code extension
+
+`packages/vscode` isn't on npm, so Changesets leaves it alone: raise `version` in its `package.json` and add to its `CHANGELOG.md` in the PR that changes it. The Marketplace never takes the same version twice. Publish by hand, from `trunk`, once the language server it needs is on npm:
+
+1. The first time, create the publisher `thomasfosterau` at [marketplace.visualstudio.com/manage](https://marketplace.visualstudio.com/manage), signed in with a Microsoft account. The ID can't be changed, and has to match `publisher` in `package.json`.
+2. Run `vp install --frozen-lockfile`, then `vp run effect-l10n-vscode#vsix`, which writes `packages/vscode/.pack/effect-l10n.vsix`. Install that file in VS Code and open a catalog, to see it work.
+3. Upload the file on the publisher's page.
+
+Editors built on VS Code, such as Cursor and VSCodium, take extensions from [Open VSX](https://github.com/eclipse/openvsx/wiki/Publishing-Extensions) instead. That needs an Eclipse account, its publisher agreement, a token, and a namespace called `thomasfosterau`; then `vp dlx ovsx publish packages/vscode/.pack/effect-l10n.vsix`, with the token in `OVSX_PAT`.

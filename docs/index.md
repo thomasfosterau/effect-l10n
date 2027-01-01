@@ -29,4 +29,4 @@ features:
 ---
 
 > [!CAUTION]
-> effect-l10n is experimental, and its API will change before 1.0. The core, web and Svelte packages are on npm; the Apple, Android and bundler packages aren't yet.
+> effect-l10n is experimental, and its API will change before 1.0. The core, web and Svelte packages and the language server are on npm; the Apple, Android and bundler packages aren't yet.
