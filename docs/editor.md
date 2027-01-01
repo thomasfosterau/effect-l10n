@@ -1,13 +1,20 @@
 # Editor support
 
 > [!WARNING]
-> Experimental, and not published yet: the options will change before 1.0.
+> Experimental: the options will change before 1.0.
 
 `@thomasfosterau/effect-l10n-language-service` reads the MessageFormat 2 text in your code as you write it. It is a language server, `effect-l10n-language-server`, for any editor that can start one. In VS Code, an extension starts it and highlights message text.
 
 ## VS Code
 
-Install the package as a development dependency, and the `effect-l10n` extension. The extension isn't in the Marketplace yet: build it from [`packages/vscode`](https://github.com/thomasfosterau/effect-l10n/tree/trunk/packages/vscode), whose README lists its settings. They are the [options](#options) under `effectL10n.`, and `effectL10n.packageFolder`, the folder to find the server in when that isn't the workspace folder.
+Install the package as a development dependency, and the [effect-l10n extension](https://marketplace.visualstudio.com/items?itemName=thomasfosterau.effect-l10n-vscode):
+
+```sh
+vp add -D @thomasfosterau/effect-l10n-language-service
+code --install-extension thomasfosterau.effect-l10n-vscode
+```
+
+Its settings are the [options](#options) under `effectL10n.`, and `effectL10n.packageFolder`, the folder to find the server in when that isn't the workspace folder.
 
 The extension runs the server your project has installed, on TypeScript 7 or any other version. In a workspace you haven't trusted, it only highlights.
 

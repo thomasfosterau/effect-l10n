@@ -1,6 +1,8 @@
 # effect-l10n for VS Code
 
-Checks the MessageFormat 2 text in [effect-l10n](https://github.com/thomasfosterau/effect-l10n) messages as you write it: errors as you type, a preview of the message in each locale on hover, completion of variables and functions, which locales have a translation, and highlighting inside the string. Private until its first release.
+Checks the MessageFormat 2 text in [effect-l10n](https://github.com/thomasfosterau/effect-l10n) messages as you write it: errors as you type, a preview of the message in each locale on hover, completion of variables and functions, which locales have a translation, and highlighting inside the string.
+
+![A catalog in VS Code: an error underlined in one message, and after each of the others how many locales it is translated into](https://raw.githubusercontent.com/thomasfosterau/effect-l10n/trunk/packages/vscode/images/screenshot.png)
 
 It runs the language server your project has installed, so the messages are checked by the version you compile them with:
 
@@ -20,14 +22,11 @@ After installing or updating the language service, run **effect-l10n: Restart La
 
 ## Building it
 
-From this folder, build it and pack it as npm would, which fills in the versions `package.json` takes from the workspace; then make the `.vsix` from that and install it:
+From the repository root, this writes `packages/vscode/.pack/effect-l10n.vsix`:
 
 ```sh
-vp run build
-vp pm pack --pack-destination /tmp/effect-l10n
-cd /tmp/effect-l10n && tar xzf effect-l10n-vscode-*.tgz && cd package
-vp dlx @vscode/vsce package --no-dependencies --out ../effect-l10n.vsix
-code --install-extension ../effect-l10n.vsix
+vp run effect-l10n-vscode#vsix
+code --install-extension packages/vscode/.pack/effect-l10n.vsix
 ```
 
 It bundles other libraries, whose licences are in `dist/licenses.md`.

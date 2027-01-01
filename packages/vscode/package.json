@@ -1,7 +1,7 @@
 {
   "name": "effect-l10n-vscode",
   "displayName": "effect-l10n",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Checks, previews, completes and highlights MessageFormat 2 text in effect-l10n messages",
   "categories": [
@@ -30,6 +30,8 @@
   "files": [
     "dist",
     "syntaxes",
+    "images/icon.png",
+    "CHANGELOG.md",
     "README.md",
     "LICENSE.md"
   ],
@@ -122,6 +124,8 @@
     "onLanguage:typescript",
     "onLanguage:typescriptreact"
   ],
+  "icon": "images/icon.png",
+  "preview": true,
   "engines": {
     "vscode": "^1.106.0"
   },
