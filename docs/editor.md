@@ -1,7 +1,7 @@
 # Editor support
 
 > [!WARNING]
-> Experimental: the options will change before 1.0.
+> Experimental, and not published yet: the options will change before 1.0.
 
 `@thomasfosterau/effect-l10n-language-service` reads the MessageFormat 2 text in your code as you write it. It is a language server, `effect-l10n-language-server`, for any editor that can start one. In VS Code, an extension starts it and highlights message text.
 
