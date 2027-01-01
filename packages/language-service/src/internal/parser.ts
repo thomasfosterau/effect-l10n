@@ -1,7 +1,6 @@
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as syntax from "@typescript/native/ast/is";
 import { API } from "@typescript/native/async";
 import { embedded, type Embedded } from "./embedded";
 import { ParseError } from "./errors";
@@ -36,7 +35,7 @@ export class Parser extends Context.Service<
             (file) => Effect.ignore(ask(() => file.dispose())),
           );
 
-          return embedded(syntax, parsed.sourceFile);
+          return embedded(parsed.sourceFile);
         }, Effect.scoped),
       };
     }),
