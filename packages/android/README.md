@@ -9,3 +9,13 @@ import { android } from "@thomasfosterau/effect-l10n-android/AndroidTarget";
 ```
 
 See [the Android target guide](../../docs/android.md).
+
+The package also has the Compose Multiplatform target: `composeResources` string tables and accessors in common Kotlin, for Android, iOS, desktop and web.
+
+```ts
+import { compose } from "@thomasfosterau/effect-l10n-android/ComposeTarget";
+
+// targets: [compose({ kotlin: { package: "com.example.app.l10n", resources: "com.example.app.resources" } })]
+```
+
+See [the Compose Multiplatform guide](../../docs/compose.md).

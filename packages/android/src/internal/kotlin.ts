@@ -67,11 +67,15 @@ const keywords = String.split(
   " ",
 );
 
+/** A name as Kotlin code can say it. */
+export const escapeKeyword = (name: string): string =>
+  Array.contains(keywords, name) ? `\`${name}\`` : name;
+
 /** A Kotlin identifier for a name: `lowerCamelCase`, or `UpperCamelCase` for types. */
 export const kotlinIdentifier = (name: string, upper = false): string => {
   const joined = camelCase(name, upper);
   const safe = joined === "" ? "`_`" : /^\p{N}/u.test(joined) ? `_${joined}` : joined;
-  return Array.contains(keywords, safe) ? `\`${safe}\`` : safe;
+  return escapeKeyword(safe);
 };
 
 /** Each parameter type in Kotlin. */
@@ -83,8 +87,30 @@ export const kotlinTypes = {
   list: "List<String>",
 } satisfies Record.ReadonlyRecord<ParamType, string>;
 
+/** The calls generated code makes that each platform's support object has its own of. */
+export interface Platform {
+  /** Reads an instant's milliseconds. */
+  readonly milliseconds: string;
+  /** One of `Intl`'s rounding modes. */
+  readonly rounding: (scope: Pick<Scope, "support">, mode: string) => string;
+  /** What a number is rounded to a multiple of, as decimal text. */
+  readonly increment: (text: string) => string;
+  /** The text a string selector compares, and a key it may equal. */
+  readonly subject: (scope: Scope, text: string) => string;
+  readonly key: (text: string) => string;
+  /** A resource's text, its arguments filled in. */
+  readonly text: (scope: Scope, id: string, args: ReadonlyArray<string>) => string;
+  /** Formats a number, given the code for it: a parameter's, or a call's. */
+  readonly number: (scope: Scope, value: Value, number: string) => string;
+  /** Formats an instant, given the code for it and its zone. */
+  readonly date: (scope: Scope, call: Call, instant: string, zone: string) => string;
+  /** What `relativeTime` takes to format its number. */
+  readonly relativeTime: (scope: Scope) => ReadonlyArray<string>;
+}
+
 /** What generated code needs to know about a message's parameters. */
 export interface Scope {
+  readonly platform: Platform;
   readonly types: Record.ReadonlyRecord<string, ParamType>;
   /** Kotlin names by parameter name. */
   readonly names: Record.ReadonlyRecord<string, string>;
@@ -106,7 +132,7 @@ export interface Scope {
 export const localizationName = "_l";
 
 /** Kotlin for the tag of the locale the text formats in. */
-const localizationCode = ({ isOwn, locale }: Scope): string =>
+export const localizationCode = ({ isOwn, locale }: Scope): string =>
   isOwn ? localizationName : kotlinString(locale);
 
 const nameOf = (scope: Scope, param: string): string =>
@@ -132,7 +158,10 @@ const numberCode = (scope: Scope, value: Value): string =>
       Match.value(typeOf(scope, param.name)).pipe(
         Match.when("number", () => nameOf(scope, param.name)),
         Match.when("integer", () => `${nameOf(scope, param.name)}.toDouble()`),
-        Match.when("instant", () => `${nameOf(scope, param.name)}.toEpochMilli().toDouble()`),
+        Match.when(
+          "instant",
+          () => `${nameOf(scope, param.name)}.${scope.platform.milliseconds}.toDouble()`,
+        ),
         Match.when("list", () => "Double.NaN"),
         Match.orElse(() => `(${nameOf(scope, param.name)}.toDoubleOrNull() ?: Double.NaN)`),
       ),
@@ -293,8 +322,8 @@ const signs: Record.ReadonlyRecord<string, string> = {
 };
 
 /** The Kotlin `NumberStyle` for resolved `Intl` options. */
-const styleCode = (
-  scope: Scope,
+export const styleCode = (
+  scope: Pick<Scope, "platform" | "support">,
   resolved: Option.Option<Intl.ResolvedNumberFormatOptions>,
   withFraction = true,
 ): string => {
@@ -323,11 +352,11 @@ const styleCode = (
         ),
         mode === "halfExpand"
           ? Option.none()
-          : Option.some(`rounding = RoundingMode.${roundingModes[mode] ?? "HALF_UP"}`),
+          : Option.some(`rounding = ${scope.platform.rounding(scope, mode)}`),
         increment === 1
           ? Option.none()
           : Option.some(
-              `increment = BigDecimal("${(increment * 10 ** -maxFraction).toFixed(maxFraction)}")`,
+              `increment = ${scope.platform.increment((increment * 10 ** -maxFraction).toFixed(maxFraction))}`,
             ),
       ]);
     },
@@ -354,7 +383,7 @@ const itemsCode = (scope: Scope, value: Value): string =>
       }),
   });
 
-const callCode = (name: string, args: ReadonlyArray<string>): string =>
+export const callCode = (name: string, args: ReadonlyArray<string>): string =>
   `${name}(${Array.join(args, ", ")})`;
 
 const listCode = (scope: Scope, value: Call): string => {
@@ -364,7 +393,11 @@ const listCode = (scope: Scope, value: Call): string => {
     `end = ${kotlinString(end[0])} to ${kotlinString(end[1])}`,
   ];
   const special = Array.map(patterns.special, (each) =>
-    callCode(`${scope.support}.Ending`, [`Regex(${kotlinString(each.matches)})`, ...ending(each)]),
+    callCode(`${scope.support}.Ending`, [
+      // Not every platform's expressions know scripts.
+      `Regex(${kotlinString(each.matches.replace("\\P{Script=Hebrew}", "[^\u0591-\u05F4\uFB1D-\uFB4F]"))})`,
+      ...ending(each),
+    ]),
   );
   return callCode(`${scope.support}.list`, [
     itemsCode(scope, value),
@@ -394,6 +427,7 @@ const relativeTimeCode = (scope: Scope, value: Call): string => {
     `past = ${patterns(past)}`,
     `future = ${patterns(future)}`,
     `named = ${mapCode(Array.map(named, ([count, text]) => [doubleLiteral(count), text] as const))}`,
+    ...scope.platform.relativeTime(scope),
     `localization = ${localizationCode(scope)}`,
   ]);
 };
@@ -407,21 +441,19 @@ const temporalCode = (scope: Scope, call: Call): string => {
       : OptionValue.$is("Literal")(zone)
         ? kotlinString(input ? inputZone(call) : zone.value)
         : stringCode(scope, zone.value);
-  const calendar = literalOr(call.options, "calendar", "");
-  return callCode(`${scope.support}.date`, [
+  return scope.platform.date(
+    scope,
+    call,
     instantCode(scope, call, input ? '"UTC"' : "null"),
-    kotlinString(dateSkeleton(call)),
-    `zone = ${zoneCode}`,
-    ...(calendar === "" ? [] : [`calendar = ${kotlinString(calendar)}`]),
-    `localization = ${localizationCode(scope)}`,
-  ]);
+    zoneCode,
+  );
 };
 
-const currencyCode = (scope: Scope, call: Call): string => {
+const currencyCode = (scope: Scope, call: Call, number: string): string => {
   const code = call.options["currency"];
   const display = literalOr(call.options, "currencyDisplay", "symbol");
   return callCode(`${scope.support}.currency`, [
-    numberCode(scope, call),
+    number,
     code === undefined
       ? '"XXX"'
       : OptionValue.$is("Literal")(code)
@@ -440,7 +472,7 @@ const currencyCode = (scope: Scope, call: Call): string => {
   ]);
 };
 
-const unitCode = (scope: Scope, call: Call): string => {
+const unitCode = (scope: Scope, call: Call, number: string): string => {
   const unit = literalOr(call.options, "unit", "");
   if (!Array.contains(units, unit)) return kotlinString(`{${fallbackSourceOf(call)}}`);
   const width = Match.value(literalOr(call.options, "unitDisplay", "short")).pipe(
@@ -449,12 +481,47 @@ const unitCode = (scope: Scope, call: Call): string => {
     Match.orElse(() => "SHORT"),
   );
   return callCode(`${scope.support}.measure`, [
-    numberCode(scope, call),
+    number,
     `MeasureUnit.${unit.toUpperCase().replaceAll("-", "_")}`,
     `MeasureFormat.FormatWidth.${width}`,
     styleCode(scope, resolvedFor(call)),
     localizationCode(scope),
   ]);
+};
+
+const numberFormatCode = (scope: Scope, value: Value, number: string): string => {
+  if (Value.$is("Call")(value)) {
+    if (value.fn === "currency") return currencyCode(scope, value, number);
+    if (value.fn === "unit") return unitCode(scope, value, number);
+  }
+  const isPercent = Value.$is("Call")(value) && value.fn === "percent";
+  return callCode(`${scope.support}.${isPercent ? "percent" : "decimal"}`, [
+    number,
+    styleCode(scope, Value.$is("Call")(value) ? resolvedFor(value) : resolvedOf({})),
+    localizationCode(scope),
+  ]);
+};
+
+/** Android's: its ICU, its time and its resources. */
+export const android: Platform = {
+  milliseconds: "toEpochMilli()",
+  rounding: (_, mode) => `RoundingMode.${roundingModes[mode] ?? "HALF_UP"}`,
+  increment: (text) => `BigDecimal("${text}")`,
+  subject: (scope, text) => `${scope.support}.nfc(${text})`,
+  key: kotlinString,
+  text: (scope, id, args) => callCode(`${scope.support}.text`, ["res", id, ...args]),
+  number: numberFormatCode,
+  date: (scope, call, instant, zone) => {
+    const calendar = literalOr(call.options, "calendar", "");
+    return callCode(`${scope.support}.date`, [
+      instant,
+      kotlinString(dateSkeleton(call)),
+      `zone = ${zone}`,
+      ...(calendar === "" ? [] : [`calendar = ${kotlinString(calendar)}`]),
+      `localization = ${localizationCode(scope)}`,
+    ]);
+  },
+  relativeTime: () => [],
 };
 
 /** Kotlin that formats a value as the reference would, in the text's locale. */
@@ -468,13 +535,7 @@ const formatCode = (scope: Scope, value: Value): string =>
         Match.when("instant", () => `${nameOf(scope, param.name)}.toString()`),
         // Only `:l10n:list` formats a list.
         Match.when("list", () => kotlinString(`{$${param.name}}`)),
-        Match.orElse(() =>
-          callCode(`${scope.support}.decimal`, [
-            numberCode(scope, param),
-            styleCode(scope, resolvedOf({})),
-            localizationCode(scope),
-          ]),
-        ),
+        Match.orElse(() => scope.platform.number(scope, param, numberCode(scope, param))),
       ),
     Call: (call) => {
       if (call.fn === "l10n:list") return listCode(scope, call);
@@ -482,13 +543,7 @@ const formatCode = (scope: Scope, value: Value): string =>
       if (call.fn === "l10n:relativeTime") return relativeTimeCode(scope, call);
       if (call.fn === "string") return stringCode(scope, call);
       if (isTemporal(call.fn)) return temporalCode(scope, call);
-      if (call.fn === "currency") return currencyCode(scope, call);
-      if (call.fn === "unit") return unitCode(scope, call);
-      return callCode(`${scope.support}.${call.fn === "percent" ? "percent" : "decimal"}`, [
-        numberCode(scope, call),
-        styleCode(scope, resolvedFor(call)),
-        localizationCode(scope),
-      ]);
+      return scope.platform.number(scope, call, numberCode(scope, call));
     },
   });
 
@@ -510,7 +565,7 @@ const lookupCode = (
   const args = Array.map(resource.args, (arg) => formatCode(scope, arg.value));
   const id = scope.resourceId(resource.key);
   if (!scope.isPlural(resource.key)) {
-    return `return ${callCode(`${scope.support}.text`, ["res", id, ...args])}`;
+    return `return ${scope.platform.text(scope, id, args)}`;
   }
   const category = ResourceBody.$match(resource.body, {
     Text: () => '"other"',
@@ -566,8 +621,8 @@ export const dispatchCode = (
   if (selector.how === "string") {
     const sub = (tree: Dispatch) => dispatchCode(scope, tree, selectorValue, state);
     return whenCode(
-      `${scope.support}.nfc(${stringCode(scope, value)})`,
-      Array.map(equals, ({ key, tree }) => [kotlinString(key), sub(tree)] as const),
+      scope.platform.subject(scope, stringCode(scope, value)),
+      Array.map(equals, ({ key, tree }) => [scope.platform.key(key), sub(tree)] as const),
       last(sub),
     );
   }

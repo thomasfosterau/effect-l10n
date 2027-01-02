@@ -17,6 +17,7 @@ import * as Record from "effect/Record";
 import * as String from "effect/String";
 import type { KotlinOptions } from "../AndroidTarget";
 import {
+  android,
   dispatchCode,
   indent,
   kotlinIdentifier,
@@ -25,11 +26,12 @@ import {
   localizationName,
   type Scope,
 } from "./kotlin";
+import { repeated } from "./names";
 import type { Compiled, Markers } from "./resources";
 import { supportImports, supportSource } from "./support";
 
 /** The objects a message's accessor is in, and its name. */
-const pathOf = (id: string): readonly [ReadonlyArray<string>, string] => {
+export const pathOf = (id: string): readonly [ReadonlyArray<string>, string] => {
   const segments = id.split(".");
   return [
     Array.map(Array.dropRight(segments, 1), (text) => kotlinIdentifier(text, true)),
@@ -55,11 +57,9 @@ export const clashOf = (
     const [path, fn] = pathOf(id);
     return { id, key: Array.join([name, ...path, fn], ".") };
   });
-  return Array.findFirst(all, (each, index) =>
-    Option.map(
-      Array.findFirst(Array.take(all, index), (before) => before.key === each.key),
-      (before) => `messages ${before.id} and ${each.id} both become ${each.key}`,
-    ),
+  return Option.map(
+    repeated(all, ({ key }) => key),
+    ([before, each]) => `messages ${before.id} and ${each.id} both become ${each.key}`,
   );
 };
 
@@ -120,7 +120,7 @@ const qualified = ({ classOf }: Context, code: string): string =>
   );
 
 /** Text in a KDoc comment. */
-const kdoc = (message: Lowering.Message): string =>
+export const kdoc = (message: Lowering.Message): string =>
   Option.match(commentOf(message), {
     onNone: () => "",
     onSome: (text) => {
@@ -137,7 +137,7 @@ const kdoc = (message: Lowering.Message): string =>
     },
   });
 
-const parametersOf = (
+export const parametersOf = (
   message: Lowering.Message,
   types: Types,
   names: Record.ReadonlyRecord<string, string>,
@@ -150,13 +150,15 @@ const parametersOf = (
     };
   });
 
-const signatureOf = (parameters: ReturnType<typeof parametersOf>): ReadonlyArray<string> =>
+export const signatureOf = (parameters: ReturnType<typeof parametersOf>): ReadonlyArray<string> =>
   Array.map(parameters, ({ name, type }) => `${name}: ${type}`);
 
-/** The accessor's code for each locale, those the same together. */
-const bodyOf = (
-  { message, locales, names, plurals }: Compiled,
-  context: Context,
+/** An accessor's code for each locale, those the same together. */
+export const bodyOf = (
+  { message, locales, plurals }: Compiled,
+  context: Pick<Scope, "platform" | "support" | "resourceId" | "bidiIsolation"> & {
+    readonly sourceLocale: string;
+  },
   types: Types,
   paramNames: Record.ReadonlyRecord<string, string>,
 ): string => {
@@ -165,13 +167,13 @@ const bodyOf = (
     const lowered = message.locales[locale];
     const formatLocale = lowered === undefined ? locale : Lowering.formatLocale(lowered);
     const scope: Scope = {
+      platform: context.platform,
       types,
       names: paramNames,
-      support: `${context.kotlin.name}Support`,
+      support: context.support,
       locale: formatLocale,
       isOwn: formatLocale === locale,
-      resourceId: (key) =>
-        `R.${Array.contains(plurals, key) ? "plurals" : "string"}.${names[key] ?? key}`,
+      resourceId: context.resourceId,
       isPlural: (key) => Array.contains(plurals, key),
       bidiIsolation: context.bidiIsolation,
     };
@@ -185,7 +187,7 @@ const bodyOf = (
   const others = Array.filter(codes, (code) => code !== sourceCode);
   const localesOf = (code: string) =>
     Array.filter(Record.keys(byLocale), (locale) => byLocale[locale] === code);
-  const body = Array.isReadonlyArrayEmpty(others)
+  return Array.isReadonlyArrayEmpty(others)
     ? sourceCode
     : `when (${localizationName}) {\n${Array.join(
         Array.map(
@@ -195,12 +197,33 @@ const bodyOf = (
         ),
         "",
       )}    else -> {\n${indent(sourceCode, 2)}\n    }\n}`;
+};
+
+/** An Android accessor's body, which finds the localization its resources are in. */
+const androidBodyOf = (
+  compiled: Compiled,
+  { kotlin, sourceLocale, bidiIsolation }: Context,
+  types: Types,
+  paramNames: Record.ReadonlyRecord<string, string>,
+): string => {
+  const support = `${kotlin.name}Support`;
+  const body = bodyOf(
+    compiled,
+    {
+      platform: android,
+      support,
+      sourceLocale,
+      bidiIsolation,
+      resourceId: (key) =>
+        `R.${Array.contains(compiled.plurals, key) ? "plurals" : "string"}.${compiled.names[key] ?? key}`,
+    },
+    types,
+    paramNames,
+  );
   const reads = new RegExp(`\\b${localizationName}\\b`).test(
     body.replaceAll(/"(?:[^"\\]|\\.)*"/g, ""),
   );
-  return reads
-    ? `val ${localizationName} = ${context.kotlin.name}Support.localization(res)\n${body}`
-    : body;
+  return reads ? `val ${localizationName} = ${support}.localization(res)\n${body}` : body;
 };
 
 interface Accessor extends Nested {
@@ -219,7 +242,7 @@ const accessorOf =
     const parameters = parametersOf(message, types, names);
     const [path, name] = pathOf(message.id);
     const code = `${access} fun ${name}(${Array.join(["res: Resources", ...signatureOf(parameters)], ", ")}): String {\n${indent(
-      bodyOf(compiled, context, types, names),
+      androidBodyOf(compiled, context, types, names),
     )}\n}`;
     const receiver = Array.join([root, ...path], ".");
     const args = [

@@ -54,6 +54,36 @@ const everywhere = (id: string, text: string, each: ReadonlyArray<Inputs>): Samp
   cases: each,
 });
 
+/** Text in languages with their own digits, groups, signs, calendars and parts of the day. */
+const worldwide = (text: string) =>
+  Record.fromEntries(
+    Array.map(
+      [
+        "en",
+        "ar-EG",
+        "bn",
+        "cs",
+        "de-CH",
+        "es",
+        "fr",
+        "he",
+        "hi",
+        "ko",
+        "lt",
+        "mr",
+        "my",
+        "pt-PT",
+        "sl",
+        "sv",
+        "th",
+        "vi",
+        "zh-Hans",
+        "zh-Hant",
+      ],
+      (locale) => [locale, text] as const,
+    ),
+  );
+
 const numbers = Array.map([0, -0, 1, -1, 0.004, -0.004, 1234.5678, -98765.4321, 1e15], (count) => ({
   n: count,
 }));
@@ -174,6 +204,61 @@ export const checks: ReadonlyArray<Sample> = [
     Array.map([0, 1, 1.5, 2, 3, 5, 0.5, 11, 1_000_000], (count) => ({ n: count })),
   ),
   everywhere("spaces", " {$a} 100%  {$a}\n\t{$a} ", [{ a: "x" }]),
+];
+
+/** What only the Compose Multiplatform target does, and locales that write numbers and dates their own way. */
+export const composeChecks: ReadonlyArray<Sample> = [
+  ...group(
+    "modes",
+    [
+      "maximumFractionDigits=0 roundingMode=halfCeil",
+      "maximumFractionDigits=0 roundingMode=halfFloor",
+      "maximumFractionDigits=2 roundingIncrement=25 minimumFractionDigits=2 roundingMode=halfEven",
+    ],
+    (output) => `{$n :number ${output}}`,
+    Array.map([2.5, -2.5, 3.5, 0.5, -0.5, 1.125, 1.375, 99.875], (count) => ({ n: count })),
+  ),
+  ...group(
+    "sizes",
+    ["unit=petabyte", "unit=mile-per-hour unitDisplay=long"],
+    (output) => `{$n :unit ${output}}`,
+    numbers,
+  ),
+  ...Array.map(
+    [
+      [
+        "numbers",
+        "{$n :number} {$n :percent maximumFractionDigits=1} {$n :unit unit=day unitDisplay=long}",
+      ],
+      ["money", "{$n :currency currency=INR} {$n :currency currency=EUR currencyDisplay=name}"],
+    ] as const,
+    ([id, text]): Sample => ({
+      ...everywhere(`worldwide.${id}`, text, numbers),
+      locales: worldwide(text),
+    }),
+  ),
+  ...Array.map(
+    [
+      ["date", "{$when :date fields=year-month-day-weekday length=long}"],
+      ["short", "{$when :date length=short} {$when :date calendar=gregory}"],
+      ["time", "{$when :time} {$when :time hour12=true} {$when :time precision=hour}"],
+    ] as const,
+    ([id, text]): Sample => ({
+      ...everywhere(`worldwide.${id}`, text, []),
+      locales: worldwide(text),
+      cases: Array.map(Array.range(0, 23), (hour) => ({
+        when: DateTime.toDateUtc(
+          DateTime.makeUnsafe({
+            year: 2026,
+            month: (hour % 12) + 1,
+            day: hour + 1,
+            hour,
+            minute: 5,
+          }),
+        ),
+      })),
+    }),
+  ),
 ];
 
 const awkward: ReadonlyArray<string> = [

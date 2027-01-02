@@ -9,6 +9,8 @@
 Text(L10n.Basket.items(count = 3)) // "3 items in your basket"
 ```
 
+For an app that shares its screens with other platforms, see [Compose Multiplatform](compose.md).
+
 The accessors need `minSdk` 26, or 24 with [core library desugaring](https://developer.android.com/studio/write/java8-support#library-desugaring) for `java.time`.
 
 ## Step by step

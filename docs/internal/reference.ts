@@ -1,5 +1,6 @@
 /** The config reference, `config.md`, from the schemas that decode a config. */
 import { Options as AndroidOptions } from "@thomasfosterau/effect-l10n-android/AndroidTarget";
+import { ComposeOptions } from "@thomasfosterau/effect-l10n-android/ComposeTarget";
 import { Options as AppleOptions } from "@thomasfosterau/effect-l10n-apple/AppleTarget";
 import { Options as WebOptions } from "@thomasfosterau/effect-l10n-web/WebTarget";
 import { Config } from "@thomasfosterau/effect-l10n/Config";
@@ -130,10 +131,13 @@ export const page = Effect.map(
       web: table(WebOptions, {}),
       apple: table(AppleOptions, {}),
       android: table(AndroidOptions, { kotlin: { package: "com.example.l10n" } }),
+      compose: table(ComposeOptions, {
+        kotlin: { package: "com.example.l10n", resources: "com.example.resources" },
+      }),
     },
     { concurrency: 1 },
   ),
-  ({ config, web, apple, android }) => `# Config
+  ({ config, web, apple, android, compose }) => `# Config
 
 <!-- Generated from the config's schemas by docs/internal/reference.test.ts. Do not edit. -->
 
@@ -160,5 +164,11 @@ ${apple}
 What \`android({ … })\` takes. See [the Android target](android.md).
 
 ${android}
+
+## The Compose Multiplatform target
+
+What \`compose({ … })\` takes. See [the Compose Multiplatform target](compose.md).
+
+${compose}
 `,
 );

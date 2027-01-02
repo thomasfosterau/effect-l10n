@@ -1,0 +1,78 @@
+name: Compose Multiplatform
+
+# The Compose Multiplatform target's output on its own tools: the example
+# builds for Android and iOS without warnings in its Kotlin, and its
+# accessors match the reference formatter on the JVM and an iOS simulator.
+on:
+  pull_request:
+    branches: [trunk]
+    paths:
+      - "packages/android/**"
+      - "packages/core/src/compiler/internal/native/**"
+      - "examples/compose/**"
+      - ".github/workflows/compose.yml"
+  push:
+    branches: [trunk]
+    paths:
+      - "packages/android/**"
+      - "packages/core/src/compiler/internal/native/**"
+      - "examples/compose/**"
+      - ".github/workflows/compose.yml"
+  # The runner images change without a commit here.
+  schedule:
+    - cron: "17 19 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: compose-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/trunk' }}
+
+permissions: {}
+
+jobs:
+  compose:
+    name: compose (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Android and JVM
+            os: ubuntu-latest
+            tasks: :androidApp:assembleDebug :shared:jvmTest
+          - name: iOS
+            os: macos-15
+            tasks: :shared:linkDebugFrameworkIosSimulatorArm64 :shared:iosSimulatorArm64Test
+    defaults:
+      run:
+        working-directory: examples/compose
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Use the runner's Java 21
+        run: |
+          java="${JAVA_HOME_21_X64:-$JAVA_HOME_21_arm64}"
+          "$java/bin/java" -version
+          echo "JAVA_HOME=$java" >> "$GITHUB_ENV"
+      - name: Restore Gradle's and Kotlin/Native's downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+            ~/.konan
+          key: compose-${{ runner.os }}-${{ hashFiles('examples/compose/gradle/**', 'examples/compose/**/*.gradle.kts') }}
+          restore-keys: compose-${{ runner.os }}-
+      - name: Build the example, and test the accessors in every language
+        env:
+          TASKS: ${{ matrix.tasks }}
+        # Unquoted, as each word is a task.
+        # shellcheck disable=SC2086
+        run: ./gradlew --continue $TASKS
+      - name: Show a failure's report
+        if: failure()
+        run: find shared/build/test-results -name '*.xml' -exec grep -h -A20 '<failure' {} + | cut -c1-2000 || true
