@@ -71,6 +71,7 @@ export default defineConfig({
           page("Web", "/web"),
           page("Apple", "/apple"),
           page("Android", "/android"),
+          page("Compose Multiplatform", "/compose"),
           page("Building a target", "/targets"),
         ],
       },

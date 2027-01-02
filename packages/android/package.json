@@ -2,11 +2,12 @@
   "name": "@thomasfosterau/effect-l10n-android",
   "version": "0.0.0",
   "private": true,
-  "description": "The effect-l10n Android target: strings.xml resources with plurals, and typed Kotlin accessors for Views and Compose",
+  "description": "The effect-l10n Android target: strings.xml resources with plurals, and typed Kotlin accessors for Views, Compose and Compose Multiplatform",
   "keywords": [
     "android",
     "compiler",
     "compose",
+    "compose-multiplatform",
     "effect",
     "i18n",
     "kotlin",
@@ -41,6 +42,10 @@
     "./AndroidTarget": {
       "types": "./dist/AndroidTarget.d.ts",
       "default": "./dist/AndroidTarget.js"
+    },
+    "./ComposeTarget": {
+      "types": "./dist/ComposeTarget.d.ts",
+      "default": "./dist/ComposeTarget.js"
     }
   },
   "publishConfig": {

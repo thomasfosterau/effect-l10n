@@ -109,7 +109,7 @@ Text(L10n.greeting(name = "Ana"))
 Text(L10n.items(count = 3))
 ```
 
-[The Android target](android.md#step-by-step) goes through compiling from Gradle.
+[The Android target](android.md#step-by-step) goes through compiling from Gradle. An app that shares its Compose screens with iOS, the desktop or the web uses [the Compose Multiplatform target](compose.md) instead.
 
 ### More than one
 

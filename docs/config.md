@@ -87,3 +87,18 @@ What `android({ … })` takes. See [the Android target](android.md).
 | `prefix` | `string` | `""` | What every resource name starts with, for a module with a `resourcePrefix` |
 | `markup` | `"strip" \| "html"` | `"strip"` | `strip` drops markup; `html` writes it as HTML for `Html.fromHtml` |
 | `bidiIsolation` | `"default" \| "none"` | `"default"` | `default` wraps placeholders in Unicode isolates as the reference formatter does; `none` doesn't |
+
+## The Compose Multiplatform target
+
+What `compose({ … })` takes. See [the Compose Multiplatform target](compose.md).
+
+| Key | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `kotlin` | `false \| object` | required | The accessors' settings; `false` emits only resources |
+| `kotlin.package` | `string` | required | The package the accessors are in |
+| `kotlin.resources` | `string` | required | The package of the generated `Res` class, as `packageOfResClass` sets it |
+| `kotlin.name` | `string` | `"L10n"` | The accessors' object; the code they share has names that start with it |
+| `kotlin.access` | `"public" \| "internal"` | `"public"` | The accessors' visibility |
+| `file` | `string` | `"strings"` | The resource files' name, for a module that has a `strings.xml` of its own |
+| `prefix` | `string` | `""` | What every resource name starts with |
+| `bidiIsolation` | `"default" \| "none"` | `"default"` | `default` wraps placeholders in Unicode isolates as the reference formatter does; `none` doesn't |

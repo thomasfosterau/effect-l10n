@@ -40,4 +40,4 @@ Builds are incremental. Each target's lowered messages are cached by their conte
 
 ## Targets
 
-Targets ship as their own packages: [the web target](web.md), [the Apple target](apple.md) and [the Android target](android.md). The `debug` target (`compiler/Debug`) writes the lowered project as JSON (`ir.json`), which shows exactly what `emit` receives. To write one of your own, see [building a target](targets.md).
+Targets ship as their own packages: [the web target](web.md), [the Apple target](apple.md), [the Android target](android.md) and [the Compose Multiplatform target](compose.md). The `debug` target (`compiler/Debug`) writes the lowered project as JSON (`ir.json`), which shows exactly what `emit` receives. To write one of your own, see [building a target](targets.md).

@@ -25,7 +25,14 @@ export {
 } from "./evaluate";
 export * as ListPatterns from "./listPatterns";
 export { camelCase, commentOf, namesOf } from "./naming";
-export { literalOf, literalOr, pluralResolved, resolvedFor, resolvedOf } from "./numbers";
+export {
+  literalOf,
+  literalOr,
+  numberOptionsOf,
+  pluralResolved,
+  resolvedFor,
+  resolvedOf,
+} from "./numbers";
 export { type Condition, type Relation, type Rule, rulesOf } from "./plurals";
 export * as RelativeTime from "./relativeTime";
 export {

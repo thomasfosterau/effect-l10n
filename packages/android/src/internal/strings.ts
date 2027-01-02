@@ -16,15 +16,15 @@ import * as Record from "effect/Record";
 export type MarkupMode = "strip" | "html";
 
 /** Text with XML's special characters as entities. */
-const escapeXml = (text: string): string =>
+export const escapeXml = (text: string): string =>
   text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
-const unicodeEscape = (character: string): string =>
+export const unicodeEscape = (character: string): string =>
   `\\u${(character.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")}`;
 
 // Android drops or collapses unquoted whitespace and XML forbids most
 // controls; escaping what can't be seen also keeps it reviewable.
-const invisible = /[^\S ]|[\p{Cc}\p{Cf}\uFFFE\uFFFF]/u;
+export const invisible = /[^\S ]|[\p{Cc}\p{Cf}\uFFFE\uFFFF]/u;
 
 const escapes: Record.ReadonlyRecord<string, string> = {
   "\\": "\\\\",

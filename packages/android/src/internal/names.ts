@@ -45,3 +45,15 @@ export const namesOfKeys = (
     );
   });
 };
+
+/** The first two that have the same key. */
+export const repeated = <A>(
+  all: ReadonlyArray<A>,
+  keyOf: (each: A) => string,
+): Option.Option<readonly [A, A]> =>
+  Array.findFirst(all, (each, index) =>
+    Option.map(
+      Array.findFirst(Array.take(all, index), (before) => keyOf(before) === keyOf(each)),
+      (before) => [before, each] as const,
+    ),
+  );
